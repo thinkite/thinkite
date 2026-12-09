@@ -20,24 +20,24 @@
     "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run --cwd ../protocol build && bun run --cwd ../daemon build && vite build && electron-builder --mac --arm64 --publish always"
   },
   "dependencies": {
-    "@lydell/node-pty": "^1.2.0-beta.15",
+    "@lydell/node-pty": "^1.2.0-beta.18",
     "@thinkite/daemon": "workspace:*",
     "@xterm/addon-serialize": "0.15.0-beta.310",
     "@xterm/headless": "6.1.0-beta.313",
     "electron-updater": "^6.8.11",
-    "ws": "^8.21.3"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@astryxdesign/core": "^0.7.6",
-    "@astryxdesign/theme-neutral": "^0.7.6",
+    "@astryxdesign/core": "^0.7.21",
+    "@astryxdesign/theme-neutral": "^0.7.21",
     "@legendapp/list": "catalog:",
     "@pierre/diffs": "catalog:",
-    "@pierre/highlights": "0.4.0",
+    "@pierre/highlights": "0.7.0",
     "@tailwindcss/vite": "^4.3.3",
-    "@tanstack/react-query": "^5.104.5",
-    "@tanstack/react-router": "^1.170.25",
+    "@tanstack/react-query": "^5.108.7",
+    "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-store": "catalog:",
-    "@tanstack/router-plugin": "^1.168.29",
+    "@tanstack/router-plugin": "^1.170.1",
     "@tanstack/store": "catalog:",
     "@thinkite/oc-client": "workspace:*",
     "@thinkite/protocol": "workspace:*",
@@ -46,20 +46,20 @@
     "@types/react": "^19.2",
     "@types/react-dom": "^19.2",
     "@types/ws": "^8.18.1",
-    "@vitejs/plugin-react": "^6.0.5",
+    "@vitejs/plugin-react": "^6.3.1",
     "@xterm/addon-fit": "0.12.0-beta.311",
     "@xterm/addon-unicode-graphemes": "0.5.0-beta.310",
     "@xterm/xterm": "6.1.0-beta.315",
-    "electron": "^45.0.0",
+    "electron": "^45.6.2",
     "electron-builder": "27.0.0-alpha.11",
-    "lucide-react": "^1.24.0",
+    "lucide-react": "^1.89.0",
     "qrcode": "^1.5.4",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "^7.0.2",
-    "vite": "^8.2.1",
-    "vite-plugin-electron": "^1.1.2"
+    "vite": "^8.4.2",
+    "vite-plugin-electron": "^1.2.0"
   },
   "main": "dist-electron/index.js"
 }
