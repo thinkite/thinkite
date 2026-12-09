@@ -29,9 +29,9 @@ const basename = (cwd: string) => cwd.split("/").filter(Boolean).at(-1) ?? cwd;
  * opencode pushes no event for file changes, so the daemon's git watcher
  * is the change signal, as on the desktop (lib/git-events): each
  * `gitStatus` push reads every `vcs` query of the folder again (the diff
- * sheet's too, if open). The push's own numbers are not used. It is a
- * pass-through to the current transport, so the subscription is gated on
- * `connectionStatus` and made again after a reconnect.
+ * sheet's too, if open). It is a pass-through to the current transport, so
+ * the subscription is gated on `connectionStatus` and made again after a
+ * reconnect.
  */
 export function useGitStatus(cwd: string | undefined): RepoStatus | null {
   const { client, connectionStatus } = useDaemonClient();

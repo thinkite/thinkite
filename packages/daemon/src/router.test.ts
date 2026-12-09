@@ -104,6 +104,24 @@ describe("createCommandHandler — subscribeGitStatus / unsubscribeGitStatus", (
     cleanup();
   });
 
+  it("a watcher signal is pushed as a bare gitStatus event", async () => {
+    const handler = createCommandHandler(makeGitDeps());
+    const { ctx, sent } = makeCtx();
+    vi.useFakeTimers();
+    try {
+      await handler(
+        { type: "subscribeGitStatus", requestId: "g5", cwd } satisfies Command,
+        ctx,
+      );
+      // The watcher's self-heal tick: a signal with no file change needed.
+      vi.advanceTimersByTime(60_000);
+      expect(sent.at(-1)).toEqual({ type: "gitStatus", cwd });
+    } finally {
+      vi.useRealTimers();
+      cleanup();
+    }
+  });
+
   it("unsubscribe responds even when nothing was subscribed", async () => {
     const handler = createCommandHandler(makeGitDeps());
     const { ctx, sent } = makeCtx();

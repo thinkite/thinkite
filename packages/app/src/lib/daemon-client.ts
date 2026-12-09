@@ -3,7 +3,6 @@ import {
   type DirectoryEntry,
   decodePairOfferPayload,
   type ForwardPort,
-  type GitStatus,
   PAIR_OFFER_VERSION,
   type PreviewEntry,
 } from "@thinkite/protocol";
@@ -119,7 +118,7 @@ interface PendingRequest {
   reject: (err: Error) => void;
 }
 
-type GitStatusCallback = (status: GitStatus) => void;
+type GitStatusCallback = () => void;
 
 /**
  * Max time we wait from "start connecting" to the hello handshake
@@ -170,7 +169,7 @@ const PONG_TIMEOUT_MS = 5_000;
  */
 export class Transport {
   /**
-   * Per-cwd git status callbacks. Set on `subscribeGitStatus`, cleared on
+   * Per-cwd git change callbacks. Set on `subscribeGitStatus`, cleared on
    * unsubscribe (only if the stored cb is still the same identity), and
    * cleared en masse on transport close. Keyed by `cwd` — git watcher
    * state is per-workspace on the daemon.
@@ -554,7 +553,6 @@ export class Transport {
         requestId?: string;
         message?: string;
         cwd?: string;
-        status?: GitStatus;
         ports?: ForwardPort[];
         directory?: string;
         entries?: PreviewEntry[];
@@ -568,15 +566,10 @@ export class Transport {
         }
         return;
       }
-      // Server-initiated git status update. Routed by `cwd` — multiple
+      // Server-initiated "this folder changed". Routed by `cwd` — multiple
       // subscriptions on different workspaces share one connection.
-      if (
-        frame.type === "gitStatus" &&
-        typeof frame.cwd === "string" &&
-        frame.status !== undefined
-      ) {
-        const cb = this.gitStatusCallbacks.get(frame.cwd);
-        if (cb) cb(frame.status);
+      if (frame.type === "gitStatus" && typeof frame.cwd === "string") {
+        this.gitStatusCallbacks.get(frame.cwd)?.();
         return;
       }
       if (frame.type === "forwardPorts" && frame.ports !== undefined) {
@@ -728,7 +721,7 @@ export class DaemonClient {
    */
   async subscribeGitStatus(
     cwd: string,
-    onUpdate: (status: GitStatus) => void,
+    onUpdate: () => void,
   ): Promise<{ unsubscribe: () => Promise<void> }> {
     const t = await this.readyPromise;
     return t.subscribeGitStatus(cwd, onUpdate);

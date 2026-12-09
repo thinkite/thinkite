@@ -10,8 +10,8 @@ import type { PreviewRegistry } from "./preview/registry.ts";
 export interface RouterDeps {
   /**
    * Per-daemon registry of `GitWatcher`s keyed by `cwd`. Shared across
-   * connections so two iOS clients on the same project re-use one watch
-   * + cache. Daemon disposes the whole registry on shutdown.
+   * connections so two iOS clients on the same project re-use one watch.
+   * Daemon disposes the whole registry on shutdown.
    */
   gitWatchers: GitWatcherRegistry;
   /** Recent sessions on the user's opencode service, for the picker's recents. */
@@ -84,8 +84,8 @@ export function createCommandHandler(deps: RouterDeps): CommandHandler {
           if (previous !== undefined) previous();
 
           const cwd = cmd.cwd;
-          const unsubscribe = watcher.subscribe((status) => {
-            ctx.send({ type: "gitStatus", cwd, status });
+          const unsubscribe = watcher.subscribe(() => {
+            ctx.send({ type: "gitStatus", cwd });
           });
           gitSubs.set(cwd, unsubscribe);
           // Auto-clean on DC.close. The closure is idempotent (GitWatcher

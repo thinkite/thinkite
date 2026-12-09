@@ -36,7 +36,7 @@ describe("parseClientFrame", () => {
       { type: "getGitStatus", requestId: "r", cwd: "/p" },
       { type: "getWorkingTreeDiff", requestId: "r", cwd: "/p" },
       { type: "listDirectory", requestId: "r", path: "~", includeFiles: "yes" },
-      { type: "gitStatus", cwd: "/p", status: {} },
+      { type: "gitStatus", cwd: "/p" },
       { type: "sendPrompt", requestId: "r", sessionId: "s", text: "x" },
       null,
       "ping",

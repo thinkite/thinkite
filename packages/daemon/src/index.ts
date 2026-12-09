@@ -83,7 +83,7 @@ export interface Daemon {
   /**
    * Call `onChange` whenever the repository at `cwd` changes — the agent's
    * edits, a reset or a branch switch outside the app — through the same
-   * watcher that pushes the phone's git status. Returns the unsubscribe.
+   * watcher that signals the phone. Returns the unsubscribe.
    */
   watchGit(cwd: string, onChange: () => void): () => void;
   /**
@@ -249,7 +249,7 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     authenticatedPeerCount: () => iroh.authenticatedCount(),
     opencode: resolveOpencode,
     watchGit: (cwd, onChange) =>
-      gitWatchers.getOrCreate(cwd).subscribe(() => onChange()),
+      gitWatchers.getOrCreate(cwd).subscribe(onChange),
     previews: previewHost.registry,
     createPairOffer: (serviceName) => {
       const { encoded } = createPairOffer(identity, serviceName);

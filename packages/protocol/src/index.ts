@@ -204,27 +204,11 @@ function base64urlDecodeUtf8(b64: string): string {
 // Clients read a folder's repository (branch, counts, diff) from opencode's
 // `vcs`, which pushes no event for file changes. `subscribeGitStatus` is
 // the change signal: a PURE change stream (no initial in its response) of
-// `gitStatus` events as the daemon's per-cwd watcher sees the numbers move;
-// clients take each as "read again" (the status is the daemon's own count,
-// against the upstream or HEAD, not opencode's). Closing the connection
+// `gitStatus` events as the daemon's per-cwd watcher sees the folder
+// change; clients take each as "read again". The event carries no data
+// (the names keep "status" from when it did). Closing the connection
 // implicitly unsubscribes; an explicit `unsubscribeGitStatus` releases the
 // watcher ref-count early so the daemon can dispose its fs.watch handles.
-
-export interface GitStatus {
-  /** False when `cwd` isn't a git repository. Numeric fields are zero,
-   *  `branch` is null, `project` is still filled with basename(cwd). */
-  isRepo: boolean;
-  /** `path.basename(cwd)`. Daemon's heuristic — what the user sees in
-   *  Finder, no `package.json` peek, works for any language. */
-  project: string;
-  /** Null when not a repo OR in detached-HEAD state. */
-  branch: string | null;
-  ahead: number;
-  behind: number;
-  insertions: number;
-  deletions: number;
-  isDirty: boolean;
-}
 
 export interface SubscribeGitStatusCommand {
   type: "subscribeGitStatus";
@@ -252,12 +236,12 @@ export interface UnsubscribeGitStatusResponse {
   requestId: string;
 }
 
-/** Server-initiated push. `cwd` is the routing key — iOS may subscribe
- *  to multiple cwds (e.g. listing pages) and route by this field. */
+/** Server-initiated push: the folder changed, read it again. `cwd` is the
+ *  routing key — iOS may subscribe to multiple cwds (e.g. listing pages)
+ *  and route by this field. */
 export interface GitStatusEvent {
   type: "gitStatus";
   cwd: string;
-  status: GitStatus;
 }
 
 // ─── Filesystem browser (cwd picker + V0.5+ file picker) ───────────────────
