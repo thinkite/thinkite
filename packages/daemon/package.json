@@ -30,7 +30,7 @@
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@number0/iroh": "^1.1.0",
+    "@number0/iroh": "^1.2.0",
     "@opencode/client": "2.2.4",
     "@thinkite/protocol": "workspace:*",
     "p-limit": "^7.3.0",
