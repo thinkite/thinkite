@@ -16,9 +16,9 @@ import { join } from "node:path";
 
 /**
  * The daemon's long-lived ed25519 host identity. Generated on first run and
- * persisted in $THINKITE_HOME/identity.ed25519. Acts like an SSH host key:
- * iOS clients TOFU on the fingerprint at first pair, then verify identity
- * across reconnects without re-pairing.
+ * persisted in $THINKITE_HOME/identity.ed25519. Its public key is what
+ * the account service lists this computer under and what devices dial:
+ * the QUIC handshake proves the host holds the matching private key.
  */
 export interface Identity {
   /** Raw ed25519 public key (32 bytes) base64url-encoded. */
@@ -65,7 +65,7 @@ function buildIdentity(privateKey: KeyObject, publicKey: KeyObject): Identity {
     .digest("hex")
     .slice(0, 16);
   return {
-    publicKeyB64: jwk.x, // base64url — URL-safe, fits in QR
+    publicKeyB64: jwk.x, // base64url
     fingerprint,
     privateKey,
   };
@@ -73,7 +73,7 @@ function buildIdentity(privateKey: KeyObject, publicKey: KeyObject): Identity {
 
 /**
  * Extract the raw 32-byte ed25519 seed from a Node private KeyObject.
- * This is what makes the pairing identity double as the iroh secret key:
+ * This is what makes the host identity double as the iroh secret key:
  * feeding the seed to iroh's `EndpointBuilder.secretKey` yields an
  * EndpointId byte-identical to `publicKeyB64` (validated in phase 2 —
  * see iroh-probe.ts).
@@ -97,7 +97,8 @@ export function fingerprintFromPubkeyB64(publicKeyB64: string): string {
     .slice(0, 16);
 }
 
-/** Decode a base64url ed25519 pubkey back into a Node KeyObject for verify(). */
+/** A base64url raw ed25519 pubkey as a Node KeyObject for verify() — the
+ *  form account service keys are configured in. */
 export function publicKeyFromB64(b64url: string): KeyObject {
   const raw = Buffer.from(b64url, "base64url");
   if (raw.length !== 32) {

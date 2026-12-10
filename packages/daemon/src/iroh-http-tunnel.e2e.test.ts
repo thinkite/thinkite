@@ -23,11 +23,11 @@ import { join } from "node:path";
 import { type Connection, Endpoint, EndpointAddr } from "@number0/iroh";
 import { IROH_HTTP_ALPN } from "@thinkite/protocol";
 import { describe, expect, it } from "vite-plus/test";
-import { fingerprintFromPubkeyB64, loadOrCreateIdentity } from "./identity.ts";
+import { loadOrCreateIdentity } from "./identity.ts";
 import { irohDuplex } from "./iroh-duplex.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
-import { KnownClients } from "./known-clients.ts";
 import { discoverOpencode } from "./opencode/registry.ts";
+import { hello, makeAccountService } from "./testing/account.ts";
 
 const runIf =
   process.env.THINKITE_E2E_IROH_HTTP === "1" ? describe : describe.skip;
@@ -65,7 +65,7 @@ interface IrohHttpClient {
   close(): Promise<void>;
 }
 
-/** The paired client endpoint dials the daemon and speaks HTTP over bi-streams. */
+/** The admitted client endpoint dials the daemon and speaks HTTP over bi-streams. */
 async function connectIrohHttp(
   ep: Endpoint,
   addr: EndpointAddr,
@@ -227,27 +227,33 @@ runIf("iroh http tunnel (registered opencode service)", () => {
         sid !== null && e.data?.sessionID === sid && typeof e.type === "string";
       try {
         const identity = loadOrCreateIdentity(home);
-        const knownClients = KnownClients.load(home);
+        const service = makeAccountService();
         const { ep: clientEp, pubkeyB64 } = await makeClientEndpoint();
         ep = clientEp;
-        knownClients.add({
-          fingerprint: fingerprintFromPubkeyB64(pubkeyB64),
-          publicKeyB64: pubkeyB64,
-          pairedAt: Date.now(),
-        });
-        log(`known client ${pubkeyB64.slice(0, 12)}…`);
 
         // A real IrohPeerServer with the registered service as the tunnel
         // target — same wiring as index.ts, minus the desktop surfaces.
         server = new IrohPeerServer({
           identity,
-          knownClients,
+          ownerId: "user-1",
+          serviceKeys: [service.publicKey],
           preset: "minimal",
           opencode: async () => upstream,
           log: (event, data) =>
             serverLog.push(`${event}${data ? ` ${JSON.stringify(data)}` : ""}`),
         });
         await server.start();
+        // The RPC hello admits the device; the tunnel rides on it.
+        await hello(
+          clientEp,
+          dialAddr(server),
+          service.mint({
+            sub: "user-1",
+            client: pubkeyB64,
+            host: identity.publicKeyB64,
+          }),
+        );
+        log(`admitted ${pubkeyB64.slice(0, 12)}…`);
         const tunnel = await connectIrohHttp(clientEp, dialAddr(server), log);
         client = tunnel;
 

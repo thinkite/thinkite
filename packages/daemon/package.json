@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Thinkite daemon: pairs phones and carries them to the user's opencode service over iroh",
+  "description": "Thinkite daemon: admits the owner's signed-in devices and carries them to the user's opencode service over iroh",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,7 +23,6 @@
   ],
   "scripts": {
     "dev": "vpx --watch --conditions=source src/bin/thinkite.ts up",
-    "pair": "vpx --conditions=source src/bin/thinkite.ts pair",
     "build": "tsc -b tsconfig.json && chmod +x ./dist/bin/thinkite.js",
     "typecheck": "tsc -b tsconfig.json",
     "start": "node ./dist/bin/thinkite.js",
@@ -33,12 +32,10 @@
     "@number0/iroh": "^1.2.0",
     "@opencode/client": "2.5.0",
     "@thinkite/protocol": "workspace:*",
-    "qrcode": "^1.5.4",
     "valibot": "1.5.0"
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "@types/qrcode": "^1.5.6",
     "typescript": "^7.0.2"
   }
 }

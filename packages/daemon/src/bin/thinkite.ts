@@ -3,10 +3,9 @@ import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { resolveThinkiteHome } from "../home.ts";
 import { loadOrCreateIdentity } from "../identity.ts";
 import { start } from "../index.ts";
-import { KnownClients } from "../known-clients.ts";
-import { runPairCommand } from "../pair-command.ts";
+import { loadRemoteControlState } from "../remote-control-state.ts";
 
-const [, , rawSubcommand, ...rest] = process.argv;
+const [, , rawSubcommand] = process.argv;
 const subcommand = rawSubcommand ?? "help";
 
 async function main(): Promise<void> {
@@ -50,22 +49,15 @@ async function main(): Promise<void> {
       console.log("TODO: signal running daemon");
       return;
 
-    case "pair": {
-      await runPairCommand(rest);
-      return;
-    }
-
     case "status": {
       const home = resolveThinkiteHome();
       const identity = loadOrCreateIdentity(home);
-      const known = KnownClients.load(home);
+      const remote = loadRemoteControlState(home);
       console.log(`thinkite home:    ${home}`);
       console.log(`fingerprint:      ${identity.fingerprint}`);
-      console.log(`paired clients:   ${known.list().length}`);
-      for (const c of known.list()) {
-        const when = new Date(c.pairedAt).toISOString().slice(0, 19);
-        console.log(`  ${c.fingerprint}  paired ${when}  ${c.label ?? ""}`);
-      }
+      console.log(
+        `remote control:   ${remote === null ? "off" : `on for ${remote.ownerId}`}`,
+      );
       return;
     }
 
@@ -114,8 +106,7 @@ Usage:
 Commands:
   up, start          Start the daemon in the foreground
   down, stop         Stop the running daemon
-  pair               Print pairing QR for a new mobile client
-  status             Show daemon status and connected clients
+  status             Show the daemon's identity and remote control state
   logs               Tail daemon logs
   install-agent      Install launchd plist so daemon starts on login
   version            Print version

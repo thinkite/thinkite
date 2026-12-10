@@ -1,6 +1,15 @@
 import semver from "semver";
 import pkg from "../package.json" with { type: "json" };
 
+import type { CredentialRejectReason } from "./credential.ts";
+
+export {
+  CONNECT_CREDENTIAL_ALG,
+  CONNECT_CREDENTIAL_TYP,
+  type ConnectCredentialClaims,
+  type CredentialRejectReason,
+  IROH_CLOSE_UNAUTHENTICATED,
+} from "./credential.ts";
 export {
   decodeWireFrameLength,
   decodeWireFramePayload,
@@ -512,30 +521,55 @@ export interface ErrorFrame {
    *  misuse rejection where versions may well be EQUAL and direction is
    *  meaningless) and on all other codes. */
   protocolVersion?: string;
+  /** Why the credential was refused. Set on `unauthenticated` only. */
+  reason?: CredentialRejectReason;
 }
 
-// ─── Hello / server_info (wire-version handshake on stream open) ──────────
+// ─── Hello / server_info (handshake on stream open) ───────────────────────
 //
-// iOS sends `hello` as the first frame on the RPC stream carrying its
-// PROTOCOL_VERSION. Daemon checks compatibility via `isProtocolCompatible`
-// and responds with its own `server_info` (or with
-// `error{code:"incompatible_protocol", protocolVersion}` + close on
-// mismatch — the version lets iOS name which side is outdated via
-// `outdatedSide`). iOS treats `server_info` as the "ready" signal —
-// application commands may only flow after it arrives.
+// The client sends `hello` as the first frame on the RPC stream, carrying
+// its PROTOCOL_VERSION and its connect credential (credential.ts). The
+// daemon checks the version first, then the credential:
 //
-// Single field exchanged each way. There's no separate "app release
-// version" / "daemon release version" — the protocol package owns the
-// only version that matters for whether the two ends can talk.
+//   - incompatible version → `error{code:"incompatible_protocol",
+//     protocolVersion}` + close. The version lets the client name which
+//     side is outdated via `outdatedSide`. A client too old to know about
+//     credentials lands here, so it is told to update rather than that it
+//     is unauthenticated.
+//   - credential refused → `error{code:"unauthenticated", reason}` + close.
+//   - otherwise → `server_info`, the "ready" signal: application commands
+//     may only flow after it arrives, and this device's tunnel connections
+//     (IROH_HTTP_ALPN, IROH_TCP_ALPN) are admitted from here until the
+//     credential expires.
+//
+// There's no separate "app release version" / "daemon release version" —
+// the protocol package owns the only version that matters for whether the
+// two ends can talk.
 
 export interface HelloCommand {
   type: "hello";
   protocolVersion: string;
+  /** The connect credential. Optional in the type only so that a client
+   *  from before credentials still parses and gets the version error. */
+  credential?: string;
 }
 
 export interface ServerInfoEvent {
   type: "server_info";
   protocolVersion: string;
+}
+
+/** A fresh credential for a connection that is already up, sent before
+ *  the one in use expires. Answered by `credential_renewed`; a refused
+ *  one gets `error{code:"unauthenticated", reason}` and the daemon drops
+ *  every connection this device holds. */
+export interface RenewCredentialFrame {
+  type: "renew_credential";
+  credential: string;
+}
+
+export interface CredentialRenewedEvent {
+  type: "credential_renewed";
 }
 
 // ─── Top-level direction unions ────────────────────────────────────────────
@@ -571,16 +605,21 @@ export type Response =
   | SubscribeForwardPortsResponse
   | UnsubscribeForwardPortsResponse;
 
-/** All frames a client may send to the daemon over the authenticated iroh
- *  stream. `hello` is the only frame the daemon accepts before the
- *  wire-version handshake completes (see HelloCommand). */
-export type ClientFrame = HelloCommand | PingFrame | Command;
+/** All frames a client may send to the daemon over the RPC stream.
+ *  `hello` is the only frame the daemon accepts before the handshake
+ *  completes (see HelloCommand). */
+export type ClientFrame =
+  | HelloCommand
+  | RenewCredentialFrame
+  | PingFrame
+  | Command;
 
 /** All frames the daemon may send to a client. `server_info` is the
  *  daemon's reply to `hello` and the signal that the client may begin
  *  sending commands. */
 export type DaemonFrame =
   | ServerInfoEvent
+  | CredentialRenewedEvent
   | PongFrame
   | ErrorFrame
   | GitStatusEvent

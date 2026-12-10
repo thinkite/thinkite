@@ -11,7 +11,7 @@ import type { Command, DaemonFrame } from "@thinkite/protocol";
  */
 export interface CommandContext {
   send: (frame: DaemonFrame) => void;
-  /** ed25519 fingerprint (16 hex chars) of the authenticated peer. */
+  /** ed25519 fingerprint (16 hex chars) of the admitted device. */
   fingerprint: string;
   /**
    * Register a callback to fire when this peer disconnects. Used by

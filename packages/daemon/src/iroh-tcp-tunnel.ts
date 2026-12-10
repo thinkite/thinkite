@@ -7,9 +7,9 @@
 // server's hot reload) are just more bytes.
 //
 // Only the Mac's loopback is reachable: the target host is fixed, the
-// stream only picks the port. Connections arrive pre-authenticated — the
-// known_clients gate in IrohPeerServer runs first, the same gate that
-// already lets a paired phone drive the agent.
+// stream only picks the port. Connections arrive admitted — IrohPeerServer
+// only hands over one whose device holds an accepted credential, the same
+// check that lets the phone drive the agent.
 
 import { connect, type Socket } from "node:net";
 import type { BiStream, Connection } from "@number0/iroh";

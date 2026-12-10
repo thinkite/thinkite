@@ -6,10 +6,10 @@ import { join } from "node:path";
 import { Endpoint, EndpointAddr } from "@number0/iroh";
 import { IROH_HTTP_ALPN } from "@thinkite/protocol";
 import { describe, expect, it } from "vite-plus/test";
-import { fingerprintFromPubkeyB64, loadOrCreateIdentity } from "./identity.ts";
+import { loadOrCreateIdentity } from "./identity.ts";
 import { irohDuplex } from "./iroh-duplex.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
-import { KnownClients } from "./known-clients.ts";
+import { hello, makeAccountService } from "./testing/account.ts";
 
 /**
  * Full-wire dispatch tests: a real second iroh endpoint dials the server's
@@ -17,7 +17,7 @@ import { KnownClients } from "./known-clients.ts";
  * (the same shape `spikes/oc-proxy/client.ts` uses). No opencode host is
  * configured, so the tunnel's lazy upstream resolver fails and every
  * request exercises the 502 path — the point here is that the ALPN lands
- * in the tunnel at all, behind the same known_clients gate as RPC.
+ * in the tunnel at all, behind the same credential check as RPC.
  */
 
 const ALPN_BYTES = Array.from(Buffer.from(IROH_HTTP_ALPN));
@@ -77,25 +77,31 @@ function readAll(res: http.IncomingMessage): Promise<string> {
 }
 
 describe("IrohPeerServer HTTP ALPN dispatch", () => {
-  it("routes a paired HTTP connection into the tunnel (502 without opencode)", async () => {
+  it("routes an admitted device's HTTP connection into the tunnel (502 without opencode)", async () => {
     const home = mkdtempSync(join(tmpdir(), "iroh-http-test-"));
     const { ep, pubkeyB64 } = await makeClientEndpoint();
     const logs: Array<{ event: string; data?: Record<string, unknown> }> = [];
     const identity = loadOrCreateIdentity(home);
-    const knownClients = KnownClients.load(home);
-    knownClients.add({
-      fingerprint: fingerprintFromPubkeyB64(pubkeyB64),
-      publicKeyB64: pubkeyB64,
-      pairedAt: Date.now(),
-    });
+    const service = makeAccountService();
     const server = new IrohPeerServer({
       identity,
-      knownClients,
+      ownerId: "user-1",
+      serviceKeys: [service.publicKey],
       preset: "minimal",
       log: (event, data) => logs.push({ event, data }),
     });
     await server.start();
     try {
+      // The RPC hello is what admits the device; the tunnel rides on it.
+      await hello(
+        ep,
+        dialAddr(server),
+        service.mint({
+          sub: "user-1",
+          client: pubkeyB64,
+          host: identity.publicKeyB64,
+        }),
+      );
       const conn = await ep.connect(dialAddr(server), ALPN_BYTES);
       const res = await requestOver(conn, "GET", "/global/health");
       expect(res.statusCode).toBe(502);
@@ -121,27 +127,24 @@ describe("IrohPeerServer HTTP ALPN dispatch", () => {
     }
   });
 
-  it("closes an unknown HTTP peer at the shared gate", async () => {
+  it("closes an HTTP connection from a device that was never admitted", async () => {
     const home = mkdtempSync(join(tmpdir(), "iroh-http-test-"));
     const { ep } = await makeClientEndpoint();
     const logs: Array<{ event: string; data?: Record<string, unknown> }> = [];
     const identity = loadOrCreateIdentity(home);
-    const knownClients = KnownClients.load(home);
     const server = new IrohPeerServer({
       identity,
-      knownClients,
+      ownerId: "user-1",
+      serviceKeys: [makeAccountService().publicKey],
       preset: "minimal",
-      isPairing: () => false,
+      admissionWaitMs: 200,
       log: (event, data) => logs.push({ event, data }),
     });
     await server.start();
     try {
       const conn = await ep.connect(dialAddr(server), ALPN_BYTES);
-      await conn.closed();
-      expect(knownClients.list()).toHaveLength(0);
-      expect(logs.some((l) => l.event === "iroh.http.rejected_unknown")).toBe(
-        true,
-      );
+      expect(await conn.closed()).toContain("no_credential");
+      expect(logs.some((l) => l.event === "iroh.http.rejected")).toBe(true);
       expect(server.httpTunnelCount()).toBe(0);
     } finally {
       await server.stop();

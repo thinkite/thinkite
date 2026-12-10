@@ -1,11 +1,14 @@
+import type { KeyObject } from "node:crypto";
 import type { BiStream, Connection, Endpoint, Incoming } from "@number0/iroh";
 import {
   type ClientFrame,
   type Command,
+  type CredentialRejectReason,
   type DaemonFrame,
   decodeWireFrameLength,
   decodeWireFramePayload,
   encodeWireFrame,
+  IROH_CLOSE_UNAUTHENTICATED,
   IROH_HTTP_ALPN,
   IROH_RPC_ALPN,
   IROH_TCP_ALPN,
@@ -15,39 +18,45 @@ import {
 } from "@thinkite/protocol";
 import { parseClientFrame } from "./client-frame.ts";
 import type { CommandContext, CommandHandler } from "./command.ts";
+import {
+  CREDENTIAL_CLOCK_SKEW_MS,
+  verifyConnectCredential,
+} from "./credential.ts";
 import type { Identity } from "./identity.ts";
 import { fingerprintFromPubkeyB64, seedFromPrivateKey } from "./identity.ts";
 import { IrohHttpTunnel } from "./iroh-http-tunnel.ts";
 import { IrohTcpTunnel } from "./iroh-tcp-tunnel.ts";
-import type { KnownClients } from "./known-clients.ts";
 import type { ResolveOpencode } from "./opencode/service.ts";
 
 /**
- * The daemon's remote transport: an iroh QUIC listener on the daemon
- * identity (an iroh endpoint hosts many ALPNs; this one owns
- * `thinkite/rpc/1`, the echo probe keeps its own). Everything the
- * retired WebRTC path built out-of-band comes free here:
+ * The daemon's remote transport: an iroh QUIC listener on the host
+ * identity. It runs only while remote control is on, for one account —
+ * the owner. Turning remote control off, or handing the host to another
+ * account, stops this server and with it every connection.
  *
  *   - Identity: the QUIC handshake proves possession of the ed25519 key
- *     whose pubkey IS the EndpointId (validated EndpointId == pairing
- *     pubkey byte-for-byte). No signaling worker, no DTLS fingerprint
- *     signing dance — `conn.remoteId()` is authenticated by the
- *     transport itself.
- *   - Admission: `remoteId` is matched against known_clients right after
- *     the handshake; unknown ids are admitted only while the pair window
- *     is open (`isPairing` gate).
+ *     whose pubkey IS the EndpointId, so `conn.remoteId()` is
+ *     authenticated by the transport itself. That says which device is
+ *     calling, not whether it may come in.
+ *   - Admission: a device comes in on a connect credential
+ *     (protocol/credential.ts) signed by the account service for this
+ *     host, this device key and the owner's account, presented in the
+ *     RPC `hello` and checked offline. The host keeps no list of devices.
+ *   - Tunnels: the HTTP and TCP ALPNs carry raw bytes and have no frame
+ *     to put a credential in. A tunnel connection is admitted when its
+ *     device key holds an admission won by an RPC `hello` — and loses it
+ *     at the same moment the RPC stream does. One that arrives just ahead
+ *     of the `hello` waits a few seconds for it.
+ *   - Expiry: an admission lasts as long as the credential. The device
+ *     extends it with `renew_credential`; if it does not, every
+ *     connection it holds is closed with reason `expired`.
  *   - Framing: one client-opened bi-stream per connection carries
- *     length-prefixed JSON frames (see protocol/wire-frame.ts). No SCTP
- *     message cap → no chunking envelopes on this path.
- *
- * The hello/server_info wire-version handshake carried over unchanged
- * from the WebRTC era — same frames, same `isProtocolCompatible` rule —
- * so the app's RPC layer never noticed the transport swap.
+ *     length-prefixed JSON frames (see protocol/wire-frame.ts).
  */
 
 /** QUIC application close codes (u62, surfaced to the peer). */
 const CLOSE_OK = 0n;
-const CLOSE_UNKNOWN_CLIENT = 1n;
+const CLOSE_UNAUTHENTICATED = BigInt(IROH_CLOSE_UNAUTHENTICATED);
 const CLOSE_PROTOCOL_ERROR = 2n;
 
 /**
@@ -58,17 +67,32 @@ const CLOSE_PROTOCOL_ERROR = 2n;
  */
 const HELLO_TIMEOUT_MS = 10_000;
 
+/**
+ * How long a tunnel connection waits for its device's RPC `hello` to win
+ * an admission. A phone coming back from the background redials all its
+ * connections at once, and the tunnel can land first.
+ */
+const ADMISSION_WAIT_MS = 5_000;
+
+/**
+ * How long a connection being turned away is kept open for the peer to
+ * receive the frame that says why.
+ */
+const FAREWELL_TIMEOUT_MS = 2_000;
+
+/** setTimeout's ceiling; a longer delay fires at once. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
+
 export interface IrohPeerServerOptions {
-  /** Daemon's long-lived ed25519 identity — doubles as the iroh secret
-   *  key, so the EndpointId clients dial IS the pairing pubkey. */
+  /** Host's long-lived ed25519 identity — doubles as the iroh secret
+   *  key, so the EndpointId clients dial IS the host public key. */
   identity: Identity;
-  /** Admission source of truth (known_clients.json). */
-  knownClients: KnownClients;
-  /** Invoked for each application command after the wire-version
-   *  handshake. */
+  /** The account remote control is on for. Only its credentials pass. */
+  ownerId: string;
+  /** Account service public keys that may sign credentials. */
+  serviceKeys: readonly KeyObject[];
+  /** Invoked for each application command after the handshake. */
   commandHandler?: CommandHandler;
-  /** Pair-window gate for admitting unknown pubkeys. */
-  isPairing?: () => boolean;
   /**
    * Resolver for the opencode server the HTTP ALPN (`thinkite/http/1`)
    * tunnels to. Called per tunneled request; omitting it leaves the
@@ -81,7 +105,19 @@ export interface IrohPeerServerOptions {
    * address, offline.
    */
   preset?: "n0" | "minimal";
+  /** Tolerance between this host's clock and the service's. */
+  clockSkewMs?: number;
+  /** How long a tunnel connection waits for its device's `hello`. */
+  admissionWaitMs?: number;
   log?: (event: string, data?: Record<string, unknown>) => void;
+}
+
+/** A device key's standing: in until `expiresAtMs`, unless renewed. */
+interface Admission {
+  expiresAtMs: number;
+  timer: ReturnType<typeof setTimeout>;
+  /** Tunnel connections riding on it, closed when it ends. */
+  tunnels: Set<Connection>;
 }
 
 interface PeerSlot {
@@ -92,8 +128,11 @@ interface PeerSlot {
   /** base64url raw pubkey == remote EndpointId bytes. */
   clientPubkey: string;
   fingerprint: string;
-  /** True once `hello` passed the version gate. */
-  versionVerified: boolean;
+  /** True once `hello` passed the version and credential checks. */
+  admitted: boolean;
+  /** Turned away and on its way out: nothing it sends is acted on and
+   *  nothing more is sent to it. */
+  closing: boolean;
   /** Reaps peers that connect but never complete `hello`. */
   helloTimeoutId: ReturnType<typeof setTimeout> | null;
   /**
@@ -111,10 +150,19 @@ export class IrohPeerServer {
   private readonly peers = new Map<number, PeerSlot>();
   private stopped = false;
   private readonly identity: Identity;
-  private readonly knownClients: KnownClients;
+  private readonly ownerId: string;
+  private readonly serviceKeys: readonly KeyObject[];
   private readonly commandHandler?: CommandHandler;
-  private readonly isPairing: () => boolean;
   private readonly preset: "n0" | "minimal";
+  private readonly clockSkewMs: number;
+  private readonly admissionWaitMs: number;
+  /** Device keys currently let in, by base64url pubkey. */
+  private readonly admissions = new Map<string, Admission>();
+  /** Tunnel connections waiting for their device's `hello`. */
+  private readonly admissionWaiters = new Map<
+    string,
+    Set<(admitted: boolean) => void>
+  >();
   private readonly log: NonNullable<IrohPeerServerOptions["log"]>;
   /** HTTP ALPN surface: one bi-stream per HTTP/1.1 connection. */
   private readonly tunnel: IrohHttpTunnel;
@@ -123,10 +171,12 @@ export class IrohPeerServer {
 
   constructor(options: IrohPeerServerOptions) {
     this.identity = options.identity;
-    this.knownClients = options.knownClients;
+    this.ownerId = options.ownerId;
+    this.serviceKeys = options.serviceKeys;
     this.commandHandler = options.commandHandler;
-    this.isPairing = options.isPairing ?? (() => false);
     this.preset = options.preset ?? "n0";
+    this.clockSkewMs = options.clockSkewMs ?? CREDENTIAL_CLOCK_SKEW_MS;
+    this.admissionWaitMs = options.admissionWaitMs ?? ADMISSION_WAIT_MS;
     this.log = options.log ?? (() => undefined);
     this.tunnel = new IrohHttpTunnel({
       opencode:
@@ -181,6 +231,13 @@ export class IrohPeerServer {
       this.closePeer(peer, "shutdown");
     }
     this.peers.clear();
+    for (const admission of this.admissions.values()) {
+      clearTimeout(admission.timer);
+    }
+    this.admissions.clear();
+    for (const waiters of [...this.admissionWaiters.values()]) {
+      for (const done of [...waiters]) done(false);
+    }
     // Close tunnel connections + the proxy before the endpoint goes away.
     this.tunnel.stop();
     this.tcpTunnel.stop();
@@ -195,12 +252,14 @@ export class IrohPeerServer {
     }
   }
 
-  /** Peers admitted past the known_clients gate (QUIC handshake = auth). */
+  /** RPC peers whose credential was accepted. */
   authenticatedCount(): number {
-    return this.peers.size;
+    let n = 0;
+    for (const peer of this.peers.values()) if (peer.admitted) n += 1;
+    return n;
   }
 
-  /** Active HTTP-tunnel connections (the other half of the same gate). */
+  /** Active HTTP-tunnel connections (admitted through the same check). */
   httpTunnelCount(): number {
     return this.tunnel.activeConnections();
   }
@@ -249,55 +308,39 @@ export class IrohPeerServer {
     const accepting = await incoming.accept();
     const conn = await accepting.connect();
 
-    // ALPN dispatch: the same endpoint hosts the RPC and HTTP tunnels. The
-    // negotiated ALPN is fixed by the QUIC handshake (`Connection.alpn()` is
-    // synchronous once connected); RPC connections keep their handshake path
-    // below, HTTP connections go to the tunnel after the gate.
+    // ALPN dispatch: the same endpoint hosts the RPC stream and both
+    // tunnels. The negotiated ALPN is fixed by the QUIC handshake
+    // (`Connection.alpn()` is synchronous once connected).
     const alpn = Buffer.from(Uint8Array.from(conn.alpn())).toString();
     const isHttp = alpn === IROH_HTTP_ALPN;
     const isTcp = alpn === IROH_TCP_ALPN;
 
-    // ── known_clients gate ──
     // remoteId is authenticated by the QUIC handshake itself (the peer
-    // proved possession of the matching secret key). Compare raw bytes,
-    // not string forms — known_clients stores base64url.
+    // proved possession of the matching secret key). It names the device;
+    // the credential decides whether it comes in.
     const clientPubkey = Buffer.from(
       Uint8Array.from(conn.remoteId().toBytes()),
     ).toString("base64url");
-    let known = this.knownClients
-      .list()
-      .find((c) => c.publicKeyB64 === clientPubkey);
-    if (!known) {
-      if (!this.isPairing()) {
-        this.log(
-          isHttp
-            ? "iroh.http.rejected_unknown"
-            : isTcp
-              ? "iroh.tcp.rejected_unknown"
-              : "iroh.peer.rejected_unknown",
-          { pubkey: clientPubkey.slice(0, 12) },
-        );
-        conn.close(CLOSE_UNKNOWN_CLIENT, Array.from(Buffer.from("unknown")));
+    const fingerprint = fingerprintFromPubkeyB64(clientPubkey);
+
+    if (isHttp || isTcp) {
+      // Tunnels ride on the admission the device's RPC `hello` won.
+      const admission = await this.awaitAdmission(clientPubkey);
+      if (!admission) {
+        this.log(isHttp ? "iroh.http.rejected" : "iroh.tcp.rejected", {
+          fingerprint,
+          reason: "no_credential",
+        });
+        closeUnauthenticated(conn, "no_credential");
         return;
       }
-      const fingerprint = fingerprintFromPubkeyB64(clientPubkey);
-      known = {
-        fingerprint,
-        publicKeyB64: clientPubkey,
-        pairedAt: Date.now(),
-      };
-      this.knownClients.add(known);
-      this.log("iroh.peer.paired", { fingerprint });
-    }
-
-    if (isHttp) {
-      // The tunnel accepts bi-streams itself; fire-and-forget so the main
-      // accept loop keeps serving other connections.
-      void this.tunnel.serveConnection(conn);
-      return;
-    }
-    if (isTcp) {
-      void this.tcpTunnel.serveConnection(conn);
+      admission.tunnels.add(conn);
+      const serving = isHttp
+        ? this.tunnel.serveConnection(conn)
+        : this.tcpTunnel.serveConnection(conn);
+      // The tunnel accepts bi-streams itself; not awaited so the accept
+      // loop keeps serving other connections.
+      void serving.finally(() => admission.tunnels.delete(conn));
       return;
     }
 
@@ -308,7 +351,7 @@ export class IrohPeerServer {
     // it closes the conn, which rejects this await and any pending read.
     const helloTimeoutId = setTimeout(() => {
       const slot = this.peers.get(conn.stableId());
-      if (slot && !slot.versionVerified) {
+      if (slot && !slot.admitted) {
         this.closePeer(slot, "hello timeout");
       } else if (!slot) {
         // acceptBi still pending — no slot yet; close the conn directly.
@@ -333,8 +376,9 @@ export class IrohPeerServer {
       conn,
       bi,
       clientPubkey,
-      fingerprint: known.fingerprint,
-      versionVerified: false,
+      fingerprint,
+      admitted: false,
+      closing: false,
       helloTimeoutId,
       writeChain: Promise.resolve(),
       disconnectCallbacks: [],
@@ -375,6 +419,7 @@ export class IrohPeerServer {
   }
 
   private onFrame(slot: PeerSlot, json: string): void {
+    if (slot.closing) return;
     let frame: ClientFrame;
     try {
       frame = parseClientFrame(JSON.parse(json));
@@ -383,15 +428,15 @@ export class IrohPeerServer {
         fingerprint: slot.fingerprint,
         error: (err as Error).message,
       });
-      // Malformed-frame policy: a malformed frame from an authenticated
-      // peer is more likely a bug than an attack — don't kill the
-      // channel. (Framing stays intact; only the JSON was bad.)
+      // Malformed-frame policy: drop the frame, keep the channel — the
+      // framing is intact, only the JSON was bad. A peer that never
+      // sends a valid `hello` is reaped by the hello timeout.
       return;
     }
 
-    // ── Wire-version handshake gate (carried over from the WebRTC era) ──
+    // ── Handshake: wire version, then credential ──
     if (frame.type === "hello") {
-      if (slot.versionVerified) return; // re-hello: ignore
+      if (slot.admitted) return; // re-hello: ignore
       if (!isProtocolCompatible(frame.protocolVersion)) {
         this.log("iroh.peer.version_mismatch", {
           fingerprint: slot.fingerprint,
@@ -407,23 +452,31 @@ export class IrohPeerServer {
         this.closePeerAfterFlush(slot, "incompatible wire protocol");
         return;
       }
-      slot.versionVerified = true;
+      // Version first: a client from before credentials is told to
+      // update, not that it is unauthenticated.
+      const verdict = this.checkCredential(slot, frame.credential);
+      if (!verdict.ok) {
+        this.refusePeer(slot, verdict.reason);
+        return;
+      }
+      slot.admitted = true;
       if (slot.helloTimeoutId) {
         clearTimeout(slot.helloTimeoutId);
         slot.helloTimeoutId = null;
       }
+      this.admit(slot.clientPubkey, verdict.expiresAtMs);
       this.send(slot, {
         type: "server_info",
         protocolVersion: PROTOCOL_VERSION,
       });
-      this.log("iroh.peer.version_ok", {
+      this.log("iroh.peer.admitted", {
         fingerprint: slot.fingerprint,
         protocolVersion: frame.protocolVersion,
       });
       return;
     }
 
-    if (!slot.versionVerified) {
+    if (!slot.admitted) {
       this.log("iroh.peer.pre_hello_frame", {
         fingerprint: slot.fingerprint,
         frameType: frame.type,
@@ -439,6 +492,19 @@ export class IrohPeerServer {
 
     if (frame.type === "ping") {
       this.send(slot, { type: "pong", t: Date.now(), echoT: frame.t });
+      return;
+    }
+
+    if (frame.type === "renew_credential") {
+      const verdict = this.checkCredential(slot, frame.credential);
+      if (!verdict.ok) {
+        // A device that presents a bad credential loses its standing
+        // outright, not just this stream.
+        this.revoke(slot.clientPubkey, verdict.reason);
+        return;
+      }
+      this.admit(slot.clientPubkey, verdict.expiresAtMs);
+      this.send(slot, { type: "credential_renewed" });
       return;
     }
 
@@ -482,7 +548,7 @@ export class IrohPeerServer {
   // ─── Send / close ────────────────────────────────────────────────
 
   private send(slot: PeerSlot, frame: DaemonFrame): void {
-    if (!this.peers.has(slot.key)) return;
+    if (!this.peers.has(slot.key) || slot.closing) return;
     let bytes: Uint8Array;
     try {
       bytes = encodeWireFrame(JSON.stringify(frame));
@@ -508,12 +574,144 @@ export class IrohPeerServer {
       });
   }
 
-  /** Close after the pending writes (e.g. a final error frame) flush. */
-  private closePeerAfterFlush(slot: PeerSlot, reason: string): void {
-    void slot.writeChain.then(() => this.closePeer(slot, reason));
+  // ─── Admission ───────────────────────────────────────────────────
+
+  private checkCredential(slot: PeerSlot, credential: string | undefined) {
+    return verifyConnectCredential(credential, {
+      serviceKeys: this.serviceKeys,
+      ownerId: this.ownerId,
+      hostPublicKey: this.identity.publicKeyB64,
+      clientPublicKey: slot.clientPubkey,
+      now: Date.now(),
+      clockSkewMs: this.clockSkewMs,
+    });
   }
 
-  private closePeer(slot: PeerSlot, reason: string): void {
+  /** Let a device key in until `expiresAtMs`, or extend its stay. */
+  private admit(clientPubkey: string, expiresAtMs: number): void {
+    const existing = this.admissions.get(clientPubkey);
+    if (existing) clearTimeout(existing.timer);
+    const admission: Admission = {
+      expiresAtMs,
+      tunnels: existing?.tunnels ?? new Set(),
+      timer: this.expiryTimer(clientPubkey, expiresAtMs),
+    };
+    this.admissions.set(clientPubkey, admission);
+    const waiters = this.admissionWaiters.get(clientPubkey);
+    if (waiters) for (const done of [...waiters]) done(true);
+  }
+
+  private expiryTimer(
+    clientPubkey: string,
+    expiresAtMs: number,
+  ): ReturnType<typeof setTimeout> {
+    const timer = setTimeout(
+      () => {
+        const admission = this.admissions.get(clientPubkey);
+        if (!admission) return;
+        if (Date.now() < admission.expiresAtMs) {
+          // The delay was clamped; not due yet.
+          admission.timer = this.expiryTimer(
+            clientPubkey,
+            admission.expiresAtMs,
+          );
+          return;
+        }
+        this.revoke(clientPubkey, "expired");
+      },
+      Math.min(Math.max(expiresAtMs - Date.now(), 0), MAX_TIMER_MS),
+    );
+    timer.unref();
+    return timer;
+  }
+
+  /** End a device key's stay: its RPC streams and tunnels all close. */
+  private revoke(clientPubkey: string, reason: CredentialRejectReason): void {
+    const admission = this.admissions.get(clientPubkey);
+    if (admission) {
+      clearTimeout(admission.timer);
+      this.admissions.delete(clientPubkey);
+      for (const conn of admission.tunnels) closeUnauthenticated(conn, reason);
+      admission.tunnels.clear();
+    }
+    for (const peer of [...this.peers.values()]) {
+      if (peer.clientPubkey === clientPubkey) this.refusePeer(peer, reason);
+    }
+  }
+
+  /** The device's admission, waiting briefly for a `hello` in flight. */
+  private awaitAdmission(clientPubkey: string): Promise<Admission | null> {
+    const current = this.admissions.get(clientPubkey);
+    if (current || this.stopped || this.admissionWaitMs <= 0) {
+      return Promise.resolve(current ?? null);
+    }
+    return new Promise((resolve) => {
+      const waiters =
+        this.admissionWaiters.get(clientPubkey) ??
+        new Set<(admitted: boolean) => void>();
+      this.admissionWaiters.set(clientPubkey, waiters);
+      const done = (admitted: boolean) => {
+        clearTimeout(timer);
+        waiters.delete(done);
+        if (waiters.size === 0) this.admissionWaiters.delete(clientPubkey);
+        resolve(admitted ? (this.admissions.get(clientPubkey) ?? null) : null);
+      };
+      const timer = setTimeout(() => done(false), this.admissionWaitMs);
+      timer.unref();
+      waiters.add(done);
+    });
+  }
+
+  /** Tell an RPC peer why it is refused, then close it with that reason. */
+  private refusePeer(slot: PeerSlot, reason: CredentialRejectReason): void {
+    if (slot.closing) return;
+    this.log("iroh.peer.rejected", {
+      fingerprint: slot.fingerprint,
+      reason,
+    });
+    this.send(slot, {
+      type: "error",
+      code: "unauthenticated",
+      message: `credential refused: ${reason}`,
+      reason,
+    });
+    this.closePeerAfterFlush(slot, reason, CLOSE_UNAUTHENTICATED);
+  }
+
+  /**
+   * Close once the peer has what was already sent — the error frame that
+   * says why it is being turned away. Closing a QUIC connection discards
+   * stream data still in flight, so a close right behind the write can
+   * overtake it: finish the stream and wait for the peer to acknowledge
+   * all of it, for a bounded time.
+   */
+  private closePeerAfterFlush(
+    slot: PeerSlot,
+    reason: string,
+    code: bigint = CLOSE_OK,
+  ): void {
+    if (slot.closing) return;
+    slot.closing = true;
+    const delivered = slot.writeChain.then(async () => {
+      await slot.bi.send.finish();
+      await slot.bi.send.stopped();
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, FAREWELL_TIMEOUT_MS);
+      timer.unref();
+    });
+    void Promise.race([delivered.catch(() => undefined), timeout]).then(() => {
+      clearTimeout(timer);
+      this.closePeer(slot, reason, code);
+    });
+  }
+
+  private closePeer(
+    slot: PeerSlot,
+    reason: string,
+    code: bigint = CLOSE_OK,
+  ): void {
     if (!this.peers.delete(slot.key)) return;
     if (slot.helloTimeoutId) {
       clearTimeout(slot.helloTimeoutId);
@@ -530,7 +728,10 @@ export class IrohPeerServer {
       }
     }
     try {
-      slot.conn.close(CLOSE_OK, []);
+      slot.conn.close(
+        code,
+        code === CLOSE_OK ? [] : Array.from(Buffer.from(reason)),
+      );
     } catch {
       // already closed
     }
@@ -538,5 +739,16 @@ export class IrohPeerServer {
       fingerprint: slot.fingerprint,
       reason,
     });
+  }
+}
+
+function closeUnauthenticated(
+  conn: Connection,
+  reason: CredentialRejectReason,
+): void {
+  try {
+    conn.close(CLOSE_UNAUTHENTICATED, Array.from(Buffer.from(reason)));
+  } catch {
+    // already closed
   }
 }

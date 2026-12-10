@@ -6,9 +6,9 @@ import { join } from "node:path";
 import { type BiStream, Endpoint, EndpointAddr } from "@number0/iroh";
 import { IROH_TCP_ALPN } from "@thinkite/protocol";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { fingerprintFromPubkeyB64, loadOrCreateIdentity } from "./identity.ts";
+import { loadOrCreateIdentity } from "./identity.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
-import { KnownClients } from "./known-clients.ts";
+import { hello, makeAccountService } from "./testing/account.ts";
 
 /**
  * Full-wire tests for `thinkite/tcp/1`: a second iroh endpoint plays the
@@ -58,7 +58,7 @@ afterEach(async () => {
   for (const c of cleanups.splice(0).reverse()) await c();
 });
 
-async function setup(paired: boolean) {
+async function setup(admitted: boolean) {
   const home = mkdtempSync(join(tmpdir(), "iroh-tcp-test-"));
   cleanups.push(() => rmSync(home, { recursive: true, force: true }));
   const b = Endpoint.builder();
@@ -69,23 +69,31 @@ async function setup(paired: boolean) {
   const pubkeyB64 = Buffer.from(Uint8Array.from(ep.id().toBytes())).toString(
     "base64url",
   );
-  const knownClients = KnownClients.load(home);
-  if (paired) {
-    knownClients.add({
-      fingerprint: fingerprintFromPubkeyB64(pubkeyB64),
-      publicKeyB64: pubkeyB64,
-      pairedAt: Date.now(),
-    });
-  }
+  const identity = loadOrCreateIdentity(home);
+  const service = makeAccountService();
   const logs: Array<{ event: string; data?: Record<string, unknown> }> = [];
   const server = new IrohPeerServer({
-    identity: loadOrCreateIdentity(home),
-    knownClients,
+    identity,
+    ownerId: "user-1",
+    serviceKeys: [service.publicKey],
     preset: "minimal",
+    admissionWaitMs: 200,
     log: (event, data) => logs.push({ event, data }),
   });
   await server.start();
   cleanups.push(() => server.stop());
+  if (admitted) {
+    // The RPC hello is what admits the device; the tunnel rides on it.
+    await hello(
+      ep,
+      dialAddr(server),
+      service.mint({
+        sub: "user-1",
+        client: pubkeyB64,
+        host: identity.publicKeyB64,
+      }),
+    );
+  }
   return { ep, server, logs };
 }
 
@@ -136,13 +144,11 @@ describe("IrohPeerServer TCP ALPN", () => {
     conn.close(0n, []);
   });
 
-  it("closes an unknown peer at the shared gate", async () => {
+  it("closes a connection from a device that was never admitted", async () => {
     const { ep, server, logs } = await setup(false);
     const conn = await ep.connect(dialAddr(server), ALPN_BYTES);
     await conn.closed();
-    expect(logs.some((l) => l.event === "iroh.tcp.rejected_unknown")).toBe(
-      true,
-    );
+    expect(logs.some((l) => l.event === "iroh.tcp.rejected")).toBe(true);
     expect(server.tcpTunnelCounts().connections).toBe(0);
   });
 });

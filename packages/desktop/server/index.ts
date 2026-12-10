@@ -14,7 +14,6 @@
 // Pack:  S3 (electron-builder) — not wired yet.
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
-import { hostname } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -127,7 +126,7 @@ const agentBrowser = new AgentBrowser({
   } else {
     daemon = await startDaemon({ extraTools: browserTools(agentBrowser) });
     console.log(
-      `[desktop] daemon up — fingerprint ${daemon.fingerprint}, pairedClients ${daemon.pairedClientCount()}`,
+      `[desktop] daemon up — fingerprint ${daemon.fingerprint}, remote control ${daemon.remoteControl.status().enabled ? "on" : "off"}`,
     );
     // Opening the app starts opencode when it isn't running, as the
     // OpenCode desktop app does; the window's first reads wait on it.
@@ -207,7 +206,7 @@ const server = createServer(async (req, res) => {
             ? {
                 running: true,
                 fingerprint: daemon.fingerprint,
-                pairedClients: daemon.pairedClientCount(),
+                remoteControl: daemon.remoteControl.status(),
                 authenticatedPeers: daemon.authenticatedPeerCount(),
               }
             : { running: false },
@@ -216,18 +215,11 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/api/pair/offer") {
-      if (daemon === null) {
-        // Another daemon owns ~/.sidecode — pairing belongs to IT, not us.
-        res.writeHead(503, { "content-type": "text/plain" });
-        res.end("daemon not running in this process — pairing unavailable");
-        return;
-      }
-      // Same payload the menubar minted: a pure function of the daemon
-      // identity plus this host's name (shown in iOS's confirm modal), so
-      // no TTL and no refresh. Admission is gated by the pair window's
-      // open/close (setPairing in openPairWindow), not by this call.
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify(daemon.createPairOffer(hostname())));
+      // QR pairing is gone: devices come in by signing in to the same
+      // account (daemon remoteControl). This route and the pair window
+      // go with the desktop sign-in work.
+      res.writeHead(410, { "content-type": "text/plain" });
+      res.end("pairing was replaced by account sign-in");
       return;
     }
     if (url.pathname === "/api/badge" && req.method === "POST") {
@@ -557,11 +549,6 @@ function openPairWindow(): void {
     pairWin.focus();
     return;
   }
-  // The window IS the admission gate (menubar semantics carried over):
-  // showing it starts admitting pairing attempts, dismissing stops them —
-  // so the QR "always works" exactly while it's visible, and no stranger
-  // can pair against a daemon whose owner isn't looking at a pair window.
-  daemon?.setPairing(true);
   const win = new BrowserWindow({
     width: 420,
     height: 680,
@@ -581,9 +568,6 @@ function openPairWindow(): void {
   win.on("page-title-updated", (e) => e.preventDefault());
   win.once("ready-to-show", () => win.show());
   win.on("closed", () => {
-    // Window closed → close the admission gate. Already-paired clients
-    // still reconnect; only NEW unknown-pubkey pairing is gated.
-    daemon?.setPairing(false);
     pairWin = null;
   });
   pairWin = win;

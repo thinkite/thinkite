@@ -3,9 +3,8 @@ import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { deleteDaemonLock, writeDaemonLock } from "./daemon-lock.ts";
 import { GitWatcherRegistry } from "./git-watch.ts";
 import { resolveThinkiteHome } from "./home.ts";
-import { loadOrCreateIdentity } from "./identity.ts";
+import { loadOrCreateIdentity, publicKeyFromB64 } from "./identity.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
-import { KnownClients } from "./known-clients.ts";
 import { listRecentSessions } from "./opencode/recent.ts";
 import {
   createOpencodeDiscovery,
@@ -16,11 +15,20 @@ import {
   createOpencodeStarter,
   type ResolveOpencode,
 } from "./opencode/service.ts";
-import { createPairOffer } from "./pairing.ts";
 import { PreviewHost } from "./preview/host.ts";
 import type { PreviewRegistry } from "./preview/registry.ts";
 import type { PreviewTool as AgentTool } from "./preview/tools.ts";
+import { loadRemoteControlState } from "./remote-control-state.ts";
+import { createRemoteControl, type RemoteControl } from "./remote-control.ts";
 import { createCommandHandler } from "./router.ts";
+
+/**
+ * Public keys of the account service, base64url. A connect credential
+ * must be signed by one of them. Empty until the service exists; until
+ * then remote control only works with keys passed in `DaemonOptions` or
+ * `THINKITE_ACCOUNT_KEYS`.
+ */
+const ACCOUNT_SERVICE_KEYS: readonly string[] = [];
 
 export interface DaemonOptions {
   /** Override THINKITE_HOME. */
@@ -32,6 +40,14 @@ export interface DaemonOptions {
    * is all Code Mode's catalog shows.
    */
   extraTools?: AgentTool[];
+  /**
+   * Account service public keys to trust instead of the built-in ones
+   * (base64url raw ed25519). `THINKITE_ACCOUNT_KEYS`, comma-separated,
+   * does the same for a daemon started from the command line.
+   */
+  accountServiceKeys?: readonly string[];
+  /** iroh endpoint preset; "minimal" keeps tests offline. */
+  irohPreset?: "n0" | "minimal";
 }
 
 export type { DaemonLock } from "./daemon-lock.ts";
@@ -50,34 +66,20 @@ export type {
   ToolOutcome,
 } from "./preview/registry.ts";
 export type { PreviewTool as AgentTool } from "./preview/tools.ts";
+export type { RemoteControl, RemoteControlStatus } from "./remote-control.ts";
 
 export interface Daemon {
   stop(): Promise<void>;
-  /** Identity fingerprint, for status / pair display. */
+  /** Identity fingerprint, for status display. */
   readonly fingerprint: string;
-  /** Number of paired clients in known_clients.json (snapshot). */
-  pairedClientCount(): number;
-  /** Number of currently authenticated remote peers. */
+  /** The host's public key, base64url — what the account service lists
+   *  this computer under and what devices dial. */
+  readonly publicKey: string;
+  /** Number of remote devices connected with an accepted credential. */
   authenticatedPeerCount(): number;
-  /**
-   * Mint a fresh pair offer pointing at this daemon. Pure: derived from the
-   * daemon's identity + the given serviceName — no per-offer state, no
-   * nonces, no clock dependency, NO side effects. The same daemon always
-   * mints the same offer, so a caller can mint once and cache it.
-   *
-   * Admission is controlled separately via `setPairing` — minting an offer
-   * does NOT open the gate.
-   */
-  createPairOffer(serviceName: string): { encoded: string };
-  /**
-   * Open / close the pair-window admission gate. While open, an unknown
-   * client pubkey that connects is admitted to known_clients; while closed,
-   * unknown pubkeys are rejected. The desktop flips this on the Pair
-   * window's open/close — the window being visible IS the gate, so closing
-   * it stops admitting new devices immediately (no trailing TTL).
-   * Already-paired clients reconnect regardless of this flag.
-   */
-  setPairing(open: boolean): void;
+  /** Whether signed-in devices can reach this host, and whose. Off until
+   *  `enable(ownerId)`; see remote-control.ts. */
+  remoteControl: RemoteControl;
   /**
    * Address + Basic credentials of the user's registered opencode 2
    * service (`~/.local/state/opencode/service.json`, probed via
@@ -106,35 +108,23 @@ export interface Daemon {
 }
 
 /**
- * The Thinkite daemon: the phone's way in. It owns the pairing identity and
- * an iroh endpoint that carries two things — HTTP to the user's opencode
- * service (sessions, prompts, transcripts are all opencode's), and a small
- * RPC for what opencode does not offer the phone (git status and diffs,
- * the folder picker, version negotiation).
+ * The Thinkite daemon: the phone's way in. It owns the host identity and,
+ * while remote control is on, an iroh endpoint that carries two things —
+ * HTTP to the user's opencode service (sessions, prompts, transcripts
+ * are all opencode's), and a small RPC for what opencode does not offer
+ * the phone (git status and diffs, the folder picker, version
+ * negotiation).
  */
 export async function start(options: DaemonOptions = {}): Promise<Daemon> {
   const home = options.homeDir ?? resolveThinkiteHome();
   const identity = loadOrCreateIdentity(home);
-  const knownClients = KnownClients.load(home);
-
-  // Pair-window admission gate. The desktop flips this via `setPairing` on
-  // the Pair window's open/close; `IrohPeerServer.isPairing` reads it on
-  // every incoming connection. Closed by default — the window must be open
-  // for an unknown pubkey to be admitted.
-  //
-  // THINKITE_PAIRING_OPEN=1 forces the gate open for the whole daemon
-  // lifetime — dev/CLI affordance for pairing a fresh device when the
-  // daemon runs headless via `thinkite up` (the CLI `pair` command
-  // prints the QR from a separate process, so it can't flip the
-  // in-process gate the way the menubar window does). Don't run a
-  // long-lived daemon with this set: any device that scans the QR (or
-  // learns the pubkey) gets admitted while it's up.
-  let pairingOpen = process.env.THINKITE_PAIRING_OPEN === "1";
-  if (pairingOpen) {
-    console.log(
-      "[thinkite] pairing gate FORCED OPEN via THINKITE_PAIRING_OPEN=1 — new devices will be admitted",
-    );
-  }
+  const serviceKeys = (
+    options.accountServiceKeys ??
+    process.env.THINKITE_ACCOUNT_KEYS?.split(",")
+      .map((k) => k.trim())
+      .filter((k) => k !== "") ??
+    ACCOUNT_SERVICE_KEYS
+  ).map(publicKeyFromB64);
 
   // opencode 2 endpoint for the desktop `/oc` proxy and the phone's iroh
   // HTTP tunnel: the user's registered background service
@@ -203,35 +193,43 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     previews: previewHost.registry,
   });
 
-  // The remote transport: iroh QUIC listener on the pairing identity
-  // (EndpointId == pairing pubkey). Failure to load the napi binding
-  // (or to bind) degrades to a log line rather than crashing — the
-  // desktop GUI does not need it — but remote clients can't connect until
-  // the daemon restarts cleanly.
-  const iroh = new IrohPeerServer({
-    identity,
-    knownClients,
-    commandHandler,
-    isPairing: () => pairingOpen,
-    // HTTP tunnel target: the same registered opencode service the desktop
-    // proxy uses, re-resolved per request (5 s discovery cache).
-    opencode: resolveOpencode,
-    log: (event, data) =>
-      console.log(
-        `[thinkite] ${event}${data ? ` ${JSON.stringify(data)}` : ""}`,
-      ),
+  // The remote transport: an iroh QUIC listener on the host identity
+  // (EndpointId == host public key), up only while remote control is on.
+  const remoteControl = createRemoteControl({
+    home,
+    canVerify: serviceKeys.length > 0,
+    createServer: (ownerId) =>
+      new IrohPeerServer({
+        identity,
+        ownerId,
+        serviceKeys,
+        commandHandler,
+        // HTTP tunnel target: the same registered opencode service the
+        // desktop proxy uses, re-resolved per request (5 s discovery
+        // cache).
+        opencode: resolveOpencode,
+        preset: options.irohPreset,
+        log: (event, data) =>
+          console.log(
+            `[thinkite] ${event}${data ? ` ${JSON.stringify(data)}` : ""}`,
+          ),
+      }),
   });
-  void iroh.start().catch((err: unknown) => {
+  // Remote control stays on across restarts. A failure to load the napi
+  // binding (or to bind) degrades to a log line rather than crashing —
+  // the desktop GUI does not need it — but remote devices can't connect
+  // until it is enabled again or the daemon restarts cleanly.
+  const resumed = loadRemoteControlState(home);
+  void remoteControl.resume().catch((err: unknown) => {
     console.log(
-      `[thinkite] iroh.unavailable — remote clients cannot connect: ${
+      `[thinkite] iroh.unavailable — remote devices cannot connect: ${
         err instanceof Error ? err.message : String(err)
       }`,
     );
   });
 
-  // Advertise that we're running so `thinkite pair` can mint offers
-  // without spawning its own daemon. The lock just records "a daemon owns
-  // this $THINKITE_HOME".
+  // Advertise that we're running: the lock records "a daemon owns this
+  // $THINKITE_HOME", so a second host does not start one beside it.
   writeDaemonLock(home, {
     pid: process.pid,
     startedAt: Date.now(),
@@ -239,45 +237,39 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
 
   // Best-effort sync cleanup: if our parent kills us ungracefully (signal
   // not delivered to handler, hard SIGKILL elsewhere), we still try to
-  // remove the lock here. `pair-command` falls back to PID liveness check
-  // so a leftover lock file is harmless either way — it'd just be
-  // recognized as stale.
+  // remove the lock here. Readers check PID liveness, so a leftover lock
+  // file is harmless either way — it is recognized as stale.
   process.on("exit", () => deleteDaemonLock(home));
 
-  console.log(
-    `thinkite daemon (protocol ${PROTOCOL_VERSION}) — iroh listener starting`,
-  );
+  console.log(`thinkite daemon (protocol ${PROTOCOL_VERSION})`);
   console.log(`fingerprint: ${identity.fingerprint}`);
-  console.log(`paired clients: ${knownClients.list().length}`);
-
   console.log(
-    `thinkite daemon (protocol ${PROTOCOL_VERSION}) — iroh listener starting`,
+    `remote control: ${resumed === null ? "off" : `on for ${resumed.ownerId}`}`,
   );
-  console.log(`fingerprint: ${identity.fingerprint}`);
-  console.log(`paired clients: ${knownClients.list().length}`);
 
   return {
     fingerprint: identity.fingerprint,
-    pairedClientCount: () => knownClients.list().length,
-    authenticatedPeerCount: () => iroh.authenticatedCount(),
+    publicKey: identity.publicKeyB64,
+    authenticatedPeerCount: () =>
+      remoteControl.server()?.authenticatedCount() ?? 0,
+    remoteControl: {
+      status: remoteControl.status,
+      enable: remoteControl.enable,
+      disable: remoteControl.disable,
+    },
     opencode: resolveOpencode,
     watchGit: (cwd, onChange) =>
       gitWatchers.getOrCreate(cwd).subscribe(onChange),
     previews: previewHost.registry,
-    createPairOffer: (serviceName) => {
-      const { encoded } = createPairOffer(identity, serviceName);
-      return { encoded };
-    },
-    setPairing: (open) => {
-      pairingOpen = open;
-    },
     async stop() {
       // Release fs.watch handles + cached SimpleGit instances; safe to
-      // call before or after iroh.stop(), no interaction with peers.
+      // call before or after the listener stops, no interaction with peers.
       gitWatchers.disposeAll();
       previewHost.stop();
       deleteDaemonLock(home);
-      await iroh.stop();
+      // Stops the listener for this run only; remote control itself stays
+      // on and resumes at the next start.
+      await remoteControl.shutdown();
       console.log("thinkite daemon stopped");
     },
   };

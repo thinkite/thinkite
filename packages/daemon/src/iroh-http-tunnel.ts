@@ -1,8 +1,8 @@
 // The daemon's second iroh ALPN (`thinkite/http/1`): a plain-HTTP/1.1
 // reverse tunnel to the opencode server. One bi-stream carries one HTTP/1.1
 // connection; the duplex adapter feeds each stream into a non-listening
-// proxy server. Connections arrive pre-authenticated — the known_clients
-// gate in IrohPeerServer runs before the tunnel sees them, and Basic auth
+// proxy server. Connections arrive admitted — IrohPeerServer only hands
+// over one whose device holds an accepted credential — and Basic auth
 // toward opencode is injected inside the proxy so the password never
 // leaves the daemon.
 
