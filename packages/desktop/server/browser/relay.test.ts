@@ -220,6 +220,8 @@ const chrome = {
       emit("tabs.onRemoved", tabId);
     },
     onUpdated: ev("tabs.onUpdated"),
+    onMoved: ev("tabs.onMoved"),
+    onAttached: ev("tabs.onAttached"),
     onRemoved: ev("tabs.onRemoved"),
   },
   tabGroups: {
@@ -966,6 +968,51 @@ describe("the browser relay, with the real extension", () => {
     await waitFor(() => !listed(63));
     uiSend({ type: "tab", action: "activate", tabId: 100 });
     await waitFor(() => lastStatus()?.activeTabId === 100);
+  });
+
+  it("lists the tabs in the browser's order", async () => {
+    const order = () =>
+      lastStatus()
+        ?.tabs.map((t: any) => t.tabId)
+        .join();
+    // `index` is a tab's place in the browser's tab strip.
+    browserTabs.get(100).index = 5;
+    for (const [id, index] of [
+      [66, 2],
+      [67, 9],
+    ]) {
+      browserTabs.set(id, {
+        id,
+        windowId: 1,
+        index,
+        title: `Tab ${id}`,
+        url: `https://tab${id}.example/`,
+      });
+      moveTab(id, appGroup());
+      await waitFor(() => lastStatus()?.activeTabId === id);
+    }
+    check(
+      "a tab dropped ahead of another is listed ahead of it",
+      order() === "66,100,67",
+      order(),
+    );
+    browserTabs.get(67).index = 0;
+    emit("tabs.onMoved", 67, { windowId: 1, fromIndex: 9, toIndex: 0 });
+    check(
+      "a tab moved in the tab strip moves in the list",
+      await waitFor(() => order() === "67,66,100"),
+      order(),
+    );
+    uiSend({ type: "tab", action: "activate", tabId: 66 });
+    await waitFor(() => lastStatus()?.activeTabId === 66);
+    uiSend({ type: "tab", action: "close", tabId: 66 });
+    check(
+      "the tab after a closed one takes over the screen",
+      await waitFor(() => !listed(66) && lastStatus()?.activeTabId === 100),
+      JSON.stringify(lastStatus()),
+    );
+    uiSend({ type: "tab", action: "close", tabId: 67 });
+    await waitFor(() => !listed(67));
   });
 
   it("takes a tab that joined the group while the app was away", async () => {

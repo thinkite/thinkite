@@ -79,6 +79,7 @@ let reconnectAttempt = 0;
 
 // Every tab the debugger is attached to: tabId -> session. Only `activeTabId` runs a screencast;
 // the others stay attached but idle (Page.stopScreencast) so CPU stays flat.
+// The map's order is the order the panel shows the tabs in: the browser's own (syncOrder).
 // session = { tabId, windowId, title, url, grouped, lastFrameAt, lastReapplyAt, dialog, select, fileChooser }
 //   grouped: the tab has been seen in the app's tab group (leaving the group then gives it back to the person)
 //   dialog: an open alert / confirm / prompt / beforeunload, which blocks the page until the app answers it
@@ -584,6 +585,10 @@ async function activateTab(tabId) {
 async function releaseTab(tabId, { close = false, detach = false } = {}) {
   const session = sessions.get(tabId);
   if (!session) return;
+  // The tab that takes over the screen is the one after it in the tab strip, else the one before, as in a browser.
+  const order = Array.from(sessions.keys());
+  const at = order.indexOf(tabId);
+  const next = order[at + 1] ?? order[at - 1];
   sessions.delete(tabId);
   agentAutoAttach.delete(tabId);
   const wasActive = activeTabId === tabId;
@@ -608,7 +613,6 @@ async function releaseTab(tabId, { close = false, detach = false } = {}) {
   }
 
   if (wasActive) {
-    const next = Array.from(sessions.keys()).pop();
     if (next !== undefined) {
       await activateTab(next);
       return;
@@ -699,6 +703,7 @@ async function reconcileTab(tabId, { show = false } = {}) {
   if (!inGroup || !socketOpen()) return;
   if (await attachTab(tab, { quiet: true })) {
     sessions.get(tabId).grouped = true;
+    await syncOrder();
     if (show || activeTabId === null) await activateTab(tabId);
     else announceState();
     return;
@@ -761,6 +766,47 @@ function reconcileAllSoon() {
   }, GROUP_SETTLE_MS);
 }
 
+/**
+ * Puts the held tabs in the order the browser shows them: by window, then by place in the tab strip. The panel draws
+ * them in this order, so the group in the browser and the tabs in the panel read the same. Always through enqueue.
+ * Answers whether the order changed. Nothing moves while a tab's place is unknown (it is on its way out).
+ */
+async function syncOrder() {
+  const before = Array.from(sessions.keys());
+  const tabs = await Promise.all(
+    before.map((tabId) => chrome.tabs.get(tabId).catch(() => null)),
+  );
+  if (tabs.some((tab) => typeof tab?.index !== "number")) return false;
+  const place = new Map(tabs.map((tab) => [tab.id, tab]));
+  const after = before
+    .filter((tabId) => sessions.has(tabId))
+    .sort((a, b) => {
+      const x = place.get(a);
+      const y = place.get(b);
+      return x.windowId - y.windowId || x.index - y.index;
+    });
+  for (const tabId of after)
+    sessions.get(tabId).windowId = place.get(tabId).windowId;
+  if (after.every((tabId, i) => tabId === before[i])) return false;
+  const held = new Map(sessions);
+  for (const tabId of after) sessions.delete(tabId);
+  for (const tabId of after) sessions.set(tabId, held.get(tabId));
+  return true;
+}
+
+// The browser reports every step of a drag; the panel follows once it rests.
+const ORDER_SETTLE_MS = 150;
+let orderTimer = null;
+function orderSoon() {
+  clearTimeout(orderTimer);
+  orderTimer = setTimeout(() => {
+    orderTimer = null;
+    void enqueue(async () => {
+      if (await syncOrder()) announceState();
+    });
+  }, ORDER_SETTLE_MS);
+}
+
 async function createTab(rawUrl) {
   const url = normalizeUrl(rawUrl) || "about:blank";
   let tab;
@@ -779,6 +825,7 @@ async function createTab(rawUrl) {
   }
   if (await attachTab(tab)) {
     await joinGroup(tab);
+    await syncOrder();
     await activateTab(tab.id);
     return tab.id;
   }
@@ -810,6 +857,7 @@ async function adoptOpenedTab(tabId, openerTabId) {
   if (await attachTab(tab)) {
     // Chrome puts a tab opened from a grouped tab in that group itself; this marks it as seen there.
     await joinGroup(tab);
+    await syncOrder();
     await activateTab(tabId);
   }
 }
@@ -1105,6 +1153,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   )
     reconcileSoon(tabId);
   if (!session) return;
+  if (changeInfo.groupId !== undefined) orderSoon();
   if (changeInfo.title || changeInfo.url) {
     session.title = tab.title || session.title;
     session.url = tab.url || session.url;
@@ -1117,6 +1166,14 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   ) {
     void reapplyOnNavigation(tabId);
   }
+});
+
+// One of our tabs was moved in the tab strip, or to another window.
+chrome.tabs.onMoved.addListener((tabId) => {
+  if (sessions.has(tabId)) orderSoon();
+});
+chrome.tabs.onAttached.addListener((tabId) => {
+  if (sessions.has(tabId)) orderSoon();
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
