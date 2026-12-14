@@ -157,6 +157,56 @@ html[data-desktop-shell]
   -webkit-app-region: no-drag;
 }
 
+/* A side panel's tab strip (components/PanelTabs). It scrolls sideways
+   without a scrollbar when the tabs do not fit; an edge that has tabs
+   beyond it fades out. The fades follow the scroll position through a
+   scroll timeline, which is inactive (no fade) while everything fits. */
+@property --panel-tabs-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --panel-tabs-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes panel-tabs-fade-start {
+  from {
+    --panel-tabs-fade-start: 0px;
+  }
+  to {
+    --panel-tabs-fade-start: 20px;
+  }
+}
+@keyframes panel-tabs-fade-end {
+  from {
+    --panel-tabs-fade-end: 20px;
+  }
+  to {
+    --panel-tabs-fade-end: 0px;
+  }
+}
+.panel-tabs-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--panel-tabs-fade-start),
+    #000 calc(100% - var(--panel-tabs-fade-end)),
+    transparent
+  );
+  animation:
+    panel-tabs-fade-start linear both,
+    panel-tabs-fade-end linear both;
+  animation-timeline: scroll(self inline), scroll(self inline);
+  animation-range:
+    0 20px,
+    calc(100% - 20px) 100%;
+}
+
 /* The browser panel's stage (components/browser/stage.ts): the picture of
    a tab of the user's browser, and over it the page UI a stream cannot
    show. Everything floats inside the stage: nothing here may change its

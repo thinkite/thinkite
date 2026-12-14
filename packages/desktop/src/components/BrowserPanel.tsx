@@ -1,7 +1,6 @@
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useSelector } from "@tanstack/react-store";
@@ -10,9 +9,9 @@ import {
   ArrowRightIcon,
   ExternalLinkIcon,
   GlobeIcon,
-  PlusIcon,
+  Link2Icon,
   RotateCwIcon,
-  XIcon,
+  Undo2Icon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -30,15 +29,17 @@ import {
 import { isDesktopShell } from "../lib/desktop-shell";
 import { stoppedServerAt, usePreviews } from "../lib/previews";
 import { StreamStage } from "./browser/stage";
+import { PanelTabs } from "./PanelTabs";
 
 // The browser surface: tabs of the user's own browser, signed in as they
 // are there. The Thinkite extension in that browser holds the tabs and
 // streams the one on screen; the picture and the input going back are
 // components/browser/stage. A tab is either one the app opened (in the
 // background of the user's browser) or one the user lent from there with
-// the extension's toolbar button. The tab strip works as the terminal
-// surface's does: × and + at its end, + always last. The tabs are the
-// browser's, so every chat session shows the same ones. A page the agent
+// the extension's toolbar button; a lent tab has a link for its icon and is
+// handed back, not closed. The tab strip is the terminal surface's
+// (PanelTabs). The tabs are the browser's, so every chat session shows the
+// same ones. A page the agent
 // asks to show (lib/previews) opens here as a tab, and a stopped server
 // leaves its tab where it is, with a note.
 
@@ -136,7 +137,7 @@ export function BrowserPanel({
 
   const iconButton = (
     label: string,
-    icon: typeof PlusIcon,
+    icon: typeof GlobeIcon,
     onClick: () => void,
     isDisabled = false,
   ) => (
@@ -154,41 +155,27 @@ export function BrowserPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-[var(--color-border)] px-2">
-        <div className="min-w-0 flex-1">
-          {tabs.length > 0 && current !== undefined ? (
-            <TabList
-              aria-label="Pages"
-              role="tablist"
-              size="sm"
-              value={String(current.tabId)}
-              onChange={(v) => {
-                setDraft(null);
-                selectBrowserTab(Number(v));
-              }}
-            >
-              {tabs.map((tab) => (
-                <Tab
-                  key={tab.tabId}
-                  value={String(tab.tabId)}
-                  label={tabLabel(tab)}
-                  panelId="browser-page"
-                  className="max-w-40"
-                />
-              ))}
-            </TabList>
-          ) : null}
-        </div>
-        {/* As in the terminal surface: + stays last, × comes and goes to
-            its left. */}
-        {current !== undefined
-          ? iconButton(
-              current.created ? "Close tab" : "Give this tab back",
-              XIcon,
-              () => closeBrowserTab(current.tabId),
-            )
-          : null}
-        {iconButton("New tab", PlusIcon, () => openBrowserTab(), !isReady)}
+      <div className="h-10 shrink-0 border-b border-[var(--color-border)] px-2">
+        <PanelTabs
+          label="Pages"
+          tabs={tabs.map((tab) => ({
+            id: String(tab.tabId),
+            label: tabLabel(tab),
+            icon: tab.created ? <GlobeIcon /> : <Link2Icon />,
+            closeLabel: tab.created ? "Close tab" : "Give this tab back",
+            closeIcon: tab.created ? undefined : <Undo2Icon />,
+            panelId: "browser-page",
+          }))}
+          activeId={current === undefined ? undefined : String(current.tabId)}
+          onSelect={(id) => {
+            setDraft(null);
+            selectBrowserTab(Number(id));
+          }}
+          onClose={(id) => closeBrowserTab(Number(id))}
+          onAdd={() => openBrowserTab()}
+          addLabel="New tab"
+          isAddDisabled={!isReady}
+        />
       </div>
       {/* Always one row high: the page is laid out at the stage's size, so
           nothing above the stage may come and go with the tab. */}
