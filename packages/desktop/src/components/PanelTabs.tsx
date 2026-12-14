@@ -14,7 +14,8 @@ import {
 // side: the title, which also covers the pill's padding, and the close
 // button at the pill's end. The close button is at the end, not at the
 // start: a second press on + then lands on the new tab's title, not on its
-// close button. A middle click anywhere on a tab closes it.
+// close button. A middle click anywhere on a tab closes it; a mouse wheel
+// over a full strip scrolls it.
 
 export type PanelTab = {
   id: string;
@@ -70,6 +71,24 @@ export function PanelTabs({
       inline: "nearest",
     });
   }, [activeId, tabCount]);
+
+  // A mouse wheel turns one way only, so over a full strip it moves the tabs
+  // sideways. A trackpad's sideways swipe is left to the browser. (Not
+  // React's onWheel: that listener is passive and could not keep the wheel
+  // from also scrolling whatever is behind the strip.)
+  useEffect(() => {
+    const el = strip.current;
+    if (el === null) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.deltaY === 0) return;
+      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      if (el.scrollWidth <= el.clientWidth) return;
+      event.preventDefault();
+      el.scrollLeft += event.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step =
