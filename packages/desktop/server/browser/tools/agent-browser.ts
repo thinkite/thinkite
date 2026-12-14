@@ -38,10 +38,15 @@ const CONTENT_REQUESTS = new Set([
 // github.com stays "in flight" for good), others are long polls.
 const SLOW_REQUEST_MS = 1500;
 const DEFAULT_IDLE_MS = 60_000;
-/** The box Playwright draws around the element of an action that has no
- *  point of its own (fill, select). */
+/** The box Playwright draws around the element of an action. */
 const ACTION_HIGHLIGHT =
   "outline: 2px solid rgba(37, 99, 235, 0.9); background: rgba(37, 99, 235, 0.12); border-radius: 4px;";
+/** The dot under the tip of Playwright's pointer, at the place a click will
+ *  land. The pointer is a black arrow that reads as the person's own mouse;
+ *  the dot is what says it is the agent's. It fades with the box, before the
+ *  click itself. */
+const ACTION_POINT =
+  "width: 28px; height: 28px; border-radius: 50%; outline: 2px solid rgba(37, 99, 235, 0.9); background: rgba(37, 99, 235, 0.35);";
 /** Who opened a tab when a call carries no session id. */
 const NO_SESSION = "";
 
@@ -309,7 +314,11 @@ export class AgentBrowser {
         .showActions({
           cursor: "pointer",
           duration: this.options.showActionsMs,
-          style: { title: "display: none", highlight: ACTION_HIGHLIGHT },
+          style: {
+            title: "display: none",
+            highlight: ACTION_HIGHLIGHT,
+            point: ACTION_POINT,
+          },
         })
         .catch(() => undefined);
     const watch: Watch = { inflight: new Map(), lastNetwork: 0, documents: 0 };
