@@ -487,7 +487,7 @@ export class AgentBrowser {
 
   locate(page: Page, refOrSelector: string): Locator {
     return isRef(refOrSelector)
-      ? page.locator(`aria-ref=${refOrSelector}`)
+      ? page.getByRef(refOrSelector)
       : page.locator(refOrSelector).first();
   }
 

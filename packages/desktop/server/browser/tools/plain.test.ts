@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AgentBrowser } from "./agent-browser.ts";
-import { browserTools } from "./plain.ts";
+import { browserTools, typingPace } from "./plain.ts";
 import { compact } from "./snapshot.ts";
 
 const agent = new AgentBrowser({ ownHosts: ["127.0.0.1:5199"] });
@@ -19,6 +19,7 @@ describe("browser tools", () => {
       "browser_snapshot",
       "browser_click",
       "browser_fill",
+      "browser_type",
       "browser_press",
       "browser_select",
       "browser_evaluate",
@@ -40,13 +41,30 @@ describe("browser tools", () => {
     expect(outcome.isError).toBe(true);
     expect(outcome.text).toContain("browser is not connected");
     // The relay is there but the extension is not.
-    agent.attach({ connected: () => false, endpoint: () => "ws://unused" });
+    agent.attach({
+      connected: () => false,
+      endpoint: () => "ws://unused",
+      acting: () => undefined,
+    });
     const again = await tool("browser_navigate").call(
       { url: "example.com" },
       { directory: "/p", sessionID: "ses_1" },
     );
     expect(again.isError).toBe(true);
     expect(again.text).toContain("Thinkite extension");
+  });
+
+  it("pace typing as asked, within what a call has time for", () => {
+    expect(typingPace(40, undefined)).toEqual({ delay: 0, note: "" });
+    expect(typingPace(40, 30)).toEqual({ delay: 30, note: "" });
+    // No more than 200 ms between keys.
+    expect(typingPace(40, 5000).delay).toBe(200);
+    // 1000 keys at 50 ms would take 50 s: the pause is shortened and the result says so.
+    const long = typingPace(1000, 50);
+    expect(long.delay).toBe(20);
+    expect(long.note).toContain("20 ms between keys, not 50");
+    expect(() => typingPace(40, "slow")).toThrow(/milliseconds/);
+    expect(() => typingPace(40, -1)).toThrow(/milliseconds/);
   });
 
   it("open web pages only, and never the app itself", () => {

@@ -22,11 +22,16 @@ import { DEFAULT_MAX_LINES, MAX_MAX_LINES } from "./snapshot";
 /** The longest a navigation waits for the page to go quiet before its
  *  snapshot. */
 const NAVIGATE_SETTLE_MS = 4000;
-/** The same, after a click / fill / press / select. */
+/** The same, after a click / fill / type / press / select. */
 const ACTION_SETTLE_MS = 1500;
 const DIFF_LINES = 40;
 const DEFAULT_WAIT_MS = 10_000;
 const MAX_WAIT_MS = 30_000;
+/** browser_type: the longest text, the longest pause between keys, and the
+ *  longest the pauses may add up to (a call is abandoned after 45 s). */
+const MAX_TYPE_CHARS = 2000;
+const MAX_KEY_DELAY_MS = 200;
+const TYPE_BUDGET_MS = 20_000;
 
 const TAB = {
   type: "string",
@@ -161,6 +166,8 @@ const DEFINITIONS: Definition[] = [
     name: "browser_fill",
     description:
       "Replace the text of an input, textarea or editable element. `submit: true` presses Enter afterwards.\n" +
+      "Everything in the field is replaced; to add to what is there use browser_type. " +
+      "The ref of an iframe that holds an editor (a mail body, a rich-text field) stands for that editor. " +
       "Returns what changed on the page. For a native <select> use browser_select; for a checkbox or radio button use browser_click.",
     inputSchema: {
       type: "object",
@@ -175,6 +182,33 @@ const DEFINITIONS: Definition[] = [
         submit: {
           type: "boolean",
           description: "Press Enter in the field afterwards. Default false.",
+        },
+      },
+      required: ["tab", "text"],
+    },
+  },
+  {
+    name: "browser_type",
+    description:
+      "Type text key by key into the focused element, or into ref / selector after focusing it. Does not clear the field.\n" +
+      "For rich-text editors, search boxes with suggestions and fields that react to keys; browser_fill is quicker for a plain input. " +
+      "A line break in the text presses Enter. The ref of an iframe that holds an editor (a mail body, a rich-text field) stands for that editor. " +
+      "The text goes in at the field's caret, and a click moves the caret to where the click landed, so do not click an editor before typing into it. " +
+      "Without ref or selector the keys go to whatever has the focus. Returns what changed on the page.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tab: TAB,
+        text: { type: "string", description: "The characters to type." },
+        ref: REF,
+        selector: SELECTOR,
+        delay: {
+          type: "number",
+          description: `Milliseconds to wait between keys, 0 to ${MAX_KEY_DELAY_MS}. Default 0.`,
+        },
+        submit: {
+          type: "boolean",
+          description: "Press Enter afterwards. Default false.",
         },
       },
       required: ["tab", "text"],
@@ -297,7 +331,7 @@ function target(page: Page, args: Args): Target | null {
       throw new Error(
         `"${String(args.ref)}" is not a ref. Refs look like "e12" and come from browser_snapshot.`,
       );
-    return { locator: page.locator(`aria-ref=${ref}`), ref };
+    return { locator: page.getByRef(ref), ref };
   }
   if (hasSelector) {
     const selector = String(args.selector);
@@ -356,7 +390,18 @@ async function opened(browser: AgentBrowser, except: Page): Promise<string[]> {
 
 /** Runs an action and reports what it changed. `did` says what was done;
  *  as a function it is asked after the action. */
-async function act(
+function act(
+  browser: AgentBrowser,
+  page: Page,
+  did: string | (() => string),
+  run: () => Promise<unknown>,
+): Promise<string> {
+  // The page has to settle as well as take the action: a hidden page's
+  // timers run about once a second.
+  return browser.acting(() => acted(browser, page, did, run));
+}
+
+async function acted(
   browser: AgentBrowser,
   page: Page,
   did: string | (() => string),
@@ -388,6 +433,69 @@ async function act(
       await browser.snapshot(page, { diff: true, maxLines: DIFF_LINES }),
     );
   return out.join("\n");
+}
+
+/** The pause between keys a call gets: what it asked for, within the
+ *  limits. `note` says so when the pause had to be shortened. */
+export function typingPace(
+  length: number,
+  delay: unknown,
+): { delay: number; note: string } {
+  if (!given(delay)) return { delay: 0, note: "" };
+  if (typeof delay !== "number" || !Number.isFinite(delay) || delay < 0)
+    throw new Error(
+      `\`delay\` is a number of milliseconds, 0 to ${MAX_KEY_DELAY_MS}.`,
+    );
+  const asked = Math.min(Math.round(delay), MAX_KEY_DELAY_MS);
+  const fits = Math.floor(TYPE_BUDGET_MS / Math.max(1, length));
+  if (asked <= fits) return { delay: asked, note: "" };
+  return {
+    delay: fits,
+    note: ` (${fits} ms between keys, not ${asked}: the typing has to fit in ${TYPE_BUDGET_MS / 1000} s)`,
+  };
+}
+
+const EDITABLE =
+  '[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], textarea, input:not([type="hidden"])';
+
+/**
+ * Where text meant for this element goes. A rich-text editor is often an
+ * iframe, and the snapshot folds the nameless editable element inside it
+ * away, so the iframe's ref is the one an agent has: it stands for the editor
+ * inside. What is done with the result is Playwright's own fill and focus.
+ */
+async function editorIn(locator: Locator): Promise<Locator> {
+  const tag = await locator.evaluate((el) => el.tagName);
+  if (tag !== "IFRAME" && tag !== "FRAME") return locator;
+  const frame = locator.contentFrame();
+  const body = frame.locator("body");
+  const whole = await body.evaluate(
+    (el) =>
+      (el as HTMLElement).isContentEditable ||
+      el.ownerDocument.designMode === "on",
+  );
+  if (whole) return body;
+  const inner = frame.locator(EDITABLE).first();
+  if ((await inner.count()) === 0)
+    throw new Error(
+      "That iframe holds no text field or editor to put text in. For keys meant for the frame itself, click it and call browser_type without ref or selector.",
+    );
+  return inner;
+}
+
+/** Keys with nothing focused go nowhere: say so instead of typing. */
+async function requireFocus(page: Page): Promise<void> {
+  const focused = await page.evaluate(() => {
+    const active = document.activeElement;
+    if (!active) return false;
+    if (active === document.body || active === document.documentElement)
+      return document.designMode === "on" || document.body.isContentEditable;
+    return true;
+  });
+  if (!focused)
+    throw new Error(
+      "Nothing has the focus in this tab, so the keys would go nowhere: click the field first, or name it with `ref` or `selector`.",
+    );
 }
 
 const AsyncFunction = (async () => undefined).constructor as new (
@@ -496,8 +604,36 @@ const HANDLERS: Record<string, Handler> = {
     const did = `filled: ${nameOf(browser, page, element)}${args.submit ? ", then pressed Enter" : ""}`;
     await present(element);
     return act(browser, page, did, async () => {
-      await element.locator.fill(text);
-      if (args.submit) await element.locator.press("Enter");
+      const field = await editorIn(element.locator);
+      await field.fill(text);
+      if (args.submit) await field.press("Enter");
+    });
+  },
+
+  async browser_type(browser, args) {
+    const page = tabOf(browser, args);
+    const text = args.text;
+    if (typeof text !== "string" || !text)
+      throw new Error("`text` is required: the characters to type.");
+    if (text.length > MAX_TYPE_CHARS)
+      throw new Error(
+        `\`text\` is ${text.length} characters and browser_type takes at most ${MAX_TYPE_CHARS}: use browser_fill for long text, or type it in parts.`,
+      );
+    const element = target(page, args);
+    const pace = typingPace(text.length, args.delay);
+    const did =
+      `typed ${text.length} character${text.length === 1 ? "" : "s"}` +
+      (element
+        ? ` into: ${nameOf(browser, page, element)}`
+        : " into the focused element") +
+      pace.note +
+      (args.submit ? ", then pressed Enter" : "");
+    await present(element);
+    return act(browser, page, did, async () => {
+      if (element) await (await editorIn(element.locator)).focus();
+      else await requireFocus(page);
+      await page.keyboard.type(text, { delay: pace.delay });
+      if (args.submit) await page.keyboard.press("Enter");
     });
   },
 
