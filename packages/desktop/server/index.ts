@@ -183,6 +183,7 @@ const browser = new BrowserRelay({
 agentBrowser.attach({
   connected: () => browser.extensionConnected,
   endpoint: () => browser.cdpEndpoint(`ws://127.0.0.1:${PORT}`),
+  acting: (on) => browser.bridge.setActing(on),
 });
 
 const server = createServer(async (req, res) => {

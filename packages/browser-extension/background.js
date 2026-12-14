@@ -95,9 +95,74 @@ let fileChooserSupport = "unknown";
 // A CDP client behind the app (the agent's Playwright) is driving the attached tabs. While
 // it is, every CDP event of an attached tab is also sent to the app, child sessions (iframes, workers) included.
 let agentAttached = false;
-// Tabs where the agent told Chrome to hold new iframes / workers until it has set them up (Playwright does). If the
-// app dies with that still on, nobody would ever let them run, so the extension takes it back itself.
-const agentAutoAttach = new Set();
+// What the agent's client turned on in each tab and has not turned off again: tabId -> Map of key -> [method,
+// params] that takes it back. The app takes these back itself when the client leaves; this copy is for when the app
+// goes away with a client still attached (it quit, crashed or restarted). Left on, they break the next client:
+//   - Runtime.enable on a tab where it is already on announces no execution contexts, so every evaluate of the next
+//     client waits forever;
+//   - Target.setAutoAttach holds new iframes / workers until a client that is gone lets them run;
+//   - init scripts and bindings of the old client would pile up on the page.
+const agentUndo = new Map();
+const AUTO_ATTACH_OFF = [
+  "Target.setAutoAttach",
+  { autoAttach: false, waitForDebuggerOnStart: false, flatten: true },
+];
+
+// Keeps agentUndo in step with a command of the agent's client to a tab (not to a child session: those go with
+// auto-attach). `result` is given once the browser has answered.
+function noteAgentCommand(tabId, method, params, result) {
+  const undo = agentUndo.get(tabId);
+  const set = (key, entry) => {
+    if (undo) undo.set(key, entry);
+    else agentUndo.set(tabId, new Map([[key, entry]]));
+  };
+  if (method === "Target.setAutoAttach") {
+    if (params?.autoAttach) set(method, AUTO_ATTACH_OFF);
+    else undo?.delete(method);
+  } else if (method === "Page.addScriptToEvaluateOnNewDocument") {
+    if (result?.identifier) {
+      set(`script:${result.identifier}`, [
+        "Page.removeScriptToEvaluateOnNewDocument",
+        { identifier: result.identifier },
+      ]);
+    }
+  } else if (method === "Page.removeScriptToEvaluateOnNewDocument") {
+    undo?.delete(`script:${params?.identifier}`);
+  } else if (method === "Runtime.addBinding") {
+    if (params?.name) {
+      set(`binding:${params.name}`, [
+        "Runtime.removeBinding",
+        { name: params.name },
+      ]);
+    }
+  } else if (method === "Runtime.removeBinding") {
+    undo?.delete(`binding:${params?.name}`);
+  } else if (method.endsWith(".enable")) {
+    // Page stays enabled: the extension's own screencast and dialog handling need it.
+    if (method !== "Page.enable") {
+      const disable = `${method.slice(0, -".enable".length)}.disable`;
+      set(disable, [disable, {}]);
+    }
+  } else if (method.endsWith(".disable")) {
+    undo?.delete(method);
+  }
+}
+
+// The app is gone: take back what its client left on, newest first and auto-attach last. Not queued and not awaited,
+// because a command does not resolve while a JS dialog is open.
+function releaseAgentState() {
+  for (const [tabId, undo] of agentUndo) {
+    const entries = Array.from(undo.values()).reverse();
+    const last = entries.filter(([method]) => method === AUTO_ATTACH_OFF[0]);
+    for (const [method, params] of [
+      ...entries.filter((entry) => !last.includes(entry)),
+      ...last,
+    ]) {
+      void cdp(tabId, method, params).catch(() => {});
+    }
+  }
+  agentUndo.clear();
+}
 // Whether the app's browser panel is on screen. Frames are encoded only while it is: the agent may be using the tabs
 // with nobody watching. The app says `ui_ready` when the panel shows and `ui_gone` when it is hidden or closed.
 let uiPresent = false;
@@ -222,6 +287,8 @@ function connectSocket() {
     ws = null;
     uiPresent = false;
     agentAttached = false;
+    clearAgentFocus();
+    releaseAgentState();
     if (keepaliveTimer) {
       clearInterval(keepaliveTimer);
       keepaliveTimer = null;
@@ -291,17 +358,43 @@ async function applyViewport(tabId) {
   }
 }
 
+// Focus emulation makes a page count as visible and focused whatever its tab is doing in the browser. Two things
+// need that: the tab on screen (a hidden page paints nothing, so no frames), and a tab the agent is acting in (a
+// hidden page gets no animation frames, and Playwright's click waits for two of them before it presses). Any other
+// tab is left as the browser has it.
+function streamingFocus(tabId) {
+  return config.focusEmulation && tabId === activeTabId && watching();
+}
+
+function setFocusEmulation(tabId, enabled) {
+  return cdp(tabId, "Emulation.setFocusEmulationEnabled", { enabled }).catch(
+    () => {},
+  );
+}
+
+// The agent starts or ends an action in a tab. Not queued and not awaited: the action's own commands follow this
+// message, and the browser takes a tab's commands in the order they were sent.
+function setAgentFocus(tabId, on) {
+  const session = sessions.get(tabId);
+  if (!session || session.agentFocus === on) return;
+  session.agentFocus = on;
+  if (on) void setFocusEmulation(tabId, true);
+  else if (!streamingFocus(tabId)) void setFocusEmulation(tabId, false);
+}
+
+// The agent is gone (it disconnected, or the app did): no tab is being acted in any more.
+function clearAgentFocus() {
+  for (const tabId of sessions.keys()) setAgentFocus(tabId, false);
+}
+
 async function reapplyOnNavigation(tabId) {
   const session = sessions.get(tabId);
   if (!session) return;
   const now = Date.now();
   if (now - session.lastReapplyAt < 80) return;
   session.lastReapplyAt = now;
-  // Focus emulation only belongs on the tab that is streaming.
-  if (config.focusEmulation && tabId === activeTabId && watching()) {
-    await cdp(tabId, "Emulation.setFocusEmulationEnabled", {
-      enabled: true,
-    }).catch(() => {});
+  if (streamingFocus(tabId) || session.agentFocus) {
+    await setFocusEmulation(tabId, true);
   }
   if (config.syncViewport && socketOpen()) {
     await applyViewport(tabId);
@@ -343,9 +436,7 @@ async function startStreaming(tabId) {
 // Stops frames but keeps the debugger attached, so switching back is cheap.
 async function stopStreaming(tabId) {
   await cdp(tabId, "Page.stopScreencast").catch(() => {});
-  await cdp(tabId, "Emulation.setFocusEmulationEnabled", {
-    enabled: false,
-  }).catch(() => {});
+  if (!sessions.get(tabId)?.agentFocus) await setFocusEmulation(tabId, false);
   await interceptFileChooser(tabId, false);
 }
 
@@ -548,6 +639,7 @@ async function attachTab(tab, { quiet = false } = {}) {
     grouped: false,
     lastFrameAt: 0,
     lastReapplyAt: 0,
+    agentFocus: false,
     dialog: null,
     select: null,
     fileChooser: null,
@@ -590,7 +682,7 @@ async function releaseTab(tabId, { close = false, detach = false } = {}) {
   const at = order.indexOf(tabId);
   const next = order[at + 1] ?? order[at - 1];
   sessions.delete(tabId);
-  agentAutoAttach.delete(tabId);
+  agentUndo.delete(tabId);
   const wasActive = activeTabId === tabId;
   if (wasActive) activeTabId = null;
 
@@ -879,13 +971,6 @@ async function suspendAll() {
   for (const tabId of Array.from(sessions.keys())) {
     if (tabId === activeTabId) await stopStreaming(tabId);
     await cdp(tabId, "Emulation.clearDeviceMetricsOverride").catch(() => {});
-    if (agentAutoAttach.delete(tabId)) {
-      await cdp(tabId, "Target.setAutoAttach", {
-        autoAttach: false,
-        waitForDebuggerOnStart: false,
-        flatten: true,
-      }).catch(() => {});
-    }
   }
 }
 
@@ -949,9 +1034,10 @@ async function handleUiMessage(msg) {
     await enqueue(async () => {
       const tabId = activeTabId;
       if (focusChanged && tabId !== null && watching()) {
-        await cdp(tabId, "Emulation.setFocusEmulationEnabled", {
-          enabled: config.focusEmulation,
-        }).catch(() => {});
+        await setFocusEmulation(
+          tabId,
+          config.focusEmulation || Boolean(sessions.get(tabId)?.agentFocus),
+        );
       }
       if (viewportChanged) {
         for (const id of Array.from(sessions.keys())) await applyViewport(id);
@@ -1012,6 +1098,11 @@ async function handleUiMessage(msg) {
   // ---- Agent channel (experiment) ----
   if (msg.type === "agent") {
     agentAttached = Boolean(msg.attached);
+    if (!agentAttached) clearAgentFocus();
+    return;
+  }
+  if (msg.type === "agentFocus") {
+    setAgentFocus(msg.tabId, Boolean(msg.on));
     return;
   }
   // One CDP command for an attached tab, or for a child session of it. A plain pass-through: what may be sent is
@@ -1027,12 +1118,16 @@ async function handleUiMessage(msg) {
     const target = msg.sessionId
       ? { tabId: msg.tabId, sessionId: msg.sessionId }
       : { tabId: msg.tabId };
-    if (!msg.sessionId && msg.method === "Target.setAutoAttach") {
-      if (msg.params?.autoAttach) agentAutoAttach.add(msg.tabId);
-      else agentAutoAttach.delete(msg.tabId);
-    }
+    if (!msg.sessionId) noteAgentCommand(msg.tabId, msg.method, msg.params);
+    const connection = ws;
     chrome.debugger.sendCommand(target, msg.method, msg.params || {}).then(
-      (result) => reply({ result: result || {} }),
+      (result) => {
+        // Only while this is still the connection the command came on: after it closed, the tab was cleaned up.
+        if (!msg.sessionId && ws === connection) {
+          noteAgentCommand(msg.tabId, msg.method, msg.params, result || {});
+        }
+        reply({ result: result || {} });
+      },
       (err) => reply({ error: err?.message || String(err) }),
     );
     return;

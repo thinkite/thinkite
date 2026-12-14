@@ -1552,6 +1552,97 @@ describe("the browser relay, with the real extension", () => {
       media.result && !media.error && calls.length === 0,
       JSON.stringify(media),
     );
+
+    // Focus emulation is the extension's: on for the tab on screen, and for
+    // a tab the client is acting in, for as long as the action runs.
+    const focusCalls = () =>
+      calls
+        .filter(
+          (c) =>
+            c.tabId === 100 &&
+            c.method === "Emulation.setFocusEmulationEnabled",
+        )
+        .map((c) => c.params.enabled);
+    const ownFocus = await rpc(
+      "Emulation.setFocusEmulationEnabled",
+      { enabled: true },
+      "tab-100",
+    );
+    check(
+      "the client's own focus emulation is answered but never sent",
+      ownFocus.result && !ownFocus.error && calls.length === 0,
+      JSON.stringify(ownFocus),
+    );
+    const wasWatching = ui.watching;
+    check(
+      "tab 100 is the tab on screen",
+      lastStatus()?.activeTabId === 100,
+      JSON.stringify(lastStatus()),
+    );
+    ui.watching = false;
+    announce();
+    await sleep(80);
+
+    calls.length = 0;
+    await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
+    check(
+      "a command outside an action leaves a tab nobody looks at as it is",
+      focusCalls().length === 0,
+      cdpCalls(100).join(),
+    );
+    relay.bridge.setActing(true);
+    await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
+    await rpc("Runtime.evaluate", { expression: "2" }, "tab-100");
+    check(
+      "an action turns focus emulation on in its tab, once, ahead of its first command",
+      cdpCalls(100).join(" > ") ===
+        "Runtime.evaluate > Emulation.setFocusEmulationEnabled > Runtime.evaluate > Runtime.evaluate" &&
+        focusCalls().join() === "true",
+      cdpCalls(100).join(" > "),
+    );
+    relay.bridge.setActing(false);
+    check(
+      "the end of the action turns it off again",
+      await waitFor(() => focusCalls().join() === "true,false"),
+      focusCalls().join(),
+    );
+
+    calls.length = 0;
+    ui.watching = true;
+    announce();
+    await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
+    relay.bridge.setActing(true);
+    await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
+    relay.bridge.setActing(false);
+    await sleep(80);
+    check(
+      "the tab on screen keeps focus emulation when an action in it ends",
+      !focusCalls().includes(false),
+      focusCalls().join(),
+    );
+    relay.bridge.setActing(true);
+    await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
+    calls.length = 0;
+    ui.watching = false;
+    announce();
+    await waitFor(() => cdpCalls(100).includes("Page.stopScreencast"));
+    await sleep(60);
+    check(
+      "a tab that leaves the screen during an action keeps it until the action ends",
+      focusCalls().length === 0,
+      cdpCalls(100).join(),
+    );
+    relay.bridge.setActing(false);
+    check(
+      "and loses it then",
+      await waitFor(() => focusCalls().join() === "false"),
+      focusCalls().join(),
+    );
+    ui.watching = wasWatching;
+    announce();
+    await sleep(80);
+    calls.length = 0;
+
     check(
       "unknown session is an error",
       /not found/.test((await rpc("Page.enable", {}, "NOPE")).error?.message),
@@ -1685,6 +1776,114 @@ describe("the browser relay, with the real extension", () => {
           m.type === "cdpResult" ||
           m.type === "tabCreated",
       ) && ui.json.length === uiJsonBefore,
+    );
+  });
+
+  it("takes back an agent's setup itself when the app goes away with the agent attached", async () => {
+    // A client of the bridge that sets a tab up the way Playwright does.
+    const setUp = async () => {
+      const sock = new WsClient(endpoint);
+      const answered = new Set<number>();
+      await new Promise((r) => sock.on("open", r));
+      sock.on("message", (data: Buffer) => {
+        const msg = JSON.parse(data.toString());
+        if (msg.id !== undefined) answered.add(msg.id);
+      });
+      let seq = 0;
+      const send = async (
+        method: string,
+        params: object,
+        sessionId?: string,
+      ) => {
+        const id = ++seq;
+        sock.send(JSON.stringify({ id, method, params, sessionId }));
+        await waitFor(() => answered.has(id));
+      };
+      await send("Target.setAutoAttach", { autoAttach: true, flatten: true });
+      await send("Page.enable", {}, "tab-100");
+      await send("Runtime.enable", {}, "tab-100");
+      await send("Network.enable", {}, "tab-100");
+      await send("Network.disable", {}, "tab-100");
+      await send(
+        "Target.setAutoAttach",
+        { autoAttach: true, waitForDebuggerOnStart: true, flatten: true },
+        "tab-100",
+      );
+      await send(
+        "Page.addScriptToEvaluateOnNewDocument",
+        { source: "1" },
+        "tab-100",
+      );
+      return sock;
+    };
+    // The app goes away (another connection takes the extension's seat) and
+    // comes back; `during` is what the extension sent to tab 100 meanwhile.
+    const appRestarts = async () => {
+      calls.length = 0;
+      ui.json.length = 0;
+      const killer = new WsClient(`ws://127.0.0.1:${port}/browser/ext`, {
+        origin: "chrome-extension://other",
+      });
+      await new Promise((r) => killer.on("open", r));
+      await waitFor(() =>
+        cdpCalls(100).includes("Emulation.clearDeviceMetricsOverride"),
+      );
+      await sleep(60);
+      const during = calls.filter((c) => c.api === "cdp" && c.tabId === 100);
+      killer.close();
+      await waitFor(() => ui.json.some((m) => m.type === "hello"), 5000);
+      await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
+      return during;
+    };
+    const TAKEN_BACK = [
+      "Runtime.disable",
+      "Network.disable",
+      "Page.removeScriptToEvaluateOnNewDocument",
+      "Target.setAutoAttach",
+      "Page.disable",
+    ];
+
+    // The client left first: the app took everything back, nothing is left
+    // for the extension to do.
+    const polite = await setUp();
+    calls.length = 0;
+    polite.close();
+    await waitFor(() => calls.some((c) => c.method === "Target.setAutoAttach"));
+    await sleep(60);
+    const afterLeave = (await appRestarts())
+      .map((c) => c.method)
+      .filter((m) => TAKEN_BACK.includes(m));
+    check(
+      "app gone after the client left: nothing is taken back twice",
+      afterLeave.length === 0,
+      afterLeave.join(),
+    );
+
+    // The app goes with the client still attached. Without this the next
+    // client's Runtime.enable would announce no execution contexts.
+    const abandoned = await setUp();
+    const during = await appRestarts();
+    const taken = during
+      .map((c) => c.method)
+      .filter((m) => TAKEN_BACK.includes(m));
+    check(
+      "app gone with a client attached: the extension takes its setup back, auto-attach last, Page left on",
+      taken.join(" > ") ===
+        "Page.removeScriptToEvaluateOnNewDocument > Runtime.disable > Target.setAutoAttach",
+      taken.join(" > "),
+    );
+    check(
+      "the script is removed by its id, and auto-attach is turned off",
+      during.find((c) => c.method.startsWith("Page.removeScript"))?.params
+        .identifier === "S1" &&
+        during.find((c) => c.method === "Target.setAutoAttach")?.params
+          .autoAttach === false,
+    );
+    abandoned.close();
+    await sleep(80);
+    check(
+      "after reconnect: status still lists the tab",
+      await waitFor(() => lastStatus()?.activeTabId === 100),
     );
   });
 

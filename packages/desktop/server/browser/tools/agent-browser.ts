@@ -56,6 +56,9 @@ export interface BrowserLink {
   connected(): boolean;
   /** The bridge's address for one CDP client, token included. */
   endpoint(): string;
+  /** An action in a page starts (true) or has ended: see the bridge's
+   *  `setActing`. */
+  acting(on: boolean): void;
 }
 
 export interface AgentBrowserOptions {
@@ -192,6 +195,9 @@ export class AgentBrowser {
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   private inCall = false;
+  /** Actions running: more than one only when a call that ran into its
+   *  time limit is still finishing while the next one acts. */
+  private actions = 0;
   private nextId = 1;
   private readonly ids = new Map<Page, string>();
   private readonly pages = new Map<string, Page>();
@@ -344,6 +350,21 @@ export class AgentBrowser {
       this.baselines.delete(page);
     });
     return id;
+  }
+
+  /**
+   * Runs something that presses or types in a page. A tab that is not on
+   * screen is hidden to its page, and Playwright's actions wait for
+   * animation frames a hidden page never gets; for as long as `run` takes,
+   * the tabs it touches are kept visible to their pages.
+   */
+  async acting<T>(run: () => Promise<T>): Promise<T> {
+    if (this.actions++ === 0) this.link?.acting(true);
+    try {
+      return await run();
+    } finally {
+      if (--this.actions === 0) this.link?.acting(false);
+    }
   }
 
   /** A new tab, the calling session's own. */

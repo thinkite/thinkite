@@ -56,7 +56,17 @@ const REFUSED = new Map([
 // 1.66.0, it forces prefers-color-scheme: light (plus reduced-motion,
 // forced-colors and contrast) on each page, which would turn a dark-mode
 // person's own tabs light for as long as the agent is attached.
-const SWALLOWED = new Set(["Emulation.setEmulatedMedia"]);
+//
+// Focus emulation is the extension's to set, not the client's. Playwright
+// turns it on for every page it attaches to, which would leave each tab the
+// app holds counting as visible and focused until the extension next turned
+// it off (a tab switch), whether or not the agent ever acts in it. The
+// extension keeps it on for the tab on screen and for a tab the agent is
+// acting in (`setActing` below).
+const SWALLOWED = new Set([
+  "Emulation.setEmulatedMedia",
+  "Emulation.setFocusEmulationEnabled",
+]);
 
 // JS dialogs (alert / confirm / prompt / beforeunload) belong to the person
 // by default: the panel shows a card and the person answers. Measured with
@@ -114,6 +124,10 @@ export class CdpBridge {
   private readonly creates = new Map<number, (tabId: number | null) => void>();
   private seq = 0;
   private client: Client | null = null;
+  /** An action of the tools is running (`setActing`). */
+  private acting = false;
+  /** Tabs the extension was told the client is acting in. */
+  private readonly focused = new Set<number>();
 
   constructor(
     private readonly opts: {
@@ -143,7 +157,9 @@ export class CdpBridge {
   onExtensionMessage(msg: ExtensionMessage): boolean {
     if (msg.type === "hello") {
       if (typeof msg.userAgent === "string") this.userAgent = msg.userAgent;
-      // A reconnected extension has forgotten that an agent is attached.
+      // A reconnected extension has forgotten that an agent is attached,
+      // and which tabs it is acting in.
+      this.focused.clear();
       if (this.client)
         this.opts.sendToExtension({ type: "agent", attached: true });
       return false;
@@ -220,6 +236,7 @@ export class CdpBridge {
 
   private dropTab(tab: BridgeTab): void {
     this.tabs.delete(tab.tabId);
+    this.focused.delete(tab.tabId);
     for (const [sessionId, tabId] of this.children) {
       if (tabId === tab.tabId) this.children.delete(sessionId);
     }
@@ -283,6 +300,25 @@ export class CdpBridge {
   }
 
   // ---- Client side -------------------------------------------------------
+
+  /**
+   * The tools start (`true`) or end an action in a page: a click, a fill, a
+   * key. A page whose tab is not on screen counts as hidden and gets no
+   * animation frames, and Playwright waits for two of them before it
+   * presses (measured: `locator.click` in such a tab runs into its 10 s
+   * limit at "waiting for element to be visible, enabled and stable"). So
+   * for as long as an action runs, each tab the client sends a command to is
+   * reported to the extension, which keeps that tab's focus emulation on;
+   * at the end they are all given back. The client cannot name the tab
+   * itself: Playwright does not tell its user which browser tab a page is.
+   */
+  setActing(on: boolean): void {
+    this.acting = on;
+    if (on) return;
+    for (const tabId of this.focused)
+      this.opts.sendToExtension({ type: "agentFocus", tabId, on: false });
+    this.focused.clear();
+  }
 
   /** One client at a time: a newer one replaces the one before. */
   acceptClient(
@@ -369,6 +405,16 @@ export class CdpBridge {
     const tab = tabId === undefined ? undefined : this.tabs.get(tabId);
     if (!tab) throw new Error("Session with given id not found.");
     if (SWALLOWED.has(method)) return {};
+    if (this.acting && !this.focused.has(tab.tabId)) {
+      // Sent ahead of the command, so the tab is visible to its page by
+      // the time the command runs.
+      this.focused.add(tab.tabId);
+      this.opts.sendToExtension({
+        type: "agentFocus",
+        tabId: tab.tabId,
+        on: true,
+      });
+    }
     const result = await this.ext(
       tab.tabId,
       method,
@@ -546,6 +592,7 @@ export class CdpBridge {
   private async releaseClient(client: Client): Promise<void> {
     if (this.client !== client) return;
     this.client = null;
+    this.setActing(false);
     this.opts.sendToExtension({ type: "agent", attached: false });
     this.log("[browser] CDP client disconnected");
     // Reset every tab before the first await, so a client that connects
