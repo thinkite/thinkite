@@ -519,9 +519,10 @@ describe("the browser relay, with the real extension", () => {
     );
     const group = tabGroups.get(browserTabs.get(100).groupId);
     check(
-      "the app's tab is put in a new group named after the app",
+      "the app's tab is put in a new, folded group named after the app",
       group?.title === "🪁 Thinkite" &&
         group.color === "blue" &&
+        group.collapsed === true &&
         group.windowId === 1,
       JSON.stringify(group),
     );

@@ -658,9 +658,14 @@ async function joinGroup(tab) {
         tabIds: [tab.id],
         createProperties: { windowId: tab.windowId },
       });
+      // A new group starts folded, out of the way of the person's own tabs; after that it is theirs to open and
+      // close. Folding a group that holds the window's active tab would move the person to another tab, so then
+      // it is left open.
+      const now = await chrome.tabs.get(tab.id).catch(() => null);
       await chrome.tabGroups.update(groupId, {
         title: GROUP_TITLE,
         color: GROUP_COLOR,
+        collapsed: now?.active !== true,
       });
     }
     const session = sessions.get(tab.id);
