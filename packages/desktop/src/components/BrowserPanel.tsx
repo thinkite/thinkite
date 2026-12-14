@@ -32,13 +32,21 @@ import { PanelTabs } from "./PanelTabs";
 // The browser surface: tabs of the user's own browser, signed in as they
 // are there. The Thinkite extension in that browser holds the tabs and
 // streams the one on screen; the picture and the input going back are
-// components/browser/stage. Every tab is one the app opened, in the
-// background of the user's browser and in a tab group of its own there;
-// the user's own tabs are never taken. The tab strip is the terminal
-// surface's (PanelTabs). The tabs are the browser's, so every chat session
+// components/browser/stage. The tabs are those of one tab group in the
+// user's browser: the app opens its tabs there, in the background, and the
+// user can drag a tab of their own into the group to hand it over, or one
+// out of it to take it back. The tab strip is the terminal surface's
+// (PanelTabs). The + does not open a tab in the browser: it puts a "new
+// tab" in the strip that exists only here, and the browser tab is opened
+// with the address once one is entered, so no blank tabs are left in the
+// user's browser. With no tabs at all that new tab is simply there (and,
+// being the only one, cannot be closed). The tabs are the browser's, so every chat session
 // shows the same ones. A page the agent asks to show (lib/previews) opens
 // here as a tab, and a stopped server leaves its tab where it is, with a
 // note.
+
+/** The strip's id for the tab that is not in the browser yet. */
+const NEW_TAB = "new";
 
 function tabLabel(tab: BrowserTab): string {
   if (tab.title !== "") return tab.title;
@@ -104,13 +112,35 @@ export function BrowserPanel({
   isVisible: boolean;
 }) {
   const { link, tabs, activeTabId } = useSelector(browserStatus);
-  const current = tabs.find((t) => t.tabId === activeTabId);
+  const isReady = link === "ready";
+  // The new tab of the +: "typing" until an address is entered, "opening"
+  // until the browser's tab for it is the one on screen.
+  const [pending, setPending] = useState<"typing" | "opening" | null>(null);
+  const isNew = isReady && (pending !== null || tabs.length === 0);
+  // The browser lists the tab it opened a moment before it is the one on
+  // screen: the new tab leaves the strip as soon as its own tab is there.
+  const tabsBefore = useRef(0);
+  const hasNewTab =
+    isNew && !(pending === "opening" && tabs.length > tabsBefore.current);
+  const onScreen = tabs.find((t) => t.tabId === activeTabId);
+  // The tab the address row is about: none while the new tab is in front.
+  const current = isNew ? undefined : onScreen;
   const [draft, setDraft] = useState<string | null>(null);
+  const addressRow = useRef<HTMLDivElement>(null);
   const previews = usePreviews(directory);
   const stopped =
     current === undefined ? undefined : stoppedServerAt(previews, current.url);
 
   useEffect(() => connectBrowser(), []);
+
+  // The browser opened the tab that was asked for (or another came to the
+  // front meanwhile): the new tab has done its work.
+  const opened = useRef(activeTabId);
+  useEffect(() => {
+    if (opened.current === activeTabId) return;
+    opened.current = activeTabId;
+    setPending((p) => (p === "opening" ? null : p));
+  }, [activeTabId]);
 
   if (!isDesktopShell)
     return (
@@ -124,12 +154,23 @@ export function BrowserPanel({
       </div>
     );
 
-  const isReady = link === "ready";
-  const go = (text: string) => {
+  const newTab = () => {
     setDraft(null);
-    const url = addressToUrl(text);
-    if (current === undefined) openBrowserTab(url);
-    else navigateBrowser("goto", url);
+    setPending("typing");
+    addressRow.current?.querySelector("input")?.focus();
+  };
+  const go = (text: string) => {
+    if (current === undefined) {
+      // Nothing to open yet: no blank tab is put in the browser.
+      if (text.trim() === "") return;
+      setDraft(null);
+      setPending(isNew ? "opening" : null);
+      tabsBefore.current = tabs.length;
+      openBrowserTab(addressToUrl(text));
+      return;
+    }
+    setDraft(null);
+    navigateBrowser("goto", addressToUrl(text));
   };
 
   const iconButton = (
@@ -155,20 +196,46 @@ export function BrowserPanel({
       <div className="h-10 shrink-0 border-b border-[var(--color-border)] px-2">
         <PanelTabs
           label="Pages"
-          tabs={tabs.map((tab) => ({
-            id: String(tab.tabId),
-            label: tabLabel(tab),
-            icon: <GlobeIcon />,
-            closeLabel: "Close tab",
-            panelId: "browser-page",
-          }))}
-          activeId={current === undefined ? undefined : String(current.tabId)}
+          tabs={[
+            ...tabs.map((tab) => ({
+              id: String(tab.tabId),
+              label: tabLabel(tab),
+              icon: <GlobeIcon />,
+              closeLabel: "Close tab",
+              panelId: "browser-page",
+            })),
+            ...(hasNewTab
+              ? [
+                  {
+                    id: NEW_TAB,
+                    label: "New tab",
+                    icon: <GlobeIcon />,
+                    closeLabel: tabs.length === 0 ? undefined : "Close tab",
+                    panelId: "browser-page",
+                  },
+                ]
+              : []),
+          ]}
+          activeId={
+            hasNewTab
+              ? NEW_TAB
+              : current === undefined
+                ? undefined
+                : String(current.tabId)
+          }
           onSelect={(id) => {
+            if (id === NEW_TAB) return;
             setDraft(null);
+            setPending(null);
             selectBrowserTab(Number(id));
           }}
-          onClose={(id) => closeBrowserTab(Number(id))}
-          onAdd={() => openBrowserTab()}
+          onClose={(id) => {
+            if (id === NEW_TAB) {
+              setDraft(null);
+              setPending(null);
+            } else closeBrowserTab(Number(id));
+          }}
+          onAdd={newTab}
           addLabel="New tab"
           isAddDisabled={!isReady}
         />
@@ -194,7 +261,7 @@ export function BrowserPanel({
           () => navigateBrowser("reload"),
           current === undefined,
         )}
-        <div className="min-w-0 flex-1">
+        <div ref={addressRow} className="min-w-0 flex-1">
           <TextInput
             label="Address"
             isLabelHidden
@@ -212,7 +279,9 @@ export function BrowserPanel({
             onFocus={(e) => (e.target as HTMLInputElement).select()}
             onEnter={() => go(draft ?? current?.url ?? "")}
             onKeyDown={(e) => {
-              if (e.key === "Escape") setDraft(null);
+              if (e.key !== "Escape") return;
+              setDraft(null);
+              setPending(null);
             }}
             autoComplete="off"
           />
@@ -239,18 +308,15 @@ export function BrowserPanel({
         ) : null}
         {current === undefined ? (
           <div className="absolute inset-0 flex items-center justify-center bg-[var(--color-background-surface)] p-4">
-            {link === "ready" ? (
+            {isNew ? (
               <EmptyState
-                title="No pages"
-                description="Pages you open here are tabs of your own browser, signed in as you are there."
-                icon={<Icon icon={GlobeIcon} size="lg" color="secondary" />}
-                actions={
-                  <Button
-                    label="New tab"
-                    size="sm"
-                    onClick={() => openBrowserTab()}
-                  />
+                title="New tab"
+                description={
+                  tabs.length === 0
+                    ? "Enter an address above to open a page. Pages here are tabs of your own browser, signed in as you are there; a tab you drag into its 🪁 Thinkite group shows up here too."
+                    : "Enter an address above. The tab opens in your browser once you do."
                 }
+                icon={<Icon icon={GlobeIcon} size="lg" color="secondary" />}
                 isCompact
               />
             ) : link === "no-extension" ? (

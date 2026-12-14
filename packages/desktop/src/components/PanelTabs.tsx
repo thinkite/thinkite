@@ -22,8 +22,9 @@ export type PanelTab = {
   label: string;
   /** Drawn 12px wide before the title. */
   icon: ReactNode;
-  /** What closing does, e.g. "Close tab". */
-  closeLabel: string;
+  /** What closing does, e.g. "Close tab". A tab without it cannot be
+   *  closed and has no close button. */
+  closeLabel?: string;
   /** The id of the element this tab shows. */
   panelId?: string;
 };
@@ -125,7 +126,9 @@ export function PanelTabs({
           return (
             <div
               key={tab.id}
-              className={`group/tab relative isolate flex h-7 max-w-44 shrink-0 items-center gap-1 rounded-md pr-1 pl-2 text-xs ${
+              className={`group/tab relative isolate flex h-7 max-w-44 shrink-0 items-center gap-1 rounded-md pl-2 text-xs ${
+                tab.closeLabel === undefined ? "pr-2" : "pr-1"
+              } ${
                 isActive
                   ? "bg-[var(--color-overlay-pressed)] text-[var(--color-text-primary)]"
                   : "text-[var(--color-text-secondary)] hover:bg-[var(--color-overlay-hover)] hover:text-[var(--color-text-primary)]"
@@ -142,26 +145,28 @@ export function PanelTabs({
                 className={`${TAB_BUTTON} flex min-w-0 items-center gap-1.5 rounded-md before:absolute before:inset-0 before:-z-10 before:rounded-md`}
                 onClick={() => onSelect(tab.id)}
                 onKeyDown={(event) => onKeyDown(event, index)}
-                {...middle(tab.id)}
+                {...(tab.closeLabel === undefined ? {} : middle(tab.id))}
               >
                 <span className="flex size-3 shrink-0 items-center justify-center [&>svg]:size-3">
                   {tab.icon}
                 </span>
                 <span className="truncate">{tab.label}</span>
               </button>
-              <button
-                type="button"
-                aria-label={`${tab.closeLabel}: ${tab.label}`}
-                title={tab.closeLabel}
-                tabIndex={isActive ? 0 : -1}
-                className={`${TAB_BUTTON} flex size-5 shrink-0 items-center justify-center rounded hover:bg-[var(--color-overlay-pressed)] focus-visible:opacity-100 group-hover/tab:opacity-100 [&>svg]:size-3 ${
-                  isActive ? "" : "opacity-0"
-                }`}
-                onClick={() => onClose(tab.id)}
-                {...middle(tab.id)}
-              >
-                <XIcon />
-              </button>
+              {tab.closeLabel === undefined ? null : (
+                <button
+                  type="button"
+                  aria-label={`${tab.closeLabel}: ${tab.label}`}
+                  title={tab.closeLabel}
+                  tabIndex={isActive ? 0 : -1}
+                  className={`${TAB_BUTTON} flex size-5 shrink-0 items-center justify-center rounded hover:bg-[var(--color-overlay-pressed)] focus-visible:opacity-100 group-hover/tab:opacity-100 [&>svg]:size-3 ${
+                    isActive ? "" : "opacity-0"
+                  }`}
+                  onClick={() => onClose(tab.id)}
+                  {...middle(tab.id)}
+                >
+                  <XIcon />
+                </button>
+              )}
             </div>
           );
         })}
