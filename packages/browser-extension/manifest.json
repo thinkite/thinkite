@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Thinkite Browser",
-  "description": "Opens tabs in this browser for the Thinkite app's browser panel, and lets its agent work in them",
+  "description": "Shows the tabs of this browser's Thinkite tab group in the Thinkite app's browser panel, and lets its agent work in them",
   "version": "0.1.0",
   "minimum_chrome_version": "125",
   "background": {

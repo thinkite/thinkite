@@ -48,7 +48,15 @@ const page = {
   selectAt: false,
   refuseFileChooser: false,
   beforeUnloadOnClose: false,
+  /** Tabs the browser lets nobody debug. */
+  noDebugger: new Set<number>(),
+  /** Tabs that kept this extension's debugger from an earlier worker. */
+  stillAttached: new Set<number>(),
+  /** The person is dragging a tab: the tab strip cannot be changed. */
+  dragging: false,
 };
+/** Every tab the debugger was taken off, whatever `calls` was reset to. */
+const detached: number[] = [];
 const calls: any[] = []; // { api, tabId, sessionId?, method?, params? }
 const cdpCalls = (tabId: number) =>
   calls
@@ -72,13 +80,31 @@ const tabGroups = new Map<number, any>();
 
 const chrome = {
   debugger: {
-    attach: async ({ tabId }: any) => void calls.push({ api: "attach", tabId }),
-    detach: async ({ tabId }: any) => void calls.push({ api: "detach", tabId }),
+    attach: async ({ tabId }: any) => {
+      if (page.noDebugger.has(tabId)) throw new Error("Cannot access a page");
+      if (page.stillAttached.has(tabId))
+        throw new Error(
+          `Another debugger is already attached to the tab with id: ${tabId}.`,
+        );
+      calls.push({ api: "attach", tabId });
+    },
+    detach: async ({ tabId }: any) => {
+      detached.push(tabId);
+      calls.push({ api: "detach", tabId });
+    },
+    // One tab still has the debugger of a worker that is gone, and nothing
+    // accounts for it.
+    getTargets: async () => [
+      { attached: true, tabId: 77, type: "page" },
+      { attached: false, tabId: 7, type: "page" },
+    ],
     sendCommand: async (
       { tabId, sessionId }: any,
       method: string,
       params: any,
     ) => {
+      if (page.noDebugger.has(tabId))
+        throw new Error("Debugger is not attached to the tab");
       calls.push({ api: "cdp", tabId, sessionId, method, params });
       if (method === "Target.getTargetInfo")
         return {
@@ -153,7 +179,20 @@ const chrome = {
       if (!browserTabs.has(tabId)) throw new Error(`No tab with id ${tabId}`);
       return browserTabs.get(tabId);
     },
-    query: async () => [{ id: 7, windowId: 1 }],
+    query: async (q: any) =>
+      q?.groupId === undefined
+        ? [{ id: 7, windowId: 1 }]
+        : [...browserTabs.values()].filter((t) => t.groupId === q.groupId),
+    ungroup: async (tabId: number) => {
+      if (page.dragging) {
+        calls.push({ api: "tabs.ungroup.refused", tabId });
+        throw new Error(
+          "Tabs cannot be edited right now (user may be dragging a tab).",
+        );
+      }
+      browserTabs.get(tabId).groupId = -1;
+      calls.push({ api: "tabs.ungroup", tabId });
+    },
     group: async ({ groupId, tabIds, createProperties }: any) => {
       // No groups in a popup window, as in the real browser.
       if (tabIds.some((id: number) => browserTabs.get(id)?.windowId === 2))
@@ -186,10 +225,18 @@ const chrome = {
   tabGroups: {
     query: async ({ title, windowId }: any) =>
       [...tabGroups.values()].filter(
-        (g) => g.title === title && g.windowId === windowId,
+        (g) =>
+          g.title === title &&
+          (windowId === undefined || g.windowId === windowId),
       ),
+    get: async (groupId: number) => {
+      const group = tabGroups.get(groupId);
+      if (!group) throw new Error(`No group with id: ${groupId}.`);
+      return group;
+    },
     update: async (groupId: number, props: any) =>
       void Object.assign(tabGroups.get(groupId), props),
+    onUpdated: ev("tabGroups.onUpdated"),
   },
   windows: {
     create: async () => ({ tabs: [] }),
@@ -471,7 +518,7 @@ describe("the browser relay, with the real extension", () => {
     const group = tabGroups.get(browserTabs.get(100).groupId);
     check(
       "the app's tab is put in a new group named after the app",
-      group?.title === "Thinkite" &&
+      group?.title === "🪁 Thinkite" &&
         group.color === "blue" &&
         group.windowId === 1,
       JSON.stringify(group),
@@ -727,6 +774,223 @@ describe("the browser relay, with the real extension", () => {
           lastStatus()?.activeTabId === 100 && lastStatus().tabs.length === 1,
       ),
     );
+  });
+
+  // The person moves a tab in the browser's own tab strip: `groupId` is what
+  // the browser then reports for it.
+  const moveTab = (tabId: number, groupId: number) => {
+    browserTabs.get(tabId).groupId = groupId;
+    emit("tabs.onUpdated", tabId, { groupId }, browserTabs.get(tabId));
+  };
+  const appGroup = () => browserTabs.get(100).groupId as number;
+  const listed = (tabId: number) =>
+    lastStatus()?.tabs.some((t: any) => t.tabId === tabId) === true;
+
+  it("drops a debugger an earlier worker left behind", () => {
+    check(
+      "the stray tab is let go, the unattached one is left alone",
+      detached.includes(77) && !detached.includes(7),
+      detached.join(),
+    );
+  });
+
+  it("takes a tab the person drags into the app's group", async () => {
+    browserTabs.set(60, {
+      id: 60,
+      windowId: 1,
+      title: "Mine",
+      url: "https://mine.example/",
+    });
+    calls.length = 0;
+    moveTab(60, appGroup());
+    check(
+      "the tab is attached and becomes the one on screen",
+      (await waitFor(() => lastStatus()?.activeTabId === 60)) &&
+        calls.some((c) => c.api === "attach" && c.tabId === 60),
+    );
+    check(
+      "it gets the panel's size",
+      await waitFor(() =>
+        cdpCalls(60).includes("Emulation.setDeviceMetricsOverride"),
+      ),
+    );
+  });
+
+  it("gives back a tab the person drags out of the group", async () => {
+    await waitFor(() => cdpCalls(60).includes("Page.startScreencast"));
+    calls.length = 0;
+    moveTab(60, -1);
+    check(
+      "the tab leaves the panel, which falls back to another",
+      await waitFor(() => !listed(60) && lastStatus()?.activeTabId === 100),
+    );
+    check(
+      "it is detached with its own size back, and not closed",
+      calls.some((c) => c.api === "detach" && c.tabId === 60) &&
+        cdpCalls(60).includes("Emulation.clearDeviceMetricsOverride") &&
+        !calls.some((c) => c.api === "tabs.remove"),
+      cdpCalls(60).join(),
+    );
+  });
+
+  it("ignores a drag that only passes through the group", async () => {
+    calls.length = 0;
+    moveTab(60, appGroup());
+    await sleep(100);
+    moveTab(60, -1);
+    await sleep(900);
+    check(
+      "nothing was attached",
+      !calls.some((c) => c.api === "attach") && !listed(60),
+    );
+  });
+
+  it("moves a web page it cannot take back out, once the drag is over", async () => {
+    browserTabs.set(62, {
+      id: 62,
+      windowId: 1,
+      title: "Store",
+      url: "https://store.example/",
+    });
+    page.noDebugger.add(62);
+    page.dragging = true;
+    calls.length = 0;
+    ui.json.length = 0;
+    moveTab(62, appGroup());
+    check(
+      "while the drag lasts the browser refuses, and it tries again",
+      await waitFor(
+        () => calls.filter((c) => c.api === "tabs.ungroup.refused").length >= 2,
+        4000,
+      ),
+    );
+    page.dragging = false;
+    check(
+      "the tab is moved out of the group",
+      await waitFor(() =>
+        calls.some((c) => c.api === "tabs.ungroup" && c.tabId === 62),
+      ),
+    );
+    check(
+      "the panel hears nothing of it",
+      !listed(62) && !ui.json.some((m) => m.type === "error"),
+    );
+    page.noDebugger.delete(62);
+  });
+
+  it("leaves a new-tab page in the group and takes it when it goes to a web page", async () => {
+    browserTabs.set(63, {
+      id: 63,
+      windowId: 1,
+      title: "New tab",
+      url: "edge://newtab/",
+    });
+    page.noDebugger.add(63);
+    calls.length = 0;
+    moveTab(63, appGroup());
+    await sleep(900);
+    check(
+      "the browser's own page stays in the group, not held",
+      !calls.some((c) => c.api.startsWith("tabs.ungroup")) && !listed(63),
+    );
+    page.noDebugger.delete(63);
+    Object.assign(browserTabs.get(63), {
+      url: "https://later.example/",
+      title: "Later",
+    });
+    emit(
+      "tabs.onUpdated",
+      63,
+      { url: "https://later.example/" },
+      browserTabs.get(63),
+    );
+    check(
+      "once it shows a web page it is taken",
+      await waitFor(() => lastStatus()?.activeTabId === 63),
+    );
+  });
+
+  it("takes back, as it is, a tab that kept the debugger from an earlier worker", async () => {
+    browserTabs.set(64, {
+      id: 64,
+      windowId: 1,
+      title: "Kept",
+      url: "https://kept.example/",
+    });
+    page.stillAttached.add(64);
+    calls.length = 0;
+    moveTab(64, appGroup());
+    check(
+      "the tab is listed without a second attach",
+      (await waitFor(() => listed(64))) &&
+        !calls.some((c) => c.api === "attach" && c.tabId === 64),
+    );
+    check(
+      "what the earlier worker left running on it is stopped",
+      cdpCalls(64).includes("Page.stopScreencast"),
+      cdpCalls(64).join(),
+    );
+    page.stillAttached.delete(64);
+  });
+
+  it("puts a tab out of the group when the person cancels the debugging", async () => {
+    calls.length = 0;
+    emit("debugger.onDetach", { tabId: 64 }, "canceled_by_user");
+    check(
+      "the tab leaves the panel and the group",
+      await waitFor(
+        () =>
+          !listed(64) &&
+          calls.some((c) => c.api === "tabs.ungroup" && c.tabId === 64),
+      ),
+    );
+  });
+
+  it("lets go of every tab when the group is renamed", async () => {
+    const group = tabGroups.get(appGroup());
+    calls.length = 0;
+    group.title = "Mine now";
+    emit("tabGroups.onUpdated", group);
+    check(
+      "the tabs are given back, not closed",
+      (await waitFor(() => lastStatus()?.tabs.length === 0)) &&
+        !calls.some((c) => c.api === "tabs.remove"),
+    );
+    group.title = "🪁 Thinkite";
+    emit("tabGroups.onUpdated", group);
+    check(
+      "named back, its tabs are taken again",
+      await waitFor(() => listed(100) && listed(63)),
+    );
+    uiSend({ type: "tab", action: "close", tabId: 63 });
+    await waitFor(() => !listed(63));
+    uiSend({ type: "tab", action: "activate", tabId: 100 });
+    await waitFor(() => lastStatus()?.activeTabId === 100);
+  });
+
+  it("takes a tab that joined the group while the app was away", async () => {
+    // No event for it: the tab is simply there when the app comes back.
+    browserTabs.set(65, {
+      id: 65,
+      windowId: 1,
+      title: "Meanwhile",
+      url: "https://meanwhile.example/",
+      groupId: appGroup(),
+    });
+    const killer = new WsClient(`ws://127.0.0.1:${port}/browser/ext`, {
+      origin: "chrome-extension://other",
+    });
+    await new Promise((r) => killer.on("open", r));
+    ui.json.length = 0;
+    killer.close();
+    check(
+      "when the app is back the tab is taken, and the one on screen stays",
+      (await waitFor(() => listed(65) && listed(100), 5000)) &&
+        lastStatus().activeTabId === 100,
+      JSON.stringify(lastStatus()),
+    );
+    uiSend({ type: "tab", action: "close", tabId: 65 });
+    await waitFor(() => !listed(65));
   });
 
   it("survives the app going away and coming back", async () => {
