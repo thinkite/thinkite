@@ -95,6 +95,9 @@ export default defineConfig({
     proxy: {
       "/pty": { target: "http://127.0.0.1:5199", ws: true },
       "/rpc": { target: "http://127.0.0.1:5199", ws: true },
+      // Only the panel's socket comes this way; the extension and the
+      // agent's client connect to the server's port itself.
+      "/browser": { target: "http://127.0.0.1:5199", ws: true },
       "/api": { target: "http://127.0.0.1:5199" },
       "/oc": { target: "http://127.0.0.1:5199" },
     },

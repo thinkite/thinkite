@@ -403,16 +403,17 @@ function Session({ sessionId }: { sessionId: string }) {
     if (s === "browser") setBrowserVisited(true);
     surfaceBySession.set(sessionId, s);
   };
+  // The panel shows tabs of the user's own browser (lib/browser). With no
+  // browser connected to it, the page opens in the user's default one.
   const openPage = (url: string) => {
-    showBrowserPage(sessionId, url);
-    pick("browser");
+    if (showBrowserPage(url)) pick("browser");
+    else window.open(url, "_blank");
   };
-  // A web link in a reply opens in this session's browser, in the tab
-  // already at it or a tab of its own. With every tab taken, the user's
-  // browser has it.
+  // A web link in a reply opens in the panel's browser, in the tab already
+  // at it or a tab of its own.
   const openLink = (href: string) => {
     if (!/^https?:\/\//i.test(href)) return false;
-    if (!showBrowserPage(sessionId, href, "url")) return false;
+    if (!showBrowserPage(href, "url")) return false;
     pick("browser");
     return true;
   };
@@ -589,8 +590,8 @@ function Session({ sessionId }: { sessionId: string }) {
                     }
                   >
                     <BrowserPanel
-                      sessionId={sessionId}
                       directory={session.location.directory}
+                      isVisible={surface === "browser"}
                     />
                   </div>
                 ) : null}

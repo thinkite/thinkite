@@ -156,3 +156,170 @@ html[data-desktop-shell]
   ) {
   -webkit-app-region: no-drag;
 }
+
+/* The browser panel's stage (components/browser/stage.ts): the picture of
+   a tab of the user's browser, and over it the page UI a stream cannot
+   show. Everything floats inside the stage: nothing here may change its
+   size, because the page is laid out at it. */
+.browser-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--color-background-muted);
+  user-select: none;
+}
+.browser-stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: default;
+}
+/* The field every key and all text goes through. It must stay selectable
+   and just short of invisible: with `user-select: none` or `opacity: 0`
+   the macOS input methods stop composing in it. */
+.browser-stage-ime {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  z-index: 10;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  resize: none;
+  opacity: 0.001;
+  pointer-events: none;
+  user-select: text;
+  -webkit-user-select: text;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+}
+.browser-dialog-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 48px;
+  background: var(--color-overlay);
+}
+.browser-dialog-layer[hidden],
+.browser-dialog-input[hidden],
+.browser-dialog-button[hidden],
+.browser-select-backdrop[hidden],
+.browser-select-menu[hidden] {
+  display: none;
+}
+.browser-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(440px, calc(100% - 48px));
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-container);
+  background: var(--color-background-popover);
+  box-shadow: var(--shadow-high);
+  color: var(--color-text-primary);
+  font-size: 13px;
+}
+.browser-dialog-origin {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.browser-dialog-message {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  user-select: text;
+}
+.browser-dialog-input {
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+  color: inherit;
+  outline: none;
+  user-select: text;
+}
+.browser-dialog-input:focus {
+  border-color: var(--color-accent);
+}
+.browser-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.browser-dialog-button {
+  min-width: 64px;
+  padding: 5px 12px;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-element);
+  background: var(--color-background-surface);
+  color: inherit;
+  cursor: pointer;
+}
+.browser-dialog-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.browser-dialog-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.browser-select-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+}
+.browser-select-menu {
+  position: absolute;
+  z-index: 8;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-element);
+  background: var(--color-background-popover);
+  box-shadow: var(--shadow-med);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  outline: none;
+}
+.browser-select-option {
+  position: relative;
+  padding: 5px 12px 5px 26px;
+  border-radius: var(--radius-inner);
+  white-space: nowrap;
+  cursor: default;
+}
+.browser-select-option.is-selected::before {
+  content: "✓";
+  position: absolute;
+  left: 9px;
+}
+.browser-select-option.is-current {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.browser-select-option.is-disabled {
+  color: var(--color-text-disabled);
+}
+/* A disabled placeholder is often the selected option: mark it, but not
+   as something to choose. */
+.browser-select-option.is-current.is-disabled {
+  background: var(--color-background-muted);
+  color: var(--color-text-disabled);
+}
+.browser-select-group {
+  padding: 6px 10px 2px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}

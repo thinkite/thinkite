@@ -37,7 +37,7 @@ import {
   Tray,
 } from "electron";
 import { WebSocketServer } from "ws";
-import { guardWebviews, setupBrowserGuests } from "./browser-guests";
+import { BrowserRelay } from "./browser/relay";
 import { handleOcProxy, stripOcPrefix } from "./oc-proxy";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { attachPty, killPty, killPtys, ptyParams } from "./pty";
@@ -142,6 +142,27 @@ const fromApp = createRequestGuard([
   `http://localhost:${PORT}`,
   pageBase,
 ]);
+
+// The session panel's browser: the user's own browser, streamed by the
+// Thinkite extension there (server/browser/relay.ts).
+const browser = new BrowserRelay({
+  serverHosts: [`127.0.0.1:${PORT}`, `localhost:${PORT}`],
+  isAppPage: fromApp,
+  isAppFocused: () =>
+    mainWin !== null && !mainWin.isDestroyed() && mainWin.isFocused(),
+  focusApp: () => {
+    if (mainWin === null || mainWin.isDestroyed()) return;
+    app.focus({ steal: true });
+    mainWin.focus();
+  },
+  pickFiles: async (multiple) => {
+    if (mainWin === null || mainWin.isDestroyed()) return [];
+    const picked = await dialog.showOpenDialog(mainWin, {
+      properties: multiple ? ["openFile", "multiSelections"] : ["openFile"],
+    });
+    return picked.canceled ? [] : picked.filePaths;
+  },
+});
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", BASE);
@@ -440,6 +461,9 @@ const server = createServer(async (req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url ?? "/", BASE);
+  // The browser paths take the extension and the agent's client too, so
+  // they have their own checks.
+  if (browser.upgrade(req, socket, head)) return;
   if (!fromApp(req.headers)) {
     socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
     return;
@@ -463,7 +487,7 @@ await new Promise<void>((resolve, reject) => {
   console.error(`[desktop] port ${PORT} unavailable:`, e);
   app.exit(1);
 });
-console.log(`[desktop] serving ${DIST} + /pty /api /oc on ${BASE}`);
+console.log(`[desktop] serving ${DIST} + /pty /api /oc /browser on ${BASE}`);
 
 // ─── Windows ────────────────────────────────────────────────────────────────
 let mainWin: BrowserWindow | null = null;
@@ -484,13 +508,13 @@ function openMain(): void {
     // regions (lib/desktop-shell) — no preload needed.
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 18 },
-    // The session panel's browser (server/browser-guests).
-    webPreferences: { webviewTag: true },
     // Shown once the page has painted, so it never opens blank white.
     show: false,
   });
   mainWin.once("ready-to-show", () => mainWin?.show());
-  guardWebviews(mainWin);
+  // A page-opened tab raises the user's browser over this window; the
+  // relay brings the window back when the person was just here.
+  mainWin.on("blur", () => browser.noteAppBlur());
   void mainWin.loadURL(`${pageBase}/`);
   // Pages the app opens (a provider's sign-in, a link in a reply) open in
   // the user's browser, never in an app window.
@@ -708,6 +732,7 @@ app.on("before-quit", (event) => {
   if (isQuitting) return;
   event.preventDefault();
   isQuitting = true;
+  browser.close();
   const stop = daemon ? daemon.stop() : Promise.resolve();
   void Promise.race([
     stop.catch((e) => console.error("[desktop] daemon stop failed:", e)),
@@ -724,7 +749,6 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
 // daemon and server booted, no window ever appeared). The .then() lets
 // evaluation complete; ready fires right after.
 void app.whenReady().then(() => {
-  setupBrowserGuests({ appOrigins: [BASE, pageBase] });
   setupTray();
   // Auto-download + drive the update menu row / tray-title percent.
   // Inert in dev (packaged-only inside).
