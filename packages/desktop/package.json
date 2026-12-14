@@ -25,6 +25,7 @@
     "@xterm/addon-serialize": "0.15.0-beta.310",
     "@xterm/headless": "6.1.0-beta.313",
     "electron-updater": "^6.8.11",
+    "playwright-core": "1.66.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {

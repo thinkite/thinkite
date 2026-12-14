@@ -38,6 +38,8 @@ import {
 } from "electron";
 import { WebSocketServer } from "ws";
 import { BrowserRelay } from "./browser/relay";
+import { AgentBrowser } from "./browser/tools/agent-browser";
+import { browserTools } from "./browser/tools/plain";
 import { handleOcProxy, stripOcPrefix } from "./oc-proxy";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { attachPty, killPty, killPtys, ptyParams } from "./pty";
@@ -100,6 +102,21 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 // revisit this in S3 (bundle + stage @number0/iroh, the electrobun
 // recipe carried over).
 let daemon: Daemon | null = null;
+// The agent's side of the browser panel: tools on the same tabs, handed to
+// the daemon here and joined to the relay once the server below exists.
+const agentBrowser = new AgentBrowser({
+  ownHosts: [
+    `127.0.0.1:${PORT}`,
+    `localhost:${PORT}`,
+    ...(process.env.VITE_DEV_SERVER_URL
+      ? [new URL(process.env.VITE_DEV_SERVER_URL).host]
+      : []),
+  ],
+  // An experiment (Playwright's own action pointer, drawn in the page);
+  // THINKITE_BROWSER_CURSOR=0 turns it off.
+  showActionsMs: process.env.THINKITE_BROWSER_CURSOR === "0" ? 0 : 400,
+  log: (message) => console.log(`[browser] ${message}`),
+});
 {
   const home = resolveThinkiteHome(); // ensures the dir exists
   const lock = readActiveDaemonLock(home);
@@ -108,7 +125,7 @@ let daemon: Daemon | null = null;
       `[desktop] another daemon owns ${home} (pid ${lock.pid}) — starting GUI without in-process daemon`,
     );
   } else {
-    daemon = await startDaemon();
+    daemon = await startDaemon({ extraTools: browserTools(agentBrowser) });
     console.log(
       `[desktop] daemon up — fingerprint ${daemon.fingerprint}, pairedClients ${daemon.pairedClientCount()}`,
     );
@@ -162,6 +179,10 @@ const browser = new BrowserRelay({
     });
     return picked.canceled ? [] : picked.filePaths;
   },
+});
+agentBrowser.attach({
+  connected: () => browser.extensionConnected,
+  endpoint: () => browser.cdpEndpoint(`ws://127.0.0.1:${PORT}`),
 });
 
 const server = createServer(async (req, res) => {
@@ -732,6 +753,7 @@ app.on("before-quit", (event) => {
   if (isQuitting) return;
   event.preventDefault();
   isQuitting = true;
+  void agentBrowser.close();
   browser.close();
   const stop = daemon ? daemon.stop() : Promise.resolve();
   void Promise.race([

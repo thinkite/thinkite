@@ -25,13 +25,17 @@ import type { ResolveOpencode } from "../opencode/service.ts";
 import { McpConnection } from "./mcp-connection.ts";
 import { PreviewRegistry } from "./registry.ts";
 import { createShellApi, opencodeClient, type ShellStatus } from "./shells.ts";
-import { previewTools } from "./tools.ts";
+import { type PreviewTool, previewTools } from "./tools.ts";
 
 export interface PreviewHostOptions {
   resolve: ResolveOpencode;
   version: string;
   /** Where the registry persists (`$THINKITE_HOME/previews.json`). */
   stateFile?: string;
+  /** The host's own tools, listed after the preview tools on every
+   *  connection. The list must not change while the daemon runs: opencode
+   *  compares a session's tools turn to turn. */
+  extraTools?: PreviewTool[];
   log?: (message: string) => void;
 }
 
@@ -72,7 +76,10 @@ export class PreviewHost {
       return;
     }
     if (this.connections.has(directory)) return;
-    const tools = previewTools(this.registry);
+    const tools = [
+      ...previewTools(this.registry),
+      ...(this.options.extraTools ?? []),
+    ];
     this.connections.set(
       directory,
       new McpConnection({

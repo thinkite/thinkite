@@ -19,11 +19,19 @@ import {
 import { createPairOffer } from "./pairing.ts";
 import { PreviewHost } from "./preview/host.ts";
 import type { PreviewRegistry } from "./preview/registry.ts";
+import type { PreviewTool as AgentTool } from "./preview/tools.ts";
 import { createCommandHandler } from "./router.ts";
 
 export interface DaemonOptions {
   /** Override THINKITE_HOME. */
   homeDir?: string;
+  /**
+   * Tools of the host process, served to opencode sessions next to the
+   * preview tools as `thinkite_<name>` (the desktop app's browser tools).
+   * Follow the rules in preview/tools.ts: the first line of a description
+   * is all Code Mode's catalog shows.
+   */
+  extraTools?: AgentTool[];
 }
 
 export type { DaemonLock } from "./daemon-lock.ts";
@@ -39,7 +47,9 @@ export { startsTask } from "./opencode/service.ts";
 export type {
   PreviewRegistry,
   PreviewSnapshot,
+  ToolOutcome,
 } from "./preview/registry.ts";
+export type { PreviewTool as AgentTool } from "./preview/tools.ts";
 
 export interface Daemon {
   stop(): Promise<void>;
@@ -180,6 +190,9 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     resolve: resolveOpencode,
     version: PROTOCOL_VERSION,
     stateFile: join(home, "previews.json"),
+    ...(options.extraTools === undefined
+      ? {}
+      : { extraTools: options.extraTools }),
     log: (message) => console.log(`[thinkite] ${message}`),
   });
   previewHost.start();
