@@ -9,9 +9,7 @@ import {
   ArrowRightIcon,
   ExternalLinkIcon,
   GlobeIcon,
-  Link2Icon,
   RotateCwIcon,
-  Undo2Icon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -34,14 +32,13 @@ import { PanelTabs } from "./PanelTabs";
 // The browser surface: tabs of the user's own browser, signed in as they
 // are there. The Thinkite extension in that browser holds the tabs and
 // streams the one on screen; the picture and the input going back are
-// components/browser/stage. A tab is either one the app opened (in the
-// background of the user's browser) or one the user lent from there with
-// the extension's toolbar button; a lent tab has a link for its icon and is
-// handed back, not closed. The tab strip is the terminal surface's
-// (PanelTabs). The tabs are the browser's, so every chat session shows the
-// same ones. A page the agent
-// asks to show (lib/previews) opens here as a tab, and a stopped server
-// leaves its tab where it is, with a note.
+// components/browser/stage. Every tab is one the app opened, in the
+// background of the user's browser and in a tab group of its own there;
+// the user's own tabs are never taken. The tab strip is the terminal
+// surface's (PanelTabs). The tabs are the browser's, so every chat session
+// shows the same ones. A page the agent asks to show (lib/previews) opens
+// here as a tab, and a stopped server leaves its tab where it is, with a
+// note.
 
 function tabLabel(tab: BrowserTab): string {
   if (tab.title !== "") return tab.title;
@@ -161,9 +158,8 @@ export function BrowserPanel({
           tabs={tabs.map((tab) => ({
             id: String(tab.tabId),
             label: tabLabel(tab),
-            icon: tab.created ? <GlobeIcon /> : <Link2Icon />,
-            closeLabel: tab.created ? "Close tab" : "Give this tab back",
-            closeIcon: tab.created ? undefined : <Undo2Icon />,
+            icon: <GlobeIcon />,
+            closeLabel: "Close tab",
             panelId: "browser-page",
           }))}
           activeId={current === undefined ? undefined : String(current.tabId)}
@@ -246,7 +242,7 @@ export function BrowserPanel({
             {link === "ready" ? (
               <EmptyState
                 title="No pages"
-                description="Open a page here, or lend a tab from your browser with the Thinkite button in its toolbar."
+                description="Pages you open here are tabs of your own browser, signed in as you are there."
                 icon={<Icon icon={GlobeIcon} size="lg" color="secondary" />}
                 actions={
                   <Button

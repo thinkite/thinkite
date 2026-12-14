@@ -1,12 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Thinkite Browser",
-  "description": "Shows tabs of this browser in the Thinkite app's browser panel, and lets its agent work in them",
+  "description": "Opens tabs in this browser for the Thinkite app's browser panel, and lets its agent work in them",
   "version": "0.1.0",
   "minimum_chrome_version": "125",
-  "action": {
-    "default_title": "Lend this tab to Thinkite (click again to take it back)"
-  },
   "background": {
     "service_worker": "background.js",
     "type": "module"

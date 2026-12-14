@@ -40,8 +40,8 @@ describe("parseStatus", () => {
         type: "status",
         activeTabId: 7,
         tabs: [
-          { tabId: 7, title: "A", url: "https://a.test/", created: true },
-          { tabId: 9, title: "B", url: "https://b.test/", created: false },
+          { tabId: 7, title: "A", url: "https://a.test/" },
+          { tabId: 9, title: "B", url: "https://b.test/" },
         ],
         dialog: null,
       }),
@@ -49,8 +49,8 @@ describe("parseStatus", () => {
       link: "ready",
       activeTabId: 7,
       tabs: [
-        { tabId: 7, title: "A", url: "https://a.test/", created: true },
-        { tabId: 9, title: "B", url: "https://b.test/", created: false },
+        { tabId: 7, title: "A", url: "https://a.test/" },
+        { tabId: 9, title: "B", url: "https://b.test/" },
       ],
       dialog: null,
     });
@@ -68,9 +68,7 @@ describe("parseStatus", () => {
       tabs: [null, { title: "no id" }, { tabId: 4 }],
       dialog: { type: "confirm", message: "Sure?" },
     });
-    expect(status.tabs).toEqual([
-      { tabId: 4, title: "", url: "", created: false },
-    ]);
+    expect(status.tabs).toEqual([{ tabId: 4, title: "", url: "" }]);
     // The active tab is not in the list, so nothing is on screen, and a
     // dialog belongs to the tab on screen.
     expect(status.activeTabId).toBeNull();
@@ -89,11 +87,10 @@ describe("parseStatus", () => {
 });
 
 describe("planPage", () => {
-  const tab = (tabId: number, url: string, created = true): BrowserTab => ({
+  const tab = (tabId: number, url: string): BrowserTab => ({
     tabId,
     url,
     title: "",
-    created,
   });
 
   it("puts the page in place of the blank tab the panel is on", () => {
@@ -127,16 +124,6 @@ describe("planPage", () => {
     expect(
       planPage({ tabs, activeTabId: 1 }, "https://github.com/a", "url"),
     ).toEqual({ do: "nothing" });
-  });
-
-  it("never takes a tab the user lent, even a blank one", () => {
-    expect(
-      planPage(
-        { tabs: [tab(1, "about:blank", false)], activeTabId: 1 },
-        "http://localhost:5180/",
-        "origin",
-      ),
-    ).toEqual({ do: "open" });
   });
 
   it("opens a tab when there is none", () => {

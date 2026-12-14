@@ -11,9 +11,6 @@ export interface BrowserTab {
   tabId: number;
   title: string;
   url: string;
-  /** Opened by the app (closing it closes the tab) rather than lent by the
-   *  user from their browser (closing it only gives it back). */
-  created: boolean;
 }
 
 /** An alert / confirm / prompt / "leave this page?" of the tab on screen.
@@ -92,7 +89,6 @@ export function parseStatus(msg: Record<string, unknown>): BrowserStatus {
               tabId: t.tabId,
               title: typeof t.title === "string" ? t.title : "",
               url: typeof t.url === "string" ? t.url : "",
-              created: t.created === true,
             },
           ]
         : [],
@@ -243,7 +239,6 @@ export function selectBrowserTab(tabId: number): void {
   sendToBrowser({ type: "tab", action: "activate", tabId });
 }
 
-/** Close a tab the app opened; give a lent one back to the user. */
 export function closeBrowserTab(tabId: number): void {
   sendToBrowser({ type: "tab", action: "close", tabId });
 }
@@ -288,9 +283,7 @@ export function planPage(
       ? { do: "nothing" }
       : { do: "select", tabId: same.tabId };
   const active = status.tabs.find((t) => t.tabId === status.activeTabId);
-  // Only a blank tab of the app's own is taken: a tab the user lent is
-  // theirs, whatever it shows.
-  if (active?.created && (active.url === BLANK || active.url === ""))
+  if (active !== undefined && (active.url === BLANK || active.url === ""))
     return { do: "goto" };
   return { do: "open" };
 }

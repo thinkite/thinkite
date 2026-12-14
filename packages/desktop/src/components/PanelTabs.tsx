@@ -24,8 +24,6 @@ export type PanelTab = {
   icon: ReactNode;
   /** What closing does, e.g. "Close tab". */
   closeLabel: string;
-  /** Replaces the × (e.g. an arrow for a tab that is handed back). */
-  closeIcon?: ReactNode;
   /** The id of the element this tab shows. */
   panelId?: string;
 };
@@ -162,7 +160,7 @@ export function PanelTabs({
                 onClick={() => onClose(tab.id)}
                 {...middle(tab.id)}
               >
-                {tab.closeIcon ?? <XIcon />}
+                <XIcon />
               </button>
             </div>
           );

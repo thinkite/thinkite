@@ -79,7 +79,7 @@ let reconnectAttempt = 0;
 
 // Every tab the debugger is attached to: tabId -> session. Only `activeTabId` runs a screencast;
 // the others stay attached but idle (Page.stopScreencast) so CPU stays flat.
-// session = { tabId, windowId, title, url, created, lastFrameAt, lastReapplyAt, dialog, select, fileChooser }
+// session = { tabId, windowId, title, url, lastFrameAt, lastReapplyAt, dialog, select, fileChooser }
 //   dialog: an open alert / confirm / prompt / beforeunload, which blocks the page until the app answers it
 //   select: the <select> whose options the app is showing, { id, objectId }
 //   fileChooser: a file input waiting for the app's file dialog, { backendNodeId }
@@ -266,31 +266,11 @@ function announceState() {
       tabId: s.tabId,
       title: s.title,
       url: s.url,
-      created: s.created,
     })),
     dialog: active?.dialog || null,
     fileChooser: fileChooserSupport,
     config,
   });
-}
-
-async function setBadge(tabId, state) {
-  try {
-    if (state === "live") {
-      await chrome.action.setBadgeText({ tabId, text: "LIVE" });
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#16a34a" });
-    } else if (state === "idle") {
-      await chrome.action.setBadgeText({ tabId, text: "ON" });
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#6b7280" });
-    } else if (state === "error") {
-      await chrome.action.setBadgeText({ tabId, text: "ERR" });
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#dc2626" });
-    } else {
-      await chrome.action.setBadgeText({ tabId, text: "" });
-    }
-  } catch {
-    // Tab may already be closed
-  }
 }
 
 // ---- Per-tab viewport & streaming ---------------------------------------------------------------------------
@@ -527,7 +507,7 @@ function stopFallbackLoop() {
 
 // ---- Tab lifecycle (always called through enqueue) ----------------------------------------------------------
 
-async function attachTab(tab, created) {
+async function attachTab(tab) {
   if (sessions.has(tab.id)) return true;
   try {
     await chrome.debugger.attach({ tabId: tab.id }, PROTOCOL_VERSION);
@@ -543,7 +523,6 @@ async function attachTab(tab, created) {
     windowId: tab.windowId,
     title: tab.title || "",
     url: tab.url || tab.pendingUrl || "",
-    created, // opened by the app (closing it closes the tab) vs. lent by the user (closing only releases it)
     lastFrameAt: 0,
     lastReapplyAt: 0,
     dialog: null,
@@ -567,10 +546,8 @@ async function activateTab(tabId) {
   if (prev !== null && sessions.has(prev)) {
     closeSelect(sessions.get(prev));
     await stopStreaming(prev);
-    await setBadge(prev, "idle");
   }
   activeTabId = tabId;
-  await setBadge(tabId, "live");
   // Announce before the first frame so the UI knows which tab the frames belong to.
   announceState();
   if (!watching()) return;
@@ -579,11 +556,9 @@ async function activateTab(tabId) {
   startFallbackLoop();
 }
 
-/**
- * Forgets a tab. `detach: false` when Chrome already dropped the debugger (tab closed, user cancelled the infobar).
- * `close: true` also closes the browser tab.
- */
-async function releaseTab(tabId, { detach = true, close = false } = {}) {
+// The app lets go of a tab. `close` closes it in the browser; without it the tab is already gone, or the browser took
+// the debugger away (the person cancelled it from the infobar), and only the app's record of it goes.
+async function releaseTab(tabId, { close = false } = {}) {
   const session = sessions.get(tabId);
   if (!session) return;
   sessions.delete(tabId);
@@ -595,18 +570,6 @@ async function releaseTab(tabId, { detach = true, close = false } = {}) {
     closingTabs.add(tabId);
     await chrome.tabs.remove(tabId).catch(() => closingTabs.delete(tabId));
   } else {
-    if (detach) {
-      if (wasActive) {
-        await cdp(tabId, "Page.stopScreencast").catch(() => {});
-        await interceptFileChooser(tabId, false);
-      }
-      await cdp(tabId, "Emulation.clearDeviceMetricsOverride").catch(() => {});
-      await cdp(tabId, "Emulation.setFocusEmulationEnabled", {
-        enabled: false,
-      }).catch(() => {});
-      await chrome.debugger.detach({ tabId }).catch(() => {});
-    }
-    await setBadge(tabId, "off");
     await chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {});
   }
 
@@ -621,9 +584,10 @@ async function releaseTab(tabId, { detach = true, close = false } = {}) {
   announceState();
 }
 
-// Tabs the app opened sit in one group in the browser's tab strip, so the person can tell them from their own. A
-// tab they lent stays where it is. The group is only a label: nothing here reads it back, so a browser without tab
-// groups, a popup window (no groups there), or a group the person renamed or dissolved only means no group.
+// Every tab here is one the app opened (or one such a tab opened); the person's own tabs are never taken. They sit
+// in one group in the browser's tab strip, so the person can tell them from their own. The group is only a label:
+// nothing here reads it back, so a browser without tab groups, a popup window (no groups there), or a group the
+// person renamed or dissolved only means no group.
 const GROUP_TITLE = "Thinkite";
 const GROUP_COLOR = "blue";
 
@@ -667,7 +631,7 @@ async function createTab(rawUrl) {
     sendJson({ type: "error", message: "tabs.create failed" });
     return null;
   }
-  if (await attachTab(tab, true)) {
+  if (await attachTab(tab)) {
     await joinGroup(tab);
     await activateTab(tab.id);
     return tab.id;
@@ -677,7 +641,7 @@ async function createTab(rawUrl) {
 }
 
 /**
- * A tab that one of our pages opened (target=_blank, window.open). It joins the app like a tab the app created and
+ * A tab that one of our pages opened (target=_blank, window.open). It joins the app like a tab the app opened and
  * becomes the one on screen. The click came through CDP, but Chrome still treats the new tab as the user's: it takes
  * over the window's active tab, so the user gets their own tab back. (Chrome also shows the browser window, which
  * puts the browser in front of the app: see onCreatedNavigationTarget.)
@@ -697,7 +661,7 @@ async function adoptOpenedTab(tabId, openerTabId) {
     }
   }
 
-  if (await attachTab(tab, true)) {
+  if (await attachTab(tab)) {
     // Chrome puts a tab opened from a grouped tab in that group itself; this covers an opener that left the group.
     await joinGroup(tab);
     await activateTab(tabId);
@@ -707,7 +671,7 @@ async function adoptOpenedTab(tabId, openerTabId) {
 async function closeTab(tabId) {
   const session = sessions.get(tabId);
   if (!session) return;
-  await releaseTab(tabId, session.created ? { close: true } : { detach: true });
+  await releaseTab(tabId, { close: true });
 }
 
 // The app went away: stop encoding frames and give the tabs their real size back, but stay attached.
@@ -980,32 +944,10 @@ async function handleUiMessage(msg) {
       await captureAndSendStill(tabId, "manual");
       break;
     }
-    case "detach": {
-      // Release without closing, whoever opened it.
-      await enqueue(() => releaseTab(tabId));
-      break;
-    }
   }
 }
 
 // ---- Browser events -----------------------------------------------------------------------------------------
-
-// Clicking the toolbar icon lends the current tab to the app (or takes it back).
-chrome.action.onClicked.addListener((tab) => {
-  if (!tab?.id) return;
-  if (!socketOpen()) {
-    connectSocket();
-    void setBadge(tab.id, "error");
-    return;
-  }
-  void enqueue(async () => {
-    if (sessions.has(tab.id)) {
-      await releaseTab(tab.id);
-    } else if (await attachTab(tab, false)) {
-      await activateTab(tab.id);
-    }
-  });
-});
 
 // Re-apply viewport override across navigations (fixes cross-origin process swap resetting viewport!)
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
@@ -1027,8 +969,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   closingTabs.delete(tabId);
-  if (sessions.has(tabId))
-    void enqueue(() => releaseTab(tabId, { detach: false }));
+  if (sessions.has(tabId)) void enqueue(() => releaseTab(tabId));
 });
 
 // The active tab of each window and the one before it, to give a window back its tab after one of ours opens a new one.
@@ -1065,7 +1006,7 @@ chrome.webNavigation.onCreatedNavigationTarget.addListener(
 
 chrome.debugger.onDetach.addListener((source) => {
   if (source.tabId !== undefined && sessions.has(source.tabId)) {
-    void enqueue(() => releaseTab(source.tabId, { detach: false }));
+    void enqueue(() => releaseTab(source.tabId));
   }
 });
 

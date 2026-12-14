@@ -208,12 +208,6 @@ const chrome = {
   webNavigation: {
     onCreatedNavigationTarget: ev("webNavigation.onCreatedNavigationTarget"),
   },
-  action: {
-    setBadgeText: async ({ tabId, text }: any) =>
-      void calls.push({ api: "badge", tabId, params: text }),
-    setBadgeBackgroundColor: async () => {},
-    onClicked: ev("action.onClicked"),
-  },
   alarms: {
     create: async (name: string, opts: any) =>
       void calls.push({ api: "alarms.create", method: name, params: opts }),
@@ -506,10 +500,6 @@ describe("the browser relay, with the real extension", () => {
       sc.maxWidth === 2000 && sc.maxHeight === 1400 && sc.quality === 90,
       JSON.stringify(sc),
     );
-    check(
-      "status lists the tab as created by the app",
-      lastStatus().tabs[0].created === true,
-    );
 
     frame(100);
     check(
@@ -719,51 +709,13 @@ describe("the browser relay, with the real extension", () => {
     await waitFor(() => lastStatus()?.activeTabId === 100);
   });
 
-  it("takes a lent tab and gives it back", async () => {
-    calls.length = 0;
-    emit("action.onClicked", {
-      id: 55,
-      windowId: 1,
-      title: "My Mail",
-      url: "https://mail.example/",
-    });
-    check(
-      "lent tab becomes active",
-      await waitFor(() => lastStatus()?.activeTabId === 55),
-    );
-    check(
-      "lent tab is marked as not created by the app",
-      lastStatus().tabs.find((t: any) => t.tabId === 55)?.created === false,
-    );
-    check(
-      "a lent tab is not moved into the app's group",
-      !calls.some((c) => c.api === "tabs.group"),
-    );
-    await waitFor(() => cdpCalls(55).includes("Page.startScreencast"));
-    calls.length = 0;
-    uiSend({ type: "tab", action: "close", tabId: 55 });
-    check(
-      "closing a lent tab falls back to another tab",
-      await waitFor(
-        () =>
-          lastStatus()?.activeTabId === 101 && lastStatus().tabs.length === 2,
-      ),
-    );
-    check(
-      "lent tab is detached, not closed",
-      calls.some((c) => c.api === "detach" && c.tabId === 55) &&
-        !calls.some((c) => c.api === "tabs.remove"),
-    );
-    check(
-      "lent tab gets its viewport back",
-      cdpCalls(55).includes("Emulation.clearDeviceMetricsOverride"),
-    );
-
+  it("closes a tab in the browser when the app closes it", async () => {
+    uiSend({ type: "tab", action: "activate", tabId: 101 });
     await waitFor(() => cdpCalls(101).includes("Page.startScreencast"));
     calls.length = 0;
     uiSend({ type: "tab", action: "close", tabId: 101 });
     check(
-      "closing an app tab removes the browser tab",
+      "closing a tab removes the browser tab",
       await waitFor(() =>
         calls.some((c) => c.api === "tabs.remove" && c.tabId === 101),
       ),
@@ -877,10 +829,6 @@ describe("the browser relay, with the real extension", () => {
         (c) =>
           c.api === "tabs.update" && c.tabId === 7 && c.params.active === true,
       ),
-    );
-    check(
-      "opened tab counts as created by the app",
-      lastStatus().tabs.find((t: any) => t.tabId === 200)?.created === true,
     );
     check(
       "relay keeps the popup notice to itself",

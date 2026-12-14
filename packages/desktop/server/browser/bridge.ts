@@ -482,8 +482,6 @@ export class CdpBridge {
       case "Target.closeTarget": {
         const tab = this.tabByTarget(params.targetId);
         if (!tab) throw new Error("No target with given id found");
-        // The extension decides what closing means: a tab the person lent
-        // is only released.
         this.opts.sendToExtension({
           type: "tab",
           action: "close",
