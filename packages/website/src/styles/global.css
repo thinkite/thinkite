@@ -447,14 +447,69 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   text-wrap: balance;
 }
 
-/* ── film ────────────────────────────────────────────────────── */
+/* ── films: two in one frame, taking turns ───────────────────── */
 
 .film-wrap {
   position: relative;
   z-index: 2;
   padding-top: clamp(64px, 10vh, 120px);
 }
+.film-wrap .section-title {
+  margin-bottom: 20px;
+}
+.film-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 28px;
+}
+.film-tab {
+  position: relative;
+  overflow: hidden;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 14px / 1 var(--font-sans);
+  color: var(--muted);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    box-shadow 120ms ease;
+}
+.film-tab:hover {
+  color: var(--ink);
+}
+.film-tab[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--bg-elev);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+/* How far the film on screen has played. */
+.film-tab::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  transition: transform 250ms linear;
+}
+.film-tab:not([aria-selected="true"])::before {
+  display: none;
+}
+.film-tab span {
+  position: relative;
+}
+.film-tab small {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.7;
+}
 .film {
+  position: relative;
   aspect-ratio: 16 / 9;
   width: 100%;
   border-radius: 18px;
@@ -463,9 +518,20 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   box-shadow: var(--frame-shadow);
 }
 .film video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: opacity 300ms ease;
+}
+.film video:not(.is-active) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.film-note:not(.is-active) {
+  display: none;
 }
 
 /* ── steps: how to start, ending at the footer's buttons ─────── */

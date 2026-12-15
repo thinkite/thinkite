@@ -1,19 +1,171 @@
 ---
-// The 45 s demo film, served from this site (public/media). It has music,
-// so it waits for a tap instead of autoplaying.
+// The two demo films in one frame, served from this site (public/media).
+// They play muted, one after the other, while the frame is on screen; the
+// tabs above jump to one, and a film's own controls turn its music on.
+import { links } from "../config";
+
+const films = [
+  {
+    id: "phone",
+    tab: "On your phone",
+    seconds: 45,
+    title: "The whole loop in 45 seconds.",
+    src: "/media/thinkite-demo.mp4",
+    poster: "/media/thinkite-demo-poster.jpg",
+    label: "Thinkite demo: a dark-mode task started on the Mac, answered and steered from an iPhone",
+  },
+  {
+    id: "browser",
+    tab: "In your browser",
+    seconds: 19,
+    title: "Your real browser, streamed in.",
+    src: "/media/thinkite-browser.mp4",
+    poster: "/media/thinkite-browser-poster.jpg",
+    label: "Thinkite's browser panel: a page of your own browser shown in the app, clicked by you and by the agent",
+  },
+];
 ---
 
-<div class="wrap film-wrap">
-  <h2 class="section-title">The whole loop in 45 seconds.</h2>
-  <div class="film">
-    <video
-      controls
-      playsinline
-      preload="none"
-      poster="/media/thinkite-demo-poster.jpg"
-      aria-label="Thinkite demo: a dark-mode task started on the Mac, answered and steered from an iPhone"
-    >
-      <source src="/media/thinkite-demo.mp4" type="video/mp4" />
-    </video>
+<section class="wrap film-wrap" id="films" data-films>
+  <h2 class="section-title" data-film-title>{films[0].title}</h2>
+  <div class="film-tabs" role="tablist" aria-label="Demo films">
+    {
+      films.map((film, index) => (
+        <button
+          class="film-tab"
+          type="button"
+          role="tab"
+          id={`film-tab-${film.id}`}
+          aria-controls={`film-${film.id}`}
+          aria-selected={index === 0 ? "true" : "false"}
+          data-film-tab={film.id}
+          data-title={film.title}
+        >
+          <span>
+            {film.tab} <small>{film.seconds} s</small>
+          </span>
+        </button>
+      ))
+    }
   </div>
-</div>
+  <div class="film">
+    {
+      films.map((film, index) => (
+        <video
+          class:list={{ "is-active": index === 0 }}
+          id={`film-${film.id}`}
+          role="tabpanel"
+          aria-labelledby={`film-tab-${film.id}`}
+          data-film={film.id}
+          muted
+          controls
+          playsinline
+          preload="none"
+          poster={film.poster}
+          aria-label={film.label}
+        >
+          <source src={film.src} type="video/mp4" />
+        </video>
+      ))
+    }
+  </div>
+  <p class="steps-note film-note is-active" data-film-note="phone">
+    A task started on the Mac, then answered and steered from an iPhone.
+  </p>
+  <p class="steps-note film-note" data-film-note="browser">
+    Needs the Thinkite extension in Chrome or Edge.{" "}
+    <a href={`${links.github}#browser-extension-optional`} target="_blank" rel="noopener">How to install it</a>.
+  </p>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-films]");
+  if (root) {
+    const title = root.querySelector<HTMLElement>("[data-film-title]");
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-film-tab]")];
+    const videos = [...root.querySelectorAll<HTMLVideoElement>("video[data-film]")];
+    const notes = [...root.querySelectorAll<HTMLElement>("[data-film-note]")];
+    const frame = root.querySelector<HTMLElement>(".film");
+    // Someone who asked their system for less motion starts each film themself.
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let active = 0;
+    let onScreen = false;
+    // The person paused the film: it stays paused until they play it or pick a tab.
+    let held = false;
+    // A pause of ours (the frame left the screen, or the other film took over),
+    // so it is not taken for the person's.
+    const ours = new WeakSet<HTMLVideoElement>();
+
+    const stop = (video: HTMLVideoElement) => {
+      if (video.paused) return;
+      ours.add(video);
+      video.pause();
+    };
+    const play = (video: HTMLVideoElement) => {
+      video.play().catch(() => {});
+    };
+
+    const show = (index: number, start: boolean) => {
+      const from = videos[active];
+      const to = videos[index];
+      if (!from || !to) return;
+      if (from !== to) {
+        stop(from);
+        // The sound setting follows the person from one film to the next.
+        to.muted = from.muted;
+        to.volume = from.volume;
+      }
+      to.currentTime = 0;
+      active = index;
+      videos.forEach((video, i) => video.classList.toggle("is-active", i === index));
+      notes.forEach((note, i) => note.classList.toggle("is-active", i === index));
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", i === index ? "true" : "false");
+        tab.style.setProperty("--progress", "0");
+      });
+      const heading = tabs[index]?.dataset.title;
+      if (title && heading) title.textContent = heading;
+      if (start) play(to);
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => {
+        held = false;
+        show(index, true);
+      });
+    });
+
+    videos.forEach((video, index) => {
+      video.addEventListener("timeupdate", () => {
+        if (index !== active || !video.duration) return;
+        tabs[index]?.style.setProperty("--progress", String(video.currentTime / video.duration));
+      });
+      video.addEventListener("pause", () => {
+        if (ours.delete(video) || video.ended) return;
+        if (index === active) held = true;
+      });
+      video.addEventListener("play", () => {
+        if (index === active) held = false;
+      });
+      // One film hands over to the other, round and round.
+      video.addEventListener("ended", () => {
+        if (index !== active) return;
+        show((index + 1) % videos.length, onScreen && !calm);
+      });
+    });
+
+    if (frame && !calm) {
+      new IntersectionObserver(
+        ([entry]) => {
+          onScreen = Boolean(entry?.isIntersecting);
+          const video = videos[active];
+          if (!video) return;
+          if (!onScreen) stop(video);
+          else if (!held) play(video);
+        },
+        { threshold: 0.5 },
+      ).observe(frame);
+    }
+  }
+</script>
