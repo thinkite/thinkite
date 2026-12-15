@@ -4,7 +4,8 @@ name: Release desktop
 #
 #   git tag v0.0.2 && git push origin v0.0.2
 #     → builds, signs, notarizes, and uploads dmg + zip + blockmaps +
-#       latest-mac.yml to a DRAFT GitHub release
+#       latest-mac.yml to a DRAFT GitHub release, and with them the browser
+#       extension as thinkite-browser-extension.zip
 #     → smoke-test the draft's dmg locally, then click "Publish release"
 #
 # electron-updater only sees PUBLISHED releases, so the draft is the safety
@@ -15,6 +16,10 @@ name: Release desktop
 # `workflow_dispatch` is the no-release path: same build + sign + notarize,
 # but artifacts land on the workflow run (Actions → run → Artifacts) instead
 # of a release — for grabbing an installer to inspect without cutting a tag.
+#
+# The extension's zip keeps one name across releases, so
+# releases/latest/download/thinkite-browser-extension.zip always points at
+# the newest one (the README links there).
 #
 # Required repo secrets (Settings → Secrets and variables → Actions):
 #   CSC_LINK           base64 of the Developer ID Application .p12 export
@@ -75,6 +80,24 @@ jobs:
           bun run --cwd packages/desktop typecheck
           bun run test
 
+      # The browser panel needs packages/browser-extension in the person's
+      # Chrome or Edge, and it is in no store yet, so each release carries it
+      # as a zip to unzip and "Load unpacked". The folder has no build step:
+      # the zip is the folder as it is, manifest.json at its root (which is
+      # also the shape a store upload wants). Packed here, before the long
+      # build, so a broken manifest fails the run early.
+      - name: Package the browser extension
+        working-directory: packages/browser-extension
+        run: |
+          node -e "
+            const m = JSON.parse(require('fs').readFileSync('manifest.json', 'utf8'));
+            if (m.manifest_version !== 3 || !m.version) throw new Error('manifest.json: not a versioned MV3 manifest');
+            if (!require('fs').existsSync(m.background.service_worker)) throw new Error('manifest.json names a service worker that is not there');
+            console.log('Thinkite Browser extension ' + m.version);
+          "
+          zip -r -X "$RUNNER_TEMP/thinkite-browser-extension.zip" . -x '.*' -x '*/.*'
+          unzip -l "$RUNNER_TEMP/thinkite-browser-extension.zip"
+
       # Pre-create the draft release BEFORE electron-builder runs. Its GitHub
       # publisher spins up one instance per artifact; when no draft exists yet
       # they race to create one and a past run ended with TWO drafts and the
@@ -125,6 +148,21 @@ jobs:
           bun run --cwd ../daemon build
           bunx vite build
           bunx electron-builder --mac --arm64 --publish "$PUBLISH_FLAG"
+
+      # After the build: a draft that holds the extension holds the app too.
+      - name: Upload the browser extension to the draft release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/thinkite-browser-extension.zip"
+
+      - name: Upload the browser extension as workflow artifact (dispatch only)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Thinkite-browser-extension
+          path: ${{ runner.temp }}/thinkite-browser-extension.zip
+          if-no-files-found: error
 
       - name: Upload installer as workflow artifact (dispatch only)
         if: github.ref_type != 'tag'

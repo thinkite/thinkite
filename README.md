@@ -108,12 +108,14 @@ The **desktop app** and the **iOS app** share one client data layer, `@thinkite/
 
 The browser panel needs the Thinkite extension in Chrome or Edge (125 or later). It is not in the Chrome Web Store yet, so for now you load it by hand:
 
-1. Download this repository (**Code › Download ZIP**) and unzip it, or clone it.
+1. Download **[thinkite-browser-extension.zip](https://github.com/thinkite/thinkite/releases/latest/download/thinkite-browser-extension.zip)** from the latest release and unzip it. (From a clone of this repository, the folder is `packages/browser-extension`.)
 2. Open `chrome://extensions` (`edge://extensions` in Edge) and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `packages/browser-extension` folder.
+3. Click **Load unpacked** and choose the unzipped folder.
 4. Open the browser panel in Thinkite and enter an address. The extension connects by itself.
 
 While a tab is in the panel, the browser shows a bar saying that "Thinkite Browser" started debugging it. That is how the extension reads the page; cancelling the bar takes the tab out of the panel.
+
+An extension loaded this way does not update itself. After updating Thinkite, download the zip again, replace the folder's contents, and press the reload arrow on the extension's card.
 
 ---
 
