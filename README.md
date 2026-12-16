@@ -36,7 +36,7 @@ https://github.com/user-attachments/assets/705abcc9-8e2c-47b6-a19d-e30cd5020570
 
 ## Your real browser, in the app
 
-https://github.com/user-attachments/assets/a68590b9-263a-4cdb-89bb-8ba3e28b6972
+https://github.com/user-attachments/assets/c024677b-e949-4d58-95a0-46c5bc038e26
 
 The browser panel shows tabs of the Chrome or Edge you already use. A small extension streams the page into the panel and carries your clicks and typing back, so there is no second browser, no new profile, and nothing to sign in to again.
 
