@@ -2,7 +2,7 @@
 
 > A desktop and mobile client for opencode — drive the agents on your Mac from your phone, peer-to-peer.
 
-https://github.com/user-attachments/assets/c266942d-6346-43e7-a196-557172746b01
+https://github.com/user-attachments/assets/705abcc9-8e2c-47b6-a19d-e30cd5020570
 
 <p align="center">
   <a href="https://thinkite.dev/mac"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-000000?style=for-the-badge&logo=apple&logoColor=white" /></a>
