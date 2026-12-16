@@ -1,0 +1,18 @@
+---
+// The download buttons, for the device the page is read on.
+import { links } from "../config";
+---
+
+<div class="actions">
+  <div data-show-on="desktop">
+    <a class="btn btn-primary" href={links.download}>Download for Mac</a>
+    <a class="btn btn-ghost" href={links.appStore}>Join the iOS beta</a>
+  </div>
+  <div data-show-on="ios">
+    <a class="btn btn-primary" href={links.appStore}>Join the iOS beta</a>
+    <a class="btn btn-ghost" href={links.download}>Get the Mac app</a>
+  </div>
+  <div data-show-on="android">
+    <a class="btn btn-primary" href={links.github} target="_blank" rel="noopener">GitHub</a>
+  </div>
+</div>

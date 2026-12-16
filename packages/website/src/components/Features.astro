@@ -1,0 +1,73 @@
+---
+// The film's three parts, each on its own painted ground with the real windows.
+import { links } from "../config";
+---
+
+<section class="wrap feature" id="session">
+  <div class="feature-head">
+    <h2>One session, on every screen.</h2>
+    <p>
+      Thinkite opens the same sessions as the OpenCode terminal and desktop app. Start in one, carry on in another, and answer the agent from whichever is closer. Every model you use in OpenCode works here too.
+    </p>
+  </div>
+  <div class="scene scene-session paint-ridge">
+    <figure class="win win-terminal">
+      <img src="/media/window-terminal.webp" width="1000" height="848" loading="lazy" alt="The session in the OpenCode terminal" />
+      <figcaption>OpenCode</figcaption>
+    </figure>
+    <figure class="win win-mac">
+      <figcaption>Thinkite for Mac</figcaption>
+      <img src="/media/window-mac.webp" width="1120" height="875" loading="lazy" alt="The same session in Thinkite on the Mac" />
+    </figure>
+    <figure class="win win-phone">
+      <figcaption>Thinkite for iPhone</figcaption>
+      <img src="/media/phone-session.webp" width="560" height="1178" loading="lazy" alt="The same session in Thinkite on an iPhone" />
+    </figure>
+  </div>
+</section>
+
+<section class="wrap feature feature-beside" id="localhost">
+  <div class="feature-head">
+    <h2>Your Mac’s localhost, on your iPhone.</h2>
+    <p>
+      When the agent starts a dev server, tap the <code>localhost</code> link in its reply. The page opens on your phone at the same address, over the encrypted link to your Mac.
+    </p>
+  </div>
+  <div class="scene scene-localhost paint-field">
+    <img src="/media/phone-localhost.webp" width="800" height="941" loading="lazy" alt="A localhost page open on an iPhone" />
+  </div>
+</section>
+
+<section class="wrap feature" id="browser">
+  <div class="feature-head">
+    <h2>Your own browser, shared with the agent.</h2>
+    <p>
+      Thinkite shows tabs of the Chrome or Edge you already use, signed in as you are there. Only the tabs in its own tab group reach the app: open a page from the panel, or drag one of yours in.
+    </p>
+  </div>
+  <video
+    class="scene scene-browser"
+    data-plays
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster="/media/thinkite-extension-poster.jpg"
+    aria-label="How it works: one extension joins your Chrome, its tab is streamed into Thinkite, and you and the agent act on the same page"
+  >
+    <source src="/media/thinkite-extension.mp4" type="video/mp4" />
+  </video>
+  <div class="install" id="extension">
+    <div>
+      <h3>Add the extension.</h3>
+      <p>For Chrome or Edge, 125 or later. It is not in the Chrome Web Store yet, so for now you load it by hand, and again with the new copy after you update Thinkite.</p>
+      <a class="btn btn-primary" href={links.extension}>Download the extension</a>
+    </div>
+    <ol>
+      <li>Download the extension and unzip it.</li>
+      <li>Open <code>chrome://extensions</code> (<code>edge://extensions</code> in Edge) and turn on <b>Developer mode</b>.</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+      <li>Open the browser panel in Thinkite and enter an address. The extension connects by itself.</li>
+    </ol>
+  </div>
+</section>

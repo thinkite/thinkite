@@ -1,45 +1,63 @@
 ---
-import KiteSky from "./KiteSky.astro";
-import { links } from "../config";
+// What Thinkite is, on the painted sky the film ends with, and the film.
+import Actions from "./Actions.astro";
 ---
 
-<!-- The sky (the Thinkite icon floating in light from a phone, with the
-     models circling it) beside the name and the buttons; on a phone, above
-     them. -->
 <section class="hero">
-  <span class="cloud c1"></span>
-  <span class="cloud c2"></span>
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <h1>Thinkite</h1>
-      <p class="hero-tagline">OpenCode on your Mac. <b>In your pocket.</b></p>
-      <p class="hero-pitch">
-        Preview your Mac's <code>localhost</code> on your iPhone.
-      </p>
+  <div class="paint paint-sky" aria-hidden="true"></div>
+  <div class="wrap">
+    <h1><span>Real session.</span> <span>Real localhost.</span> <span>Real browser.</span></h1>
+    <p class="hero-lede">
+      Thinkite is a Mac and iPhone app for OpenCode. It works with the sessions, the dev server and the browser you already have.
+    </p>
+    <Actions />
+    <p class="hero-note">
+      <span data-show-on="desktop ios">Free and open source · Apple Silicon Mac + iPhone</span>
+      <span data-show-on="android">Mac + iPhone only for now.</span>
+    </p>
 
-      <div class="hero-actions">
-        <div data-show-on="desktop">
-          <a class="btn btn-primary" href={links.download}>Download for Mac</a>
-          <a class="btn btn-ghost" href={links.appStore}>Join the iOS beta</a>
-        </div>
-        <div data-show-on="ios">
-          <a class="btn btn-primary" href={links.appStore}>Join the iOS beta</a>
-          <a class="btn btn-ghost" href={links.download}>Get the Mac app</a>
-        </div>
-        <div data-show-on="android">
-          <a class="btn btn-primary" href={links.github} target="_blank" rel="noopener">GitHub</a>
-        </div>
-      </div>
-
-      <p class="hero-note">
-        <span data-show-on="desktop ios">Free and open source · Apple Silicon Mac + iPhone</span>
-        <span data-show-on="android">Mac + iPhone only for now.</span>
-      </p>
-      <p class="hero-models">
-        Works with the models in opencode, DeepSeek, Gemini, GLM, MiniMax, Xiaomi MiMo and Muse Spark among them.
-      </p>
-    </div>
-
-    <KiteSky />
+    <video
+      class="film"
+      id="film"
+      data-plays
+      muted
+      controls
+      playsinline
+      preload="none"
+      poster="/media/thinkite-real-poster.jpg"
+      aria-label="Thinkite demo: one OpenCode session in the terminal, on the Mac and on an iPhone, its localhost page opened on the phone, and the agent at work in your own browser"
+    >
+      <source src="/media/thinkite-real.mp4" type="video/mp4" />
+    </video>
   </div>
 </section>
+
+<script>
+  // A video plays while it is on screen. One that the person has paused stays
+  // paused, and nothing starts by itself for someone who asked for less motion.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const held = new WeakSet<Element>();
+    const ours = new WeakSet<Element>();
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          const video = target as HTMLVideoElement;
+          if (!isIntersecting && !video.paused) {
+            ours.add(video);
+            video.pause();
+          } else if (isIntersecting && !held.has(video) && !video.ended) {
+            video.play().catch(() => {});
+          }
+        }
+      },
+      { threshold: 0.4 },
+    );
+    for (const video of document.querySelectorAll<HTMLVideoElement>("video[data-plays]")) {
+      video.addEventListener("pause", () => {
+        if (!ours.delete(video) && !video.ended) held.add(video);
+      });
+      video.addEventListener("play", () => held.delete(video));
+      seen.observe(video);
+    }
+  }
+</script>

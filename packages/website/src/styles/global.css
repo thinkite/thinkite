@@ -1,34 +1,25 @@
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────
-   Sky — the page is the kite's sky: a sunrise glow at the top that
-   turns into the icon's clear blue further down. The kite's own
-   colours (peach, gold, rose, lavender) appear only on the kite.
-   Dark mode is the same sky at night.
+   The page is quiet and the film's painted grounds carry the colour: the sky
+   at the top and the bottom, one more under each group of windows. In dark
+   mode the sky is the same painting at night.
    ────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light dark;
 
-  --sky-top: #fffaf1;
-  --sky-mid: #eef6fc;
-  --sky-low: #cfe6f5;
-  --sun: rgba(246, 198, 125, 0.6);
-  --cloud: rgba(255, 255, 255, 0.85);
-  --bg: var(--sky-top);
-  --bg-elev: rgba(255, 255, 255, 0.62);
+  --bg: #fcfdfe;
   --ink: #141821;
   --ink-2: #3d4656;
-  --muted: #5b6474;
-  --line: rgba(20, 24, 33, 0.12);
-  --line-soft: rgba(20, 24, 33, 0.07);
-  --accent: #2f6db3;
+  --muted: #566071;
+  --line: rgba(20, 24, 33, 0.14);
+  --line-soft: rgba(20, 24, 33, 0.08);
+  --accent: #1c62b5;
   --accent-ink: #ffffff;
   --pill-bg: #141821;
   --pill-ink: #ffffff;
-  --tile-shadow:
-    0 14px 34px rgba(60, 80, 110, 0.18), 0 0 0 1px rgba(20, 24, 33, 0.06);
-  --frame-shadow:
-    0 30px 80px -24px rgba(40, 70, 110, 0.35), 0 0 0 1px rgba(20, 24, 33, 0.08);
+  --glass: rgba(255, 255, 255, 0.55);
+  --shadow: 0 24px 60px -18px rgba(20, 40, 70, 0.38);
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -40,24 +31,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --sky-top: #0c1124;
-    --sky-mid: #121a36;
-    --sky-low: #1d2550;
-    --sun: rgba(246, 198, 125, 0.12);
-    --cloud: rgba(255, 255, 255, 0.06);
-    --bg-elev: rgba(255, 255, 255, 0.06);
+    --bg: #0c1118;
     --ink: #f3f5fb;
     --ink-2: #c9cfde;
-    --muted: #9aa3ba;
-    --line: rgba(255, 255, 255, 0.14);
-    --line-soft: rgba(255, 255, 255, 0.07);
-    --accent: #9cc7f0;
-    --accent-ink: #0c1124;
+    --muted: #a3adbf;
+    --line: rgba(255, 255, 255, 0.18);
+    --line-soft: rgba(255, 255, 255, 0.1);
+    --accent: #8cc4ff;
+    --accent-ink: #0c1118;
     --pill-bg: #ffffff;
     --pill-ink: #141821;
-    --tile-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
-    --frame-shadow:
-      0 30px 80px -24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --glass: rgba(12, 17, 24, 0.72);
+    --shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.7);
   }
 }
 
@@ -74,81 +59,9 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-html {
-  background: var(--sky-low);
-}
 body {
   min-height: 100vh;
-  background:
-    radial-gradient(60% 40% at 0% 0%, var(--sun) 0%, transparent 70%),
-    linear-gradient(
-      180deg,
-      var(--sky-top) 0%,
-      var(--sky-mid) 45%,
-      var(--sky-low) 100%
-    );
-}
-
-/* Stars at night: a few fixed points layered over the night sky. */
-@media (prefers-color-scheme: dark) {
-  body {
-    background:
-      radial-gradient(
-        1.2px 1.2px at 12% 18%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1px 1px at 28% 62%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1.4px 1.4px at 44% 12%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1px 1px at 63% 38%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1.2px 1.2px at 78% 8%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1px 1px at 88% 54%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1.3px 1.3px at 8% 82%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1px 1px at 54% 88%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(
-        1.1px 1.1px at 94% 26%,
-        rgba(255, 255, 255, 0.8) 50%,
-        transparent 51%
-      ),
-      radial-gradient(60% 40% at 0% 0%, var(--sun) 0%, transparent 70%),
-      linear-gradient(
-        180deg,
-        var(--sky-top) 0%,
-        var(--sky-mid) 45%,
-        var(--sky-low) 100%
-      );
-    background-attachment:
-      fixed, fixed, fixed, fixed, fixed, fixed, fixed, fixed, fixed, scroll,
-      scroll;
-  }
+  background: var(--bg);
 }
 
 ::selection {
@@ -232,7 +145,7 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   box-shadow: 0 8px 22px -8px rgba(20, 24, 33, 0.45);
 }
 .btn-ghost {
-  background: var(--bg-elev);
+  background: var(--glass);
   color: var(--ink);
   box-shadow: inset 0 0 0 1.5px var(--line);
   backdrop-filter: blur(8px);
@@ -249,45 +162,36 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   flex: none;
   border-radius: 22.45%;
   overflow: hidden;
-  box-shadow: var(--tile-shadow);
+  box-shadow: var(--shadow);
 }
 .app-icon img {
   width: 100%;
   height: 100%;
 }
 
-/* ── clouds ──────────────────────────────────────────────────── */
+/* ── painted grounds ─────────────────────────────────────────── */
 
-/* Soft clouds: two blurred ellipses per cloud, drifting slowly. */
-.cloud {
+.paint-sky {
+  background: #b5e6ff url("/media/paint-sky.webp") center / cover;
+}
+.paint-ridge {
+  background: #1f6f74 url("/media/paint-ridge.webp") center / cover;
+}
+.paint-field {
+  background: #c8ae52 url("/media/paint-field.webp") center / cover;
+}
+/* A ground behind a whole section, running out into the page. */
+.paint {
   position: absolute;
-  width: 220px;
-  height: 64px;
-  border-radius: 999px;
-  background: var(--cloud);
-  filter: blur(14px);
-  pointer-events: none;
-  animation: cloud-drift 60s linear infinite alternate;
+  inset: 0;
+  z-index: -1;
 }
-.cloud::after {
-  content: "";
-  position: absolute;
-  left: 30%;
-  top: -40%;
-  width: 55%;
-  height: 120%;
-  border-radius: 999px;
-  background: inherit;
-}
-@keyframes cloud-drift {
-  to {
-    transform: translateX(80px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cloud {
-    animation: none;
+@media (prefers-color-scheme: dark) {
+  .paint-sky {
+    background-color: #16305f;
+    background-image:
+      linear-gradient(#24437f, #24437f), url("/media/paint-sky.webp");
+    background-blend-mode: multiply, normal;
   }
 }
 
@@ -299,8 +203,7 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   z-index: 50;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  background: color-mix(in oklab, var(--sky-top) 70%, transparent);
-  border-bottom: 1px solid var(--line-soft);
+  background: var(--glass);
 }
 .nav-inner {
   display: flex;
@@ -338,263 +241,254 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   font-size: 14px;
 }
 
-/* ── hero: the name and buttons beside the kite sky ──────────── */
+/* ── hero: the claim, the buttons, the film ──────────────────── */
 
-.hero {
-  position: relative;
-  overflow: hidden;
-  padding: clamp(16px, 3vh, 40px) 0 clamp(24px, 4vh, 48px);
-}
-.hero .wrap {
-  position: relative;
-  z-index: 1;
-}
-.hero-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-  align-items: center;
-  gap: clamp(16px, 3vw, 48px);
-}
-/* Above the sky's canvas where it bleeds past its column. */
-.hero-copy {
-  position: relative;
-  z-index: 2;
-}
-/* The sky comes first (left, or on top on a phone); in the page's order
-   it follows the text, so the name and buttons are read and focused
-   first. */
-.hero .kite-sky {
-  order: -1;
-}
-.hero h1 {
-  margin: 0;
-  font-size: clamp(48px, 6.4vw, 88px);
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1;
-}
-.hero-tagline {
-  margin: clamp(16px, 2vw, 24px) 0 0;
-  font-size: clamp(22px, 2.6vw, 34px);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-  color: var(--muted);
+h1,
+h2 {
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
-/* Two lines: where it runs, then where it reaches you. */
-.hero-tagline b {
-  display: block;
-  font-weight: 600;
-  color: var(--ink);
+.hero {
+  position: relative;
+  isolation: isolate;
+  /* The sky reaches up behind the bar. */
+  margin-top: -64px;
+  padding: clamp(128px, 17vh, 184px) 0 0;
+  text-align: center;
 }
-/* The one thing few remote apps do: the Mac's own localhost, on the phone. */
-.hero-pitch {
-  margin: 20px 0 0;
-  max-width: 28em;
-  font-size: 17px;
+.hero .paint {
+  bottom: 12%;
+  mask-image: linear-gradient(#000 55%, transparent);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+}
+.hero h1 {
+  margin: 0 auto;
+  font-size: clamp(42px, 6.6vw, 84px);
+  font-weight: 700;
+  line-height: 1.02;
+}
+/* A line never breaks inside one of the three. */
+.hero h1 span {
+  white-space: nowrap;
+}
+.hero-lede {
+  max-width: 35em;
+  margin: 24px auto 0;
+  font-size: clamp(17px, 1.6vw, 20px);
   line-height: 1.5;
-  color: var(--ink);
-  text-wrap: pretty;
+  color: var(--ink-2);
+  text-wrap: balance;
 }
-.hero-pitch code {
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 0.92em;
-}
-.hero-actions {
+.actions {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 40px;
-}
-.hero .hero-actions {
-  justify-content: flex-start;
-  margin-top: 36px;
+  margin-top: 32px;
 }
 .hero-note {
-  margin: 20px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-.hero-models {
-  margin: 6px 0 0;
-  max-width: 34em;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-.hero .cloud.c1 {
-  top: 22%;
-  left: 4%;
-}
-.hero .cloud.c2 {
-  top: 62%;
-  right: 10%;
-  width: 280px;
-  animation-duration: 80s;
-}
-
-/* ── section titles (film, steps) ────────────────────────────── */
-
-.section-title {
-  margin: 0 0 32px;
-  text-align: center;
-  font-size: clamp(28px, 3.4vw, 42px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  text-wrap: balance;
-}
-
-/* ── films: two in one frame, taking turns ───────────────────── */
-
-.film-wrap {
-  position: relative;
-  z-index: 2;
-  padding-top: clamp(64px, 10vh, 120px);
-}
-.film-wrap .section-title {
-  margin-bottom: 20px;
-}
-.film-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 28px;
-}
-.film-tab {
-  position: relative;
-  overflow: hidden;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 999px;
-  font: 600 14px / 1 var(--font-sans);
-  color: var(--muted);
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  cursor: pointer;
-  transition:
-    color 120ms ease,
-    box-shadow 120ms ease;
-}
-.film-tab:hover {
-  color: var(--ink);
-}
-.film-tab[aria-selected="true"] {
-  color: var(--ink);
-  background: var(--bg-elev);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-}
-/* How far the film on screen has played. */
-.film-tab::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform-origin: left;
-  transform: scaleX(var(--progress, 0));
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
-  transition: transform 250ms linear;
-}
-.film-tab:not([aria-selected="true"])::before {
-  display: none;
-}
-.film-tab span {
-  position: relative;
-}
-.film-tab small {
-  margin-left: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.7;
+  margin: 18px 0 0;
+  font-size: 14px;
+  color: var(--ink-2);
 }
 .film {
-  position: relative;
+  width: 100%;
   aspect-ratio: 16 / 9;
-  width: 100%;
-  border-radius: 18px;
-  overflow: hidden;
-  background: #fdfcfa;
-  box-shadow: var(--frame-shadow);
-}
-.film video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: opacity 300ms ease;
-}
-.film video:not(.is-active) {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.film-note:not(.is-active) {
-  display: none;
+  margin-top: clamp(36px, 6vh, 64px);
+  border-radius: 22px;
+  background: #1f6f74;
+  box-shadow: var(--shadow);
 }
 
-/* ── steps: how to start, ending at the footer's buttons ─────── */
+/* ── features: the film's parts with their windows ───────────── */
 
-.steps {
-  padding-top: clamp(80px, 12vh, 140px);
+.feature {
+  padding-top: clamp(96px, 15vh, 168px);
 }
-.steps ol {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+.feature h2,
+.steps h2 {
   margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
+  font-size: clamp(32px, 4.2vw, 52px);
+  font-weight: 700;
+  line-height: 1.06;
 }
-.steps li {
-  --step: #ee8a57;
-  counter-increment: step;
-  padding: 28px;
-  border-radius: 18px;
-  background: var(--bg-elev);
-  box-shadow: inset 0 0 0 1px var(--line-soft);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.steps li:nth-child(2) {
-  --step: #f6c67d;
-}
-.steps li:nth-child(3) {
-  --step: #7a63ac;
-}
-.steps li::before {
-  content: counter(step);
+.feature-head {
   display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-bottom: 18px;
-  border-radius: 50%;
-  font: 700 15px / 1 var(--font-sans);
-  color: #fff;
-  background: var(--step);
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 20px clamp(32px, 6vw, 88px);
+  margin-bottom: clamp(28px, 4vw, 48px);
 }
-.steps li:nth-child(2)::before {
-  color: #141821;
+.feature-head p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+}
+.scene-session {
+  aspect-ratio: 1180 / 640;
+}
+.win {
+  position: absolute;
+  margin: 0;
+}
+.win img {
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 18px 28px rgba(4, 22, 28, 0.35));
+}
+.win figcaption {
+  padding: 12px 0;
+  text-align: center;
+  font-size: clamp(12px, 1.4vw, 17px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+.win-terminal {
+  left: 4%;
+  bottom: 4%;
+  width: 34%;
+}
+.win-mac {
+  left: 34.5%;
+  top: 4%;
+  width: 41%;
+}
+.win-phone {
+  right: 4.5%;
+  top: 15%;
+  width: 17.5%;
+}
+
+.feature-beside {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  align-items: center;
+  gap: clamp(32px, 6vw, 88px);
+}
+.feature-beside .feature-head {
+  display: block;
+  margin: 0;
+}
+.feature-beside .feature-head p {
+  margin-top: 20px;
+}
+.scene-localhost {
+  aspect-ratio: 7 / 5.6;
+}
+.scene-localhost img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 62%;
+  height: auto;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 18px 34px rgba(40, 40, 10, 0.35));
+}
+.scene-browser {
+  aspect-ratio: 16 / 9;
+  background: #b5e6ff;
 }
 .steps h3 {
   margin: 0;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.015em;
 }
 .steps li p {
   margin: 8px 0 0;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.55;
   color: var(--muted);
+  text-wrap: pretty;
+}
+.install {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 32px clamp(32px, 6vw, 88px);
+  margin-top: clamp(28px, 4vw, 48px);
+}
+.install h3 {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.install p {
+  margin: 12px 0 24px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.install ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.install li {
+  position: relative;
+  counter-increment: step;
+  padding: 16px 0 16px 36px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.install li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.install li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  font-weight: 650;
+}
+.steps-note a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── steps: how to start ─────────────────────────────────────── */
+
+.steps {
+  padding-top: clamp(96px, 15vh, 168px);
+}
+.steps ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px clamp(24px, 4vw, 56px);
+  margin: clamp(28px, 4vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li {
+  counter-increment: step;
+  padding-top: 20px;
+  border-top: 1.5px solid var(--ink);
+}
+.steps li::before {
+  content: counter(step);
+  display: block;
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 650;
 }
 .steps-note {
-  margin: 28px 0 0;
-  text-align: center;
-  font-size: 14px;
+  margin: 36px 0 0;
+  font-size: 15px;
   color: var(--muted);
 }
 .steps-note a {
@@ -602,47 +496,31 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   font-weight: 600;
 }
 
-/* ── footer: the app icon over a last call to download ────────── */
+/* ── footer: the film's last picture ─────────────────────────── */
 
 .foot {
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
 }
 .foot-sky {
-  position: relative;
-  padding: 72px 0 120px;
+  margin-top: clamp(72px, 12vh, 136px);
+  padding: clamp(150px, 24vh, 240px) 0 clamp(96px, 15vh, 150px);
   text-align: center;
 }
-/* Icon, heading and buttons all in front of the clouds. */
-.foot-sky .wrap {
-  position: relative;
-  z-index: 1;
+.foot > .paint {
+  mask-image: linear-gradient(transparent, #000 45%);
+  -webkit-mask-image: linear-gradient(transparent, #000 45%);
 }
 .foot-icon {
-  width: clamp(72px, 7vw, 96px);
-  height: clamp(72px, 7vw, 96px);
+  width: clamp(88px, 9vw, 120px);
+  height: clamp(88px, 9vw, 120px);
   margin: 0 auto;
 }
-.foot-sky .cloud.c1 {
-  top: 90px;
-  left: 12%;
-}
-.foot-sky .cloud.c2 {
-  top: 200px;
-  right: 8%;
-  width: 260px;
-  animation-duration: 75s;
-}
 .foot-sky h2 {
-  margin: 28px 0 0;
-  text-wrap: balance;
-  font-size: clamp(36px, 5vw, 56px);
+  margin: 22px 0 0;
+  font-size: clamp(48px, 6.6vw, 84px);
   font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.05;
-}
-.foot-sky .hero-actions {
-  margin-top: 32px;
+  line-height: 1;
 }
 .foot-grid {
   display: flex;
@@ -650,9 +528,8 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   align-items: center;
   gap: 24px;
   padding-block: 24px 36px;
-  border-top: 1px solid var(--line-soft);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink-2);
 }
 .foot-grid .links {
   display: flex;
@@ -666,18 +543,19 @@ html:not([data-platform]) [data-show-on~="desktop"] {
 /* ── responsive ──────────────────────────────────────────────── */
 
 @media (max-width: 860px) {
-  .hero-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    text-align: center;
+  .feature-head,
+  .feature-beside,
+  .install {
+    display: block;
   }
-  .hero-tagline,
-  .hero-pitch,
-  .hero-models {
-    margin-inline: auto;
+  .feature-head p {
+    margin-top: 16px;
   }
-  .hero .hero-actions {
-    justify-content: center;
+  .feature-beside .feature-head {
+    margin-bottom: 28px;
+  }
+  .install ol {
+    margin-top: 32px;
   }
   .steps ol {
     grid-template-columns: 1fr;
@@ -699,225 +577,36 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   .nav-cta > a:not(.btn) {
     display: none;
   }
-  .hero-actions .btn {
+  .actions .btn {
     width: 100%;
   }
-  .film {
-    border-radius: 12px;
+  .film,
+  .scene {
+    border-radius: 14px;
   }
-}
-
-/* ── kite sky: one kite per model family, above the Thinkite icon ─ */
-
-.kite-sky {
-  --scale: 1;
-  --scroll: 0;
-  position: relative;
-  /* The phone and its beam stand about as tall as they are wide; on a
-     phone the scene stands upright and wants more. Its own stacking
-     context keeps the kite buttons under the hero's text. */
-  z-index: 0;
-  height: clamp(440px, 24vw + 260px, 620px);
-}
-
-.sky-kite {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: calc(var(--s) * var(--scale) * 1px);
-  aspect-ratio: 360 / 320;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  z-index: var(--z);
-  perspective: 600px;
-  opacity: calc(0.5 + var(--depth) * 0.5);
-  filter: blur(calc((1 - var(--depth)) * 1.1px));
-  transform: translate(-50%, calc(var(--scroll) * var(--depth) * -70px));
-  -webkit-tap-highlight-color: transparent;
-}
-.sky-kite:focus-visible {
-  outline: none;
-}
-.sky-kite-tilt {
-  position: absolute;
-  inset: 0;
-  transform-origin: 45% 60%;
-  animation: kite-sway var(--dur) ease-in-out var(--delay) infinite;
-}
-.sky-kite-tilt svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.sky-kite .spar {
-  stroke: rgba(255, 255, 255, 0.45);
-  stroke-width: 3;
-}
-.sky-kite .stop-a {
-  stop-color: var(--a);
-}
-.sky-kite .stop-b {
-  stop-color: var(--b, var(--a));
-}
-.sky-kite .stop-c {
-  stop-color: var(--c, var(--b, var(--a)));
-}
-@keyframes kite-sway {
-  0%,
-  100% {
-    transform: scaleX(var(--flip)) rotateZ(var(--rot)) rotateX(10deg)
-      rotateY(-16deg) translateY(0);
+  /* Taller, so the windows stay large enough to be told apart. */
+  .scene-session {
+    aspect-ratio: 4 / 5.2;
   }
-  50% {
-    transform: scaleX(var(--flip)) rotateZ(calc(var(--rot) + 6deg))
-      rotateX(-8deg) rotateY(18deg) translateY(-10px);
+  .win-mac {
+    left: 5%;
+    top: 2%;
+    width: 72%;
   }
-}
-
-.kite-name {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 10px);
-  transform: translate(-50%, -4px);
-  padding: 6px 10px;
-  border-radius: 999px;
-  background: var(--pill-bg);
-  color: var(--pill-ink);
-  font: 600 12.5px / 1 var(--font-sans);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 140ms ease,
-    transform 140ms ease;
-}
-.sky-kite:hover,
-.sky-kite:focus-visible,
-.sky-kite:focus {
-  opacity: 1;
-  filter: none;
-  z-index: 20;
-}
-.sky-kite:hover .kite-name,
-.sky-kite:focus-visible .kite-name,
-.sky-kite:focus .kite-name {
-  opacity: 1;
-  transform: translate(-50%, 0);
-}
-
-/* Each maker's colour, nothing else of its brand. */
-.k-opencode {
-  --a: #211e1e;
-  --b: #4b4646;
-}
-.k-deepseek {
-  --a: #4d6bfe;
-}
-.k-gemini {
-  --a: #ffb300;
-  --b: #ff4641;
-  --c: #3186ff;
-  /* The 3D tile paints the sparkle's blend instead of a straight gradient:
-     blue, with red bleeding in from the top, yellow from the left and
-     green from the bottom ("colour x y radius", in the tile's 0..1). */
-  --spots: "#ff4641 0.42 0 0.55, #ffb300 0 0.5 0.55, #00b95c 0.42 1 0.5";
-}
-.k-minimax {
-  --a: #e2167e;
-  --c: #fe603c;
-}
-.k-mimo {
-  --a: #ff6900;
-}
-.k-muse {
-  --a: #0a4cd8;
-  --c: #1784ff;
-}
-.k-glm {
-  --a: #ffffff;
-  --b: #f4f5f7;
-}
-.k-glm .sail {
-  stroke: #141821;
-  stroke-width: 6;
-}
-@media (prefers-color-scheme: dark) {
-  .k-opencode {
-    --a: #b7b1b1;
-    --b: #cfcecd;
+  .win-terminal {
+    left: 5%;
+    bottom: 1%;
+    width: 60%;
   }
-  .k-glm .sail {
-    stroke: none;
+  .win-phone {
+    right: 5%;
+    top: auto;
+    bottom: 1%;
+    display: flex;
+    flex-direction: column-reverse;
+    width: 34%;
   }
-}
-
-/* The Thinkite icon the kites fly above. */
-.sky-anchor {
-  position: absolute;
-  left: 50%;
-  bottom: calc(14px * var(--scale));
-  width: calc(68px * var(--scale));
-  height: calc(68px * var(--scale));
-  transform: translateX(-50%);
-  transition: opacity 0.4s ease;
-}
-.sky-anchor img {
-  border-radius: inherit;
-}
-
-/* three.js redraws the kites as tiles orbiting the icon here; the buttons
-   above stay for hover names and focus, moved over their tiles each frame.
-   It reaches a fifth past the sky on each side, so tiles at the edge of an
-   orbit aren't clipped (the hero hides any overflow past the page). */
-.sky-scene {
-  position: absolute;
-  left: -20%;
-  top: -40px;
-  width: 140%;
-  height: calc(100% + 80px);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-[data-scene="ready"] .sky-scene {
-  opacity: 1;
-}
-/* While the scene loads, and once it's up, the flat kites and icon stay
-   out of sight; they show only if it fails. */
-[data-scene] .sky-anchor,
-[data-scene] .sky-kite-tilt {
-  visibility: hidden;
-  animation: none;
-}
-[data-scene="loading"] .sky-kite {
-  visibility: hidden;
-}
-[data-scene="ready"] .sky-kite {
-  left: 0;
-  top: 0;
-  aspect-ratio: 1;
-  opacity: 1;
-  filter: none;
-  transform: translate(-50%, -50%);
-}
-
-@media (max-width: 860px) {
-  .kite-sky {
-    --scale: 0.72;
-    height: 460px;
-  }
-}
-@media (max-width: 560px) {
-  .kite-sky {
-    --scale: 0.56;
-    height: 400px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sky-kite-tilt {
-    animation: none;
-    transform: scaleX(var(--flip)) rotateZ(var(--rot));
+  .win-phone figcaption {
+    white-space: nowrap;
   }
 }

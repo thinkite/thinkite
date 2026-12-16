@@ -1,4 +1,5 @@
 ---
+import Actions from "./Actions.astro";
 import BrandMark from "./BrandMark.astro";
 import { links, site } from "../config";
 
@@ -13,27 +14,14 @@ const currentYear = new Date().getFullYear();
 ---
 
 <footer class="foot" id={minimal ? undefined : "download"}>
+  {!minimal && <div class="paint paint-sky" aria-hidden="true" />}
   {
     !minimal && (
       <div class="foot-sky">
-        <span class="cloud c1" />
-        <span class="cloud c2" />
         <div class="wrap">
           <BrandMark class="foot-icon" />
-          <h2>Take OpenCode with you.</h2>
-          <div class="hero-actions">
-            <div data-show-on="desktop">
-              <a class="btn btn-primary" href={links.download}>Download for Mac</a>
-              <a class="btn btn-ghost" href={links.appStore}>Join the iOS beta</a>
-            </div>
-            <div data-show-on="ios">
-              <a class="btn btn-primary" href={links.appStore}>Join the iOS beta</a>
-              <a class="btn btn-ghost" href={links.download}>Get the Mac app</a>
-            </div>
-            <div data-show-on="android">
-              <a class="btn btn-primary" href={links.github} target="_blank" rel="noopener">GitHub</a>
-            </div>
-          </div>
+          <h2>Thinkite</h2>
+          <Actions />
         </div>
       </div>
     )
