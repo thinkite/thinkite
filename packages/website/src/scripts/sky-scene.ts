@@ -152,39 +152,8 @@ function texture(
   return map;
 }
 
-// favicon.svg's sky and four kite panels, drawn into a size × size square.
-function drawIcon(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-) {
-  const k = size / 1024;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k, k);
-  ctx.fillStyle = "#CFE6F5";
-  ctx.fillRect(0, 0, 1024, 1024);
-  const panels: [string, number[]][] = [
-    ["#EE8A57", [163.84, 880.64, 430.08, 0, 711.36, 320.08]],
-    ["#F6C67D", [430.08, 0, 1024, 0, 711.36, 320.08]],
-    ["#DB6480", [1024, 0, 1024, 675.84, 711.36, 320.08]],
-    ["#7A63AC", [163.84, 880.64, 711.36, 320.08, 1024, 675.84]],
-  ];
-  for (const [fill, p] of panels) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(p[0], p[1]);
-    ctx.lineTo(p[2], p[3]);
-    ctx.lineTo(p[4], p[5]);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-const iconTexture = () =>
-  texture(1024, 1024, (ctx) => drawIcon(ctx, 0, 0, 1024));
+const iconTexture = (icon: CanvasImageSource) =>
+  texture(512, 512, (ctx) => ctx.drawImage(icon, 0, 0, 512, 512));
 
 // A kite's face: its maker's colours from tail (bottom-left) to nose.
 const colourTexture = ([a, b, c]: string[]) =>
@@ -358,6 +327,8 @@ const easeOutBack = (x: number) => {
 export function mountSkyScene(
   canvas: HTMLCanvasElement,
   kites: SkyKite[],
+  /** The Thinkite icon's picture, already loaded. */
+  iconImage: CanvasImageSource,
   { reveal = true } = {},
 ) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -531,7 +502,7 @@ export function mountSkyScene(
     glossy({ roughness: 0.15, vertexColors: true, ...props });
 
   // The icon's edge, like a model tile's, carries on its face's colours.
-  const icon = iconTexture();
+  const icon = iconTexture(iconImage);
   icon.anisotropy = anisotropy;
   const centre = new Mesh(geometry, tile({ map: icon }));
   centre.scale.setScalar(CENTRE.size);

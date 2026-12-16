@@ -6,12 +6,6 @@
     {
       "layers": [
         {
-          "blend-mode-specializations": [
-            {
-              "appearance": "dark",
-              "value": "normal"
-            }
-          ],
           "fill": "none",
           "glass-specializations": [
             {
@@ -23,22 +17,39 @@
             }
           ],
           "hidden": false,
-          "image-name": "splash-icon.png",
-          "name": "splash-icon"
+          "image-name": "kite.png",
+          "name": "kite"
+        },
+        {
+          "fill": "none",
+          "glass-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            }
+          ],
+          "hidden": false,
+          "image-name": "ground.png",
+          "name": "ground"
         }
       ],
       "shadow": {
-        "kind": "neutral",
+        "kind": "none",
         "opacity": 0.5
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.5
       }
     }
   ],
   "supported-platforms": {
-    "circles": ["watchOS"],
+    "circles": [
+      "watchOS"
+    ],
     "squares": "shared"
   }
 }
