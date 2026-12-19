@@ -29,7 +29,6 @@
     "@thinkite/oc-client": "workspace:*",
     "@thinkite/protocol": "workspace:*",
     "@yyq1025/react-native-nitro-menu": "^0.3.0",
-    "burnt": "^0.13.0",
     "expo": "~58.1.2",
     "expo-asset": "~58.0.21",
     "expo-build-properties": "~58.0.12",
