@@ -119,7 +119,8 @@ export function codeLanguage(word: string): string | CodeLanguage {
  * no list of its own, so this names the words agents write; any other word
  * falls back to Astryx.
  */
-// biome-ignore format: a word list reads best in rows
+// A word list reads best in rows.
+// prettier-ignore
 const FENCE_WORDS: Lang[] = [
   "ts", "typescript", "tsx", "js", "javascript", "jsx", "mjs", "cjs",
   "json", "jsonc", "json5", "jsonl", "yaml", "yml", "toml", "ini",

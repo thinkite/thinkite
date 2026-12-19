@@ -10,7 +10,7 @@
  *   THINKITE_E2E_PROVIDERS=1 bunx vitest run packages/oc-client/src/integrations.e2e.test.ts
  */
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import type { OcClient } from "./client.ts";
 import {
   type IsolatedService,

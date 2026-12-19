@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import type { BiStream } from "@number0/iroh";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { irohDuplex } from "./iroh-duplex.ts";
 
 /**

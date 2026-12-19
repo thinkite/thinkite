@@ -5,7 +5,7 @@
  * "cursor xor order" rule.
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createOcClient } from "./client.ts";
 
 function capture(body: unknown = { data: [], cursor: {} }) {

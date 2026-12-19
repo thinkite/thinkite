@@ -11,6 +11,7 @@
     ".": {
       "types": "./dist/index.d.ts",
       "bun": "./src/index.ts",
+      "source": "./src/index.ts",
       "node": "./dist/index.js",
       "default": "./src/index.ts"
     }

@@ -101,7 +101,7 @@ interface StateFile {
   entries: Entry[];
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes start with ESC
+// oxlint-disable-next-line no-control-regex -- ANSI escapes start with ESC
 const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
 const LOG_BYTES = 32 * 1024;
 const POLL_MS = 250;
@@ -567,13 +567,11 @@ export class PreviewRegistry {
     for (const directory of moved) this.changed(directory);
     const ports = found
       .flatMap(({ entry, ports }) =>
-        ports.map(
-          (port): ForwardPort => ({
-            port,
-            directory: entry.directory,
-            name: entry.name,
-          }),
-        ),
+        ports.map((port): ForwardPort => ({
+          port,
+          directory: entry.directory,
+          name: entry.name,
+        })),
       )
       .sort((a, b) => a.port - b.port);
     const text = JSON.stringify(ports);

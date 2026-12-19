@@ -15,37 +15,31 @@ jobs:
         with:
           bun-version-file: package.json # root `packageManager`
 
-      - uses: actions/setup-node@v4 # vitest + tsc run on node (shebang-honored)
+      # Bun is the package manager only; vp, Vitest and tsc run on Node.
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
 
       - run: bun install --frozen-lockfile
 
-      - name: biome
-        run: bunx biome ci .
+      # Oxfmt + Oxlint.
+      - name: Check
+        run: bun run lint
 
-      # Sequenced (tsc -b project refs: protocol before daemon), same chain
-      # as the root typecheck script.
-      - name: Typecheck (workspace)
-        run: |
-          bun run --cwd packages/protocol typecheck
-          bun run --cwd packages/daemon typecheck
-          bun run --cwd packages/desktop typecheck
-
-      # Separate step: the app pins the expo-managed TS 6 (its own script
-      # resolves the nested copy; the workspace chain above runs TS 7).
+      # Every package's typecheck script, through `vp run`: dependency order
+      # (tsc -b project refs: protocol before daemon), the rest in parallel.
+      # The app's script runs its own expo-managed TS 6; the others run TS 7.
       # expo-env.d.ts is expo-generated and gitignored per expo's own
       # guidance; recreate its documented one-line content (the expo/types
       # reference carries the `*.css` module declaration that the
       # `@/global.css` side-effect import needs).
-      - name: Typecheck (app)
-        working-directory: packages/app
+      - name: Typecheck
         run: |
-          echo '/// <reference types="expo/types" />' > expo-env.d.ts
+          echo '/// <reference types="expo/types" />' > packages/app/expo-env.d.ts
           bun run typecheck
 
       - name: Tests
-        run: bun run test # root script -> vitest (node shebang), NOT `bun test`
+        run: bun run test # root script -> vp test (Vitest on Node), NOT `bun test`
 
   # Guard for thinkite/thinkite#7: the wire contract's version IS
   # packages/protocol/package.json `version` (PROTOCOL_VERSION reads it at

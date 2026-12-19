@@ -4,7 +4,7 @@
 // the proxy sends.
 
 import { createServer, type Server } from "node:http";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { handleOcProxy, stripOcPrefix } from "./oc-proxy.ts";
 
 describe("stripOcPrefix", () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PreviewRegistry } from "./registry.ts";
 import type { ShellApi } from "./shells.ts";
 import { previewTools } from "./tools.ts";
@@ -19,12 +19,13 @@ describe("preview tools", () => {
 
   // opencode's Code Mode catalog shows only the first line of a description,
   // cut at 120 characters, and attached clients have no other channel.
-  it.each(
-    tools.map((t) => [t.name, t.description.split("\n")[0] ?? ""]),
-  )("%s keeps its first line under 120 characters", (_name, line) => {
-    expect(line.length).toBeLessThanOrEqual(120);
-    expect(line.length).toBeGreaterThan(20);
-  });
+  it.each(tools.map((t) => [t.name, t.description.split("\n")[0] ?? ""]))(
+    "%s keeps its first line under 120 characters",
+    (_name, line) => {
+      expect(line.length).toBeLessThanOrEqual(120);
+      expect(line.length).toBeGreaterThan(20);
+    },
+  );
 
   it("tells the agent to show a page by writing its URL, not by a tool", () => {
     expect(first("server_start")).toContain("not shell background/nohup");

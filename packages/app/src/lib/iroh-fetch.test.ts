@@ -3,7 +3,7 @@ import type {
   RecvStreamLike,
   SendStreamLike,
 } from "react-native-iroh-ffi";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { createIrohFetch } from "./iroh-fetch";
 
 /**

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { AgentBrowser } from "./agent-browser.ts";
 import { browserTools, typingPace } from "./plain.ts";
 import { compact } from "./snapshot.ts";
@@ -29,12 +29,13 @@ describe("browser tools", () => {
 
   // opencode's Code Mode catalog shows only the first line of a description,
   // cut at 120 characters.
-  it.each(
-    tools.map((t) => [t.name, t.description.split("\n")[0] ?? ""]),
-  )("%s keeps its first line under 120 characters", (_name, line) => {
-    expect(line.length).toBeLessThanOrEqual(120);
-    expect(line.length).toBeGreaterThan(20);
-  });
+  it.each(tools.map((t) => [t.name, t.description.split("\n")[0] ?? ""]))(
+    "%s keeps its first line under 120 characters",
+    (_name, line) => {
+      expect(line.length).toBeLessThanOrEqual(120);
+      expect(line.length).toBeGreaterThan(20);
+    },
+  );
 
   it("say so when no browser is connected, as a tool error", async () => {
     const outcome = await tool("browser_tabs").call({}, { directory: "/p" });

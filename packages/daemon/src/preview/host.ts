@@ -111,7 +111,7 @@ export class PreviewHost {
   }
 
   private async followEvents(): Promise<void> {
-    for (let delay = 1000; !this.abort.signal.aborted; ) {
+    for (let delay = 1000; !this.abort.signal.aborted;) {
       try {
         const client = opencodeClient(await this.options.resolve());
         for await (const event of client.event.subscribe({

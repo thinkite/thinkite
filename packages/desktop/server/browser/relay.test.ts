@@ -1,5 +1,3 @@
-// biome-ignore-all lint/suspicious/noExplicitAny: chrome.* and the messages on the wire are mocked loosely
-//
 // Runs the real extension (packages/browser-extension/background.js) against
 // the real relay and bridge on a random local port, with `chrome.*` and the
 // app around the relay mocked. No browser and no window. The steps share
@@ -12,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { WebSocket as WsClient } from "ws";
 import { createRequestGuard } from "../request-guard.ts";
 import { BrowserRelay } from "./relay.ts";

@@ -7,7 +7,7 @@
  */
 
 import type { PermissionRequest } from "@opencode/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { OcClient, SessionInfo, SessionMessageInfo } from "../client.ts";
 import type { OcEvent } from "../events.ts";
 import { visibleMessages } from "../transcript-reducer.ts";
@@ -294,21 +294,25 @@ describe("session list", () => {
     expect(s.rootSessions.get().map((x) => x.id)).toEqual([SES, "ses_old"]);
   });
 
-  it("re-reads the list on reconnect, not on the first connect", {
-    timeout: 5000,
-  }, async () => {
-    const bus = new FakeBus();
-    const { client, listCalls } = fakeClient({ bus });
-    const s = store(client);
-    await s.start();
-    await tick();
-    expect(listCalls).toHaveLength(1);
-    bus.close();
-    // subscribeEvents waits 1 s before it reconnects.
-    await tick(1200);
-    expect(bus.connections).toBeGreaterThan(1);
-    expect(listCalls.length).toBeGreaterThan(1);
-  });
+  it(
+    "re-reads the list on reconnect, not on the first connect",
+    {
+      timeout: 5000,
+    },
+    async () => {
+      const bus = new FakeBus();
+      const { client, listCalls } = fakeClient({ bus });
+      const s = store(client);
+      await s.start();
+      await tick();
+      expect(listCalls).toHaveLength(1);
+      bus.close();
+      // subscribeEvents waits 1 s before it reconnects.
+      await tick(1200);
+      expect(bus.connections).toBeGreaterThan(1);
+      expect(listCalls.length).toBeGreaterThan(1);
+    },
+  );
 });
 
 describe("transcripts", () => {
@@ -702,57 +706,61 @@ describe("reverts", () => {
 });
 
 describe("agent state", () => {
-  it("adds a session's cost up with its subagents', and keeps it current", {
-    timeout: 5000,
-  }, async () => {
-    const bus = new FakeBus();
-    const row = (id: string, cost: number, parentID?: string) => ({
-      ...info(id, id, 20),
-      cost,
-      ...(parentID !== undefined ? { parentID } : {}),
-    });
-    const { client } = fakeClient({
-      bus,
-      sessions: [{ sessions: [row(SES, 1)] }, { sessions: [row(SES, 1)] }],
-      children: {
-        [SES]: [row("ses_sub", 0.5, SES), row("ses_sub2", 0, SES)],
-        ses_sub: [row("ses_sub1", 0.25, "ses_sub")],
-      },
-    });
-    const s = store(client);
-    await s.start();
-    expect(costWithin(SES, s.session.info.get())).toBe(1);
-    expect(await s.loadDescendants(SES)).toEqual([
-      "ses_sub",
-      "ses_sub2",
-      "ses_sub1",
-    ]);
-    expect(costWithin(SES, s.session.info.get())).toBe(1.75);
-    expect(costWithin("ses_sub", s.session.info.get())).toBe(0.75);
-    // Subagent rows stay out of the list.
-    expect(s.rootSessions.get().map((x) => x.id)).toEqual([SES]);
-
-    bus.push(
-      ev("session.usage.updated", {
-        sessionID: "ses_sub1",
-        cost: 0.5,
-        tokens: {
-          input: 0,
-          output: 0,
-          reasoning: 0,
-          cache: { read: 0, write: 0 },
+  it(
+    "adds a session's cost up with its subagents', and keeps it current",
+    {
+      timeout: 5000,
+    },
+    async () => {
+      const bus = new FakeBus();
+      const row = (id: string, cost: number, parentID?: string) => ({
+        ...info(id, id, 20),
+        cost,
+        ...(parentID !== undefined ? { parentID } : {}),
+      });
+      const { client } = fakeClient({
+        bus,
+        sessions: [{ sessions: [row(SES, 1)] }, { sessions: [row(SES, 1)] }],
+        children: {
+          [SES]: [row("ses_sub", 0.5, SES), row("ses_sub2", 0, SES)],
+          ses_sub: [row("ses_sub1", 0.25, "ses_sub")],
         },
-      }),
-    );
-    await tick();
-    s.flush();
-    expect(costWithin(SES, s.session.info.get())).toBe(2);
+      });
+      const s = store(client);
+      await s.start();
+      expect(costWithin(SES, s.session.info.get())).toBe(1);
+      expect(await s.loadDescendants(SES)).toEqual([
+        "ses_sub",
+        "ses_sub2",
+        "ses_sub1",
+      ]);
+      expect(costWithin(SES, s.session.info.get())).toBe(1.75);
+      expect(costWithin("ses_sub", s.session.info.get())).toBe(0.75);
+      // Subagent rows stay out of the list.
+      expect(s.rootSessions.get().map((x) => x.id)).toEqual([SES]);
 
-    // A relist (on reconnect) reads roots only; the subagent rows stay.
-    bus.close();
-    await tick(1200);
-    expect(costWithin(SES, s.session.info.get())).toBe(2);
-  });
+      bus.push(
+        ev("session.usage.updated", {
+          sessionID: "ses_sub1",
+          cost: 0.5,
+          tokens: {
+            input: 0,
+            output: 0,
+            reasoning: 0,
+            cache: { read: 0, write: 0 },
+          },
+        }),
+      );
+      await tick();
+      s.flush();
+      expect(costWithin(SES, s.session.info.get())).toBe(2);
+
+      // A relist (on reconnect) reads roots only; the subagent rows stay.
+      bus.close();
+      await tick(1200);
+      expect(costWithin(SES, s.session.info.get())).toBe(2);
+    },
+  );
 
   it("files a subagent's request under the session that started it", async () => {
     const bus = new FakeBus();

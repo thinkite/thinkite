@@ -8,7 +8,7 @@ import {
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import type { Command, DaemonFrame } from "@thinkite/protocol";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 import type { CommandContext } from "./command.ts";
 import { GitWatcherRegistry } from "./git-watch.ts";
 import type { RecentSession } from "./opencode/recent.ts";

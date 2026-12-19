@@ -153,7 +153,7 @@ export default function SettingsHostScreen() {
             ))}
           </Section>
           <Section>
-            {/* biome-ignore lint/a11y/useValidAriaRole: SwiftUI ButtonRole
+            {/* `role` is SwiftUI's ButtonRole
                 ('default' | 'cancel' | 'destructive'), not an HTML/ARIA
                 role attribute. Drives systemRed + VoiceOver "destructive"
                 hint at the SwiftUI layer. */}

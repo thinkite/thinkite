@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import http, { type IncomingMessage, type Server } from "node:http";
 import { Duplex } from "node:stream";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { createProxyServer } from "./opencode-proxy.ts";
 
 /**

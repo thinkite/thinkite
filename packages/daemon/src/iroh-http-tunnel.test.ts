@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Endpoint, EndpointAddr } from "@number0/iroh";
 import { IROH_HTTP_ALPN } from "@thinkite/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { fingerprintFromPubkeyB64, loadOrCreateIdentity } from "./identity.ts";
 import { irohDuplex } from "./iroh-duplex.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";

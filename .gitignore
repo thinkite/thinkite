@@ -31,3 +31,4 @@ spikes/
 *.dmg
 # electron-builder output (build/ = tracked resources: icon, entitlements)
 packages/desktop/release/
+.vitest/

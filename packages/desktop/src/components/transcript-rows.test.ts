@@ -1,5 +1,5 @@
 import type { SessionMessageInfo } from "@thinkite/oc-client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   agentSessionOf,
   duration,

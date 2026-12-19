@@ -1,5 +1,5 @@
 import { decodePairOfferPayload, PAIR_OFFER_VERSION } from "@thinkite/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { Identity } from "./identity.ts";
 import { createPairOffer } from "./pairing.ts";
 

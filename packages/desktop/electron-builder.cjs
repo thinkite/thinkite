@@ -63,7 +63,7 @@ module.exports = {
       { target: "dmg", arch: ["arm64"] },
       { target: "zip", arch: ["arm64"] }, // required by electron-updater
     ],
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: electron-builder's own placeholder syntax, not a JS template
+    // electron-builder's own placeholder syntax, not a JS template
     artifactName: "${productName}-${version}-${arch}.${ext}",
     // v27 consolidates all signing options under `sign` (mirrors win.sign);
     // gatekeeperAssess is removed entirely in v27 (notarytool era).

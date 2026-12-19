@@ -53,7 +53,9 @@ export function createShellApi(resolve: ResolveOpencode): ShellApi {
   const at = (directory: string) => ({ location: { directory } });
   return {
     async create(directory, input) {
-      const res = await (await client()).shell.create({
+      const res = await (
+        await client()
+      ).shell.create({
         ...at(directory),
         ...input,
         metadata: input.metadata as CreateInput["metadata"],

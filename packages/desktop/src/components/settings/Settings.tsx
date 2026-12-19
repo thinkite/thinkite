@@ -48,8 +48,8 @@ import {
 import { isVisible, newestOfFamilies, useModels } from "../ModelPicker";
 import { Extensions } from "./Extensions";
 import { Pairing } from "./Pairing";
-import { Providers } from "./Providers";
 import { Note, PageTitle, Row, Section, useLoad } from "./parts";
+import { Providers } from "./Providers";
 
 // Settings, as a modal (wisp's call: a full page is hard to leave) with
 // opencode desktop's pages. Only pages that do something are here: the

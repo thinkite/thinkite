@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type BiStream, Endpoint, EndpointAddr } from "@number0/iroh";
 import { IROH_TCP_ALPN } from "@thinkite/protocol";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { fingerprintFromPubkeyB64, loadOrCreateIdentity } from "./identity.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
 import { KnownClients } from "./known-clients.ts";

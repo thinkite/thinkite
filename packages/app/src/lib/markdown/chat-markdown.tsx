@@ -3,7 +3,6 @@ import {
   EnrichedMarkdownText,
   type MarkdownStyle,
 } from "react-native-enriched-markdown";
-
 import { openLink } from "@/lib/open-link";
 import { LINK_RECOGNITION } from "./link-recognition";
 import { useRemend } from "./remend";

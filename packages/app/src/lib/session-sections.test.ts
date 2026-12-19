@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { groupSessionsByDay } from "./session-sections";
 
 const at = (y: number, m: number, d: number, h = 12) =>

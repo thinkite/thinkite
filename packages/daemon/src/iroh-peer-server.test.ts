@@ -13,7 +13,7 @@ import {
   PROTOCOL_VERSION,
   WIRE_FRAME_HEADER_BYTES,
 } from "@thinkite/protocol";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { CommandContext } from "./command.ts";
 import { loadOrCreateIdentity } from "./identity.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";

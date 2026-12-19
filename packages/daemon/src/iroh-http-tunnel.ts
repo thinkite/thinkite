@@ -9,8 +9,8 @@
 import type http from "node:http";
 import type { Connection } from "@number0/iroh";
 import { irohDuplex } from "./iroh-duplex.ts";
-import { type ResolveOpencode, startsTask } from "./opencode/service.ts";
 import { createProxyServer } from "./opencode-proxy.ts";
+import { type ResolveOpencode, startsTask } from "./opencode/service.ts";
 
 export interface IrohHttpTunnelOptions {
   /** The registered opencode service (`Daemon.opencode()`), resolved per

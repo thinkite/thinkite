@@ -11,13 +11,13 @@
     "darwin"
   ],
   "scripts": {
-    "dev": "vite",
-    "dev:static": "vite build && electron .",
-    "build": "vite build",
-    "package": "bun run --cwd ../protocol build && bun run --cwd ../daemon build && vite build && electron-builder --mac --arm64 --publish never",
+    "dev": "vp dev",
+    "dev:static": "vp build && electron .",
+    "build": "vp build",
+    "package": "vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish never",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
-    "package:notarize": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run --cwd ../protocol build && bun run --cwd ../daemon build && vite build && electron-builder --mac --arm64 --publish never",
-    "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run --cwd ../protocol build && bun run --cwd ../daemon build && vite build && electron-builder --mac --arm64 --publish always"
+    "package:notarize": "set -a; . ./.env.local 2>/dev/null || true; set +a; vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish never",
+    "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish always"
   },
   "dependencies": {
     "@lydell/node-pty": "^1.2.0-beta.18",
@@ -59,8 +59,9 @@
     "react-dom": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
-    "vite-plugin-electron": "^1.2.0"
+    "vite": "catalog:",
+    "vite-plugin-electron": "^1.2.0",
+    "vite-plus": "catalog:"
   },
   "main": "dist-electron/index.js"
 }

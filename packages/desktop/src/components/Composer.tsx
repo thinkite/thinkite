@@ -86,12 +86,11 @@ export interface ComposerProps {
   inputStyle?: CSSProperties;
 }
 
-interface Item
-  extends SearchableItem<{
-    kind: "skill" | "agent" | "file" | "folder" | "command";
-    detail?: string;
-    mention?: Mention;
-  }> {}
+interface Item extends SearchableItem<{
+  kind: "skill" | "agent" | "file" | "folder" | "command";
+  detail?: string;
+  mention?: Mention;
+}> {}
 
 // Lists that rarely change, read once per folder and app run.
 const lists = new Map<

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ForwardPort, PreviewEntry } from "@thinkite/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { PreviewRegistry, type Processes } from "./registry.ts";
 import type { ShellApi, ShellInfo } from "./shells.ts";
 

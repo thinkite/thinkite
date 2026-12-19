@@ -1,8 +1,8 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
 import electron from "vite-plugin-electron/simple";
+import { defineConfig, type Plugin } from "vite-plus";
 import pkg from "./package.json" with { type: "json" };
 
 // Anything resolved through `dependencies` is left as a runtime require()

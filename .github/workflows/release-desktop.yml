@@ -51,7 +51,8 @@ jobs:
         with:
           bun-version-file: package.json # root `packageManager`
 
-      - uses: actions/setup-node@v4 # vitest + tsc run on node (shebang-honored)
+      # Bun is the package manager only; vp, Vitest and tsc run on Node.
+      - uses: actions/setup-node@v4
         with:
           node-version: 24
 
@@ -75,9 +76,7 @@ jobs:
       # shouldn't be blocked by the phone app's separately-pinned toolchain.
       - name: Typecheck + tests
         run: |
-          bun run --cwd packages/protocol typecheck
-          bun run --cwd packages/daemon typecheck
-          bun run --cwd packages/desktop typecheck
+          bunx vp run -F './packages/*' -F '!@thinkite/app' typecheck
           bun run test
 
       # The browser panel needs packages/browser-extension in the person's
@@ -144,9 +143,8 @@ jobs:
           PUBLISH_FLAG: ${{ github.ref_type == 'tag' && 'always' || 'never' }}
         working-directory: packages/desktop
         run: |
-          bun run --cwd ../protocol build
-          bun run --cwd ../daemon build
-          bunx vite build
+          bunx vp run -F '@thinkite/daemon...' build
+          bunx vp build
           bunx electron-builder --mac --arm64 --publish "$PUBLISH_FLAG"
 
       # After the build: a draft that holds the extension holds the app too.

@@ -22,8 +22,8 @@
     "darwin"
   ],
   "scripts": {
-    "dev": "bun --watch src/bin/thinkite.ts up",
-    "pair": "bun src/bin/thinkite.ts pair",
+    "dev": "vpx --watch --conditions=source src/bin/thinkite.ts up",
+    "pair": "vpx --conditions=source src/bin/thinkite.ts pair",
     "build": "tsc -b tsconfig.json && chmod +x ./dist/bin/thinkite.js",
     "typecheck": "tsc -b tsconfig.json",
     "start": "node ./dist/bin/thinkite.js",
