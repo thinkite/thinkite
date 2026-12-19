@@ -12,7 +12,7 @@ import {
   type ModelRef,
   variantLabel,
 } from "@thinkite/oc-client";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { ocClient } from "../lib/oc";
 import { type Prefs, prefs } from "../lib/prefs";
 import { catalogKeys } from "../lib/query";
@@ -256,7 +256,9 @@ export function VariantPicker({
   const ids = ["default", ...(model?.variants.map((v) => v.id) ?? [])];
   const current = ids.includes(value) ? value : "default";
   const cycle = useRef({ ids, current, onChange });
-  cycle.current = { ids, current, onChange };
+  useLayoutEffect(() => {
+    cycle.current = { ids, current, onChange };
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (

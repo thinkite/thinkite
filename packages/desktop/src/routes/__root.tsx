@@ -73,9 +73,9 @@ const SPINNER_DELAY_MS = 600;
 function useFirstConnect(): boolean {
   const status = useConnectionStatus(ocStore);
   const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (status === "ready" || status === "error") setSettled(true);
-  }, [status]);
+  // Latched during render (React's "adjusting state" pattern), so the
+  // splash drops in the same render that sees the connection settle.
+  if (!settled && (status === "ready" || status === "error")) setSettled(true);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(true), FIRST_CONNECT_MAX_MS);
     return () => clearTimeout(timer);

@@ -38,8 +38,6 @@ function upstreamConnection(baseUrl: string) {
 
 /** Two Duplexes wired push-to-push — one end per side of the proxy. */
 function duplexPair(): [Duplex, Duplex] {
-  let left!: Duplex;
-  let right!: Duplex;
   const make = (peer: () => Duplex): Duplex =>
     new Duplex({
       read() {},
@@ -56,8 +54,9 @@ function duplexPair(): [Duplex, Duplex] {
         cb(err);
       },
     });
-  left = make(() => right);
-  right = make(() => left);
+  // Each end reaches its peer lazily, on first write, by when both exist.
+  const left: Duplex = make(() => right);
+  const right: Duplex = make(() => left);
   return [left, right];
 }
 

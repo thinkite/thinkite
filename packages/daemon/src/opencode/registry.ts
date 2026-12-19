@@ -71,7 +71,7 @@ export function parseOpencodeVersion(version: string): OpencodeVersion | null {
   }
   const beta = /^0\.0\.0-beta-(\d+)$/.exec(version);
   if (beta !== null) return { channel: "beta", build: Number(beta[1]) };
-  if (/^0\.0\.0-dev/.test(version)) return { channel: "dev" };
+  if (version.startsWith("0.0.0-dev")) return { channel: "dev" };
   return null;
 }
 

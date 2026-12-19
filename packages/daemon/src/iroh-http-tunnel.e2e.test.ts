@@ -109,7 +109,7 @@ async function connectIrohHttp(
         opts.body === undefined
           ? undefined
           : Buffer.from(JSON.stringify(opts.body));
-      const headers: Record<string, string> = { ...(opts.headers ?? {}) };
+      const headers: Record<string, string> = { ...opts.headers };
       if (body) {
         headers["content-type"] = "application/json";
         headers["content-length"] = String(body.length);

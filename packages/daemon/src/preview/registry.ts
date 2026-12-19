@@ -202,14 +202,13 @@ export class PreviewRegistry {
     await this.checkPorts();
     return {
       text: entries
-        .map(
-          (e) =>
-            `${e.name}: ${state(e, sessionID)}${served(e)}` +
-            ` — \`${e.command}\`` +
-            (sessionID !== undefined && e.started.sessionID === sessionID
+        .map((e) => {
+          const yours =
+            sessionID !== undefined && e.started.sessionID === sessionID
               ? " (yours)"
-              : ""),
-        )
+              : "";
+          return `${e.name}: ${state(e, sessionID)}${served(e)} — \`${e.command}\`${yours}`;
+        })
         .join("\n"),
     };
   }
@@ -249,13 +248,11 @@ export class PreviewRegistry {
       this.end(entry, { at: Date.now(), ...stopper });
       this.changed(directory);
       void this.checkPorts();
-      return {
-        text:
-          `Stopped "${name}".` +
-          (stopper.by === "agent" && entry.started.sessionID !== caller
-            ? " Another session started it; it stopped there too."
-            : ""),
-      };
+      const elsewhere =
+        stopper.by === "agent" && entry.started.sessionID !== caller
+          ? " Another session started it; it stopped there too."
+          : "";
+      return { text: `Stopped "${name}".${elsewhere}` };
     });
   }
 

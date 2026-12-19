@@ -236,7 +236,8 @@ function Body({
   // re-render to the list — the floating header + FAB (SwiftUI Hosts) don't
   // re-render every time the active route changes.
   const query = useSessions();
-  const sessions = query.data ?? [];
+  // Memoized so the `[]` fallback keeps its identity between renders.
+  const sessions = useMemo(() => query.data ?? [], [query.data]);
   const { sessionID: activeSessionID } = useGlobalSearchParams<{
     sessionID?: string;
   }>();

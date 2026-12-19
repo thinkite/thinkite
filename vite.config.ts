@@ -75,16 +75,6 @@ export default defineConfig({
       "react/exhaustive-deps": "warn",
       "react/jsx-no-target-blank": "error",
 
-      // Biome never ran its React rules here (the root package.json has no
-      // react), so these already fire on existing code. Warnings until that
-      // code is fixed on its own.
-      "react/refs": "warn",
-      "react/set-state-in-effect": "warn",
-      "react/purity": "warn",
-      "react/immutability": "warn",
-      "react/preserve-manual-memoization": "warn",
-      "unicorn/no-useless-fallback-in-spread": "warn",
-      "unicorn/prefer-string-starts-ends-with": "warn",
       // Flags `[...map.values()]`, the snapshot a loop takes before it
       // deletes from the map; its fix would break that loop.
       "unicorn/no-useless-spread": "off",
@@ -96,11 +86,6 @@ export default defineConfig({
         files: ["packages/desktop/**"],
         plugins: ["jsx-a11y"],
         rules: { "react/preserve-manual-memoization": "off" },
-      },
-      {
-        // useEffectEvent callbacks passed outside effects; see above.
-        files: ["packages/app/src/lib/daemon-client-context.tsx"],
-        rules: { "react/rules-of-hooks": "warn" },
       },
       {
         files: ["**/*.test.ts", "**/*.test.tsx"],

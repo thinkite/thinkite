@@ -119,9 +119,9 @@ export function BrowserPanel({
   const isNew = isReady && (pending !== null || tabs.length === 0);
   // The browser lists the tab it opened a moment before it is the one on
   // screen: the new tab leaves the strip as soon as its own tab is there.
-  const tabsBefore = useRef(0);
+  const [tabsBefore, setTabsBefore] = useState(0);
   const hasNewTab =
-    isNew && !(pending === "opening" && tabs.length > tabsBefore.current);
+    isNew && !(pending === "opening" && tabs.length > tabsBefore);
   const onScreen = tabs.find((t) => t.tabId === activeTabId);
   // The tab the address row is about: none while the new tab is in front.
   const current = isNew ? undefined : onScreen;
@@ -165,7 +165,7 @@ export function BrowserPanel({
       if (text.trim() === "") return;
       setDraft(null);
       setPending(isNew ? "opening" : null);
-      tabsBefore.current = tabs.length;
+      setTabsBefore(tabs.length);
       openBrowserTab(addressToUrl(text));
       return;
     }

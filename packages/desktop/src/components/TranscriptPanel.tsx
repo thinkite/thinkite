@@ -757,7 +757,9 @@ function ComposerSeat({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const handlers = useRef({ onHeight, onWheel });
-  handlers.current = { onHeight, onWheel };
+  useLayoutEffect(() => {
+    handlers.current = { onHeight, onWheel };
+  });
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
@@ -841,8 +843,9 @@ export function TranscriptPanel({
   // A staged revert hides its prompt and what follows until the next
   // prompt drops them or redo brings them back.
   const messages = useMemo(() => visibleMessages(all, revert), [all, revert]);
-  // Group keys from the last build, so older pages don't rename a group.
-  const groupKeys = useMemo(() => new Map<string, string>(), [sessionId]);
+  // Group keys from the last build, so older pages don't rename a group. One
+  // map for the panel's life: the session route remounts it per session.
+  const [groupKeys] = useState(() => new Map<string, string>());
   const rows = useMemo(() => {
     const out = keepGroupKeys(rowsOf(messages, isRunning === true), groupKeys);
     const boundary = revert?.messageID;

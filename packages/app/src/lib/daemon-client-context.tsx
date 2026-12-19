@@ -4,7 +4,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -28,6 +27,15 @@ const RECONNECT_BASE_DELAY_MS = 1500;
 const RECONNECT_MAX_DELAY_MS = 30_000;
 const reconnectDelayMs = (attempt: number): number =>
   Math.min(RECONNECT_BASE_DELAY_MS * 2 ** attempt, RECONNECT_MAX_DELAY_MS);
+
+// Stable facade — the module-level singleton (see daemon-client.ts). One
+// instance for the whole app process, kept alive across every transport
+// reconnect. The Transport comes and goes (one per successful connect); the
+// Provider swaps it via _attachTransport / _detachTransport without changing
+// the facade identity. Consumers bind to this object and never see a null /
+// re-identified `client`. Held at module scope (not a useRef) so non-React
+// consumers — TanStack DB collections — can import it directly.
+const facade = daemonClient;
 
 /**
  * Internal state machine. Wider than what most consumers see — derive a
@@ -208,15 +216,6 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
   // detects supersession by comparing its captured epoch to the current
   // value; mismatch = bail out without touching state.
   const epochRef = useRef(0);
-  // Stable facade — the module-level singleton (see daemon-client.ts). One
-  // instance for the whole app process, kept alive across every transport
-  // reconnect. The Transport comes and goes (one per successful
-  // connect); this Provider swaps it via _attachTransport /
-  // _detachTransport without changing the facade identity. Consumers bind
-  // to this object and never see a null / re-identified `client`. Held at
-  // module scope (not a useRef) so non-React consumers — TanStack DB
-  // collections — can import it directly.
-  const facade = daemonClient;
   const transportRef = useRef<Transport | null>(null);
   // Pending reconnect schedule. Cleared on user-initiated transitions
   // (reset / pair / unpair) and on provider unmount.
@@ -232,16 +231,16 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // `connect` (declared below) hands the two callbacks that follow to timers
+  // and to the transport's close handler, and they call `reconnect` back. A
+  // hook dependency would be a cycle, so they reach it through this ref,
+  // which the effect after `reconnect` keeps current. They only run from a
+  // timer or a transport close, never before the first commit.
+  const connectRef = useRef<(attempt: number) => void>(() => {});
+
   /**
-   * Auto-reconnect entrypoint. Defined as a `useEffectEvent` so the
-   * stable-identity closure can directly reference `connect` (declared
-   * later in this scope) without forming a `useCallback` dependency
-   * cycle, AND without going through a manual ref. React guarantees the
-   * function always uses the latest closure when called.
-   *
-   * Constraint: only safe to call from async event sources (network
-   * close, setTimeout) — NOT during render. We call it from a WS close
-   * handler and from a timer callback, both of which qualify.
+   * Auto-reconnect entrypoint, called when a live transport closes
+   * unexpectedly.
    *
    * The `epoch` argument is captured per fresh client so a late-firing
    * close (e.g. WS dies milliseconds after `unpair()` bumped the epoch)
@@ -249,34 +248,36 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
    * uses `attempt: 1` since this branch is only reached after at least
    * one successful connection.
    */
-  const handleUnexpectedClose = useEffectEvent((epoch: number) => {
-    if (epoch !== epochRef.current) return;
-    if (!shouldReconnectRef.current) return;
-    clearReconnectTimer();
-    // Phase-4 measurement log: timestamp of loss DETECTION (QUIC idle /
-    // ICE failure / dc close — however the wire noticed).
-    console.log(`[transport] lost ${new Date().toISOString()}`);
-    setState({ status: "offline", attempt: 0 });
-    const delay = reconnectDelayMs(0);
-    reconnectTimerRef.current = setTimeout(() => {
-      reconnectTimerRef.current = null;
+  const handleUnexpectedClose = useCallback(
+    (epoch: number) => {
       if (epoch !== epochRef.current) return;
       if (!shouldReconnectRef.current) return;
-      connect(1);
-    }, delay);
-  });
+      clearReconnectTimer();
+      // Phase-4 measurement log: timestamp of loss DETECTION (QUIC idle /
+      // ICE failure / dc close — however the wire noticed).
+      console.log(`[transport] lost ${new Date().toISOString()}`);
+      setState({ status: "offline", attempt: 0 });
+      const delay = reconnectDelayMs(0);
+      reconnectTimerRef.current = setTimeout(() => {
+        reconnectTimerRef.current = null;
+        if (epoch !== epochRef.current) return;
+        if (!shouldReconnectRef.current) return;
+        connectRef.current(1);
+      }, delay);
+    },
+    [clearReconnectTimer],
+  );
 
   /**
    * Boot-retry entrypoint — called when the initial handshake (or a
-   * subsequent retry of it) fails. Same useEffectEvent rationale as
-   * `handleUnexpectedClose`: avoids the dep cycle with `connect`.
+   * subsequent retry of it) fails.
    */
-  const handleBootRetry = useEffectEvent((epoch: number, attempt: number) => {
+  const handleBootRetry = useCallback((epoch: number, attempt: number) => {
     reconnectTimerRef.current = null;
     if (epoch !== epochRef.current) return;
     if (!shouldReconnectRef.current) return;
-    connect(attempt + 1);
-  });
+    connectRef.current(attempt + 1);
+  }, []);
 
   const connect = useCallback(
     (attempt: number = 0) => {
@@ -292,7 +293,6 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
       if (prevTransport !== null) facade._detachTransport();
       prevTransport?.close();
       shouldReconnectRef.current = true;
-      setState({ status: "connecting", attempt });
 
       void (async () => {
         try {
@@ -382,10 +382,20 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
         }
       })();
     },
-    // handleBootRetry / handleUnexpectedClose are useEffectEvent —
-    // stable-identity by contract, intentionally excluded from deps.
-    [clearReconnectTimer],
+    [clearReconnectTimer, handleBootRetry, handleUnexpectedClose],
   );
+  // Every connect after the first shows `connecting` with its attempt; the
+  // first one starts in that state already.
+  const reconnect = useCallback(
+    (attempt: number) => {
+      setState({ status: "connecting", attempt });
+      connect(attempt);
+    },
+    [connect],
+  );
+  useEffect(() => {
+    connectRef.current = reconnect;
+  }, [reconnect]);
 
   // First-time pair via a freshly-scanned / pasted offer. The Transport.pair
   // call persists PairedDaemon on success, so subsequent boots skip the
@@ -453,8 +463,7 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
         throw err;
       }
     },
-    // handleUnexpectedClose is useEffectEvent — see note in `connect`.
-    [clearReconnectTimer],
+    [clearReconnectTimer, handleUnexpectedClose],
   );
 
   // Explicit user-initiated unpair (settings → host → "Forget host").
@@ -490,7 +499,7 @@ export function DaemonClientProvider({ children }: { children: ReactNode }) {
     };
   }, [connect, clearReconnectTimer]);
 
-  const reset = useCallback(() => connect(0), [connect]);
+  const reset = useCallback(() => reconnect(0), [reconnect]);
 
   const value = useMemo<DaemonClientContextValue>(
     () => ({

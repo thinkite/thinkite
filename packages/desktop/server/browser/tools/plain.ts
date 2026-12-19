@@ -621,13 +621,11 @@ const HANDLERS: Record<string, Handler> = {
       );
     const element = target(page, args);
     const pace = typingPace(text.length, args.delay);
-    const did =
-      `typed ${text.length} character${text.length === 1 ? "" : "s"}` +
-      (element
-        ? ` into: ${nameOf(browser, page, element)}`
-        : " into the focused element") +
-      pace.note +
-      (args.submit ? ", then pressed Enter" : "");
+    const into = element
+      ? `into: ${nameOf(browser, page, element)}`
+      : "into the focused element";
+    const enter = args.submit ? ", then pressed Enter" : "";
+    const did = `typed ${text.length} character${text.length === 1 ? "" : "s"} ${into}${pace.note}${enter}`;
     await present(element);
     return act(browser, page, did, async () => {
       if (element) await (await editorIn(element.locator)).focus();

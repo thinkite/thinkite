@@ -53,11 +53,8 @@ export function createProxyServer(opts: ProxyOptions): http.Server {
     }
 
     const target = new URL(upstream.baseUrl);
-    const auth =
-      "Basic " +
-      Buffer.from(`${upstream.username}:${upstream.password}`).toString(
-        "base64",
-      );
+    const credentials = `${upstream.username}:${upstream.password}`;
+    const auth = `Basic ${Buffer.from(credentials).toString("base64")}`;
     const headers: http.OutgoingHttpHeaders = { ...req.headers };
     delete headers.authorization;
     delete headers["accept-encoding"]; // keep SSE unbuffered

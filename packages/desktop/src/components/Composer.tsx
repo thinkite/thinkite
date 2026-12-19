@@ -28,6 +28,7 @@ import {
   type CSSProperties,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -156,7 +157,9 @@ export function Composer({
 
   // Read on every search, so the latest props win without new triggers.
   const live = useRef({ directory, builtins });
-  live.current = { directory, builtins };
+  useLayoutEffect(() => {
+    live.current = { directory, builtins };
+  });
 
   // Warm the menus' lists for this folder, so the first @ or / has them.
   useEffect(() => {

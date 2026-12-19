@@ -41,32 +41,39 @@ const LOGO_SIZE = 72;
 
 type Offer = { encoded: string; qr: string };
 
+async function createOffer(): Promise<Offer> {
+  const res = await fetch("/api/pair/offer");
+  if (!res.ok) throw new Error(await res.text());
+  const { encoded } = (await res.json()) as { encoded: string };
+  // Render at 2x and display at QR_SIZE so the modules stay crisp on
+  // retina. margin = quiet-zone modules (camera lock-on needs some).
+  const qr = await toDataURL(`${UNIVERSAL_LINK_BASE}?o=${encoded}`, {
+    errorCorrectionLevel: "M",
+    margin: 2,
+    width: QR_SIZE * 2,
+  });
+  return { encoded, qr };
+}
+
 function PairPage() {
   const [offer, setOffer] = useState<Offer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    setError(null);
-    try {
-      const res = await fetch("/api/pair/offer");
-      if (!res.ok) throw new Error(await res.text());
-      const { encoded } = (await res.json()) as { encoded: string };
-      // Render at 2x and display at QR_SIZE so the modules stay crisp on
-      // retina. margin = quiet-zone modules (camera lock-on needs some).
-      const qr = await toDataURL(`${UNIVERSAL_LINK_BASE}?o=${encoded}`, {
-        errorCorrectionLevel: "M",
-        margin: 2,
-        width: QR_SIZE * 2,
-      });
-      setOffer({ encoded, qr });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
+  const load = useCallback(
+    () =>
+      createOffer().then(setOffer, (err: unknown) => {
+        setError(err instanceof Error ? err.message : String(err));
+      }),
+    [],
+  );
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void load();
+  }, [load]);
+  const retry = () => {
+    setError(null);
+    return load();
+  };
 
   return (
     <>
@@ -83,7 +90,7 @@ function PairPage() {
             title="Couldn't create a pairing code"
             description={error}
             endContent={
-              <Button label="Retry" variant="ghost" clickAction={refresh} />
+              <Button label="Retry" variant="ghost" clickAction={retry} />
             }
           />
         ) : offer === null ? (

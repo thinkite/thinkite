@@ -323,7 +323,7 @@ export function createOcClient(options: OcClientOptions): OcClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const prefix = options.pathPrefix?.replace(/\/+$/, "") ?? "";
   const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
-  const headers: Record<string, string> = { ...(options.headers ?? {}) };
+  const headers: Record<string, string> = { ...options.headers };
   if (options.password !== undefined) {
     headers.authorization = `Basic ${base64(`opencode:${options.password}`)}`;
   }

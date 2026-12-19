@@ -27,7 +27,7 @@ import {
   SettingsIcon,
   SquarePenIcon,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ocClient, ocStore } from "../lib/oc";
 import { openSettings, updatePrefs } from "../lib/prefs";
 import { serviceInfoKey } from "../lib/query";
@@ -44,6 +44,24 @@ import { installUpdate, readyVersion, useUpdate } from "../lib/update";
 // (waiting for you, working, failed, new reply) appear live.
 
 const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60_000;
+
+/** The current minute, refreshed every minute. A coarse clock is enough for
+ *  day boundaries, and the refresh moves the groups on at midnight while the
+ *  window stays open. */
+function useMinute(): number {
+  const [minute, setMinute] = useState(
+    () => Math.floor(Date.now() / MINUTE) * MINUTE,
+  );
+  useEffect(() => {
+    const timer = setInterval(
+      () => setMinute(Math.floor(Date.now() / MINUTE) * MINUTE),
+      MINUTE,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  return minute;
+}
 
 /** Shown until opencode titles a session (after its first reply). */
 export const UNTITLED = "New session";
@@ -208,8 +226,7 @@ export function SessionSidebar() {
   );
 
   // Rows arrive most recently updated first, so groups come out in order.
-  // A coarse clock is enough for day boundaries.
-  const now = Math.floor(Date.now() / 60_000) * 60_000;
+  const now = useMinute();
   const groups = useMemo(() => {
     const out: { name: string; rows: SessionInfo[] }[] = [];
     for (const s of sessions) {

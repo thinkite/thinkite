@@ -2,7 +2,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import type { ITheme } from "@xterm/xterm";
 import { Terminal as XTerm } from "@xterm/xterm";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import "@xterm/xterm/css/xterm.css";
 
 // ACK flow control: report bytes only after xterm has actually consumed them
@@ -59,7 +59,9 @@ export function TerminalPane({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const onExitRef = useRef(onExit);
-  onExitRef.current = onExit;
+  useLayoutEffect(() => {
+    onExitRef.current = onExit;
+  });
 
   useEffect(() => {
     const host = hostRef.current;

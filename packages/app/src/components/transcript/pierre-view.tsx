@@ -9,7 +9,14 @@ import {
   WorkerPoolContextProvider,
 } from "@pierre/diffs/react";
 import type { DOMProps } from "expo/dom";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useInsertionEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { JETBRAINS_MONO_CSS } from "./jetbrains-mono-font";
 
@@ -138,10 +145,13 @@ export default function PierreView({
 }: PierreViewProps) {
   const decoded = decodeURIComponent(content);
   // Latest content, readable from `onPostRender` — which fires in Pierre's
-  // child layout effect, BEFORE this component's passive effect below. Assigned
-  // during render so it's already current when onPostRender runs.
+  // child layout effect, BEFORE this component's own effects. Assigned in an
+  // insertion effect, which React runs before every layout effect, the
+  // children's included, so it's already current when onPostRender runs.
   const decodedRef = useRef(decoded);
-  decodedRef.current = decoded;
+  useInsertionEffect(() => {
+    decodedRef.current = decoded;
+  });
   // The content we've already fired `onReady` for. Content-keyed (not a boolean)
   // so the guard survives the layout-effect-before-passive-effect ordering — a
   // boolean reset in the effect would race onPostRender and get skipped.
