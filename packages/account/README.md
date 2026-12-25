@@ -40,7 +40,9 @@ Better Auth's own: 3 requests a minute per IP address on the send route, and the
 
 ## Deploying
 
+The service runs as a Neon Function at `account.thinkite.dev`, described by `neon.ts`. `bun run deploy` publishes it with the values in `.env.production`, which is not committed. The database address is not among them: Neon supplies it. A change to the tables needs `src/bin/migrate.ts` run against the production database first.
+
 `.env.example` lists what a deployment needs. Two values deserve care:
 
 - `CONNECT_SIGNING_KEY` is the root of who may connect to users' computers. Its public half is built into the daemon (`ACCOUNT_SERVICE_KEYS` in `packages/daemon/src/index.ts`).
-- `CLIENT_IP_HEADER` must name a header the hosting platform sets itself. The per-IP limit is the only limit on sending codes: if clients can set the header they can sidestep it, and if the header is missing every client shares one bucket.
+- `CLIENT_IP_HEADER` must name a header the hosting platform sets itself. The per-IP limit is the only limit on sending codes: if clients can set the header they can sidestep it, and if the header is missing every client shares one bucket. Neon overwrites `x-forwarded-for`, the default (checked 2026-12-25, on its own address and on the custom domain).

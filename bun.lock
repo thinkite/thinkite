@@ -28,6 +28,7 @@
         "valibot": "1.5.0",
       },
       "devDependencies": {
+        "@neon/config": "^1.19.0",
         "@thinkite/daemon": "workspace:*",
         "@types/node": "catalog:",
         "@types/pg": "^8.11.0",
@@ -663,7 +664,11 @@
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.5", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || ^2.0.0-alpha.4", "@emnapi/runtime": "^1.7.1 || ^2.0.0-alpha.4" } }, "sha512-HshSvXzmBxNzqejd3k/KemgQ3hdREUYFRRrgxOZ+gPljDIsO2SDZrVZMd4Z/HsxudQbE62OVyVFE8z9BCurfjA=="],
 
+    "@neon/config": ["@neon/config@1.19.0", "", { "dependencies": { "@neon/sdk": "8.0.1", "jiti": "^2.7.0", "zod": "^4.5.4" } }, "sha512-zGQy1v77KR0P48LiBmIw1tMEM1+LTDs7vtPxegyHipxRyvyaSr6W52N0x9FbooAKYshyr4azXhwKerdd36hGTw=="],
+
     "@neon/functions": ["@neon/functions@0.11.0", "", { "peerDependencies": { "hono": "^4.7.8" }, "optionalPeers": ["hono"] }, "sha512-xyIEk9aULR2nBTzyTgxljkM8aS+Ppe9oVw/t5mdqYOlY/mLFppHSZHq8hiWVDWy6Ca8oLd3loTtfVz+cZQQjsA=="],
+
+    "@neon/sdk": ["@neon/sdk@8.0.1", "", {}, "sha512-p6NuBiUFuGB0oeSVQpYunOEAQgKDPVCp4B+zkF2plvHKRPt878hoTHMoqbr9nitgxlkE60qdowmDUQ3gq84Ngg=="],
 
     "@noble/ciphers": ["@noble/ciphers@2.5.0", "", {}, "sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww=="],
 

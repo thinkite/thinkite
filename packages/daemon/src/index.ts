@@ -24,12 +24,15 @@ import { createRemoteControl, type RemoteControl } from "./remote-control.ts";
 import { createCommandHandler } from "./router.ts";
 
 /**
- * Public keys of the account service, base64url. A connect credential
- * must be signed by one of them. Empty until the service exists; until
- * then remote control only works with keys passed in `DaemonOptions` or
+ * Public keys of the account service at account.thinkite.dev, base64url.
+ * A connect credential must be signed by one of them. To replace the
+ * service's key, first ship its successor here next to it. A service run
+ * elsewhere, as in development, is trusted through `DaemonOptions` or
  * `THINKITE_ACCOUNT_KEYS`.
  */
-const ACCOUNT_SERVICE_KEYS: readonly string[] = [];
+const ACCOUNT_SERVICE_KEYS: readonly string[] = [
+  "bONI2HiK1v7-I9BnF8FzgGG16RjP5-NYoyG736xk7cc",
+];
 
 export interface DaemonOptions {
   /** Override THINKITE_HOME. */
