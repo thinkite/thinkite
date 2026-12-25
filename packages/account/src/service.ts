@@ -1,0 +1,26 @@
+import pg from "pg";
+import { createApp } from "./app.ts";
+import { type AuthDeps, createAuth } from "./auth.ts";
+import type { AccountConfig } from "./config.ts";
+import { createSigner } from "./signing.ts";
+
+/** The service wired from its configuration: one pool, one signer, one
+ *  fetch handler. */
+export function createService(
+  config: AccountConfig,
+  options: { background?: AuthDeps["background"] } = {},
+) {
+  const pool = new pg.Pool({ connectionString: config.databaseUrl });
+  const authDeps: AuthDeps = {
+    pool,
+    baseUrl: config.baseUrl,
+    secret: config.authSecret,
+    mailer: config.mailer,
+    clientIpHeaders: config.clientIpHeaders,
+    trustedOrigins: config.trustedOrigins,
+    ...(options.background ? { background: options.background } : {}),
+  };
+  const signer = createSigner(config.signingKey);
+  const app = createApp({ auth: createAuth(authDeps), pool, signer });
+  return { app, pool, authDeps, signer };
+}

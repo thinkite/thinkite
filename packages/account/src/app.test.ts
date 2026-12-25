@@ -1,0 +1,461 @@
+import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import {
+  COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
+  type ComputerList,
+  computerRegistrationMessage,
+  type IssuedCredential,
+} from "@thinkite/protocol";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { MAX_COMPUTERS_PER_ACCOUNT } from "./app.ts";
+import { CREDENTIAL_TTL_SECONDS } from "./signing.ts";
+import {
+  freshIp,
+  makeTestService,
+  TEST_DATABASE_URL,
+  type TestService,
+} from "./testing/service.ts";
+
+/** A computer as the service sees one: a key pair, and the proof it
+ *  signs to list itself. */
+function makeComputer() {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const key = (publicKey.export({ format: "jwk" }) as { x: string }).x;
+  return {
+    publicKey: key,
+    registration(userId: string, name = "Studio Mac", nowMs = Date.now()) {
+      const issuedAt = Math.floor(nowMs / 1000);
+      const message = computerRegistrationMessage({
+        userId,
+        publicKey: key,
+        issuedAt,
+      });
+      return {
+        name,
+        issuedAt,
+        signature: sign(null, Buffer.from(message), privateKey).toString(
+          "base64url",
+        ),
+      };
+    },
+  };
+}
+
+const deviceKey = () => randomBytes(32).toString("base64url");
+
+describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
+  let service: TestService;
+  beforeAll(async () => {
+    service = await makeTestService();
+  });
+  afterAll(() => service?.close());
+
+  const listed = async (token: string) =>
+    (
+      (await (
+        await service.request("/v1/computers", { token })
+      ).json()) as ComputerList
+    ).computers;
+
+  const register = (
+    token: string,
+    userId: string,
+    computer: ReturnType<typeof makeComputer>,
+    name?: string,
+  ) =>
+    service.request(`/v1/computers/${computer.publicKey}`, {
+      method: "PUT",
+      token,
+      body: computer.registration(userId, name),
+    });
+
+  describe("sign-in", () => {
+    it("signs in with the emailed code, creating the account", async () => {
+      const first = await service.signIn("new@example.com");
+      const again = await service.signIn("new@example.com");
+      expect(again.userId).toBe(first.userId);
+      expect(again.token).not.toBe(first.token);
+
+      const session = await service.request("/api/auth/get-session", {
+        token: first.token,
+      });
+      const body = (await session.json()) as {
+        user: { email: string; emailVerified: boolean };
+      };
+      expect(body.user).toMatchObject({
+        email: "new@example.com",
+        emailVerified: true,
+      });
+    });
+
+    it("refuses a wrong code", async () => {
+      await service.request("/api/auth/email-otp/send-verification-otp", {
+        body: { email: "wrong@example.com", type: "sign-in" },
+      });
+      const right = service.sent.at(-1)!.otp;
+      const res = await service.request("/api/auth/sign-in/email-otp", {
+        body: {
+          email: "wrong@example.com",
+          otp: right === "000000" ? "111111" : "000000",
+        },
+      });
+      expect(res.status).toBe(400);
+      expect(res.headers.get("set-auth-token")).toBeNull();
+    });
+
+    it("stores the code hashed", async () => {
+      await service.request("/api/auth/email-otp/send-verification-otp", {
+        body: { email: "hashed@example.com", type: "sign-in" },
+      });
+      const { rows } = await service.pool.query<{ value: string }>(
+        "select value from verification where identifier like '%hashed@example.com%'",
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.value).not.toContain(service.sent.at(-1)!.otp);
+    });
+
+    it("sends codes for sign-in only", async () => {
+      const before = service.sent.length;
+      for (const type of ["email-verification", "forget-password"]) {
+        // Whatever it answers, no email goes out for these.
+        await service.request("/api/auth/email-otp/send-verification-otp", {
+          body: { email: "new@example.com", type },
+        });
+      }
+      for (const path of [
+        "/api/auth/email-otp/request-password-reset",
+        "/api/auth/email-otp/request-email-change",
+        "/api/auth/email-otp/verify-email",
+      ]) {
+        const res = await service.request(path, {
+          body: { email: "new@example.com", otp: "000000" },
+        });
+        expect(res.status).toBe(404);
+      }
+      expect(service.sent).toHaveLength(before);
+    });
+
+    it("has no password sign-in", async () => {
+      const res = await service.request("/api/auth/sign-in/email", {
+        body: { email: "new@example.com", password: "correct horse battery" },
+      });
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.headers.get("set-auth-token")).toBeNull();
+    });
+
+    it("limits how often one IP address asks, whatever the email", async () => {
+      const ip = freshIp();
+      const statuses: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        const res = await service.request(
+          "/api/auth/email-otp/send-verification-otp",
+          { ip, body: { email: `ip${i}@example.com`, type: "sign-in" } },
+        );
+        statuses.push(res.status);
+      }
+      expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    });
+
+    it("signs out", async () => {
+      const { token } = await service.signIn("leaving@example.com");
+      const out = await service.request("/api/auth/sign-out", {
+        method: "POST",
+        token,
+      });
+      expect(out.status).toBe(200);
+      expect((await service.request("/v1/computers", { token })).status).toBe(
+        401,
+      );
+    });
+  });
+
+  describe("without a session", () => {
+    it("refuses every /v1 route", async () => {
+      const key = makeComputer().publicKey;
+      const attempts = [
+        service.request("/v1/computers"),
+        service.request(`/v1/computers/${key}`, { method: "PUT", body: {} }),
+        service.request(`/v1/computers/${key}`, { method: "DELETE" }),
+        service.request("/v1/credentials", {
+          body: { host: key, client: key },
+        }),
+        service.request("/v1/computers", { token: "not-a-session-token" }),
+      ];
+      for (const res of await Promise.all(attempts)) {
+        expect(res.status).toBe(401);
+        expect(await res.json()).toEqual({ error: "unauthenticated" });
+      }
+    });
+
+    it("answers the health check", async () => {
+      const res = await service.request("/health");
+      expect(res.status).toBe(200);
+    });
+  });
+
+  describe("computers", () => {
+    it("lists a computer once it registers, and drops it when removed", async () => {
+      const { token, userId } = await service.signIn("owner@example.com");
+      const mac = makeComputer();
+      expect(await listed(token)).toEqual([]);
+
+      const res = await register(token, userId, mac);
+      expect(res.status).toBe(200);
+      expect(await listed(token)).toEqual([
+        {
+          publicKey: mac.publicKey,
+          name: "Studio Mac",
+          createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+        },
+      ]);
+
+      const gone = await service.request(`/v1/computers/${mac.publicKey}`, {
+        method: "DELETE",
+        token,
+      });
+      expect(gone.status).toBe(204);
+      expect(await listed(token)).toEqual([]);
+      // Removing it again is not an error.
+      const again = await service.request(`/v1/computers/${mac.publicKey}`, {
+        method: "DELETE",
+        token,
+      });
+      expect(again.status).toBe(204);
+    });
+
+    it("registering again keeps one entry and takes the new name", async () => {
+      const { token, userId } = await service.signIn("rename@example.com");
+      const mac = makeComputer();
+      await register(token, userId, mac, "Old name");
+      const first = (await listed(token))[0]!;
+      await register(token, userId, mac, "  New name  ");
+      expect(await listed(token)).toEqual([{ ...first, name: "New name" }]);
+    });
+
+    it("keeps each account's list to itself", async () => {
+      const a = await service.signIn("alice@example.com");
+      const b = await service.signIn("bob@example.com");
+      const mac = makeComputer();
+      await register(a.token, a.userId, mac);
+
+      expect(await listed(b.token)).toEqual([]);
+      // Bob removing "it" touches nothing of Alice's.
+      await service.request(`/v1/computers/${mac.publicKey}`, {
+        method: "DELETE",
+        token: b.token,
+      });
+      expect(await listed(a.token)).toHaveLength(1);
+    });
+
+    it("lets the same computer be listed by two accounts", async () => {
+      const a = await service.signIn("first-owner@example.com");
+      const b = await service.signIn("second-owner@example.com");
+      const mac = makeComputer();
+      expect((await register(a.token, a.userId, mac)).status).toBe(200);
+      expect((await register(b.token, b.userId, mac)).status).toBe(200);
+      expect(await listed(a.token)).toHaveLength(1);
+      expect(await listed(b.token)).toHaveLength(1);
+    });
+
+    it("refuses a registration the computer did not sign for this account", async () => {
+      const a = await service.signIn("prover@example.com");
+      const b = await service.signIn("replayer@example.com");
+      const mac = makeComputer();
+      const other = makeComputer();
+      const put = (token: string, key: string, body: unknown) =>
+        service.request(`/v1/computers/${key}`, { method: "PUT", token, body });
+      const proof = mac.registration(a.userId);
+
+      const refused = [
+        // signed for Alice, presented by Bob
+        await put(b.token, mac.publicKey, proof),
+        // signed by one computer, presented for another key
+        await put(a.token, other.publicKey, proof),
+        // signature over a different time
+        await put(a.token, mac.publicKey, {
+          ...proof,
+          issuedAt: proof.issuedAt + 1,
+        }),
+        // no signature worth the name
+        await put(a.token, mac.publicKey, { ...proof, signature: "AAAA" }),
+      ];
+      for (const res of refused) {
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ error: "invalid_proof" });
+      }
+      expect(await listed(a.token)).toEqual([]);
+      expect(await listed(b.token)).toEqual([]);
+      // The untampered proof, from the right account, is accepted.
+      expect((await put(a.token, mac.publicKey, proof)).status).toBe(200);
+    });
+
+    it("refuses a proof signed too long ago, or dated ahead", async () => {
+      const { token, userId } = await service.signIn("stale@example.com");
+      const mac = makeComputer();
+      const edge = COMPUTER_REGISTRATION_MAX_AGE_SECONDS * 1000;
+      const at = (offsetMs: number) =>
+        service.request(`/v1/computers/${mac.publicKey}`, {
+          method: "PUT",
+          token,
+          body: mac.registration(userId, "Mac", Date.now() + offsetMs),
+        });
+      expect((await at(-edge - 5_000)).status).toBe(400);
+      expect((await at(edge + 5_000)).status).toBe(400);
+      expect((await at(-edge + 5_000)).status).toBe(200);
+    });
+
+    it("refuses malformed registrations", async () => {
+      const { token, userId } = await service.signIn("sloppy@example.com");
+      const mac = makeComputer();
+      const good = mac.registration(userId);
+      const put = (key: string, body: unknown) =>
+        service.request(`/v1/computers/${key}`, { method: "PUT", token, body });
+
+      const refused = [
+        await put("not-a-key", good),
+        await put(mac.publicKey.slice(0, -1), good),
+        await put(mac.publicKey, { ...good, name: "   " }),
+        await put(mac.publicKey, { ...good, name: "x".repeat(101) }),
+        await put(mac.publicKey, { ...good, issuedAt: "now" }),
+        await put(mac.publicKey, { name: "Mac" }),
+        await put(mac.publicKey, "not json"),
+      ];
+      for (const res of refused) {
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ error: "invalid_request" });
+      }
+    });
+
+    it("stops at the per-account maximum, but still refreshes listed ones", async () => {
+      const { token, userId } = await service.signIn("collector@example.com");
+      const macs = Array.from({ length: MAX_COMPUTERS_PER_ACCOUNT }, () =>
+        makeComputer(),
+      );
+      for (const mac of macs) {
+        expect((await register(token, userId, mac)).status).toBe(200);
+      }
+      const extra = await register(token, userId, makeComputer());
+      expect(extra.status).toBe(409);
+      expect(await extra.json()).toEqual({ error: "too_many_computers" });
+      expect((await register(token, userId, macs[0]!, "Renamed")).status).toBe(
+        200,
+      );
+      expect(await listed(token)).toHaveLength(MAX_COMPUTERS_PER_ACCOUNT);
+    });
+  });
+
+  describe("connect credentials", () => {
+    const decode = (credential: string) =>
+      JSON.parse(
+        Buffer.from(credential.split(".")[1]!, "base64url").toString(),
+      );
+
+    it("issues one for a listed computer, naming the account, device and host", async () => {
+      const { token, userId } = await service.signIn("phone@example.com");
+      const mac = makeComputer();
+      await register(token, userId, mac);
+      const client = deviceKey();
+      service.clock.now = 1_900_000_000_000;
+      try {
+        const res = await service.request("/v1/credentials", {
+          token,
+          body: { host: mac.publicKey, client },
+        });
+        expect(res.status).toBe(200);
+        const issued = (await res.json()) as IssuedCredential;
+        expect(decode(issued.credential)).toEqual({
+          sub: userId,
+          client,
+          host: mac.publicKey,
+          iat: 1_900_000_000,
+          exp: 1_900_000_000 + CREDENTIAL_TTL_SECONDS,
+        });
+        expect(issued.expiresAt).toBe(1_900_000_000 + CREDENTIAL_TTL_SECONDS);
+      } finally {
+        service.clock.now = null;
+      }
+    });
+
+    it("issues none for a computer the account does not list", async () => {
+      const owner = await service.signIn("has-mac@example.com");
+      const stranger = await service.signIn("no-mac@example.com");
+      const mac = makeComputer();
+      await register(owner.token, owner.userId, mac);
+
+      const ask = (token: string) =>
+        service.request("/v1/credentials", {
+          token,
+          body: { host: mac.publicKey, client: deviceKey() },
+        });
+      const res = await ask(stranger.token);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: "unknown_computer" });
+
+      // Removed from the list: the owner gets no new credential either.
+      await service.request(`/v1/computers/${mac.publicKey}`, {
+        method: "DELETE",
+        token: owner.token,
+      });
+      expect((await ask(owner.token)).status).toBe(404);
+    });
+
+    it("refuses keys that are not keys", async () => {
+      const { token, userId } = await service.signIn("typo@example.com");
+      const mac = makeComputer();
+      await register(token, userId, mac);
+      const bodies = [
+        { host: mac.publicKey, client: "short" },
+        { host: "short", client: deviceKey() },
+        { host: mac.publicKey },
+        "not json",
+      ];
+      for (const body of bodies) {
+        const res = await service.request("/v1/credentials", { token, body });
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ error: "invalid_request" });
+      }
+    });
+  });
+
+  describe("deleting the account", () => {
+    it("takes its sessions and listed computers with it", async () => {
+      const { token, userId } = await service.signIn("goodbye@example.com");
+      await register(token, userId, makeComputer());
+
+      const res = await service.request("/api/auth/delete-user", {
+        token,
+        body: {},
+      });
+      expect(res.status).toBe(200);
+
+      const left = await service.pool.query<{
+        users: number;
+        computers: number;
+        sessions: number;
+      }>(
+        `select (select count(*)::int from "user" where id = $1) as users,
+                (select count(*)::int from computer where user_id = $1) as computers,
+                (select count(*)::int from session where "userId" = $1) as sessions`,
+        [userId],
+      );
+      expect(left.rows[0]).toEqual({ users: 0, computers: 0, sessions: 0 });
+      expect((await service.request("/v1/computers", { token })).status).toBe(
+        401,
+      );
+    });
+  });
+});
+
+describe.skipIf(!TEST_DATABASE_URL)("when the email cannot be sent", () => {
+  it("still answers, and the failure is not the client's to see", async () => {
+    const service = await makeTestService({ failSending: true });
+    try {
+      const res = await service.request(
+        "/api/auth/email-otp/send-verification-otp",
+        { body: { email: "unlucky@example.com", type: "sign-in" } },
+      );
+      expect(res.status).toBe(200);
+    } finally {
+      await service.close();
+    }
+  });
+});

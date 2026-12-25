@@ -1,0 +1,45 @@
+# @thinkite/account
+
+The Thinkite account service. It does three things:
+
+- **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
+- **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
+- **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer's daemon checks offline before it lets a device in.
+
+The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts). The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
+
+## Run it locally
+
+Nothing here needs a Neon, Resend or any other account. You need Docker.
+
+```bash
+bun run setup     # writes .env.local with fresh secrets, prints the service's public key
+bun run db:up     # Postgres 19 in Docker, on 127.0.0.1:54319
+bun run migrate   # creates the tables
+bun run dev       # serves http://localhost:8787 with hot reload
+```
+
+With `EMAIL_MODE=console` (what `setup` writes) verification codes are printed in the `dev` terminal instead of being emailed.
+
+For a local daemon to accept this service's credentials, start it with the `THINKITE_ACCOUNT_KEYS=…` line that `setup` prints.
+
+## Tests
+
+Tests that need Postgres are skipped unless `ACCOUNT_TEST_DATABASE_URL` is set. With the database from `db:up` running:
+
+```bash
+bun run test:db
+```
+
+Each test file works in its own schema and drops it afterwards. `daemon.e2e.test.ts` runs the service against the real daemon: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses.
+
+## Limits on verification emails
+
+Better Auth's own: 3 requests a minute per IP address on the send route, and the same on the sign-in route. A code is void after 3 wrong tries. There is no limit per email address and no daily total.
+
+## Deploying
+
+`.env.example` lists what a deployment needs. Two values deserve care:
+
+- `CONNECT_SIGNING_KEY` is the root of who may connect to users' computers. Its public half is built into the daemon (`ACCOUNT_SERVICE_KEYS` in `packages/daemon/src/index.ts`).
+- `CLIENT_IP_HEADER` must name a header the hosting platform sets itself. The per-IP limit is the only limit on sending codes: if clients can set the header they can sidestep it, and if the header is missing every client shares one bucket.

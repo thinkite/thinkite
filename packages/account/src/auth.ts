@@ -1,0 +1,96 @@
+import { type BetterAuthOptions, betterAuth } from "better-auth";
+import { bearer, emailOTP } from "better-auth/plugins";
+import type { Pool } from "pg";
+import type { OtpMailer } from "./email.ts";
+
+export interface AuthDeps {
+  pool: Pool;
+  /** Public origin of the service, e.g. `https://account.thinkite.dev`. */
+  baseUrl: string;
+  /** Better Auth's secret: signs session tokens and hashes stored codes. */
+  secret: string;
+  mailer: OtpMailer;
+  /**
+   * Request headers the client IP is read from. Better Auth's per-IP
+   * rate limit is the only limit on how many codes get sent (3 a minute
+   * on the send and sign-in routes), so this has to be right. Only headers the platform sets itself belong here: a header a client
+   * can send lets it pick its own rate-limit bucket.
+   */
+  clientIpHeaders: string[];
+  trustedOrigins?: string[];
+  /**
+   * Keeps work alive after the response on a platform that would
+   * otherwise freeze the process (`waitUntil`). Without it the email is
+   * sent before the response returns.
+   */
+  background?: (work: Promise<unknown>) => void;
+  log?: (line: string) => void;
+}
+
+/**
+ * Sign-in is an email address plus a six-digit code sent to it; an
+ * unknown address becomes a new account. No passwords. Sessions are
+ * bearer tokens, for the desktop and mobile apps.
+ */
+export function authOptions(deps: AuthDeps) {
+  const log = deps.log ?? console.error;
+  return {
+    baseURL: deps.baseUrl,
+    secret: deps.secret,
+    database: deps.pool,
+    trustedOrigins: deps.trustedOrigins ?? [],
+    session: {
+      // An app opened at least once in 90 days stays signed in.
+      expiresIn: 60 * 60 * 24 * 90,
+      updateAge: 60 * 60 * 24,
+    },
+    user: {
+      // Deleting the account takes its sessions and listed computers
+      // with it (foreign keys cascade).
+      deleteUser: { enabled: true },
+    },
+    rateLimit: { enabled: true, storage: "database" },
+    advanced: {
+      database: { generateId: "uuid" },
+      ipAddress: { ipAddressHeaders: deps.clientIpHeaders },
+      ...(deps.background
+        ? { backgroundTasks: { handler: deps.background } }
+        : {}),
+    },
+    // The code is only ever used to sign in. The plugin's other flows
+    // (password reset, change of address) would send mail this service
+    // never means to send.
+    disabledPaths: [
+      "/email-otp/verify-email",
+      "/email-otp/check-verification-otp",
+      "/email-otp/request-password-reset",
+      "/email-otp/reset-password",
+      "/email-otp/request-email-change",
+      "/email-otp/change-email",
+    ],
+    plugins: [
+      bearer(),
+      emailOTP({
+        storeOTP: "hashed",
+        async sendVerificationOTP({ email, otp, type }) {
+          if (type !== "sign-in") return;
+          try {
+            await deps.mailer.send(email, otp);
+          } catch (err) {
+            // May run after the response has gone; nobody is left to
+            // tell. The user asks for another code.
+            log(
+              `[account] sending a verification code failed: ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
+        },
+      }),
+    ],
+  } satisfies BetterAuthOptions;
+}
+
+export function createAuth(deps: AuthDeps) {
+  return betterAuth(authOptions(deps));
+}
+
+export type Auth = ReturnType<typeof createAuth>;

@@ -1,0 +1,34 @@
+{
+  "name": "@thinkite/account",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Thinkite account service: email sign-in, the list of computers an account can reach, and the connect credentials that let a device into one",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "node --conditions=source src/bin/setup.ts",
+    "db:up": "docker compose -f compose.yaml up -d --wait",
+    "db:down": "docker compose -f compose.yaml down",
+    "migrate": "node --conditions=source --env-file-if-exists=.env.local src/bin/migrate.ts",
+    "dev": "vpx neon@9.15.3 dev --source src/function.ts --port 8787",
+    "test:db": "ACCOUNT_TEST_DATABASE_URL=postgres://thinkite:thinkite@127.0.0.1:54319/thinkite_account vp test run --root ../.. packages/account",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@neon/functions": "^0.11.0",
+    "@thinkite/protocol": "workspace:*",
+    "better-auth": "^1.7.30",
+    "hono": "^5.0.0",
+    "pg": "^8.23.1",
+    "valibot": "1.5.0"
+  },
+  "devDependencies": {
+    "@thinkite/daemon": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.11.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -8,6 +8,7 @@
     "packages": [
       "packages/desktop",
       "packages/app",
+      "packages/account",
       "packages/daemon",
       "packages/protocol",
       "packages/oc-client",

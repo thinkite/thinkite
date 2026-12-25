@@ -1,0 +1,21 @@
+# Local development database. `bun run db:up` starts it; the credentials
+# below exist only on this machine and the port is bound to loopback.
+name: thinkite-account
+services:
+  postgres:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: thinkite
+      POSTGRES_PASSWORD: thinkite
+      POSTGRES_DB: thinkite_account
+    ports:
+      - "127.0.0.1:54319:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thinkite -d thinkite_account"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+volumes:
+  data:

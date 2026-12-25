@@ -1,8 +1,18 @@
 import semver from "semver";
 import pkg from "../package.json" with { type: "json" };
-
 import type { CredentialRejectReason } from "./credential.ts";
 
+export {
+  type AccountApiError,
+  type AccountApiErrorCode,
+  COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
+  type Computer,
+  type ComputerList,
+  computerRegistrationMessage,
+  type IssueCredentialRequest,
+  type IssuedCredential,
+  type RegisterComputerRequest,
+} from "./account.ts";
 export {
   CONNECT_CREDENTIAL_ALG,
   CONNECT_CREDENTIAL_TYP,
