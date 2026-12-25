@@ -327,7 +327,16 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
         // rest land close to real (helps the initialScrollAtEnd reveal converge
         // → fewer "convergence bounds" warns). Also keys the recycle pool so a
         // text row isn't recycled into a tool.
-        getItemType={(item) => (item.kind === "text" ? item.role : item.kind)}
+        //
+        // The just-sent prompt gets a type of its own: a row that measures
+        // exactly its estimate never makes the reserved space ready
+        // (LegendApp/legend-list#610, open in 3.10.0), and one-line prompts all
+        // match the average of the prompts before them. Without it the prompt
+        // stays at the bottom.
+        getItemType={(item, index) => {
+          if (index === anchorIndex) return `sent-${index}`;
+          return item.kind === "text" ? item.role : item.kind;
+        }}
         getFixedItemSize={getFixedItemSize}
         // Disable iOS's automatic contentInset adjustments — they
         // fight KeyboardChatScrollView's own inset management and end
@@ -379,9 +388,8 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
         //   - on send: anchoredEndSpace reserves the reply's initial display
         //     area below the just-sent prompt (prompt pinned near the top) so
         //     it renders into a full viewport instead of cramped above the
-        //     composer. From there maintainScrollAtEnd (see below) follows the
-        //     stream tail while you're at the end; the scroll-to-end FAB
-        //     (`isNearEnd`) jumps to the latest when you've scrolled up.
+        //     composer. A reply longer than the screen runs on below the fold;
+        //     the scroll-to-end FAB (`isNearEnd`) jumps to the latest.
         //
         // DELIBERATELY OMITTED:
         //   - `alignItemsAtEnd`: a Telegram/iMessage idiom (sparse messages
@@ -393,21 +401,13 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
         //     composer inset zone; (2) the bottom-aligned single message
         //     rendered behind the composer backdrop because the alignment
         //     didn't account for `contentInsetEndAdjustment`.
+        //   - `maintainScrollAtEnd` (follow the stream): what is being read stays
+        //     where it is, and the user scrolls down when they want to. It also
+        //     can't be combined with anchoredEndSpace: with both on, the list
+        //     (3.9.4 and 3.10.0) scrolls on the reply's growth before the space
+        //     gives way, and the transcript hops up and back several times a
+        //     turn. LegendList's own native AI chat examples leave it off too.
         initialScrollAtEnd
-        // Stick-to-bottom: while the user is at (or near) the end, keep the
-        // viewport pinned to the tail as the reply streams in (follow-the-stream).
-        // History: omitted before — tried in 84ca2a9 and reverted because it
-        // collided with MVCP + KCSV's keyboard lift fighting over the same scroll
-        // offset, and we preferred read-from-top for long coding replies. Re-
-        // enabled per product call. anchoredEndSpace still pins the just-sent
-        // prompt near the top on send (you're not at the end then, so this stays
-        // dormant until you scroll/jump to the tail), and the FAB still catches up
-        // on demand. Re-verified on device 2026-06-16: the old MVCP/keyboard-lift
-        // collision no longer reproduces on @legendapp/list 3.0.4 (keyboard
-        // open/close + streaming item growth stay stable). If the stream ever
-        // stops following the tail, MVCP's `data: false` blocking the per-add
-        // retarget is the first suspect → try `data: true`.
-        maintainScrollAtEnd
         // List → UI-thread state mirror (reanimated integration). `isNearEnd`
         // gates the scroll-to-end FAB; no JS re-render involved.
         sharedValues={{ isNearEnd }}
@@ -462,8 +462,7 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
         pointerEvents="box-none"
       >
         {/* Scroll-to-end FAB — appears when the user is away from the end
-            (at the end, maintainScrollAtEnd follows the stream; this catches
-            you up once you've scrolled up off the tail). Lives INSIDE the KSV,
+            (scrolled up, or a reply grew past the screen). Lives INSIDE the KSV,
             laid out above the composer: it rides keyboard transitions for
             free, and staying within the KSV's bounds keeps it tappable
             (RN doesn't hit-test children outside parent bounds). NOT part
