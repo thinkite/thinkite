@@ -40,12 +40,11 @@ export const SIDEBAR_BUTTON_HEIGHT = 44;
  * switches between them; those that cannot be reached are grayed out.
  * Adding and removing them is in Settings.
  */
-export function ComputerSwitcher({ drawerOpen }: { drawerOpen: boolean }) {
+export function ComputerSwitcher() {
   const { computer, connectionStatus } = useDaemonClient();
   const computers = useAccount((s) => s.computers) ?? [];
   const offline = useOfflineComputers(
     computers.filter((c) => c.publicKey !== computer?.publicKey),
-    drawerOpen,
   );
   const scheme = useColorScheme();
   if (computer === null) return null;

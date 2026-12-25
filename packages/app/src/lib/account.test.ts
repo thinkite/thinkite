@@ -272,6 +272,15 @@ describe("the list of computers", () => {
     expect(account.state.get()).toMatchObject({ selected: MINI, notice: null });
   });
 
+  it("asks whether the service is there without reading the list", async () => {
+    const { service, account } = await signedIn([MINI]);
+    service.requests.length = 0;
+    await account.ping();
+    expect(service.requests.map((r) => r.path)).toEqual(["/health"]);
+    service.online = false;
+    await expect(account.ping()).rejects.toMatchObject({ code: "unreachable" });
+  });
+
   it("follows a computer's new name", async () => {
     const { service, account } = await signedIn([MINI]);
     service.computers = [{ ...MINI, name: "studio" }];

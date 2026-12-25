@@ -55,7 +55,7 @@
     "react-dom": "catalog:",
     "react-error-boundary": "^6.1.2",
     "react-native": "0.88.2",
-    "react-native-drawer-layout": "^4.2.10",
+    "react-native-drawer-layout": "5.0.0-alpha.22",
     "react-native-enriched-markdown": "1.2.0",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-get-random-values": "~1.11.0",

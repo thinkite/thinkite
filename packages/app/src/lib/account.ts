@@ -391,6 +391,13 @@ export function createAccount(options: AccountOptions) {
     /** Read the list again. */
     refresh,
 
+    /** Rejects when the service can't be reached, as when the phone is
+     *  offline. It reads nothing from the database there, so it can be
+     *  called often without keeping that awake. */
+    async ping(): Promise<void> {
+      await call("/health");
+    },
+
     /** Go to a computer in the list, or (null) back to choosing one. */
     async select(publicKey: string | null): Promise<void> {
       const { computers } = state.get();

@@ -8,34 +8,25 @@ import { createContext, useContext } from "react";
  * timers, params, or navigation-event plumbing. Provided by the (drawer) group
  * layout.
  *
- * The context exposes the imperative controls (`openDrawer` from the session +
- * new-session hamburger, `closeDrawer` from the sidebar) plus
- * `transitioningSessionId`. `open` itself stays local to the layout (it drives
- * the `<Drawer open>` prop); nothing outside reads it.
+ * The context exposes `toggleDrawer` (the session + new-session hamburger open
+ * with it, the sidebar closes) plus `transitioningSessionId`. `open` itself
+ * stays local to the layout (it drives the `<Drawer open>` prop); nothing
+ * outside reads it.
  *
- * `transitioningSessionId` names the session a navigation-coupled close is
- * animating TOWARD: `closeDrawer(toSessionId)` fires from a sidebar tap, in the
- * same batch as the `router.replace` to that session, and records the id here
- * (so the session being navigated TO sees it on its first render). The detail
- * screen gates its ChatPanel mount while this equals its own id, then
- * onTransitionEnd clears it to null — or openDrawer/onOpen clears it if the
- * close reverses into an open. It is deliberately NOT set for gesture /
- * overlay-tap dismissals or for the new-session "+" (which closes toward `/`,
- * not a session): those pass no id, so every mounted session has
- * `transitioningSessionId !== its id` and isn't gated. Carrying the id (vs a
- * bare `closing` boolean) also lets the sidebar skip the whole dance when you
- * tap the already-open session — see handleOpenSession.
+ * `transitioningSessionId` is the session the drawer is closing toward, set by
+ * the tap on its row and cleared when the drawer has closed. While it is set:
+ *   - the screens blank their content (DrawerCover);
+ *   - their header has that session's title already;
+ *   - that session's screen holds back its chat, which is heavy to mount.
+ * A `closing` boolean would not do: the title needs to know which session.
  */
 export interface DrawerUI {
-  /** The session a navigation-coupled drawer-close is animating toward, or null
-   *  when none is in flight. The detail screen gates its ChatPanel mount while
-   *  this equals its own id. */
+  /** The session the drawer is closing toward; null when it is not. */
   transitioningSessionId: string | null;
-  openDrawer: () => void;
-  /** Close the drawer. `toSessionId` records which session is being navigated
-   *  to so its detail screen can gate its mount until the close lands; omit it
-   *  for gesture dismissals and the new-session "+" (closes toward `/`). */
-  closeDrawer: (toSessionId?: string) => void;
+  /** Open the drawer, or close it. `toSessionId` goes with a close: which
+   *  session is being navigated to, so its detail screen can gate its mount
+   *  until the close lands. The new-session "+" (closes toward `/`) omits it. */
+  toggleDrawer: (toSessionId?: string) => void;
 }
 
 export const DrawerUIContext = createContext<DrawerUI | null>(null);

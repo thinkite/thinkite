@@ -1,4 +1,5 @@
 import type { ModelRef } from "@thinkite/oc-client";
+import { useSession } from "@thinkite/oc-client/react";
 import { router, Stack } from "expo-router";
 import { useCallback } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -6,6 +7,7 @@ import {
   KeyboardAvoidingView,
   KeyboardController,
 } from "react-native-keyboard-controller";
+import { DrawerCover } from "@/components/drawer-cover";
 import { GitStatusBar } from "@/components/transcript/git-status-bar";
 import { InputBar } from "@/components/transcript/input-bar";
 import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
@@ -48,7 +50,9 @@ import { type ImageAttachment, toPromptFiles } from "@/lib/transcript-blocks";
  *      store already holds the session and its optimistic first prompt.
  */
 export default function NewSessionScreen() {
-  const { openDrawer } = useDrawerUI();
+  const { transitioningSessionId, toggleDrawer } = useDrawerUI();
+  // The session the drawer is closing toward; its title goes first.
+  const next = useSession(ocStore, transitioningSessionId);
 
   // Default cwd: client-side "last used" wins; otherwise fall back to
   // server's most-recent activity. Both can be undefined on a brand-
@@ -115,10 +119,15 @@ export default function NewSessionScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "" }} />
+      <Stack.Screen
+        options={{ title: next ? next.title || "New session" : "" }}
+      />
       <Stack.Header transparent />
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="line.3.horizontal" onPress={openDrawer} />
+        <Stack.Toolbar.Button
+          icon="line.3.horizontal"
+          onPress={() => toggleDrawer()}
+        />
       </Stack.Toolbar>
       <View className="flex-1 bg-white dark:bg-black pb-safe">
         <KeyboardAvoidingView
@@ -164,6 +173,7 @@ export default function NewSessionScreen() {
             <InputBar sessionID={null} directory={cwd} onSend={rawSend} />
           </View>
         </KeyboardAvoidingView>
+        <DrawerCover />
       </View>
     </>
   );

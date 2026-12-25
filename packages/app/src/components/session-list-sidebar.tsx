@@ -70,7 +70,7 @@ const HEADER_CONTENT_HEIGHT = 52;
 export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme() ?? "light";
-  const { closeDrawer } = useDrawerUI();
+  const { toggleDrawer } = useDrawerUI();
   // Active session id (the focused detail route's path param) — lets
   // handleOpenSession no-op a tap on the already-open session. useGlobalSearch-
   // Params (not Local: the sidebar isn't a route screen) re-renders this on
@@ -110,39 +110,40 @@ export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
   // treats different params as different instances by default), and the
   // user gets a back chevron in the UINavigationBar that pops to a session
   // they don't expect to "go back" to.
-  const setLastUsedCwd = useSetLastUsedCwd();
+  const { mutate: setLastUsedCwd } = useSetLastUsedCwd();
   const handleOpenSession = (session: SessionRowData) => {
     // Tapping the already-open session: just close the drawer. router.replace
     // to the same path-param route still mints a fresh route key → remounts
     // ChatPanel + flashes Loading, for no actual navigation. Skip it.
     if (session.id === activeSessionId) {
-      closeDrawer();
+      toggleDrawer();
       return;
     }
     // Record the current focus so the next "New session" defaults to
     // the project the user just opened. Mutation is fire-and-forget;
     // the navigation below shouldn't wait on SecureStore I/O.
-    setLastUsedCwd.mutate(session.directory);
-    // closeDrawer(targetId) records the gate target in the same batch as the
-    // route swap below, so the session navigated TO mounts the cheap
-    // TranscriptLoading first — the session screen's drawer-settle gate holds
-    // the heavy ChatPanel mount until the close animation finishes. No
-    // frame-deferral needed.
-    closeDrawer(session.id);
-    router.replace({
-      pathname: "/session/[sessionID]",
-      params: {
-        sessionID: session.id,
-        // No title param — the detail screen reads it from the store, so it
-        // stays correct as opencode's title lands. cwd feeds the screen's
-        // git status bar.
-        cwd: session.directory,
-      },
+    setLastUsedCwd(session.directory);
+    // toggleDrawer(targetId) blanks the screen being left, gives its header the
+    // new title, and gates the heavy ChatPanel mount on the session's own until
+    // the close animation finishes. The swap waits a frame: in the same batch,
+    // the title's update takes it along, and the drawer moves only after both.
+    toggleDrawer(session.id);
+    requestAnimationFrame(() => {
+      router.replace({
+        pathname: "/session/[sessionID]",
+        params: {
+          sessionID: session.id,
+          // No title param — the detail screen reads it from the store, so it
+          // stays correct as opencode's title lands. cwd feeds the screen's
+          // git status bar.
+          cwd: session.directory,
+        },
+      });
     });
   };
 
   const handleNewSession = () => {
-    closeDrawer();
+    toggleDrawer();
     // Replace, not push: the new-session page is a sibling of the detail
     // inside the same inner Stack ((drawer)/(stack)/index → URL "/"), so
     // switching to it from a detail screen is a top-of-Stack swap (no
@@ -158,7 +159,15 @@ export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
   };
 
   return (
-    <View className="flex-1 bg-white dark:bg-black">
+    // Nothing here takes a tap once the drawer starts to close: it would open
+    // the drawer again, on the way to another session.
+    // `collapsable`: without it, "none" and "auto" give the native views two
+    // different trees, and rebuilding them holds the drawer up by ~70ms.
+    <View
+      pointerEvents={drawerOpen ? "auto" : "none"}
+      collapsable={false}
+      className="flex-1 bg-white dark:bg-black"
+    >
       {/* Session list — fills the panel and scrolls UNDER the floating
           header. Its contentContainerStyle.paddingTop (see Body) reserves
           the header band so row 1 starts just below it, then rows fade into
@@ -242,7 +251,7 @@ export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
             </HStack>
           </Button>
         </Host>
-        <ComputerSwitcher drawerOpen={drawerOpen} />
+        <ComputerSwitcher />
       </View>
     </View>
   );

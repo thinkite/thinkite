@@ -8,6 +8,7 @@ import {
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { DrawerCover } from "@/components/drawer-cover";
 import { ChatPanel } from "@/components/transcript/chat-panel";
 import { TranscriptLoading } from "@/components/transcript/transcript-loading";
 import { useWatchServers } from "@/hooks/use-watch-servers";
@@ -82,21 +83,14 @@ export default function SessionDetailScreen() {
     };
   }, [gone, connected, sessionID]);
 
-  // Drawer-settle gate. Mounting ChatPanel is heavy on the MAIN thread (native
-  // view inflation + enriched's dispatch_sync measure), which the drawer-close
-  // animation (Reanimated, UI thread) directly competes with — JS fps can look
-  // fine while the close visibly stutters. A sidebar tap records THIS session's
-  // id as the drawer's `transitioningSessionId` (in closeDrawer) in the same
-  // batch as the route swap, so the session being navigated TO mounts gated and
-  // shows the cheap TranscriptLoading; ChatPanel mounts once the close lands
-  // (onTransitionEnd clears the id). Every other entry path — deep link,
-  // new-session replace, the drawer merely opening over an already-settled
-  // session — has `transitioningSessionId !== sessionID`. Carrying the id
-  // (vs a bare `closing` boolean) means only the target session gates, and it
-  // lets the sidebar no-op a tap on the already-open session (handleOpenSession).
-  // The gate is a derived boolean: no state, no effect, no per-session keying.
-  const { transitioningSessionId, openDrawer } = useDrawerUI();
+  // The chat mounts only once the drawer has closed. Mounting it takes the main
+  // thread, which the close animation needs too: without the wait the drawer
+  // drops 5-9 of its frames and stalls for up to 140ms (measured 2026-12-25).
+  const { transitioningSessionId, toggleDrawer } = useDrawerUI();
   const drawerSettled = transitioningSessionId !== sessionID;
+  // On the way to another session the header has that one's title already, so
+  // the route swap changes nothing in it.
+  const titled = useSession(ocStore, transitioningSessionId ?? sessionID);
 
   const blocks = useMemo(() => flattenToBlocks(messages), [messages]);
   // A just-created session already shows its optimistic first prompt, so
@@ -110,10 +104,13 @@ export default function SessionDetailScreen() {
           Stack.Header / Stack.Toolbar APIs — these render natively
           (UIKit UINavigationBar), so the system handles blur strength
           tracking with scroll, dynamic-type sizing, RTL, etc. */}
-      <Stack.Screen options={{ title: session?.title || "New session" }} />
+      <Stack.Screen options={{ title: titled?.title || "New session" }} />
       <Stack.Header transparent />
       <Stack.Toolbar placement="left">
-        <Stack.Toolbar.Button icon="line.3.horizontal" onPress={openDrawer} />
+        <Stack.Toolbar.Button
+          icon="line.3.horizontal"
+          onPress={() => toggleDrawer()}
+        />
       </Stack.Toolbar>
       {/* ToolCallSheetProvider lives in (stack)/_layout.tsx so its resident
           webview + worker pool are shared across session switches. */}
@@ -129,6 +126,7 @@ export default function SessionDetailScreen() {
             blocks={blocks}
           />
         )}
+        <DrawerCover />
       </View>
     </>
   );

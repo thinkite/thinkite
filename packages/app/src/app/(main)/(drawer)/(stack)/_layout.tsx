@@ -29,7 +29,7 @@ import { ToolCallSheetProvider } from "@/components/transcript/tool-call-sheet";
  * still in motion. Switching to `"none"` would be even snappier but
  * leaves the user without any visual cue that the screen swapped.
  *
- * Header config + toolbar (hamburger button → openDrawer) live INSIDE
+ * Header config + toolbar (hamburger button → toggleDrawer) live INSIDE
  * each page component, not here. Reason: `Stack.Toolbar` with `onPress`
  * callbacks needs a `useNavigation()` whose `.getParent()` walks up to the
  * Drawer. From inside the page that works (page's nav = Stack, getParent
