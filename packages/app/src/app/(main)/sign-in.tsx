@@ -1,3 +1,4 @@
+import { Stack } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -40,9 +41,20 @@ export default function SignInRoute() {
       behavior="padding"
       className="flex-1 bg-white dark:bg-black"
     >
+      {step === "code" ? (
+        <Stack.Toolbar placement="left">
+          <Stack.Toolbar.Button
+            icon="chevron.left"
+            accessibilityLabel="Back"
+            onPress={() => setStep("email")}
+          />
+        </Stack.Toolbar>
+      ) : null}
       <View className="flex-1 px-6 pb-safe-offset-4 pt-safe">
         <View className="flex-1 justify-center">
-          <ThinkiteMark size={64} />
+          {/* Not beside the back button: on a small phone, with the
+              keyboard up, the two would meet. */}
+          {step === "email" ? <ThinkiteMark size={64} /> : null}
           <Text className="mt-4 text-3xl font-bold text-black dark:text-white">
             {step === "email" ? "thinkite" : "Check your email"}
           </Text>
@@ -93,23 +105,12 @@ export default function SignInRoute() {
                 </View>
               </>
             ) : (
-              <>
-                <CodeForm
-                  email={address}
-                  submitLabel="Sign in"
-                  onSubmit={(code) => account.signIn(address, code)}
-                  onResend={() => account.sendCode(address)}
-                />
-                <Pressable
-                  className="mt-4 self-center"
-                  hitSlop={8}
-                  onPress={() => setStep("email")}
-                >
-                  <Text className="text-sm text-gray-500 dark:text-gray-400">
-                    Use another email
-                  </Text>
-                </Pressable>
-              </>
+              <CodeForm
+                email={address}
+                submitLabel="Sign in"
+                onSubmit={(code) => account.signIn(address, code)}
+                onResend={() => account.sendCode(address)}
+              />
             )}
           </View>
         </View>

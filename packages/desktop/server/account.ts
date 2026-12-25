@@ -62,8 +62,6 @@ export interface AccountStatus {
     enabled: boolean;
     /** False while enabled: the listener did not start. */
     listening: boolean;
-    /** Devices connected now. */
-    connected: number;
   };
   /** Something ended without the user doing it here; null once they act. */
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
@@ -77,7 +75,7 @@ export interface Vault {
 
 export type AccountHost = Pick<
   Daemon,
-  "publicKey" | "signRegistration" | "remoteControl" | "authenticatedPeerCount"
+  "publicKey" | "signRegistration" | "remoteControl"
 >;
 
 export interface AccountOptions {
@@ -386,7 +384,6 @@ export function createAccount(options: AccountOptions) {
           available: rc?.available ?? false,
           enabled: rc?.enabled ?? false,
           listening: rc?.listening ?? false,
-          connected: host?.authenticatedPeerCount() ?? 0,
         },
         notice,
       };

@@ -82,8 +82,6 @@ export interface Daemon {
   /** Proof for the account service that this computer holds that key,
    *  made out to one account (computer-registration.ts). */
   signRegistration(userId: string): ReturnType<typeof signComputerRegistration>;
-  /** Number of remote devices connected with an accepted credential. */
-  authenticatedPeerCount(): number;
   /** Whether signed-in devices can reach this host, and whose. Off until
    *  `enable(ownerId)`; see remote-control.ts. */
   remoteControl: RemoteControl;
@@ -258,8 +256,6 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     fingerprint: identity.fingerprint,
     publicKey: identity.publicKeyB64,
     signRegistration: (userId) => signComputerRegistration(identity, userId),
-    authenticatedPeerCount: () =>
-      remoteControl.server()?.authenticatedCount() ?? 0,
     remoteControl: {
       status: remoteControl.status,
       enable: remoteControl.enable,

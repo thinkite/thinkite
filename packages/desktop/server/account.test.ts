@@ -68,7 +68,6 @@ function makeHost() {
   const host: AccountHost = {
     publicKey: KEY,
     signRegistration: () => ({ issuedAt: 0, signature: "" }),
-    authenticatedPeerCount: () => 0,
     remoteControl: {
       status: () => ({
         available: true,

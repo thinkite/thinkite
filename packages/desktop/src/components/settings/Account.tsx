@@ -1,5 +1,4 @@
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@astryxdesign/core/Switch";
 import { useToast } from "@astryxdesign/core/Toast";
@@ -23,22 +22,19 @@ import { Note, Row, Section } from "./parts";
 const messageOf = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
 
-/** One line on what the switch means right now. */
+/** What the switch does, or what keeps it from doing so. */
 function remoteControlNote({
   user,
   remoteControl: rc,
   notice,
 }: AccountStatus): string {
-  if (user === null) return "Sign in to use this Mac from your phone";
+  if (user === null) return "Sign in to use this Mac from another device";
   if (!rc.available) return "Not available right now. Try restarting Thinkite";
   if (notice === "removed_elsewhere")
     return "Turned off from another device. Turn it on here to use it again";
-  if (!rc.enabled)
-    return "Let your devices signed in to this account use this Mac";
-  if (!rc.listening)
-    return "On, but devices can't connect. Turn it off and on again";
-  if (rc.connected === 0) return "On. No devices connected";
-  return `On. ${rc.connected} ${rc.connected === 1 ? "device" : "devices"} connected`;
+  if (rc.enabled && !rc.listening)
+    return "Devices can't connect right now. Turn it off and on again";
+  return "Work with agents on this Mac from another device";
 }
 
 function RemoteControl({ account }: { account: AccountStatus }) {
@@ -112,12 +108,11 @@ function Devices() {
                   : signedInOn(device)
               }
             >
-              {device.current ? (
-                <Badge label="This Mac" />
-              ) : (
+              {/* This Mac signs out above. */}
+              {device.current ? null : (
                 <Button
-                  label="Sign out"
-                  aria-label={`Sign out ${nameOf(device)}`}
+                  label="Revoke"
+                  aria-label={`Revoke ${nameOf(device)}`}
                   variant="secondary"
                   size="sm"
                   onClick={() => setConfirm(device)}
@@ -134,11 +129,11 @@ function Devices() {
         onOpenChange={(open) => {
           if (!open) setConfirm(null);
         }}
-        title={confirm ? `Sign out ${nameOf(confirm)}?` : ""}
+        title={confirm ? `Revoke ${nameOf(confirm)}?` : ""}
         // The credential it holds is good for ten minutes and is checked
         // without the service.
-        description="It will need a new code to sign in again. If it is connected to one of your computers now, that can last up to 10 more minutes."
-        actionLabel="Sign out"
+        description="It is signed out of your account and needs a new code to sign in again. If it is connected to one of your computers now, that can last up to 10 more minutes."
+        actionLabel="Revoke"
         isActionLoading={busy}
         onAction={() => confirm && void remove(confirm)}
       />
@@ -147,7 +142,7 @@ function Devices() {
 }
 
 export function Account() {
-  // Connections come and go while the page is open.
+  // The switch can go off from another device while the page is open.
   const account = useAccount(5_000);
   const [leaving, setLeaving] = useState(false);
   if (account === null) return <Note text="Loading…" />;

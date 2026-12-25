@@ -49,7 +49,6 @@ describe.skipIf(!TEST_DATABASE_URL)("desktop account + service", () => {
         publicKey: identity.publicKeyB64,
         signRegistration: (userId) =>
           signComputerRegistration(identity, userId),
-        authenticatedPeerCount: () => 0,
         remoteControl: {
           status: () => ({
             available: true,

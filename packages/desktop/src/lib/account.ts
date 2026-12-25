@@ -14,7 +14,6 @@ export interface AccountStatus {
     available: boolean;
     enabled: boolean;
     listening: boolean;
-    connected: number;
   };
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
 }

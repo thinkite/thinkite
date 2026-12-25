@@ -24,7 +24,11 @@ export default function MainLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="sign-in" />
+        {/* The bar holds the code step's back button. */}
+        <Stack.Screen
+          name="sign-in"
+          options={{ headerShown: true, headerTransparent: true, title: "" }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && !onComputer}>
         <Stack.Screen name="computers" />

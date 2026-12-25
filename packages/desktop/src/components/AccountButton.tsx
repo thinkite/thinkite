@@ -7,6 +7,9 @@ import { CircleUserRoundIcon, LogOutIcon, SmartphoneIcon } from "lucide-react";
 import { signInOpen, signOut, useAccount } from "../lib/account";
 import { openSettings } from "../lib/prefs";
 
+/** All of the bottom row's space that its other buttons leave. */
+const FILL = { width: "100%", justifyContent: "flex-start" };
+
 /** The start of the sidebar's bottom row: Sign in, or who is signed in
  *  with a menu. The email is always in view, so two accounts are never
  *  mixed up. */
@@ -22,6 +25,7 @@ export function AccountButton() {
         variant="ghost"
         size="sm"
         icon={<Icon icon={CircleUserRoundIcon} size="sm" />}
+        style={FILL}
         onClick={() => signInOpen.set(true)}
       />
     );
@@ -32,7 +36,7 @@ export function AccountButton() {
         variant: "ghost",
         size: "sm",
         icon: <Avatar name={user.email} size="xsm" tooltip={false} />,
-        style: { maxWidth: "100%" },
+        style: FILL,
       }}
       hasChevron={false}
       placement="above"

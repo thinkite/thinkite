@@ -82,7 +82,7 @@ The **desktop app** and the **iOS app** share one client data layer, `@thinkite/
 
 - **End-to-end encryption.** Phone traffic rides an iroh QUIC connection (TLS 1.3) between your two devices; each side's Ed25519 key is verified in the handshake.
 - **The relay can't read your data.** When NAT blocks a direct path, iroh's public relays forward already-encrypted QUIC packets, and the connection moves to a direct path as soon as one appears.
-- **Only your account gets in.** The Mac accepts connections only while **Allow remote control** is on, and only from devices signed in to the same account. Without an account everything else on the Mac works as before. You can see and sign out your devices in **Settings › Account** on the Mac.
+- **Only your account gets in.** The Mac accepts connections only while **Allow remote control** is on, and only from devices signed in to the same account. Without an account everything else on the Mac works as before. You can see and revoke your devices in **Settings › Account** on the Mac.
 - **The browser extension talks only to your Mac.** It connects to the Thinkite app on `127.0.0.1` and to nothing else, and it holds only the tabs in the Thinkite tab group. What the agent reads from a page goes to your model provider like any other tool result, so keep a tab you would not show the agent out of that group.
 - **Your keys stay on your Mac.** opencode stores provider API keys on your Mac; the phone never needs them.
 
