@@ -51,6 +51,9 @@ export function authOptions(deps: AuthDeps) {
     },
     rateLimit: { enabled: true, storage: "database" },
     advanced: {
+      // The default, except under a test runner, where Better Auth would
+      // skip the check and tests would pass requests production refuses.
+      disableOriginCheck: false,
       database: { generateId: "uuid" },
       ipAddress: { ipAddressHeaders: deps.clientIpHeaders },
       ...(deps.background

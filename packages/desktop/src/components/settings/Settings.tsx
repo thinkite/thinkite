@@ -20,8 +20,8 @@ import {
   PaintbrushIcon,
   PuzzleIcon,
   ServerIcon,
-  SmartphoneIcon,
   TerminalIcon,
+  UserRoundIcon,
 } from "lucide-react";
 import {
   type ComponentType,
@@ -46,8 +46,8 @@ import {
   useUpdate,
 } from "../../lib/update";
 import { isVisible, newestOfFamilies, useModels } from "../ModelPicker";
+import { Account } from "./Account";
 import { Extensions } from "./Extensions";
-import { Pairing } from "./Pairing";
 import { Note, PageTitle, Row, Section, useLoad } from "./parts";
 import { Providers } from "./Providers";
 
@@ -336,11 +336,11 @@ const PAGES: {
     Page: Shortcuts,
   },
   {
-    id: "pairing",
-    label: "Pairing",
-    description: "Connect your phone to this Mac",
-    icon: SmartphoneIcon,
-    Page: Pairing,
+    id: "account",
+    label: "Account",
+    description: "Use this Mac from your phone",
+    icon: UserRoundIcon,
+    Page: Account,
   },
   {
     id: "providers",

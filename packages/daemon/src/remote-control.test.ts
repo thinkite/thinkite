@@ -92,7 +92,12 @@ function dialAddr(rc: RemoteControlHandle): EndpointAddr {
   return new EndpointAddr(addr.id(), null, [...direct, ...loopback]);
 }
 
-const OFF = { enabled: false, ownerId: null, listening: false };
+const OFF = {
+  available: true,
+  enabled: false,
+  ownerId: null,
+  listening: false,
+};
 
 describe("remote control", () => {
   it("is off until enabled: no listener, nothing on disk", () => {
@@ -109,6 +114,7 @@ describe("remote control", () => {
     await rc.enable("user-1");
 
     expect(rc.status()).toEqual({
+      available: true,
       enabled: true,
       ownerId: "user-1",
       listening: true,
@@ -204,6 +210,7 @@ describe("remote control", () => {
     const second = makeRemoteControl(home, identity);
     await second.resume();
     expect(second.status()).toEqual({
+      available: true,
       enabled: true,
       ownerId: "user-1",
       listening: true,
@@ -225,7 +232,7 @@ describe("remote control", () => {
     const { home, identity } = makeHome();
     const rc = makeRemoteControl(home, identity, { canVerify: false });
     await expect(rc.enable("user-1")).rejects.toThrow(/account service key/);
-    expect(rc.status()).toEqual(OFF);
+    expect(rc.status()).toEqual({ ...OFF, available: false });
     expect(loadRemoteControlState(home)).toBeNull();
 
     const ok = makeRemoteControl(home, identity);
@@ -252,6 +259,7 @@ describe("remote control", () => {
     });
     await expect(rc.enable("user-1")).rejects.toThrow("bind failed");
     expect(rc.status()).toEqual({
+      available: true,
       enabled: true,
       ownerId: "user-1",
       listening: false,
@@ -274,6 +282,7 @@ describe("remote control", () => {
     ]);
     await done;
     expect(rc.status()).toEqual({
+      available: true,
       enabled: true,
       ownerId: "user-2",
       listening: true,

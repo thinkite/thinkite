@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import {
   COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
   type ComputerList,
+  type DeviceList,
   computerRegistrationMessage,
   type IssuedCredential,
 } from "@thinkite/protocol";
@@ -413,6 +414,51 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         expect(res.status).toBe(400);
         expect(await res.json()).toEqual({ error: "invalid_request" });
       }
+    });
+  });
+
+  describe("devices", () => {
+    const devices = async (token: string) =>
+      (
+        (await (
+          await service.request("/v1/devices", { token })
+        ).json()) as DeviceList
+      ).devices;
+
+    it("lists the account's own sessions, without their tokens", async () => {
+      const mine = await service.signIn("devices@example.com");
+      await service.signIn("someone-else@example.com");
+      const other = await service.signIn("devices@example.com");
+      // Better Auth's own list refuses a session older than a day.
+      await service.pool.query(
+        `update session set "createdAt" = now() - interval '30 days'
+         where "userId" = $1`,
+        [mine.userId],
+      );
+      const list = await devices(mine.token);
+      expect(list).toHaveLength(2);
+      expect(list.filter((d) => d.current)).toHaveLength(1);
+      const text = JSON.stringify(list);
+      for (const { token } of [mine, other])
+        expect(text).not.toContain(token.split(".")[0]);
+    });
+
+    it("signs one out, and only one of its own", async () => {
+      const mine = await service.signIn("signout@example.com");
+      const other = await service.signIn("signout@example.com");
+      const stranger = await service.signIn("stranger@example.com");
+      const target = (await devices(mine.token)).find((d) => !d.current)!;
+
+      const remove = (token: string, id: string) =>
+        service.request(`/v1/devices/${id}`, { method: "DELETE", token });
+      expect((await remove(stranger.token, target.id)).status).toBe(204);
+      expect(await devices(other.token)).toHaveLength(2);
+      expect((await remove(mine.token, "not-an-id")).status).toBe(204);
+      expect((await remove(mine.token, target.id)).status).toBe(204);
+      expect(
+        (await service.request("/v1/devices", { token: other.token })).status,
+      ).toBe(401);
+      expect(await devices(mine.token)).toHaveLength(1);
     });
   });
 

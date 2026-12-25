@@ -5,6 +5,7 @@ import {
   COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
   type Computer,
   type ComputerList,
+  type DeviceList,
   computerRegistrationMessage,
   type IssuedCredential,
 } from "@thinkite/protocol";
@@ -15,8 +16,10 @@ import type { Auth } from "./auth.ts";
 import {
   hasComputer,
   listComputers,
+  listDevices,
   registerComputer,
   removeComputer,
+  removeDevice,
 } from "./db.ts";
 import type { CredentialSigner } from "./signing.ts";
 
@@ -31,7 +34,7 @@ export interface AppDeps {
   now?: () => number;
 }
 
-type Env = { Variables: { userId: string } };
+type Env = { Variables: { userId: string; sessionId: string } };
 
 const registerBody = v.object({
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100)),
@@ -98,6 +101,7 @@ export function createApp(deps: AppDeps) {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return fail("unauthenticated", 401);
     c.set("userId", session.user.id);
+    c.set("sessionId", session.session.id);
     await next();
   });
 
@@ -141,6 +145,22 @@ export function createApp(deps: AppDeps) {
   // device that wants it gone. Removing what is not there is not an error.
   app.delete("/v1/computers/:publicKey", async (c) => {
     await removeComputer(pool, c.get("userId"), c.req.param("publicKey"));
+    return c.body(null, 204);
+  });
+
+  app.get("/v1/devices", async (c) => {
+    const devices = await listDevices(
+      pool,
+      c.get("userId"),
+      c.get("sessionId"),
+    );
+    return c.json({ devices } satisfies DeviceList);
+  });
+
+  // Signs that device out. It gets no new credentials from here on; a
+  // connection it already has ends when its last credential expires.
+  app.delete("/v1/devices/:id", async (c) => {
+    await removeDevice(pool, c.get("userId"), c.req.param("id"));
     return c.body(null, 204);
   });
 

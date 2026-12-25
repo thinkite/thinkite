@@ -3,12 +3,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
-import {
-  createRootRoute,
-  Outlet,
-  useNavigate,
-  useRouterState,
-} from "@tanstack/react-router";
+import { createRootRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useConnectionStatus, useWaiting } from "@thinkite/oc-client/react";
 import { PanelLeftOpenIcon, SquarePenIcon } from "lucide-react";
@@ -16,15 +11,11 @@ import { type CSSProperties, useEffect, useState } from "react";
 import { PierrePool } from "../components/PierrePool";
 import { SessionSidebar } from "../components/SessionSidebar";
 import { Settings } from "../components/settings/Settings";
+import { SignInDialog } from "../components/SignInDialog";
 import { isDesktopShell } from "../lib/desktop-shell";
 import { ocStore } from "../lib/oc";
 import { prefs, settingsOpen, updatePrefs } from "../lib/prefs";
 import { readyVersion, useUpdate } from "../lib/update";
-
-// Routes that render in their OWN BrowserWindow (tray-opened dialogs) —
-// bare content, no app chrome. Everything else gets the AppShell + global
-// sidebar.
-const BARE_ROUTES = new Set(["/pair"]);
 
 export const Route = createRootRoute({
   // PierrePool at the root: the pool is a refcounted module singleton — were
@@ -45,13 +36,7 @@ export const Route = createRootRoute({
 // window's drag regions (lib/desktop-shell).
 
 function RootLayout() {
-  const pathname = useRouterState({
-    select: (s) => s.location.pathname,
-  });
   const connecting = useFirstConnect();
-  if (BARE_ROUTES.has(pathname)) {
-    return <Outlet />;
-  }
   if (connecting) return <LoadingScreen />;
   return (
     <PierrePool>
@@ -205,6 +190,8 @@ function RootChrome() {
     >
       <Outlet />
       <Settings />
+      {/* After Settings, which opens it: the later dialog is on top. */}
+      <SignInDialog />
       {collapsed && <LeadingSeat />}
     </AppShell>
   );

@@ -1,7 +1,7 @@
 // Electron main (node process; bundled to dist-electron/index.js by
 // vite-plugin-electron — externals resolve from node_modules at runtime).
 // Serves the Vite-built SPA from dist/ and mounts our own routes (PTY
-// WebSocket, opencode proxy, pairing) on one fixed-port node http server —
+// WebSocket, opencode proxy, account) on one fixed-port node http server —
 // same port and routes as the electrobun and deno predecessors, so the
 // renderer never noticed a runtime change.
 //
@@ -12,10 +12,13 @@
 //        bun run dev:static (vite build + electron; no dev server —
 //        exercises the built dist)
 // Pack:  S3 (electron-builder) — not wired yet.
+import { execFile } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
+import { hostname } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import {
   type Daemon,
   type PreviewSnapshot,
@@ -32,10 +35,12 @@ import {
   Menu,
   nativeImage,
   powerSaveBlocker,
+  safeStorage,
   shell,
   Tray,
 } from "electron";
 import { WebSocketServer } from "ws";
+import { createAccount, handleAccountRoute } from "./account";
 import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
@@ -91,7 +96,7 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 
 // ─── In-process daemon: this process IS the Thinkite daemon ────────────────
 // Same identity, same ~/.thinkite home, same iroh endpoint the iOS app
-// pairs against. `start()` only writes the liveness lock, so check it first:
+// connects to. `start()` only writes the liveness lock, so check it first:
 // if another daemon owns the home (`thinkite up`), the GUI keeps working
 // without one (the PTY doesn't need it; the `/oc` proxy does) rather
 // than publishing a twin identity to discovery.
@@ -135,6 +140,34 @@ const agentBrowser = new AgentBrowser({
     });
   }
 }
+
+// ─── Account: sign-in and the remote control switch (server/account.ts) ────
+// The session token is sealed with a key in the login keychain. A dev build
+// uses Chromium's stand-in keychain instead: macOS would ask for the
+// password every time an unsigned Electron reads the real one.
+if (!app.isPackaged) app.commandLine.appendSwitch("use-mock-keychain");
+const account = createAccount({
+  home: resolveThinkiteHome(),
+  // `bun run dev` in packages/account serves the local one.
+  serviceUrl:
+    process.env.THINKITE_ACCOUNT_URL ??
+    (app.isPackaged ? "https://account.thinkite.dev" : "http://localhost:8787"),
+  host: daemon,
+  vault: {
+    seal: async (text) =>
+      (await safeStorage.encryptStringAsync(text)).toString("base64"),
+    open: async (sealed) =>
+      (await safeStorage.decryptStringAsync(Buffer.from(sealed, "base64")))
+        .result,
+  },
+  appVersion: app.getVersion(),
+  // The name in System Settings; the host name is a mangled copy of it.
+  computerName: () =>
+    promisify(execFile)("/usr/sbin/scutil", ["--get", "ComputerName"])
+      .then(({ stdout }) => stdout.trim() || hostname())
+      .catch(() => hostname()),
+  log: (message) => console.log(`[account] ${message}`),
+});
 
 // ─── HTTP + WS server (fixed port, node http + ws) ─────────────────────────
 const MIME: Record<string, string> = {
@@ -198,30 +231,12 @@ const server = createServer(async (req, res) => {
       res.end("forbidden");
       return;
     }
-    if (url.pathname === "/api/daemon/status") {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(
-        JSON.stringify(
-          daemon
-            ? {
-                running: true,
-                fingerprint: daemon.fingerprint,
-                remoteControl: daemon.remoteControl.status(),
-                authenticatedPeers: daemon.authenticatedPeerCount(),
-              }
-            : { running: false },
-        ),
-      );
+    // The sign-in and the remote control switch (src/lib/account.ts).
+    if (
+      url.pathname.startsWith("/api/account") &&
+      (await handleAccountRoute(req, res, url.pathname, account))
+    )
       return;
-    }
-    if (url.pathname === "/api/pair/offer") {
-      // QR pairing is gone: devices come in by signing in to the same
-      // account (daemon remoteControl). This route and the pair window
-      // go with the desktop sign-in work.
-      res.writeHead(410, { "content-type": "text/plain" });
-      res.end("pairing was replaced by account sign-in");
-      return;
-    }
     if (url.pathname === "/api/badge" && req.method === "POST") {
       // The Dock badge: how many sessions wait on the user (sidebar).
       const count = Number(url.searchParams.get("count") ?? 0);
@@ -238,19 +253,6 @@ const server = createServer(async (req, res) => {
       const all = url.searchParams.get("session") ?? "";
       if (name.test(one)) killPty(one);
       if (name.test(all)) killPtys(all);
-      res.writeHead(204);
-      res.end();
-      return;
-    }
-    if (url.pathname === "/api/pair/window" && req.method === "POST") {
-      // Settings › Pairing's button. Pairing stays the pair window's job:
-      // admission is open exactly while that window is visible.
-      if (daemon === null) {
-        res.writeHead(503, { "content-type": "text/plain" });
-        res.end("daemon not running in this process — pairing unavailable");
-        return;
-      }
-      openPairWindow();
       res.writeHead(204);
       res.end();
       return;
@@ -543,36 +545,6 @@ function openMain(): void {
   });
 }
 
-let pairWin: BrowserWindow | null = null;
-function openPairWindow(): void {
-  if (pairWin !== null && !pairWin.isDestroyed()) {
-    pairWin.focus();
-    return;
-  }
-  const win = new BrowserWindow({
-    width: 420,
-    height: 680,
-    show: false,
-    resizable: false,
-    fullscreenable: false,
-    minimizable: false,
-    maximizable: false,
-    titleBarStyle: "hiddenInset",
-    // Per-window title. The shared index.html ships a <title>, which
-    // Electron would otherwise copy onto every window that loads it; the
-    // `page-title-updated` preventDefault below locks this in (visible in
-    // Mission Control / window menus, not in the hidden bar).
-    title: "Pair New Device",
-  });
-  void win.loadURL(`${pageBase}/pair`);
-  win.on("page-title-updated", (e) => e.preventDefault());
-  win.once("ready-to-show", () => win.show());
-  win.on("closed", () => {
-    pairWin = null;
-  });
-  pairWin = win;
-}
-
 // ─── Tray: actions (harvested from the retired menubar app) ────────────────
 let tray: Tray | null = null;
 let keepAwakeId: number | null = null;
@@ -617,11 +589,6 @@ function buildMenu(): Electron.Menu {
       label: "Open Thinkite",
       icon: symbolIcon("macwindow"),
       click: () => openMain(),
-    },
-    {
-      label: "Pair new device",
-      icon: symbolIcon("link"),
-      click: () => openPairWindow(),
     },
     {
       label: "Settings",
@@ -738,6 +705,7 @@ app.on("before-quit", (event) => {
   if (isQuitting) return;
   event.preventDefault();
   isQuitting = true;
+  account.stop();
   void agentBrowser.close();
   browser.close();
   const stop = daemon ? daemon.stop() : Promise.resolve();
@@ -757,6 +725,10 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
 // evaluation complete; ready fires right after.
 void app.whenReady().then(() => {
   setupTray();
+  // Here and not with the daemon: safeStorage needs the app ready.
+  void account.start().catch((e: unknown) => {
+    console.error("[desktop] account:", e);
+  });
   // Auto-download + drive the update menu row / tray-title percent.
   // Inert in dev (packaged-only inside).
   initUpdater({ onStateChange: refreshMenu });

@@ -14,7 +14,7 @@
     "db:down": "docker compose -f compose.yaml down",
     "migrate": "node --conditions=source --env-file-if-exists=.env.local src/bin/migrate.ts",
     "dev": "vpx neon@9.15.3 dev --source src/function.ts --port 8787",
-    "test:db": "ACCOUNT_TEST_DATABASE_URL=postgres://thinkite:thinkite@127.0.0.1:54319/thinkite_account vp test run --root ../.. packages/account",
+    "test:db": "ACCOUNT_TEST_DATABASE_URL=postgres://thinkite:thinkite@127.0.0.1:54319/thinkite_account vp test run --root ../.. packages/account packages/desktop/server/account",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

@@ -15,6 +15,9 @@ import {
 } from "./remote-control-state.ts";
 
 export interface RemoteControlStatus {
+  /** It can be turned on at all: false without an account service key,
+   *  when no device could ever be let in. */
+  available: boolean;
   /** Remote control is on: `ownerId`'s devices may connect. */
   enabled: boolean;
   /** The account it is on for; null while off. */
@@ -112,6 +115,7 @@ export function createRemoteControl(
 
   return {
     status: () => ({
+      available: options.canVerify,
       enabled: current !== null,
       ownerId: current?.ownerId ?? null,
       listening: current?.server != null,

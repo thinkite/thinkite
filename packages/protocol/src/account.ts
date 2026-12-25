@@ -9,6 +9,8 @@
  *   PUT    /v1/computers/:publicKey  → Computer        (RegisterComputerRequest)
  *   DELETE /v1/computers/:publicKey  → 204
  *   POST   /v1/credentials           → IssuedCredential (IssueCredentialRequest)
+ *   GET    /v1/devices               → DeviceList
+ *   DELETE /v1/devices/:id           → 204
  *
  * A failure is an `AccountApiError` with a 4xx status.
  */
@@ -56,6 +58,66 @@ export interface IssuedCredential {
   credential: string;
   /** When it expires, in seconds since the epoch. */
   expiresAt: number;
+}
+
+/**
+ * A place the account is signed in: one session of an app. Better Auth
+ * has routes for these too, but they refuse a session older than a day
+ * and hand every session's token to whoever asks.
+ */
+export interface Device {
+  /** The session's id; not a secret. */
+  id: string;
+  /** What the device called itself when it signed in; null if it was not
+   *  a Thinkite app. */
+  name: string | null;
+  platform: DevicePlatform | null;
+  /** When it signed in, ISO 8601. */
+  createdAt: string;
+  /** The device that is asking. */
+  current: boolean;
+}
+
+export interface DeviceList {
+  /** Most recent sign-in first. */
+  devices: Device[];
+}
+
+export type DevicePlatform = "macOS" | "iOS" | "Android";
+
+/** Longest device name the user agent carries, in characters. */
+const DEVICE_NAME_MAX = 64;
+
+/**
+ * The `User-Agent` an app sends the service. The one sent at sign-in is
+ * kept with the session, and is where a device's name in the list comes
+ * from. The name is percent-encoded: header values are not Unicode.
+ */
+export function thinkiteUserAgent(app: {
+  version: string;
+  platform: DevicePlatform;
+  deviceName: string;
+}): string {
+  const name = Array.from(app.deviceName).slice(0, DEVICE_NAME_MAX).join("");
+  return `Thinkite/${app.version} (${app.platform}; ${encodeURIComponent(name)})`;
+}
+
+/** The device named by a user agent `thinkiteUserAgent` made. */
+export function deviceFromUserAgent(
+  userAgent: string | null,
+): Pick<Device, "name" | "platform"> {
+  const match = /^Thinkite\/\S+ \((macOS|iOS|Android); (\S+)\)$/.exec(
+    userAgent ?? "",
+  );
+  if (!match) return { name: null, platform: null };
+  try {
+    return {
+      name: decodeURIComponent(match[2] as string),
+      platform: match[1] as DevicePlatform,
+    };
+  } catch {
+    return { name: null, platform: null };
+  }
 }
 
 export type AccountApiErrorCode =

@@ -9,9 +9,14 @@ export {
   type Computer,
   type ComputerList,
   computerRegistrationMessage,
+  type Device,
+  deviceFromUserAgent,
+  type DeviceList,
+  type DevicePlatform,
   type IssueCredentialRequest,
   type IssuedCredential,
   type RegisterComputerRequest,
+  thinkiteUserAgent,
 } from "./account.ts";
 export {
   CONNECT_CREDENTIAL_ALG,

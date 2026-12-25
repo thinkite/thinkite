@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { PROTOCOL_VERSION } from "@thinkite/protocol";
+import { signComputerRegistration } from "./computer-registration.ts";
 import { deleteDaemonLock, writeDaemonLock } from "./daemon-lock.ts";
 import { GitWatcherRegistry } from "./git-watch.ts";
 import { resolveThinkiteHome } from "./home.ts";
@@ -75,6 +76,9 @@ export interface Daemon {
   /** The host's public key, base64url — what the account service lists
    *  this computer under and what devices dial. */
   readonly publicKey: string;
+  /** Proof for the account service that this computer holds that key,
+   *  made out to one account (computer-registration.ts). */
+  signRegistration(userId: string): ReturnType<typeof signComputerRegistration>;
   /** Number of remote devices connected with an accepted credential. */
   authenticatedPeerCount(): number;
   /** Whether signed-in devices can reach this host, and whose. Off until
@@ -250,6 +254,7 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
   return {
     fingerprint: identity.fingerprint,
     publicKey: identity.publicKeyB64,
+    signRegistration: (userId) => signComputerRegistration(identity, userId),
     authenticatedPeerCount: () =>
       remoteControl.server()?.authenticatedCount() ?? 0,
     remoteControl: {

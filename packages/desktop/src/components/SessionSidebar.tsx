@@ -33,13 +33,15 @@ import { openSettings, updatePrefs } from "../lib/prefs";
 import { serviceInfoKey } from "../lib/query";
 import { UNREAD_SINCE } from "../lib/unread";
 import { installUpdate, readyVersion, useUpdate } from "../lib/update";
+import { AccountButton } from "./AccountButton";
 
 // Global session sidebar. Content after wisp's — a "New session" action,
 // root sessions grouped by how long ago they were last active, one line
 // each — laid out after DeepSeek Harness's: 280px wide (264–420), a
 // full-width bordered New session button, a status slot at the start of
-// every row so titles line up, and at the bottom only what needs the user:
-// the service when it is down, the app's update when one is under way.
+// every row so titles line up, and at the bottom the account and the
+// settings, with what needs the user when something does: the service when
+// it is down, the app's update when one is under way.
 // Rows come from the store, so new sessions, titles and each row's status
 // (waiting for you, working, failed, new reply) appear live.
 
@@ -275,6 +277,10 @@ export function SessionSidebar() {
         footer={<ServiceNotice />}
         footerIcons={
           <div className="flex w-full min-w-0 items-center gap-2 px-1">
+            <div className="flex min-w-0 flex-1">
+              <AccountButton />
+            </div>
+            <UpdateButton />
             <Button
               label="Settings"
               variant="ghost"
@@ -283,8 +289,6 @@ export function SessionSidebar() {
               icon={<Icon icon={SettingsIcon} size="sm" />}
               onClick={() => openSettings()}
             />
-            <div className="flex-1" />
-            <UpdateButton />
           </div>
         }
       >

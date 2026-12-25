@@ -1,4 +1,8 @@
-import type { Computer } from "@thinkite/protocol";
+import {
+  type Computer,
+  type Device,
+  deviceFromUserAgent,
+} from "@thinkite/protocol";
 import type { BetterAuthOptions } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import type { Pool } from "pg";
@@ -100,4 +104,42 @@ export async function hasComputer(
     [userId, publicKey],
   );
   return rowCount === 1;
+}
+
+/** Where an account is signed in. Better Auth owns the `session` table;
+ *  its expired rows linger until it next touches them. */
+export async function listDevices(
+  pool: Pool,
+  userId: string,
+  currentSessionId: string,
+): Promise<Device[]> {
+  const { rows } = await pool.query<{
+    id: string;
+    userAgent: string | null;
+    createdAt: Date;
+  }>(
+    `select id, "userAgent", "createdAt" from session
+     where "userId" = $1 and "expiresAt" > now()
+     order by "createdAt" desc, id`,
+    [userId],
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    ...deviceFromUserAgent(row.userAgent),
+    createdAt: row.createdAt.toISOString(),
+    current: row.id === currentSessionId,
+  }));
+}
+
+/** End one of the account's sessions. The id is compared as text, so one
+ *  that is no uuid matches nothing instead of failing the query. */
+export async function removeDevice(
+  pool: Pool,
+  userId: string,
+  id: string,
+): Promise<void> {
+  await pool.query(
+    `delete from session where "userId" = $1 and id::text = $2`,
+    [userId, id],
+  );
 }

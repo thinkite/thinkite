@@ -1,9 +1,10 @@
 # @thinkite/account
 
-The Thinkite account service. It does three things:
+The Thinkite account service. It does four things:
 
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
 - **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
+- **The list of devices** the account is signed in on, each of which can be signed out from another.
 - **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer's daemon checks offline before it lets a device in.
 
 The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts). The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
@@ -21,7 +22,7 @@ bun run dev       # serves http://localhost:8787 with hot reload
 
 With `EMAIL_MODE=console` (what `setup` writes) verification codes are printed in the `dev` terminal instead of being emailed.
 
-For a local daemon to accept this service's credentials, start it with the `THINKITE_ACCOUNT_KEYS=…` line that `setup` prints.
+For a local daemon or desktop app to accept this service's credentials, start it with the `THINKITE_ACCOUNT_KEYS=…` line that `setup` prints. A development build of the desktop app looks for the service at `http://localhost:8787`; `THINKITE_ACCOUNT_URL` points it elsewhere.
 
 ## Tests
 
