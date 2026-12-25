@@ -1,4 +1,5 @@
-// Draws assets/images/computers: every kind of computer in every color.
+// Draws assets/images/computers: every kind of computer in every color, and
+// in the gray of one that cannot be reached.
 // Run with `node scripts/computer-icons.mjs` after changing either (sharp is
 // installed for the website).
 //
@@ -33,11 +34,15 @@ const COLORS = {
   brown: "#A2785A",
   indigo: "#6E6CF0",
 };
+const OFFLINE = { offline: "#AEAEB2" };
 
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 for (const [kind, shape] of Object.entries(KINDS)) {
-  for (const [name, color] of Object.entries(COLORS)) {
+  for (const [name, color] of Object.entries({
+    ...COLORS,
+    ...OFFLINE,
+  })) {
     // A little air around Lucide's 24 px box: a menu scales the whole image
     // to its icon size, where SF Symbols have some too.
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84" viewBox="-2 -2 28 28" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;

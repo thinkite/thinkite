@@ -67,7 +67,7 @@ const HEADER_CONTENT_HEIGHT = 52;
  * as flat — so we keep this simple gradient. See memory
  * `project_sidebar_scrolledge_spike`.
  */
-export function SessionListSidebar() {
+export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme() ?? "light";
   const { closeDrawer } = useDrawerUI();
@@ -242,7 +242,7 @@ export function SessionListSidebar() {
             </HStack>
           </Button>
         </Host>
-        <ComputerSwitcher />
+        <ComputerSwitcher drawerOpen={drawerOpen} />
       </View>
     </View>
   );

@@ -9,8 +9,9 @@ import {
   Text,
   View,
 } from "react-native";
+import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
-import { computerIcon } from "@/lib/computer-icon";
+import { computerIcon, offlineComputerIcon } from "@/lib/computer-icon";
 
 /** The Mac side is done by hand, and shows up here within a few seconds. */
 const POLL_MS = 4000;
@@ -24,6 +25,7 @@ const POLL_MS = 4000;
 export default function ComputersRoute() {
   const email = useAccount((s) => s.user?.email ?? "");
   const computers = useAccount((s) => s.computers);
+  const offline = useOfflineComputers(computers ?? []);
   const notice = useAccount((s) => s.notice);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,31 +90,52 @@ export default function ComputersRoute() {
           </View>
         ) : (
           <View className="mt-8 overflow-hidden rounded-2xl bg-gray-100 dark:bg-neutral-900">
-            {computers.map((computer, i) => (
-              <Pressable
-                key={computer.publicKey}
-                accessibilityRole="button"
-                className={`flex-row items-center gap-3 px-4 py-4 active:bg-gray-200 dark:active:bg-neutral-800 ${
-                  i === 0
-                    ? ""
-                    : "border-t border-gray-200 dark:border-neutral-800"
-                }`}
-                onPress={() => void account.select(computer.publicKey)}
-              >
-                <Image source={computerIcon(computer)} className="size-7" />
-                <Text
-                  className="flex-1 text-lg text-black dark:text-white"
-                  numberOfLines={1}
+            {computers.map((computer, i) => {
+              const isOffline = offline.includes(computer.publicKey);
+              return (
+                <Pressable
+                  key={computer.publicKey}
+                  accessibilityRole="button"
+                  className={`flex-row items-center gap-3 px-4 py-4 active:bg-gray-200 dark:active:bg-neutral-800 ${
+                    i === 0
+                      ? ""
+                      : "border-t border-gray-200 dark:border-neutral-800"
+                  }`}
+                  disabled={isOffline}
+                  onPress={() => void account.select(computer.publicKey)}
                 >
-                  {computer.name}
-                </Text>
-                <SymbolView
-                  name="chevron.right"
-                  size={14}
-                  tintColor="#8E8E93"
-                />
-              </Pressable>
-            ))}
+                  <Image
+                    source={
+                      isOffline
+                        ? offlineComputerIcon(computer)
+                        : computerIcon(computer)
+                    }
+                    className="size-7"
+                  />
+                  <Text
+                    className={`flex-1 text-lg ${
+                      isOffline
+                        ? "text-gray-400 dark:text-gray-500"
+                        : "text-black dark:text-white"
+                    }`}
+                    numberOfLines={1}
+                  >
+                    {computer.name}
+                  </Text>
+                  {isOffline ? (
+                    <Text className="text-base text-gray-400 dark:text-gray-500">
+                      Offline
+                    </Text>
+                  ) : (
+                    <SymbolView
+                      name="chevron.right"
+                      size={14}
+                      tintColor="#8E8E93"
+                    />
+                  )}
+                </Pressable>
+              );
+            })}
           </View>
         )}
 

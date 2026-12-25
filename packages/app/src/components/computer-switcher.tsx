@@ -10,6 +10,7 @@ import {
 } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
+  disabled,
   foregroundStyle,
   frame,
   glassEffect,
@@ -21,8 +22,9 @@ import type { Computer } from "@thinkite/protocol";
 import { Asset } from "expo-asset";
 import { router } from "expo-router";
 import { useColorScheme } from "react-native";
+import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import { account, useAccount } from "@/lib/account-instance";
-import { computerIcon } from "@/lib/computer-icon";
+import { computerIcon, offlineComputerIcon } from "@/lib/computer-icon";
 import {
   statusColor,
   statusLabel,
@@ -35,11 +37,16 @@ export const SIDEBAR_BUTTON_HEIGHT = 44;
 /**
  * The computer the app is on, as a round button: its icon in its color, and
  * a dot for the connection. Tapping it names the account's computers and
- * switches between them. Adding and removing them is in Settings.
+ * switches between them; those that cannot be reached are grayed out.
+ * Adding and removing them is in Settings.
  */
-export function ComputerSwitcher() {
+export function ComputerSwitcher({ drawerOpen }: { drawerOpen: boolean }) {
   const { computer, connectionStatus } = useDaemonClient();
   const computers = useAccount((s) => s.computers) ?? [];
+  const offline = useOfflineComputers(
+    computers.filter((c) => c.publicKey !== computer?.publicKey),
+    drawerOpen,
+  );
   const scheme = useColorScheme();
   if (computer === null) return null;
 
@@ -97,16 +104,21 @@ export function ComputerSwitcher() {
         }
       >
         <Section title="Computers">
-          {computers.map((c) => (
-            <Toggle
-              key={c.publicKey}
-              isOn={c.publicKey === computer.publicKey}
-              onIsOnChange={() => switchTo(c)}
-            >
-              <Image uiImage={Asset.fromModule(computerIcon(c)).uri} />
-              <Text>{c.name}</Text>
-            </Toggle>
-          ))}
+          {computers.map((c) => {
+            const isOffline = offline.includes(c.publicKey);
+            const icon = isOffline ? offlineComputerIcon(c) : computerIcon(c);
+            return (
+              <Toggle
+                key={c.publicKey}
+                isOn={c.publicKey === computer.publicKey}
+                onIsOnChange={() => switchTo(c)}
+                modifiers={[disabled(isOffline)]}
+              >
+                <Image uiImage={Asset.fromModule(icon).uri} />
+                <Text>{c.name}</Text>
+              </Toggle>
+            );
+          })}
         </Section>
       </Menu>
     </Host>

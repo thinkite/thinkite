@@ -8,11 +8,12 @@ import {
   Spacer,
   Text,
 } from "@expo/ui/swift-ui";
-import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import { disabled, font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-native";
+import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
 import type { TransportDiagnostics } from "@/lib/daemon-client";
 import {
@@ -37,6 +38,9 @@ export default function SettingsComputerScreen() {
   );
   const { computer: current, connectionStatus, client } = useDaemonClient();
   const isCurrent = current?.publicKey === key;
+  const offline =
+    useOfflineComputers(computer === undefined || isCurrent ? [] : [computer])
+      .length > 0;
 
   // Measurement panel: poll live wire diagnostics while this screen is
   // up. 1s is fast enough to watch a QUIC path migrate during a
@@ -86,7 +90,16 @@ export default function SettingsComputerScreen() {
         <Form>
           {isCurrent ? null : (
             <Section>
-              <Button label="Use this computer" onPress={onUse} />
+              <Button
+                label="Use this computer"
+                onPress={onUse}
+                modifiers={[disabled(offline)]}
+              />
+              {offline ? (
+                <InfoRow label="Status">
+                  <Text modifiers={[foregroundStyle("#8E8E93")]}>Offline</Text>
+                </InfoRow>
+              ) : null}
             </Section>
           )}
           {isCurrent ? (

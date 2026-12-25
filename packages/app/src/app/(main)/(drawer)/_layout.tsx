@@ -148,7 +148,7 @@ export default function DrawerLayout() {
           backgroundColor: scheme === "dark" ? "#000000" : "#ffffff",
         }}
         swipeEdgeWidth={120}
-        renderDrawerContent={() => <SessionListSidebar />}
+        renderDrawerContent={() => <SessionListSidebar drawerOpen={open} />}
       >
         <View
           style={{

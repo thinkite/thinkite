@@ -46,6 +46,20 @@ const ICONS: Record<ComputerKind, ImageRequireSource[]> = {
   ],
 };
 
+/** The same pictures, grayed out. A menu does not do that to an image that
+ *  has its own color. */
+const OFFLINE_ICONS: Record<ComputerKind, ImageRequireSource> = {
+  laptop: require("../../assets/images/computers/laptop-offline.png"),
+  "all-in-one": require("../../assets/images/computers/all-in-one-offline.png"),
+  mini: require("../../assets/images/computers/mini-offline.png"),
+  desktop: require("../../assets/images/computers/desktop-offline.png"),
+  server: require("../../assets/images/computers/server-offline.png"),
+};
+
+export function offlineComputerIcon({ kind }: Computer): ImageRequireSource {
+  return OFFLINE_ICONS[kind] ?? OFFLINE_ICONS.server;
+}
+
 export function computerIcon({ kind, color }: Computer): ImageRequireSource {
   // A kind from a newer service is not in the table.
   const colors = ICONS[kind] ?? ICONS.server;

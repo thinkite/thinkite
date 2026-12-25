@@ -23,6 +23,7 @@ import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
 import { useEffect } from "react";
+import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import {
   useSetThemePreference,
   useThemePreference,
@@ -58,6 +59,9 @@ import type { ThemePref } from "@/lib/theme-preference";
 export default function SettingsIndexScreen() {
   const { computer: current, connectionStatus } = useDaemonClient();
   const computers = useAccount((s) => s.computers) ?? [];
+  const offline = useOfflineComputers(
+    computers.filter((c) => c.publicKey !== current?.publicKey),
+  );
   const email = useAccount((s) => s.user?.email ?? "");
   const queryClient = useQueryClient();
   const version = Constants.expoConfig?.version ?? "—";
@@ -116,14 +120,19 @@ export default function SettingsIndexScreen() {
                     {computer.name}
                   </Text>
                   <Spacer />
-                  {/* Only the one the app is on has a state to show: the
-                      others are not connected to. */}
+                  {/* The one the app is on shows its connection. Another
+                      only says when it cannot be reached; its page still
+                      opens, to remove it. */}
                   {computer.publicKey === current?.publicKey ? (
                     <Image
                       systemName="circle.fill"
                       size={10}
                       color={statusColor(connectionStatus)}
                     />
+                  ) : offline.includes(computer.publicKey) ? (
+                    <Text modifiers={[foregroundStyle("#8E8E93")]}>
+                      Offline
+                    </Text>
                   ) : null}
                   <Image systemName="chevron.right" size={14} color="#8E8E93" />
                 </HStack>
