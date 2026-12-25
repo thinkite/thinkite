@@ -5,7 +5,12 @@
 import { randomBytes } from "node:crypto";
 import pg from "pg";
 import { createApp } from "../app.ts";
-import { type AuthDeps, authOptions, createAuth } from "../auth.ts";
+import {
+  type AuthDeps,
+  authOptions,
+  createAuth,
+  type ReviewAccount,
+} from "../auth.ts";
 import { migrate } from "../db.ts";
 import { createSigner } from "../signing.ts";
 
@@ -39,7 +44,7 @@ let ipCounter = 0;
 export const freshIp = () => `198.51.100.${(ipCounter++ % 250) + 1}`;
 
 export async function makeTestService(
-  over: { failSending?: boolean } = {},
+  over: { failSending?: boolean; reviewAccount?: ReviewAccount } = {},
 ): Promise<TestService> {
   if (!TEST_DATABASE_URL) throw new Error("ACCOUNT_TEST_DATABASE_URL not set");
   const schema = `test_${randomBytes(6).toString("hex")}`;
@@ -61,6 +66,7 @@ export async function makeTestService(
         sent.push({ email, otp });
       },
     },
+    ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
     clientIpHeaders: ["x-forwarded-for"],
     log: () => {},
   };

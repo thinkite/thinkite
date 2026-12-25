@@ -1,3 +1,4 @@
+import type { ReviewAccount } from "./auth.ts";
 import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
 
 /**
@@ -11,6 +12,8 @@ import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
  *   EMAIL_MODE           `resend` (default) or `console`
  *   RESEND_API_KEY       \ required unless EMAIL_MODE=console
  *   EMAIL_FROM           /
+ *   REVIEW_EMAIL         \ optional, both or neither: the account App
+ *   REVIEW_CODE          / Review signs in to, and its fixed code
  *   CLIENT_IP_HEADER     header carrying the client IP, default
  *                        x-forwarded-for
  *   TRUSTED_ORIGINS      comma-separated extra origins for Better Auth
@@ -21,6 +24,7 @@ export interface AccountConfig {
   authSecret: string;
   signingKey: string;
   mailer: OtpMailer;
+  reviewAccount: ReviewAccount | null;
   clientIpHeaders: string[];
   trustedOrigins: string[];
 }
@@ -49,6 +53,16 @@ function mailerFrom(env: Env): OtpMailer {
   throw new Error(`EMAIL_MODE must be "resend" or "console", got "${mode}"`);
 }
 
+function reviewAccountFrom(env: Env): ReviewAccount | null {
+  if (!env.REVIEW_EMAIL?.trim() && !env.REVIEW_CODE?.trim()) return null;
+  // Better Auth lowercases the address before it asks for a code.
+  const email = required(env, "REVIEW_EMAIL").toLowerCase();
+  const code = required(env, "REVIEW_CODE");
+  // The apps' code field takes nothing else.
+  if (!/^\d{6}$/.test(code)) throw new Error("REVIEW_CODE must be 6 digits");
+  return { email, code };
+}
+
 export function readConfig(env: Env): AccountConfig {
   return {
     databaseUrl: required(env, "DATABASE_URL"),
@@ -56,6 +70,7 @@ export function readConfig(env: Env): AccountConfig {
     authSecret: required(env, "BETTER_AUTH_SECRET"),
     signingKey: required(env, "CONNECT_SIGNING_KEY"),
     mailer: mailerFrom(env),
+    reviewAccount: reviewAccountFrom(env),
     clientIpHeaders: [env.CLIENT_IP_HEADER?.trim() || "x-forwarded-for"],
     trustedOrigins: (env.TRUSTED_ORIGINS ?? "")
       .split(",")

@@ -30,6 +30,27 @@ describe("readConfig", () => {
     ).not.toThrow();
   });
 
+  it("takes a review account only whole, with a code the apps can enter", () => {
+    const set = { ...base, EMAIL_MODE: "console" };
+    expect(readConfig(set).reviewAccount).toBeNull();
+    expect(
+      readConfig({
+        ...set,
+        REVIEW_EMAIL: "Review@Example.com",
+        REVIEW_CODE: "493817",
+      }).reviewAccount,
+    ).toEqual({ email: "review@example.com", code: "493817" });
+    expect(() => readConfig({ ...set, REVIEW_EMAIL: "a@b.c" })).toThrow(
+      "REVIEW_CODE is not set",
+    );
+    expect(() => readConfig({ ...set, REVIEW_CODE: "493817" })).toThrow(
+      "REVIEW_EMAIL is not set",
+    );
+    expect(() =>
+      readConfig({ ...set, REVIEW_EMAIL: "a@b.c", REVIEW_CODE: "letmein" }),
+    ).toThrow("6 digits");
+  });
+
   it("applies defaults and parses the optional values", () => {
     const defaults = readConfig({ ...base, EMAIL_MODE: "console" });
     expect(defaults.clientIpHeaders).toEqual(["x-forwarded-for"]);

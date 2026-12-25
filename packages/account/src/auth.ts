@@ -3,6 +3,18 @@ import { bearer, emailOTP } from "better-auth/plugins";
 import type { Pool } from "pg";
 import type { OtpMailer } from "./email.ts";
 
+/**
+ * The account App Review signs in to: its code is always the same one, and
+ * is never emailed. Whoever learns or guesses the code is in, so no computer
+ * that matters may be listed under it.
+ */
+export interface ReviewAccount {
+  /** Lowercase. */
+  email: string;
+  /** Six digits. */
+  code: string;
+}
+
 export interface AuthDeps {
   pool: Pool;
   /** Public origin of the service, e.g. `https://account.thinkite.dev`. */
@@ -10,6 +22,7 @@ export interface AuthDeps {
   /** Better Auth's secret: signs session tokens and hashes stored codes. */
   secret: string;
   mailer: OtpMailer;
+  reviewAccount?: ReviewAccount | null;
   /**
    * Request headers the client IP is read from. Better Auth's per-IP
    * rate limit is the only limit on how many codes get sent (3 a minute
@@ -34,6 +47,7 @@ export interface AuthDeps {
  */
 export function authOptions(deps: AuthDeps) {
   const log = deps.log ?? console.error;
+  const review = deps.reviewAccount;
   return {
     baseURL: deps.baseUrl,
     secret: deps.secret,
@@ -75,8 +89,11 @@ export function authOptions(deps: AuthDeps) {
       bearer(),
       emailOTP({
         storeOTP: "hashed",
+        // `undefined` means a random code, as for everyone else.
+        generateOTP: ({ email }) =>
+          email === review?.email ? review.code : undefined,
         async sendVerificationOTP({ email, otp, type }) {
-          if (type !== "sign-in") return;
+          if (type !== "sign-in" || email === review?.email) return;
           try {
             await deps.mailer.send(email, otp);
           } catch (err) {

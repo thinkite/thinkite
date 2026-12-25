@@ -38,6 +38,10 @@ Each test file works in its own schema and drops it afterwards. `daemon.e2e.test
 
 Better Auth's own: 3 requests a minute per IP address on the send route, and the same on the sign-in route. A code is void after 3 wrong tries. There is no limit per email address and no daily total.
 
+## The account for App Review
+
+Apple's reviewers can't read a code sent to an inbox. With `REVIEW_EMAIL` and `REVIEW_CODE` set, that one address always gets that code and no email; every other address works as usual. The pair goes into App Store Connect as user name and password. A fixed code can be guessed, so no computer that matters may be signed in to this account. If a reviewer deletes it, the next sign-in creates it again.
+
 ## Deploying
 
 The service runs as a Neon Function at `account.thinkite.dev`, described by `neon.ts`. `bun run deploy` publishes it with the values in `.env.production`, which is not committed. The database address is not among them: Neon supplies it. A change to the tables needs `src/bin/migrate.ts` run against the production database first.

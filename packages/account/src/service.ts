@@ -16,6 +16,7 @@ export function createService(
     baseUrl: config.baseUrl,
     secret: config.authSecret,
     mailer: config.mailer,
+    reviewAccount: config.reviewAccount,
     clientIpHeaders: config.clientIpHeaders,
     trustedOrigins: config.trustedOrigins,
     ...(options.background ? { background: options.background } : {}),

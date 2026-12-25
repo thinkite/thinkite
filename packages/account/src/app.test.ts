@@ -523,6 +523,48 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
   });
 });
 
+describe.skipIf(!TEST_DATABASE_URL)("the review account", () => {
+  const review = { email: "review@example.com", code: "493817" };
+  let service: TestService;
+  beforeAll(async () => {
+    service = await makeTestService({ reviewAccount: review });
+  });
+  afterAll(() => service?.close());
+
+  const ask = (email: string) =>
+    service.request("/api/auth/email-otp/send-verification-otp", {
+      body: { email, type: "sign-in" },
+    });
+  const enter = (email: string, otp: string) =>
+    service.request("/api/auth/sign-in/email-otp", { body: { email, otp } });
+
+  it("signs in with its fixed code every time, and gets no email", async () => {
+    for (const email of [review.email, "Review@Example.com"]) {
+      expect((await ask(email)).status).toBe(200);
+      const res = await enter(email, review.code);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("set-auth-token")).toBeTruthy();
+    }
+    expect(service.sent).toHaveLength(0);
+  });
+
+  it("does not take the code before one is asked for, or after 3 wrong tries", async () => {
+    expect((await enter(review.email, review.code)).status).toBe(400);
+    await ask(review.email);
+    for (let i = 0; i < 3; i++) await enter(review.email, "000000");
+    expect((await enter(review.email, review.code)).status).not.toBe(200);
+  });
+
+  it("leaves everyone else on random codes by email", async () => {
+    await ask("someone@example.com");
+    const mail = service.sent.at(-1)!;
+    expect(mail.email).toBe("someone@example.com");
+    const other = mail.otp === review.code ? "000000" : review.code;
+    expect((await enter("someone@example.com", other)).status).toBe(400);
+    expect((await enter("someone@example.com", mail.otp)).status).toBe(200);
+  });
+});
+
 describe.skipIf(!TEST_DATABASE_URL)("when the email cannot be sent", () => {
   it("still answers, and the failure is not the client's to see", async () => {
     const service = await makeTestService({ failSending: true });

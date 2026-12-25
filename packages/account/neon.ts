@@ -21,6 +21,13 @@ export default defineConfig({
         EMAIL_MODE: fromEnv("EMAIL_MODE"),
         EMAIL_FROM: fromEnv("EMAIL_FROM"),
         RESEND_API_KEY: fromEnv("RESEND_API_KEY"),
+        // Left out, the service has no review account.
+        ...(process.env.REVIEW_EMAIL
+          ? {
+              REVIEW_EMAIL: fromEnv("REVIEW_EMAIL"),
+              REVIEW_CODE: fromEnv("REVIEW_CODE"),
+            }
+          : {}),
       },
       customDomains: ["account.thinkite.dev"],
     },
