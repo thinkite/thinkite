@@ -29,8 +29,8 @@
     "ws": "^8.23.1"
   },
   "devDependencies": {
-    "@astryxdesign/core": "^0.7.21",
-    "@astryxdesign/theme-neutral": "^0.7.21",
+    "@astryxdesign/core": "^0.7.35",
+    "@astryxdesign/theme-neutral": "^0.7.35",
     "@legendapp/list": "catalog:",
     "@pierre/diffs": "catalog:",
     "@pierre/highlights": "0.7.0",
