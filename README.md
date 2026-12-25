@@ -167,7 +167,7 @@ TypeScript · opencode 2 (`@opencode/client`) · iroh (QUIC P2P) · Electron · 
 
 ## Status
 
-Thinkite is early and under active development (0.5.1). Signing in, starting and steering sessions from the phone, question and permission cards, diffs, terminals, the browser panel, and live sync with opencode's own clients work today on macOS (Apple Silicon) and iOS. Expect rough edges; interfaces may change.
+Thinkite is early and under active development (0.6.0). Signing in, starting and steering sessions from the phone, question and permission cards, diffs, terminals, the browser panel, and live sync with opencode's own clients work today on macOS (Apple Silicon) and iOS. Expect rough edges; interfaces may change.
 
 ---
 
