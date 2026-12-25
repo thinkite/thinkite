@@ -8,7 +8,7 @@ import {
   glassEffect,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
-import { router, useGlobalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useMemo } from "react";
 import {
   ActivityIndicator,
@@ -70,15 +70,7 @@ const HEADER_CONTENT_HEIGHT = 52;
 export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme() ?? "light";
-  const { toggleDrawer } = useDrawerUI();
-  // Active session id (the focused detail route's path param) — lets
-  // handleOpenSession no-op a tap on the already-open session. useGlobalSearch-
-  // Params (not Local: the sidebar isn't a route screen) re-renders this on
-  // nav, but the parent already re-renders on every drawer toggle via
-  // useDrawerUI, so on the drawer-switch path it costs nothing extra.
-  const { sessionID: activeSessionId } = useGlobalSearchParams<{
-    sessionID?: string;
-  }>();
+  const { currentSessionId, toggleDrawer } = useDrawerUI();
 
   // Full floating-header band = status-bar inset + content height. Shared with
   // the list's contentContainerStyle.paddingTop (see Body) so row 1 starts
@@ -103,52 +95,24 @@ export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
       ? "linear-gradient(to bottom, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.8) 80%, rgba(0,0,0,0) 100%)"
       : "linear-gradient(to bottom, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.8) 80%, rgba(255,255,255,0) 100%)";
 
-  // Drawer-style switching uses `router.replace` not `push`: tapping a
-  // session in the sidebar should swap the active screen, not accumulate a
-  // back stack of session instances. With `push`, switching A → B → A
-  // builds Stack [A, B, A] (because the inner Stack's [sessionID] route
-  // treats different params as different instances by default), and the
-  // user gets a back chevron in the UINavigationBar that pops to a session
-  // they don't expect to "go back" to.
+  // Takes `isCurrent` from the row: reading `currentSessionId` here would make a
+  // new function, and render the whole list, at every tap on another session.
   const { mutate: setLastUsedCwd } = useSetLastUsedCwd();
-  const handleOpenSession = (session: SessionRowData) => {
-    // Tapping the already-open session: just close the drawer. router.replace
-    // to the same path-param route still mints a fresh route key → remounts
-    // ChatPanel + flashes Loading, for no actual navigation. Skip it.
-    if (session.id === activeSessionId) {
+  const handleOpenSession = (session: SessionRowData, isCurrent: boolean) => {
+    // Tapping the already-open session just closes the drawer: swapping the
+    // route for itself would remount the chat for nothing.
+    if (isCurrent) {
       toggleDrawer();
       return;
     }
     // Record the current focus so the next "New session" defaults to
-    // the project the user just opened. Mutation is fire-and-forget;
-    // the navigation below shouldn't wait on SecureStore I/O.
+    // the project the user just opened. Mutation is fire-and-forget.
     setLastUsedCwd(session.directory);
-    // toggleDrawer(targetId) blanks the screen being left, gives its header the
-    // new title, and gates the heavy ChatPanel mount on the session's own until
-    // the close animation finishes. The swap waits a frame: in the same batch,
-    // the title's update takes it along, and the drawer moves only after both.
     toggleDrawer(session.id);
-    requestAnimationFrame(() => {
-      router.replace({
-        pathname: "/session/[sessionID]",
-        params: {
-          sessionID: session.id,
-          // No title param — the detail screen reads it from the store, so it
-          // stays correct as opencode's title lands. cwd feeds the screen's
-          // git status bar.
-          cwd: session.directory,
-        },
-      });
-    });
   };
 
   const handleNewSession = () => {
-    toggleDrawer();
-    // Replace, not push: the new-session page is a sibling of the detail
-    // inside the same inner Stack ((drawer)/(stack)/index → URL "/"), so
-    // switching to it from a detail screen is a top-of-Stack swap (no
-    // back stack accumulating).
-    router.replace("/");
+    toggleDrawer(currentSessionId === null ? undefined : null);
   };
 
   // Settings IS a push — it's a modal at the root Stack level, sliding up
@@ -262,21 +226,17 @@ function Body({
   headerHeight,
   footerHeight,
 }: {
-  onOpenSession: (s: SessionRowData) => void;
+  onOpenSession: (s: SessionRowData, isCurrent: boolean) => void;
   headerHeight: number;
   footerHeight: number;
 }) {
-  // Data hooks live here, not in the parent: nothing above Body consumes them,
-  // and keeping `useGlobalSearchParams` here scopes the per-navigation
-  // re-render to the list — the floating header + FAB (SwiftUI Hosts) don't
-  // re-render every time the active route changes.
+  // Data hooks live here, not in the parent: nothing above Body consumes them.
+  // Not `useDrawerUI`: it would render the whole list at the tap on a row, in
+  // the commit the drawer starts to move from. The rows read it themselves.
   const query = useSessions();
   const { computer, connectionStatus } = useDaemonClient();
   // Memoized so the `[]` fallback keeps its identity between renders.
   const sessions = useMemo(() => query.data ?? [], [query.data]);
-  const { sessionID: activeSessionID } = useGlobalSearchParams<{
-    sessionID?: string;
-  }>();
 
   // Day-grouped sections. Memoized so the linear bucketing only re-runs when
   // the session set changes. All hooks stay above the early returns to satisfy
@@ -324,11 +284,7 @@ function Body({
       sections={sections}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => (
-        <SessionRow
-          session={item}
-          onPress={onOpenSession}
-          isActive={item.id === activeSessionID}
-        />
+        <SessionRow session={item} onPress={onOpenSession} />
       )}
       renderSectionHeader={({ section }) => (
         <Text className="px-3 pt-2 pb-1 text-sm font-medium text-gray-400 dark:text-gray-500">

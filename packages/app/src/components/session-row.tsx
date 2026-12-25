@@ -12,16 +12,12 @@ import { Text, View } from "react-native";
 // its own out of the lifted picture, so the View inside it has the styles.
 import { Pressable } from "react-native-gesture-handler";
 import type { OcSessionRow as SessionRowData } from "@/hooks/use-sessions";
+import { useDrawerUI } from "@/lib/drawer-ui";
 import { getOcClient } from "@/lib/oc";
 
 export interface SessionRowProps {
   session: SessionRowData;
-  onPress?: (session: SessionRowData) => void;
-  /** Whether this is the globally-selected session — gets a Claude-Desktop
-   *  style rounded highlight. Driven by `useGlobalSearchParams` in the
-   *  sidebar (the drawer sits outside the session screen, so the active
-   *  session id is only reachable via the *global* params, not local). */
-  isActive?: boolean;
+  onPress: (session: SessionRowData, isActive: boolean) => void;
 }
 
 // variableColor.iterative sweeps the ellipsis's three layers in sequence — a
@@ -67,7 +63,9 @@ const ROW_HEIGHT = 44;
  * put across rows): waiting on the user → an orange dot; running → animated
  * `ellipsis`; idle/other → a gray dot.
  */
-export function SessionRow({ session, onPress, isActive }: SessionRowProps) {
+export function SessionRow({ session, onPress }: SessionRowProps) {
+  // The session on screen gets a Claude-Desktop style rounded highlight.
+  const isActive = useDrawerUI().currentSessionId === session.id;
   const title = session.title || "New session";
   const isRunning = session.running;
 
@@ -107,7 +105,7 @@ export function SessionRow({ session, onPress, isActive }: SessionRowProps) {
       <Pressable
         style={{ width: "100%" }}
         onPressIn={fill}
-        onPress={onPress ? () => onPress(session) : undefined}
+        onPress={() => onPress(session, isActive)}
       >
         {({ pressed }) => (
           <View

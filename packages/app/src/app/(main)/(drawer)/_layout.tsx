@@ -1,4 +1,4 @@
-import { Slot } from "expo-router";
+import { router, Slot } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, useColorScheme, View } from "react-native";
 import { Drawer } from "react-native-drawer-layout";
@@ -26,7 +26,7 @@ function refreshComputers(): void {
  * only be observed via parent-navigator event listeners with no queryable
  * "is animating" (which forced a safety timeout in the session screen's mount
  * gate). As a plain React `transitioningSessionId` (set in toggleDrawer, cleared
- * on the drawer's onTransitionEnd) the gate is exact, and `open` drives the
+ * by the screen that arrives) the gate is exact, and `open` drives the
  * commit-point haptics below. Visuals are identical — the navigator was a thin
  * wrapper around this same component.
  *
@@ -56,14 +56,15 @@ function refreshComputers(): void {
 export default function DrawerLayout() {
   const scheme = useColorScheme() ?? "light";
   const [open, setOpen] = useState(false);
+  const [shownSessionId, setShownSessionId] = useState<string | null>(null);
   const [transitioningSessionId, setTransitioningSessionId] = useState<
-    string | null
-  >(null);
+    string | null | undefined
+  >(undefined);
 
   // Opens or closes. The id is set in the same batch as `open`, so that the
   // screen being left is blank, under the new title, before anything moves; see
   // DrawerUI for what it does. A close by swipe or by a tap beside the drawer
-  // has none, nor does New Chat.
+  // has none.
   //
   // Haptics fire when `open` flips (here, or at a swipe's release in
   // onOpen/onClose), not at the drawer's transition events, which come late.
@@ -71,10 +72,15 @@ export default function DrawerLayout() {
   // It takes nothing from the render, so it keeps its identity: a new one would
   // have the sidebar render its whole list again in the commit the close starts
   // from.
-  const toggleDrawer = useCallback((toSessionId?: string) => {
+  const toggleDrawer = useCallback((toSessionId?: string | null) => {
     haptics.drawerToggle();
-    setTransitioningSessionId(toSessionId ?? null);
+    setTransitioningSessionId(toSessionId);
     setOpen((isOpen) => !isOpen);
+  }, []);
+
+  const onArrive = useCallback((sessionId: string | null) => {
+    setShownSessionId(sessionId);
+    setTransitioningSessionId(undefined);
   }, []);
 
   // However it was opened.
@@ -83,8 +89,16 @@ export default function DrawerLayout() {
   }, [open]);
 
   const drawerUI = useMemo(
-    () => ({ transitioningSessionId, toggleDrawer }),
-    [transitioningSessionId, toggleDrawer],
+    () => ({
+      currentSessionId:
+        transitioningSessionId === undefined
+          ? shownSessionId
+          : transitioningSessionId,
+      transitioningSessionId,
+      toggleDrawer,
+      onArrive,
+    }),
+    [shownSessionId, transitioningSessionId, toggleDrawer, onArrive],
   );
 
   return (
@@ -98,7 +112,7 @@ export default function DrawerLayout() {
           // state-change check dedupes all of them). Clear the transitioning id
           // too: a swipe that reverses an in-flight close means we're opening now.
           if (!open) haptics.drawerToggle();
-          setTransitioningSessionId(null);
+          setTransitioningSessionId(undefined);
           setOpen(true);
         }}
         onClose={() => {
@@ -111,9 +125,17 @@ export default function DrawerLayout() {
         }}
         onTransitionEnd={(isClosing) => {
           // Not at an open's end: that event can arrive after a row was already
-          // tapped, and would mount the chat in the middle of the close (seen
+          // tapped, and would swap the screen in the middle of the close (seen
           // on device 2026-06-12: the drawer froze half-open).
-          if (isClosing) setTransitioningSessionId(null);
+          if (!isClosing || transitioningSessionId === undefined) return;
+          if (transitioningSessionId === null) {
+            router.replace("/");
+          } else {
+            router.replace({
+              pathname: "/session/[sessionID]",
+              params: { sessionID: transitioningSessionId },
+            });
+          }
         }}
         drawerType="back"
         overlayStyle={{ backgroundColor: "transparent" }}

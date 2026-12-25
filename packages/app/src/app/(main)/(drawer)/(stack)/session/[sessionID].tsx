@@ -6,13 +6,13 @@ import {
   useSession,
 } from "@thinkite/oc-client/react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DrawerCover } from "@/components/drawer-cover";
 import { ChatPanel } from "@/components/transcript/chat-panel";
 import { TranscriptLoading } from "@/components/transcript/transcript-loading";
 import { useWatchServers } from "@/hooks/use-watch-servers";
-import { useDrawerUI } from "@/lib/drawer-ui";
+import { useDrawerUI, useScreenTitle } from "@/lib/drawer-ui";
 import { getOcClient, ocStore } from "@/lib/oc";
 import { flattenToBlocks } from "@/lib/transcript-blocks";
 
@@ -86,11 +86,10 @@ export default function SessionDetailScreen() {
   // The chat mounts only once the drawer has closed. Mounting it takes the main
   // thread, which the close animation needs too: without the wait the drawer
   // drops 5-9 of its frames and stalls for up to 140ms (measured 2026-12-25).
-  const { transitioningSessionId, toggleDrawer } = useDrawerUI();
+  const { transitioningSessionId, toggleDrawer, onArrive } = useDrawerUI();
+  useLayoutEffect(() => onArrive(sessionID), [sessionID, onArrive]);
   const drawerSettled = transitioningSessionId !== sessionID;
-  // On the way to another session the header has that one's title already, so
-  // the route swap changes nothing in it.
-  const titled = useSession(ocStore, transitioningSessionId ?? sessionID);
+  const title = useScreenTitle(sessionID);
 
   const blocks = useMemo(() => flattenToBlocks(messages), [messages]);
   // A just-created session already shows its optimistic first prompt, so
@@ -104,7 +103,7 @@ export default function SessionDetailScreen() {
           Stack.Header / Stack.Toolbar APIs — these render natively
           (UIKit UINavigationBar), so the system handles blur strength
           tracking with scroll, dynamic-type sizing, RTL, etc. */}
-      <Stack.Screen options={{ title: titled?.title || "New session" }} />
+      <Stack.Screen options={{ title }} />
       <Stack.Header transparent />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button

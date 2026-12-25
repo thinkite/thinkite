@@ -1,7 +1,6 @@
 import type { ModelRef } from "@thinkite/oc-client";
-import { useSession } from "@thinkite/oc-client/react";
 import { router, Stack } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import {
   KeyboardAvoidingView,
@@ -14,7 +13,7 @@ import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
 import { useLastUsedCwd, useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
 import { clearNewSessionPick } from "@/hooks/use-model-choice";
 import { useWatchServers } from "@/hooks/use-watch-servers";
-import { useDrawerUI } from "@/lib/drawer-ui";
+import { useDrawerUI, useScreenTitle } from "@/lib/drawer-ui";
 import { ocStore } from "@/lib/oc";
 import { type ImageAttachment, toPromptFiles } from "@/lib/transcript-blocks";
 
@@ -50,9 +49,9 @@ import { type ImageAttachment, toPromptFiles } from "@/lib/transcript-blocks";
  *      store already holds the session and its optimistic first prompt.
  */
 export default function NewSessionScreen() {
-  const { transitioningSessionId, toggleDrawer } = useDrawerUI();
-  // The session the drawer is closing toward; its title goes first.
-  const next = useSession(ocStore, transitioningSessionId);
+  const { toggleDrawer, onArrive } = useDrawerUI();
+  useLayoutEffect(() => onArrive(null), [onArrive]);
+  const title = useScreenTitle(null);
 
   // Default cwd: client-side "last used" wins; otherwise fall back to
   // server's most-recent activity. Both can be undefined on a brand-
@@ -119,9 +118,7 @@ export default function NewSessionScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{ title: next ? next.title || "New session" : "" }}
-      />
+      <Stack.Screen options={{ title }} />
       <Stack.Header transparent />
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button

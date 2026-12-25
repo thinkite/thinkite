@@ -1,4 +1,6 @@
+import { useSession } from "@thinkite/oc-client/react";
 import { createContext, useContext } from "react";
+import { ocStore } from "@/lib/oc";
 
 /**
  * UI state for the session-list drawer (bare react-native-drawer-layout —
@@ -9,24 +11,32 @@ import { createContext, useContext } from "react";
  * layout.
  *
  * The context exposes `toggleDrawer` (the session + new-session hamburger open
- * with it, the sidebar closes) plus `transitioningSessionId`. `open` itself
- * stays local to the layout (it drives the `<Drawer open>` prop); nothing
- * outside reads it.
+ * with it, the sidebar closes) plus where a close is going. `open` itself stays
+ * local to the layout (it drives the `<Drawer open>` prop); nothing outside
+ * reads it.
  *
- * `transitioningSessionId` is the session the drawer is closing toward, set by
- * the tap on its row and cleared when the drawer has closed. While it is set:
+ * Going to another screen, the drawer closes first and the layout swaps the
+ * route after: mounting a screen takes the main thread, which the animation
+ * needs. From the tap until the new screen has mounted (`onArrive`),
+ * `transitioningSessionId` is set, and
+ *   - the sidebar marks the next session already;
  *   - the screens blank their content (DrawerCover);
- *   - their header has that session's title already;
- *   - that session's screen holds back its chat, which is heavy to mount.
- * A `closing` boolean would not do: the title needs to know which session.
+ *   - their header has the next screen's title already;
+ *   - the session's screen holds back its chat, which is heavy to mount.
  */
 export interface DrawerUI {
-  /** The session the drawer is closing toward; null when it is not. */
-  transitioningSessionId: string | null;
-  /** Open the drawer, or close it. `toSessionId` goes with a close: which
-   *  session is being navigated to, so its detail screen can gate its mount
-   *  until the close lands. The new-session "+" (closes toward `/`) omits it. */
-  toggleDrawer: (toSessionId?: string) => void;
+  /** The session on screen, or already the one the drawer is closing toward;
+   *  null for the new-session page. */
+  currentSessionId: string | null;
+  /** The session the drawer is closing toward, null for the new-session page;
+   *  undefined when it is not on the way to another screen. */
+  transitioningSessionId: string | null | undefined;
+  /** Open the drawer, or close it. `toSessionId` goes with a close: the session
+   *  to show after, null for the new-session page. */
+  toggleDrawer: (toSessionId?: string | null) => void;
+  /** Called by the two screens as they mount, whatever led to them: the session
+   *  on screen, null for the new-session page. */
+  onArrive: (sessionId: string | null) => void;
 }
 
 export const DrawerUIContext = createContext<DrawerUI | null>(null);
@@ -37,4 +47,13 @@ export function useDrawerUI(): DrawerUI {
     throw new Error("useDrawerUI must be used inside the (drawer) layout");
   }
   return ctx;
+}
+
+/** A screen's header title: its own session's (null: the new-session page has
+ *  none), or already that of the one the drawer is closing toward. */
+export function useScreenTitle(sessionId: string | null): string {
+  const { transitioningSessionId: next } = useDrawerUI();
+  const id = next === undefined ? sessionId : next;
+  const session = useSession(ocStore, id);
+  return id === null ? "" : session?.title || "New session";
 }
