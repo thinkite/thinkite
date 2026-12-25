@@ -51,6 +51,11 @@ export function forwardState(): ForwardState {
   return state;
 }
 
+/** Forget the ports of the computer the app is leaving. */
+export function clearForwardedPorts(): void {
+  set({ ports: [], failed: new Map() });
+}
+
 export function useForwardState(): ForwardState {
   return useSyncExternalStore(
     (l) => {
@@ -75,8 +80,8 @@ const ALPN = toBuf(Uint8Array.from(IROH_TCP_ALPN, (c) => c.charCodeAt(0)));
  * Mounted once, inside the DaemonClientProvider.
  */
 export function PortForwarder(): null {
-  const { client, connectionStatus, paired } = useDaemonClient();
-  const daemonKey = paired?.daemonIdentityPublicKey;
+  const { client, connectionStatus, computer } = useDaemonClient();
+  const daemonKey = computer?.publicKey;
   const online = connectionStatus === "online" && daemonKey !== undefined;
 
   useEffect(() => {

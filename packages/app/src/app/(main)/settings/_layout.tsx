@@ -5,7 +5,7 @@ import { useColorScheme } from "react-native";
  * Nested Stack inside the root-level pageSheet modal. The root layout
  * registers `name="settings"` with `presentation: "pageSheet"`; this Stack
  * lives inside that sheet container and pushes its own screens within it,
- * so list → host detail is an in-sheet push (with native back arrow) and
+ * so list → computer detail is an in-sheet push (with native back arrow) and
  * not a stacked second sheet.
  *
  * Native header is on by default; per-screen options (title / headerLeft /

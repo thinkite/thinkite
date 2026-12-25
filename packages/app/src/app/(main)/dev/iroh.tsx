@@ -17,7 +17,7 @@ import {
 /**
  * Dev probe — phase 1 of the iroh integration plan. Proves the published
  * react-native-iroh-ffi alpha coexists with the app's native tree
- * (react-native-webrtc, Pierre, nitro, expo-dom …) and that bind /
+ * (react-native-webrtc, Pierre, expo-dom …) and that bind /
  * dial-by-EndpointId / echo work from inside Thinkite. No product code
  * touches this; the desktop peer is `desktop-peer/echo-peer.mjs` in the
  * yyq1025/react-native-iroh-ffi repo.

@@ -68,6 +68,7 @@ describe.skipIf(!TEST_DATABASE_URL)("desktop account + service", () => {
       vault: { seal: async (text) => text, open: async (sealed) => sealed },
       appVersion: "1.2.3",
       computerName: async () => name,
+      computerKind: async () => "laptop",
       // Requests as Node really sends them (its fetch adds the mode on the
       // way out), plus the address the platform adds.
       fetch: (async (input: URL, init: RequestInit) => {
@@ -104,7 +105,7 @@ describe.skipIf(!TEST_DATABASE_URL)("desktop account + service", () => {
     await account.setRemoteControl(true);
     expect(account.status().remoteControl.enabled).toBe(true);
     expect(await listed("mac@x.example")).toMatchObject([
-      { publicKey, name: "悦’s MacBook (Pro)" },
+      { publicKey, name: "悦’s MacBook (Pro)", kind: "laptop", color: 0 },
     ]);
 
     await account.setRemoteControl(false);

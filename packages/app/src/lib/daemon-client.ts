@@ -1,17 +1,14 @@
-import { sha256 } from "@noble/hashes/sha2.js";
-import {
-  type DirectoryEntry,
-  decodePairOfferPayload,
-  type ForwardPort,
-  PAIR_OFFER_VERSION,
-  type PreviewEntry,
+import type {
+  DirectoryEntry,
+  ForwardPort,
+  PreviewEntry,
 } from "@thinkite/protocol";
 import * as Crypto from "expo-crypto";
-import * as SecureStore from "expo-secure-store";
-import { base64UrlToBytes } from "./base64";
+import type { HeldCredential } from "./account";
 import type { ClientIdentity } from "./identity";
 import { connectIrohWire } from "./iroh-wire";
 import {
+  CredentialRefusedError,
   helloHandshake,
   type WireDiagnostics,
   type WireTransport,
@@ -28,89 +25,17 @@ export interface TransportDiagnostics extends WireDiagnostics {
 // Re-exported so consumers (daemon-client-context) keep their import
 // path; the class itself moved to wire-transport.ts with the handshake
 // that throws it.
-export { IncompatibleProtocolError } from "./wire-transport";
+export {
+  CredentialRefusedError,
+  IncompatibleProtocolError,
+} from "./wire-transport";
 
-// SecureStore restricts keys to [A-Za-z0-9._-] — no slashes / colons. Bump
-// the trailing version when the persisted shape changes — older entries
-// with a different shape become unreadable, the consumer falls into the
-// `unpaired` state, and the user re-pairs cleanly.
-//
-// v2 → v3: WebRTC pivot. `addresses[]` is gone (signaling worker handles
-// discovery), `fingerprint` is now derived from pubkey on read instead of
-// persisted. PairedDaemon shrank to `{ daemonIdentityPublicKey, serviceName }`.
-const PAIRED_STORE_KEY = "sidecode_paired_daemon_v3";
-
-/**
- * What we save after a successful first pair so subsequent launches can
- * reconnect without re-scanning a QR.
- *
- * Just the daemon's pubkey (== its iroh EndpointId — the dial address)
- * plus the display label. `fingerprint` is derived from pubkey via
- * `sha256(...).slice(0, 16)` whenever the UI needs it.
- */
-export interface PairedDaemon {
-  daemonIdentityPublicKey: string; // base64url
-  serviceName: string;
-}
-
-export interface PairOffer {
-  v: number;
-  daemonIdentityPublicKey: string;
-  serviceName: string;
-}
-
-/** Derive the 16-hex-char daemon fingerprint from its base64url pubkey.
- *  Matches the daemon-side derivation in identity.ts. */
-export function fingerprintFromPubkey(daemonIdentityPublicKey: string): string {
-  const raw = base64UrlToBytes(daemonIdentityPublicKey);
-  const hash = sha256(raw);
-  let hex = "";
-  for (let i = 0; i < hash.length; i += 1) {
-    hex += hash[i].toString(16).padStart(2, "0");
-  }
-  return hex.slice(0, 16);
-}
-
-/**
- * Decode a pair.offer payload (the base64url string from a QR / dev paste).
- *
- * Wire format is base64url of JSON with one-letter keys. The encoding +
- * key-shortening both live in the protocol package; iOS receives the
- * verbose PairOffer shape ready to use.
- */
-export function decodePairOffer(payload: string): PairOffer {
-  const offer = decodePairOfferPayload(payload);
-  if (offer.v !== PAIR_OFFER_VERSION) {
-    throw new Error(
-      `Pair code is from a different Thinkite version (got v=${offer.v}, expected v=${PAIR_OFFER_VERSION}). Update Thinkite on your Mac.`,
-    );
-  }
-  return offer;
-}
-
-export async function getPairedDaemon(): Promise<PairedDaemon | null> {
-  const raw = await SecureStore.getItemAsync(PAIRED_STORE_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<PairedDaemon>;
-    if (
-      typeof parsed.daemonIdentityPublicKey !== "string" ||
-      typeof parsed.serviceName !== "string"
-    ) {
-      return null;
-    }
-    return parsed as PairedDaemon;
-  } catch {
-    return null;
-  }
-}
-
-async function setPairedDaemon(d: PairedDaemon): Promise<void> {
-  await SecureStore.setItemAsync(PAIRED_STORE_KEY, JSON.stringify(d));
-}
-
-export async function clearPairedDaemon(): Promise<void> {
-  await SecureStore.deleteItemAsync(PAIRED_STORE_KEY);
+/** Where a transport gets the credentials for its computer. */
+export interface CredentialSource {
+  /** `fresh`: a new one, not one held from before. */
+  get(options?: { fresh?: boolean }): Promise<HeldCredential>;
+  /** The computer refused the one it was given. */
+  drop(): void;
 }
 
 interface PendingRequest {
@@ -125,22 +50,21 @@ type GitStatusCallback = () => void;
  * settling. Covers: endpoint bind (first connect only) + relay/pkarr
  * discovery + QUIC dial + direct-path upgrade + hello→server_info.
  * Measured: ~400ms Wi-Fi cold, ~600ms cellular cold, ~20ms hot
- * reconnect; the slack is for hostile networks (relay-only paths) and
- * daemon-side delays admitting an unknown pubkey (pair-window open vs
- * not).
+ * reconnect; the slack is for hostile networks (relay-only paths).
  *
- * If this trips, the UX message blames the most likely cause: the user
- * forgot to open the Pair window in the desktop app on their Mac.
- *
- * Also bounds the boot "Connecting to daemon…" screen before it falls to
+ * Also bounds the boot "Connecting…" screen before it falls to
  * `offline`; the retry loop covers overflow.
  */
 const CONNECT_TIMEOUT_MS = 10_000;
 
-/** User-facing copy when the connect deadline trips — blames the most
- *  likely cause (Pair window closed on the Mac). */
-const CONNECT_TIMEOUT_MESSAGE =
-  "Couldn't reach Mac. Make sure the Pair window is open on your Mac, then tap Retry.";
+const CONNECT_TIMEOUT_MESSAGE = "the computer did not answer in time";
+
+/**
+ * When to replace the credential in use, as a share of its lifetime (ten
+ * minutes): early enough to ride out a few minutes without the service.
+ */
+const RENEW_AT = 0.6;
+const RENEW_RETRY_MS = 30_000;
 
 /**
  * Application-layer liveness probe. A peer that dies without a close
@@ -164,8 +88,8 @@ const PONG_TIMEOUT_MS = 5_000;
  *
  * Renamed from the old public `DaemonClient` class on the facade
  * refactor (see project_v0_webrtc_pivot.md + the durable-streams /
- * Centrifuge inspiration). The static `pair` / `reconnect` factories
- * stay here — Provider wires `Transport.reconnect(...)` → facade._attach.
+ * Centrifuge inspiration). The static `connect` factory stays here —
+ * Provider wires `Transport.connect(...)` → facade._attach.
  */
 export class Transport {
   /**
@@ -188,16 +112,19 @@ export class Transport {
    * its own". Drives whether onUnexpectedClose fires.
    */
   private intentionallyClosed = false;
+  /** The wire is gone, whoever closed it. */
+  private closed = false;
 
   /** Liveness probe timers (see PING_INTERVAL_MS). Started by
    *  `installMessageHandlers`, cleared on close/teardown. */
   private pingIntervalId: ReturnType<typeof setInterval> | null = null;
   private pongTimeoutId: ReturnType<typeof setTimeout> | null = null;
+  private renewTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   /**
    * Optional callback invoked when the transport closes WITHOUT a prior
-   * `close()` call. Set by the context provider after a successful pair /
-   * reconnect to wire up auto-reconnect.
+   * `close()` call. Set by the context provider after a successful connect
+   * to wire up auto-reconnect.
    */
   private onUnexpectedClose: (() => void) | null = null;
 
@@ -207,6 +134,7 @@ export class Transport {
     /** Connect-time measurements (phase-4 panel): wire establishment
      *  and hello handshake durations. */
     private readonly timings: { wireMs: number; helloMs: number },
+    private readonly credentials: CredentialSource,
   ) {}
 
   /** Live wire diagnostics + connect timings for the Settings panel. */
@@ -222,76 +150,68 @@ export class Transport {
    * Register a one-shot handler invoked when the underlying transport
    * drops without an explicit `close()` from the consumer (network blip,
    * daemon crash, ICE timeout, etc.). Call before any await yields after
-   * pair / reconnect resolves so the handler is wired before any close
-   * can fire.
+   * connect resolves so the handler is wired before any close can fire.
    */
   setOnUnexpectedClose(cb: (() => void) | null): void {
     this.onUnexpectedClose = cb;
   }
 
   /**
-   * First-time pair via a QR offer. Persists `PairedDaemon` for next
-   * launch on success.
-   */
-  static async pair(
-    identity: ClientIdentity,
-    offer: PairOffer,
-  ): Promise<Transport> {
-    const client = await Transport.connect(
-      identity,
-      offer.daemonIdentityPublicKey,
-    );
-    await setPairedDaemon({
-      daemonIdentityPublicKey: offer.daemonIdentityPublicKey,
-      serviceName: offer.serviceName,
-    });
-    return client;
-  }
-
-  /** Reconnect using a previously-paired daemon. */
-  static async reconnect(
-    identity: ClientIdentity,
-    daemon: PairedDaemon,
-  ): Promise<Transport> {
-    return Transport.connect(identity, daemon.daemonIdentityPublicKey);
-  }
-
-  /**
-   * The single transport-establishment entry point: establish the iroh
-   * wire, then run the shared wire-version handshake (`hello` →
-   * `server_info`) before resolving. Identical for pair AND reconnect — from iOS's POV the
-   * two cases differ only in (a) what pubkey we connect to and (b)
-   * whether the daemon already knows our pubkey (it admits us anyway
-   * when its pair-window-open gate is active).
+   * Connect to a computer: dial it over iroh, then say `hello` with a
+   * connect credential from the account service. The two are fetched and
+   * dialled at once, so the credential costs no extra wait.
    *
-   * One deadline (`CONNECT_TIMEOUT_MS`) covers the whole flow:
-   * establishment → hello → server_info. On wire-version mismatch the
-   * daemon sends an `error` frame with code `incompatible_protocol`
-   * then closes; `helloHandshake` surfaces that as
-   * `IncompatibleProtocolError`.
+   * One deadline (`CONNECT_TIMEOUT_MS`) covers dial → hello → server_info.
+   * A wire-version mismatch surfaces as `IncompatibleProtocolError`, a
+   * refused credential as `CredentialRefusedError`, and the account's own
+   * refusals as `AccountError`.
    */
-  private static async connect(
+  static async connect(
     identity: ClientIdentity,
-    daemonPubkey: string,
+    computerKey: string,
+    credentials: CredentialSource,
   ): Promise<Transport> {
     const startedAt = Date.now();
     const deadlineAt = startedAt + CONNECT_TIMEOUT_MS;
-    const wire = await connectIrohWire(
+    const dialling = connectIrohWire(
       identity,
-      daemonPubkey,
+      computerKey,
       deadlineAt,
       CONNECT_TIMEOUT_MESSAGE,
     );
+    let held: HeldCredential;
+    try {
+      held = await credentials.get();
+    } catch (err) {
+      void dialling.then(
+        (wire) => wire.close(),
+        () => undefined,
+      );
+      throw err;
+    }
+    const wire = await dialling;
     const wireMs = Date.now() - startedAt;
     try {
-      await helloHandshake(wire, deadlineAt, CONNECT_TIMEOUT_MESSAGE);
+      await helloHandshake(
+        wire,
+        held.credential,
+        deadlineAt,
+        CONNECT_TIMEOUT_MESSAGE,
+      );
     } catch (err) {
+      if (err instanceof CredentialRefusedError) credentials.drop();
       wire.close();
       throw err;
     }
     const helloMs = Date.now() - startedAt - wireMs;
-    const client = new Transport(wire, new Map(), { wireMs, helloMs });
+    const client = new Transport(
+      wire,
+      new Map(),
+      { wireMs, helloMs },
+      credentials,
+    );
     client.installMessageHandlers();
+    client.scheduleRenewal(held);
     return client;
   }
 
@@ -469,7 +389,7 @@ export class Transport {
 
   close(): void {
     this.intentionallyClosed = true;
-    this.stopKeepalive();
+    this.stopTimers();
     try {
       this.wire.close();
     } catch {
@@ -496,6 +416,47 @@ export class Transport {
         PONG_TIMEOUT_MS,
       );
     }, PING_INTERVAL_MS);
+  }
+
+  // ─── Credential renewal ─────────────────────────────────────────
+
+  /**
+   * The computer drops this device when its credential runs out, so bring
+   * a new one before that. A renewal it refuses closes the connection, and
+   * the reconnect starts over with a new credential.
+   */
+  private scheduleRenewal(held: HeldCredential): void {
+    const dueAt = held.receivedAt + held.lifetimeMs * RENEW_AT;
+    this.renewIn(Math.max(0, dueAt - Date.now()));
+  }
+
+  private renewIn(delayMs: number): void {
+    this.renewTimeoutId = setTimeout(() => {
+      this.renewTimeoutId = null;
+      this.credentials.get({ fresh: true }).then(
+        (held) => {
+          if (this.closed) return;
+          this.wire.send({
+            type: "renew_credential",
+            credential: held.credential,
+          });
+          this.scheduleRenewal(held);
+        },
+        (err: unknown) => {
+          if (this.closed) return;
+          console.warn("[transport] credential not renewed:", err);
+          this.renewIn(RENEW_RETRY_MS);
+        },
+      );
+    }, delayMs);
+  }
+
+  private stopTimers(): void {
+    if (this.renewTimeoutId !== null) {
+      clearTimeout(this.renewTimeoutId);
+      this.renewTimeoutId = null;
+    }
+    this.stopKeepalive();
   }
 
   private stopKeepalive(): void {
@@ -556,7 +517,13 @@ export class Transport {
         ports?: ForwardPort[];
         directory?: string;
         entries?: PreviewEntry[];
+        code?: string;
       };
+      if (frame.type === "error" && frame.code === "unauthenticated") {
+        // It closes the connection next, which starts a reconnect.
+        this.credentials.drop();
+        return;
+      }
       // Liveness probe answer — clears the pong deadline armed by the
       // matching ping. Any pong counts; we don't correlate echoT.
       if (frame.type === "pong") {
@@ -597,7 +564,8 @@ export class Transport {
   }
 
   private onTransportClosed(): void {
-    this.stopKeepalive();
+    this.closed = true;
+    this.stopTimers();
     const err = new Error("daemon connection closed");
     for (const [, slot] of this.pending) slot.reject(err);
     this.pending.clear();
@@ -748,9 +716,8 @@ export class DaemonClient {
 }
 
 // Shared-connection orchestration lives in `daemon-client-context.tsx` —
-// this module exports primitives (Transport class + DaemonClient facade
-// + pair / reconnect / store helpers); the Context
-// owns the connection lifecycle + status machine and drives the singleton
+// this module exports primitives (Transport class + DaemonClient facade);
+// the Context owns the connection lifecycle + status machine and drives the singleton
 // below (attach / detach Transport).
 
 /**
@@ -762,8 +729,7 @@ export class DaemonClient {
  * `queryClient`, and non-React code can reference it directly.
  *
  * React consumers still go through `useDaemonClient()` — the Provider
- * owns the connection lifecycle (connect / reconnect / pair / unpair) and
- * the status machine that drives UI, and merely attaches/detaches the
+ * owns the connection lifecycle (connect / reconnect) and the status machine that drives UI, and merely attaches/detaches the
  * Transport on this singleton. Safe at module scope because RN is a
  * single-process, single-user runtime — the SSR "shared cache leaks
  * across requests" hazard that makes TanStack Query avoid module-global

@@ -29,10 +29,11 @@ import type {
  * the retired WebRTC wire did out-of-band comes free here:
  *
  *   - no signaling worker / SDP / ICE — we dial the daemon's
- *     EndpointId (== the QR pubkey) via relays + pkarr discovery;
- *   - no fpSig dance — the QUIC handshake proves both identities, and
- *     the daemon's known_clients gate admits our EndpointId (== our
- *     pairing pubkey, because the endpoint binds on `privateKeySeed`);
+ *     EndpointId (its public key in the account's list of computers) via
+ *     relays + pkarr discovery;
+ *   - no fpSig dance — the QUIC handshake proves both identities; ours is
+ *     the key our connect credential names, because the endpoint binds on
+ *     `privateKeySeed`;
  *   - no chunk envelopes — QUIC streams have no message-size cap.
  */
 
@@ -78,6 +79,8 @@ export function getEndpoint(identity: ClientIdentity): Promise<EndpointLike> {
  * (one per HTTP exchange) on one connection.
  */
 let httpConnectionPromise: Promise<ConnectionLike> | null = null;
+/** The computer it goes to. */
+let httpConnectionPeer: string | null = null;
 
 function clearHttpConnection(): void {
   const promise = httpConnectionPromise;
@@ -99,6 +102,7 @@ async function getHttpConnection(
   identity: ClientIdentity,
   daemonPubkey: string,
 ): Promise<ConnectionLike> {
+  if (httpConnectionPeer !== daemonPubkey) clearHttpConnection();
   if (httpConnectionPromise !== null) return httpConnectionPromise;
   const promise = (async () => {
     const remote = EndpointId.fromBytes(
@@ -122,6 +126,7 @@ async function getHttpConnection(
     return conn;
   })();
   httpConnectionPromise = promise;
+  httpConnectionPeer = daemonPubkey;
   promise.catch(() => {
     if (httpConnectionPromise === promise) httpConnectionPromise = null;
   });

@@ -113,6 +113,7 @@ describe.skipIf(!TEST_DATABASE_URL)("account service + daemon", () => {
         token: account.token,
         body: {
           name: "Test Mac",
+          kind: "laptop",
           ...signComputerRegistration(host.identity, account.userId),
         },
       },

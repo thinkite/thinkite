@@ -1,27 +1,35 @@
-import { Button, Host } from "@expo/ui/swift-ui";
+import { Button, Host, HStack, Image, Text as UIText } from "@expo/ui/swift-ui";
 import {
-  buttonBorderShape,
+  accessibilityLabel,
   buttonStyle,
-  controlSize,
   font,
-  labelStyle,
+  foregroundStyle,
+  frame,
+  glassEffect,
+  padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { router, useGlobalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import {
   ActivityIndicator,
+  PlatformColor,
   SectionList,
   Text,
   useColorScheme,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  ComputerSwitcher,
+  SIDEBAR_BUTTON_HEIGHT,
+} from "@/components/computer-switcher";
 import { SessionRow } from "@/components/session-row";
 import { useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
 import {
   type OcSessionRow as SessionRowData,
   useSessions,
 } from "@/hooks/use-sessions";
+import { useDaemonClient } from "@/lib/daemon-client-context";
 import { useDrawerUI } from "@/lib/drawer-ui";
 import { type DaySection, groupSessionsByDay } from "@/lib/session-sections";
 
@@ -32,15 +40,15 @@ const HEADER_CONTENT_HEIGHT = 52;
 
 /**
  * Custom drawerContent. Replaces the default react-navigation drawer item
- * list with: a floating title/gear header + a day-sectioned recents list
+ * list with: a floating title/settings header + a day-sectioned recents list
  * (Today / Yesterday / "Jun 1" …, still recency-sorted, no project grouping)
- * + a floating bottom-right "New Chat" button.
+ * + floating "New Chat" (bottom left) and computer (bottom right) buttons.
  *
  * The trigger row pattern mirrors Claude iOS: tap a session → close drawer →
  * navigate to the session detail. Tap the floating "New Chat" button →
  * close drawer → navigate to "/" (the new-session create page; lives at
  * `(drawer)/(stack)/index.tsx`, sibling of the detail inside the same
- * inner Stack). Tap the header gear → router.push("/settings") → root Stack
+ * inner Stack). Tap the gear → router.push("/settings") → root Stack
  * pushes the modal sheet over (drawer).
  *
  * Drawer control comes from `useDrawerUI()` (the bare-drawer-layout state
@@ -48,13 +56,8 @@ const HEADER_CONTENT_HEIGHT = 52;
  *
  * Header chrome: a plain absolute View floats over the list with a
  * linear-gradient scrim (`experimental_backgroundImage`) + the brand title and
- * a settings-gear button (`@expo/ui/swift-ui` Button with a `glass` buttonStyle
- * + SF Symbol, hosted in a `Host matchContents` — the iOS 26 Liquid Glass
- * capsule). The new-session action lives in a separate floating "New Chat"
- * button pinned bottom-right (same Button with the `glassProminent` style).
- * We use the swift-ui namespace, not universal — universal Button hardcodes a
- * `borderedProminent`/`plain` buttonStyle as the innermost modifier, which wins
- * over any `glass` we'd add, so glass is only reachable via swift-ui direct.
+ * the settings button. The buttons are `@expo/ui/swift-ui` ones with the iOS
+ * 26 Liquid Glass look, in a `Host matchContents`.
  * (Header was a `@react-navigation/elements` Header, dropped — we
  * overrode every slot anyway and its getDefaultHeaderHeight 44pt read short on
  * iOS 26; height is now `HEADER_CONTENT_HEIGHT`.) We also tried the native iOS
@@ -83,7 +86,7 @@ export function SessionListSidebar() {
   const headerHeight = insets.top + HEADER_CONTENT_HEIGHT;
 
   // Reserve room at the bottom of the list so the last row can scroll clear of
-  // the floating New Chat button. The FAB sits at the safe-area edge
+  // the floating buttons. They sit at the safe-area edge
   // (`bottom-safe`), so reserve its ~52pt large-capsule height + a little
   // breathing room on top of the safe inset.
   const footerHeight = insets.bottom + 68;
@@ -167,12 +170,9 @@ export function SessionListSidebar() {
       />
 
       {/* Floating header — one absolute band. Gradient scrim fills the box
-          (incl. the status bar); `pt-safe` drops the title/gear row below the
-          status-bar inset; flex-row + items-center lay them out. `box-none`
-          lets taps on empty header area fall through to the list. The gear is
-          a `@expo/ui/swift-ui` Button (SwiftUI), so it needs its own `Host`;
-          `matchContents` sizes the Host to the button. `buttonStyle('glass')`
-          gives the iOS 26 Liquid Glass capsule. */}
+          (incl. the status bar); `pt-safe` drops the title row below the
+          status-bar inset; flex-row + items-center lay it out. `box-none`
+          lets taps on empty header area fall through to the list. */}
       <View
         pointerEvents="box-none"
         className="absolute inset-x-0 top-0 z-10 flex-row items-center justify-between px-4 pt-safe"
@@ -186,37 +186,63 @@ export function SessionListSidebar() {
         </Text>
         <Host matchContents>
           <Button
-            label="Settings"
-            systemImage="gearshape"
-            modifiers={[
-              buttonStyle("glass"),
-              labelStyle("iconOnly"),
-              buttonBorderShape("circle"),
-              font({ size: 22 }),
-            ]}
+            modifiers={[buttonStyle("plain"), accessibilityLabel("Settings")]}
             onPress={handleOpenSettings}
-          />
+          >
+            <Image
+              systemName="gearshape"
+              modifiers={[
+                font({ size: 20 }),
+                foregroundStyle("primary"),
+                frame({
+                  width: SIDEBAR_BUTTON_HEIGHT,
+                  height: SIDEBAR_BUTTON_HEIGHT,
+                }),
+                glassEffect({
+                  glass: { variant: "regular", interactive: true },
+                  shape: "circle",
+                }),
+              ]}
+            />
+          </Button>
         </Host>
       </View>
 
-      {/* Floating "New Chat" button — bottom-right FAB over the list
-          (swift-ui Button → `glassProminent` Liquid Glass capsule, tinted by
-          the accent). `bottom-safe right-6` pin it above the home indicator at
-          the trailing edge; `box-none` lets the rest of the band fall through
+      {/* Floating buttons over the list, New Chat left and the computer right.
+          The glass is a `glassEffect` on a label of our size, not a glass
+          `buttonStyle`: those add padding of their own, and the three are to
+          be equally tall. `bottom-safe` pins them above the
+          home indicator; `box-none` lets the rest of the band fall through
           to the list. */}
-      <View pointerEvents="box-none" className="absolute bottom-safe right-6">
+      <View
+        pointerEvents="box-none"
+        className="absolute inset-x-0 bottom-safe flex-row items-center justify-between px-4"
+      >
         <Host matchContents>
-          <Button
-            label="New Chat"
-            systemImage="square.and.pencil"
-            modifiers={[
-              buttonStyle("glassProminent"),
-              controlSize("large"),
-              font({ size: 16, weight: "semibold" }),
-            ]}
-            onPress={handleNewSession}
-          />
+          <Button modifiers={[buttonStyle("plain")]} onPress={handleNewSession}>
+            <HStack
+              spacing={8}
+              modifiers={[
+                font({ size: 16, weight: "semibold" }),
+                foregroundStyle("white"),
+                padding({ horizontal: 18 }),
+                frame({ height: SIDEBAR_BUTTON_HEIGHT }),
+                glassEffect({
+                  glass: {
+                    variant: "regular",
+                    interactive: true,
+                    tint: PlatformColor("systemBlue"),
+                  },
+                  shape: "capsule",
+                }),
+              ]}
+            >
+              <Image systemName="square.and.pencil" size={17} />
+              <UIText>New Chat</UIText>
+            </HStack>
+          </Button>
         </Host>
+        <ComputerSwitcher />
       </View>
     </View>
   );
@@ -236,6 +262,7 @@ function Body({
   // re-render to the list — the floating header + FAB (SwiftUI Hosts) don't
   // re-render every time the active route changes.
   const query = useSessions();
+  const { computer, connectionStatus } = useDaemonClient();
   // Memoized so the `[]` fallback keeps its identity between renders.
   const sessions = useMemo(() => query.data ?? [], [query.data]);
   const { sessionID: activeSessionID } = useGlobalSearchParams<{
@@ -270,7 +297,9 @@ function Body({
     return (
       <View className="flex-1 items-center justify-center px-6">
         <Text className="text-center text-sm text-gray-500 dark:text-gray-400">
-          No sessions yet.
+          {connectionStatus === "online"
+            ? "No sessions yet."
+            : `Not connected to ${computer?.name ?? "your computer"}.`}
         </Text>
       </View>
     );

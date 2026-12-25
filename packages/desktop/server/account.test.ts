@@ -104,6 +104,7 @@ function make(over: Partial<AccountOptions> = {}): Account {
     },
     appVersion: "0.0.0",
     computerName: async () => "Mac",
+    computerKind: async () => "laptop",
     ...over,
   });
   cleanups.push(() => account.stop());

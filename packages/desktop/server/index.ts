@@ -44,6 +44,7 @@ import { createAccount, handleAccountRoute } from "./account";
 import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
+import { computerKind } from "./computer-kind";
 import { handleOcProxy, stripOcPrefix } from "./oc-proxy";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { attachPty, killPty, killPtys, ptyParams } from "./pty";
@@ -166,6 +167,7 @@ const account = createAccount({
     promisify(execFile)("/usr/sbin/scutil", ["--get", "ComputerName"])
       .then(({ stdout }) => stdout.trim() || hostname())
       .catch(() => hostname()),
+  computerKind,
   log: (message) => console.log(`[account] ${message}`),
 });
 

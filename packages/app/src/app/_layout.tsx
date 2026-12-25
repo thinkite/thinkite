@@ -21,6 +21,8 @@ import {
   SafeAreaProvider,
 } from "react-native-safe-area-context";
 import { Uniwind } from "uniwind";
+import { useAccountSync } from "@/lib/account-instance";
+import { ComputerScope } from "@/lib/computer-scope";
 import {
   DaemonClientProvider,
   useDaemonClient,
@@ -37,24 +39,9 @@ import { getThemePreference } from "@/lib/theme-preference";
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 SplashScreen.setOptions({ duration: 200, fade: true });
 
-// expo-router modal anchor: when a deep link / Universal Link lands
-// directly on the `/pair` modal (cold-launch from a tapped QR link),
-// the router needs a background route to materialize underneath the
-// modal — otherwise the iOS formSheet has nothing to attach to and
-// silently degrades into a fullscreen card.
-//
-// The anchor MUST point to a route that's currently accessible. With
-// Stack.Protected previously at the root, anchoring to either
-// `onboarding` or `(drawer)` broke the opposite state. Hoisting the
-// gating one level down into `app/(main)/_layout.tsx` lets us anchor
-// to the group itself — `(main)` is always reachable, and its inner
-// stack handles the unpaired/paired routing.
-export const unstable_settings = {
-  anchor: "(main)",
-};
-
 export default function RootLayout() {
   const scheme = useColorScheme() ?? "light";
+  useAccountSync();
 
   // Apply the persisted theme preference once on boot. `Uniwind.setTheme` drives
   // the className variants + Appearance.setColorScheme (→ every useColorScheme
@@ -78,6 +65,7 @@ export default function RootLayout() {
               {/* Headless: the Mac's dev servers on the phone's
                   localhost while the app is in the foreground. */}
               <PortForwarder />
+              <ComputerScope />
               <SafeAreaListener
                 onChange={({ insets }) => {
                   Uniwind.updateInsets(insets);
@@ -89,17 +77,19 @@ export default function RootLayout() {
                   <DaemonGate>
                     {/* BottomSheetProvider hosts the portal that the tool-call
                         `ModalBottomSheet` renders into. It MUST sit ABOVE the
-                        navigator (RootStack) so the portal — and its scrim —
+                        navigator (Stack) so the portal — and its scrim —
                         paint over the native UINavigationBar header: an in-tree
                         RN sheet nested inside a screen renders BELOW that native
                         bar (react-native-screens#525, gorhom#502). It MUST also
                         stay INSIDE SafeAreaProvider — the sheet calls
                         useSafeAreaFrame()/useSafeAreaInsets(), which throw with
                         no provider above them. Inside every app provider, just
-                        above RootStack, satisfies both; matches SWM's own
+                        above the Stack, satisfies both; matches SWM's own
                         example (SafeAreaProvider > BottomSheetProvider > nav). */}
                     <BottomSheetProvider>
-                      <RootStack />
+                      <Stack screenOptions={{ headerShown: false }}>
+                        <Stack.Screen name="(main)" />
+                      </Stack>
                     </BottomSheetProvider>
                   </DaemonGate>
                 </ThemeProvider>
@@ -109,59 +99,6 @@ export default function RootLayout() {
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
-  );
-}
-
-/**
- * Root Stack — just two siblings:
- *
- *   - `pair` — UL landing modal (formSheet, half-detent). Always
- *     accessible because cold-launch UL has no history to fall back
- *     on; this slot has to be unguarded.
- *   - `(main)` — group hosting the real app surface. Its own
- *     `_layout.tsx` runs the Stack.Protected gating between
- *     `onboarding` (unpaired) and `(drawer) / settings / dev/*`
- *     (paired).
- *
- * Anchor (declared above) points at `(main)` so the formSheet has a
- * stable background regardless of paired state. URL paths are
- * unaffected: route groups are URL-transparent.
- *
- * DaemonGate (below) still gates the entire Stack on `isInitialized`
- * to keep the native splash up until the daemon-client state settles.
- */
-function RootStack() {
-  const colorScheme = useColorScheme() ?? "light";
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(main)" />
-      <Stack.Screen
-        name="pair"
-        options={{
-          presentation: "formSheet",
-          // [0.5] = half-screen detent. The named `"medium"` literal is
-          // only available on the lower-level react-native-screens type;
-          // expo-router's wrapper accepts `number[] | "fitToContents"`.
-          sheetAllowedDetents: [0.5],
-          sheetGrabberVisible: true,
-          title: "",
-          // Static `true` so the Stack.Toolbar X-button inside pair.tsx
-          // adds an item to an already-visible header instead of
-          // flipping headerShown from false→true after mount. Without
-          // this, react-native-screens warns "Dynamically changing
-          // header's visibility in modals will result in remounting the
-          // screen" (validated inside NativeStackView.tsx whenever
-          // stackPresentation !== 'push').
-          headerShown: true,
-          contentStyle: {
-            backgroundColor:
-              colorScheme === "dark"
-                ? "rgba(28,28,30,0.6)"
-                : "rgba(255,255,255,0.6)",
-          },
-        }}
-      />
-    </Stack>
   );
 }
 
@@ -180,8 +117,7 @@ function RootStack() {
 //     view so a daemon-down boot shows live feedback instead of sitting
 //     on a frozen splash / blank screen for the whole CONNECT_TIMEOUT_MS.
 //
-// Pair-vs-main branching is NOT done here — that lives inside `(main)/_layout`
-// via `Stack.Protected` guards on `isUnpaired`.
+// Which screen to show is NOT decided here: see `(main)/_layout`.
 function DaemonGate({ children }: { children: React.ReactNode }) {
   const { isInitialized, isLoading, error, reset } = useDaemonClient();
   const [graceElapsed, setGraceElapsed] = useState(false);
@@ -222,8 +158,8 @@ function DaemonGate({ children }: { children: React.ReactNode }) {
 }
 
 // Pre-init connecting screen, shown once the splash-grace elapses and the
-// initial handshake is still in flight — most visibly when the Mac daemon
-// is asleep / not running, where the handshake runs the full
+// initial handshake is still in flight — most visibly when the Mac is
+// asleep / Thinkite is not running there, where the handshake runs the full
 // CONNECT_TIMEOUT_MS before the boot path falls to `offline`. The daemon
 // hint appears after a few seconds so a slightly-slow-but-fine connect
 // doesn't flash it.
@@ -237,11 +173,11 @@ function Connecting() {
     <SafeAreaView className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
       <ActivityIndicator />
       <Text className="mt-4 text-base font-medium text-gray-900 dark:text-gray-100">
-        Connecting to daemon…
+        Connecting to your computer…
       </Text>
       {showHint ? (
         <Text className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
-          Make sure the Thinkite daemon is running on your Mac.
+          Make sure Thinkite is open on it.
         </Text>
       ) : null}
     </SafeAreaView>
@@ -260,7 +196,7 @@ function ConnectError({
   return (
     <SafeAreaView className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
       <Text className="text-base font-medium text-red-600 dark:text-red-400">
-        Couldn't connect to daemon
+        Couldn't connect
       </Text>
       <Text className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
         {message}

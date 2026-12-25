@@ -9,8 +9,7 @@ import { join } from "node:path";
 
 /**
  * `$THINKITE_HOME/daemon.lock` records that a daemon owns this home, so
- * that one-shot CLI commands (notably `thinkite pair`) can detect it and
- * refuse to spawn a competing one.
+ * that a second process can detect it and not start a competing one.
  *
  * The daemon doesn't bind a local port — remote transport is the iroh
  * endpoint (relays + pkarr discovery + direct QUIC paths).

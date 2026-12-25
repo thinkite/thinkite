@@ -15,6 +15,7 @@ import * as SecureStore from "expo-secure-store";
 export type ThemePref = "light" | "dark" | "system";
 
 const KEY = "sidecode.theme.v1";
+export const THEME_QUERY_KEY = ["themePreference"] as const;
 
 export async function getThemePreference(): Promise<ThemePref> {
   const v = await SecureStore.getItemAsync(KEY);

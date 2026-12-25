@@ -3,10 +3,16 @@ import { useCallback, useMemo, useState } from "react";
 import { Platform, useColorScheme, View } from "react-native";
 import { Drawer } from "react-native-drawer-layout";
 import { SessionListSidebar } from "@/components/session-list-sidebar";
+import { account } from "@/lib/account-instance";
 import { DrawerUIContext } from "@/lib/drawer-ui";
 import { haptics } from "@/lib/haptics";
 
 const CARD_RADIUS = Platform.OS === "ios" ? 53 : 0;
+
+/** The drawer offers the account's computers: read them as it opens. */
+function refreshComputers(): void {
+  account.refresh().catch(() => undefined);
+}
 
 /**
  * Drawer layout — wraps the session screens with a sidebar (the session
@@ -78,6 +84,7 @@ export default function DrawerLayout() {
   const openDrawer = useCallback(() => {
     if (open) return;
     haptics.drawerToggle();
+    refreshComputers();
     setTransitioningSessionId(null);
     setOpen(true);
   }, [open]);
@@ -107,7 +114,10 @@ export default function DrawerLayout() {
           // mount/resync echoes arrive with `open` unchanged — so the
           // state-change check dedupes all of them). Clear the transitioning id
           // too: a swipe that reverses an in-flight close means we're opening now.
-          if (!open) haptics.drawerToggle();
+          if (!open) {
+            haptics.drawerToggle();
+            refreshComputers();
+          }
           setTransitioningSessionId(null);
           setOpen(true);
         }}
@@ -134,7 +144,7 @@ export default function DrawerLayout() {
         drawerType="back"
         overlayStyle={{ backgroundColor: "transparent" }}
         drawerStyle={{
-          width: "80%",
+          width: "88%",
           backgroundColor: scheme === "dark" ? "#000000" : "#ffffff",
         }}
         swipeEdgeWidth={120}

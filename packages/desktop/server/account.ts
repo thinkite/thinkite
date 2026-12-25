@@ -24,6 +24,7 @@ import { join } from "node:path";
 import type { Daemon } from "@thinkite/daemon";
 import {
   type AccountApiError,
+  type ComputerKind,
   type ComputerList,
   type DeviceList,
   type RegisterComputerRequest,
@@ -89,6 +90,7 @@ export interface AccountOptions {
   vault: Vault;
   appVersion: string;
   computerName: () => Promise<string>;
+  computerKind: () => Promise<ComputerKind>;
   fetch?: typeof fetch;
   log?: (message: string) => void;
 }
@@ -109,7 +111,11 @@ interface CallInit {
 
 const FILE_NAME = "account.json";
 const REQUEST_TIMEOUT_MS = 10_000;
-const SYNC_INTERVAL_MS = 5 * 60_000;
+/** Well over the five minutes after which the service's idle database goes
+ *  to sleep, or one computer would keep it awake for good. Access does not
+ *  wait for this check: once a computer is off the list, the credentials
+ *  for it run out within ten minutes. */
+const SYNC_INTERVAL_MS = 30 * 60_000;
 
 interface AccountFile {
   version: 1;
@@ -451,6 +457,7 @@ export function createAccount(options: AccountOptions) {
           method: "PUT",
           body: {
             name: (await options.computerName()).slice(0, 100),
+            kind: await options.computerKind(),
             ...host.signRegistration(userId),
           } satisfies RegisterComputerRequest,
         });

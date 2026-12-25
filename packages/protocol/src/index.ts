@@ -5,8 +5,10 @@ import type { CredentialRejectReason } from "./credential.ts";
 export {
   type AccountApiError,
   type AccountApiErrorCode,
+  COMPUTER_KINDS,
   COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
   type Computer,
+  type ComputerKind,
   type ComputerList,
   computerRegistrationMessage,
   type Device,
@@ -125,102 +127,6 @@ export function outdatedSide(remote: string): "local" | "remote" | null {
   if (!semver.valid(remote) || !semver.valid(PROTOCOL_VERSION)) return null;
   if (semver.eq(remote, PROTOCOL_VERSION)) return null;
   return semver.lt(remote, PROTOCOL_VERSION) ? "remote" : "local";
-}
-
-// ─── Pair offer ────────────────────────────────────────────────────────────
-//
-// The QR carries just enough to dial + identity-verify the daemon.
-// Connection itself is iroh QUIC: `daemonIdentityPublicKey` IS the
-// daemon's iroh EndpointId, so the client dials it directly (relays +
-// pkarr discovery resolve it to reachable addresses) and the QUIC
-// handshake proves the daemon holds the matching private key.
-//
-// Two fields:
-//   - `daemonIdentityPublicKey` — base64url ed25519 raw pubkey ==
-//     iroh EndpointId. The 16-hex daemon fingerprint is
-//     `sha256(pubkey).slice(0,16)` — derived, not transmitted.
-//   - `serviceName` — `os.hostname()` snapshot for the iOS confirm UI.
-//
-// The QR carries no expiry. Admission of an unknown pubkey is gated
-// daemon-side by "is the desktop app's Pair window open" — that flag, not the
-// QR, is the authority on "can a fresh client pair right now." A stale
-// screenshot is harmless once the window closes.
-
-export const PAIR_OFFER_VERSION = 2;
-
-export interface PairOfferFrame {
-  type: "pair.offer";
-  v: number;
-  /** base64url ed25519 raw pubkey. */
-  daemonIdentityPublicKey: string;
-  serviceName: string;
-}
-
-/**
- * On-the-wire pair offer with one-character keys. The QR is the only
- * place this frame ever appears, and every character in the QR payload
- * costs us ~1 module in the rendered grid. Compacting to single letters
- * keeps the QR a couple version steps smaller.
- */
-export interface PairOfferWire {
-  v: number;
-  /** daemonIdentityPublicKey */
-  k: string;
-  /** serviceName */
-  s: string;
-}
-
-export function toPairOfferWire(offer: PairOfferFrame): PairOfferWire {
-  return { v: offer.v, k: offer.daemonIdentityPublicKey, s: offer.serviceName };
-}
-
-/** A scanned QR is outside input: checked field by field, throwing on
- *  anything that is not a pair offer. */
-export function fromPairOfferWire(wire: unknown): PairOfferFrame {
-  const w = wire as Partial<Record<keyof PairOfferWire, unknown>> | null;
-  if (
-    typeof w !== "object" ||
-    w === null ||
-    !Number.isInteger(w.v) ||
-    typeof w.k !== "string" ||
-    typeof w.s !== "string"
-  )
-    throw new Error("not a pair offer");
-  return {
-    type: "pair.offer",
-    v: w.v as number,
-    daemonIdentityPublicKey: w.k,
-    serviceName: w.s,
-  };
-}
-
-/** Encode a pair offer to its QR wire form: base64url of UTF-8 JSON. */
-export function encodePairOffer(offer: PairOfferFrame): string {
-  const json = JSON.stringify(toPairOfferWire(offer));
-  return base64urlEncodeUtf8(json);
-}
-
-/** Decode the wire form produced by `encodePairOffer`. */
-export function decodePairOfferPayload(payload: string): PairOfferFrame {
-  return fromPairOfferWire(JSON.parse(base64urlDecodeUtf8(payload)));
-}
-
-function base64urlEncodeUtf8(s: string): string {
-  const bytes = new TextEncoder().encode(s);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    bin += String.fromCharCode(bytes[i]);
-  }
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function base64urlDecodeUtf8(b64: string): string {
-  const padded = b64 + "===".slice(0, (4 - (b64.length % 4)) % 4);
-  const std = padded.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(std);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-  return new TextDecoder().decode(bytes);
 }
 
 // ─── Git changes: live subscription (workspace info bar) ──────────────────

@@ -1,0 +1,169 @@
+import { SymbolView } from "expo-symbols";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
+import { account, messageOf, useAccount } from "@/lib/account-instance";
+import { computerIcon } from "@/lib/computer-icon";
+
+/** The Mac side is done by hand, and shows up here within a few seconds. */
+const POLL_MS = 4000;
+
+/**
+ * `/computers`: signed in, but on no computer. Either the account has none
+ * yet, and this says how to add the first (the app goes to it as soon as it
+ * appears), or there are several to choose from. Choosing one flips the
+ * route gate in `(main)/_layout.tsx`.
+ */
+export default function ComputersRoute() {
+  const email = useAccount((s) => s.user?.email ?? "");
+  const computers = useAccount((s) => s.computers);
+  const notice = useAccount((s) => s.notice);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (AppState.currentState !== "background") {
+        try {
+          await account.refresh();
+          if (alive) setError(null);
+        } catch (err) {
+          if (alive) setError(messageOf(err));
+        }
+      }
+      if (alive) timer = setTimeout(() => void poll(), POLL_MS);
+    };
+    void poll();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  const empty = computers !== null && computers.length === 0;
+
+  return (
+    <View className="flex-1 bg-white dark:bg-black">
+      <ScrollView
+        contentContainerClassName="grow px-6 pb-6 pt-safe-offset-16"
+        alwaysBounceVertical={false}
+      >
+        <Text className="text-3xl font-bold text-black dark:text-white">
+          {empty ? "Add your Mac" : "Choose a computer"}
+        </Text>
+        {notice?.type === "computer_gone" ? (
+          <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
+            {`Remote control is off for ${notice.name}. Switch it on there to use it again.`}
+          </Text>
+        ) : empty ? (
+          <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
+            Do this once on the Mac you want to use from here.
+          </Text>
+        ) : null}
+
+        {computers === null ? (
+          error === null ? (
+            <ActivityIndicator className="mt-12" />
+          ) : null
+        ) : empty ? (
+          <View className="mt-8 gap-6">
+            <Step n={1} title="Open Thinkite on your Mac">
+              Get it at thinkite.dev/mac.
+            </Step>
+            <Step n={2} title="Sign in with the same email">
+              {email}
+            </Step>
+            <Step n={3} title="Switch on “Allow remote control”">
+              It is in Settings, under Account. Your Mac then opens here by
+              itself.
+            </Step>
+          </View>
+        ) : (
+          <View className="mt-8 overflow-hidden rounded-2xl bg-gray-100 dark:bg-neutral-900">
+            {computers.map((computer, i) => (
+              <Pressable
+                key={computer.publicKey}
+                accessibilityRole="button"
+                className={`flex-row items-center gap-3 px-4 py-4 active:bg-gray-200 dark:active:bg-neutral-800 ${
+                  i === 0
+                    ? ""
+                    : "border-t border-gray-200 dark:border-neutral-800"
+                }`}
+                onPress={() => void account.select(computer.publicKey)}
+              >
+                <Image source={computerIcon(computer)} className="size-7" />
+                <Text
+                  className="flex-1 text-lg text-black dark:text-white"
+                  numberOfLines={1}
+                >
+                  {computer.name}
+                </Text>
+                <SymbolView
+                  name="chevron.right"
+                  size={14}
+                  tintColor="#8E8E93"
+                />
+              </Pressable>
+            ))}
+          </View>
+        )}
+
+        {error === null ? null : (
+          <Text className="mt-6 text-sm text-red-500">{error}</Text>
+        )}
+      </ScrollView>
+
+      <View className="items-center px-6 pb-safe-offset-4">
+        <Text
+          className="text-sm text-gray-500 dark:text-gray-400"
+          numberOfLines={1}
+        >
+          {`Signed in as ${email}`}
+        </Text>
+        <Pressable
+          className="mt-2"
+          hitSlop={8}
+          onPress={() => void account.signOut()}
+        >
+          <Text className="text-sm text-gray-900 underline dark:text-gray-200">
+            Sign out
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+function Step({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: string;
+}) {
+  return (
+    <View className="flex-row gap-4">
+      <View className="h-8 w-8 items-center justify-center rounded-full bg-blue-500/15">
+        <Text className="text-base font-semibold text-blue-500">{n}</Text>
+      </View>
+      <View className="flex-1">
+        <Text className="text-lg font-semibold text-black dark:text-white">
+          {title}
+        </Text>
+        <Text className="mt-0.5 text-base text-gray-500 dark:text-gray-400">
+          {children}
+        </Text>
+      </View>
+    </View>
+  );
+}

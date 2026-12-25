@@ -1,4 +1,5 @@
 import {
+  type CredentialRejectReason,
   isProtocolCompatible,
   outdatedSide,
   PROTOCOL_VERSION,
@@ -97,18 +98,31 @@ export class IncompatibleProtocolError extends Error {
   }
 }
 
+/** The computer refused the credential. Not terminal: the next attempt
+ *  brings a new one, and what stands in the way (another account signed in
+ *  there, a clock that is off) can clear on the computer. */
+export class CredentialRefusedError extends Error {
+  readonly reason: CredentialRejectReason | null;
+  constructor(reason: CredentialRejectReason | null) {
+    super(`credential refused: ${reason ?? "no reason given"}`);
+    this.name = "CredentialRefusedError";
+    this.reason = reason;
+  }
+}
+
 /**
- * Wire-version handshake, shared by every transport: send `hello`,
- * resolve on a compatible `server_info`, reject on the daemon's
- * `incompatible_protocol` error (or an incompatible server_info —
- * defense in depth against asymmetric compat-rule drift), transport
- * close, or the deadline.
+ * The opening handshake, shared by every transport: send `hello` with the
+ * connect credential, resolve on a compatible `server_info`, reject on the
+ * daemon's `incompatible_protocol` error (or an incompatible server_info —
+ * defense in depth against asymmetric compat-rule drift), a refused
+ * credential, transport close, or the deadline.
  *
  * Uses the wire's frame/close listener slots and clears them on
  * settle — the caller installs its own runtime listeners afterwards.
  */
 export function helloHandshake(
   wire: WireTransport,
+  credential: string,
   deadlineAt: number,
   timeoutMessage: string,
 ): Promise<void> {
@@ -137,7 +151,12 @@ export function helloHandshake(
         code?: string;
         message?: string;
         protocolVersion?: string;
+        reason?: CredentialRejectReason;
       };
+      if (frame.type === "error" && frame.code === "unauthenticated") {
+        finish(() => reject(new CredentialRefusedError(frame.reason ?? null)));
+        return;
+      }
       if (frame.type === "error" && frame.code === "incompatible_protocol") {
         // Keep the daemon's diagnostic text (which version it wanted,
         // which we sent) in a console.warn for debugging; user-facing
@@ -167,7 +186,11 @@ export function helloHandshake(
       // deadline rather than guess at it.
     });
     try {
-      wire.send({ type: "hello", protocolVersion: PROTOCOL_VERSION });
+      wire.send({
+        type: "hello",
+        protocolVersion: PROTOCOL_VERSION,
+        credential,
+      });
     } catch (err) {
       finish(() => reject(err instanceof Error ? err : new Error(String(err))));
     }

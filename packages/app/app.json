@@ -10,7 +10,6 @@
     "ios": {
       "icon": "./assets/thinkite.icon",
       "bundleIdentifier": "dev.thinkite.ios",
-      "associatedDomains": ["applinks:sidecode.app", "applinks:thinkite.dev"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -51,12 +50,6 @@
         }
       ],
       "expo-secure-store",
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Allow Thinkite to scan pair QR codes from your Mac."
-        }
-      ],
       [
         "expo-image-picker",
         {

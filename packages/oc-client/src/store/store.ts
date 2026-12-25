@@ -187,6 +187,9 @@ export interface OcStore {
   /** Read the session list and follow the bus. Resolves once the list is in. */
   start(): Promise<void>;
   stop(): void;
+  /** Stop, and forget everything read: the client is about to reach
+   *  another computer's service. The caller ends the old one's requests. */
+  reset(): void;
   flush(): void;
 
   /** Mark the session's latest finished turn as seen, for every client
@@ -669,11 +672,12 @@ export function createOcStore({
 
   async function start(): Promise<void> {
     if (events !== null) return;
-    events = new AbortController();
+    const run = new AbortController();
+    events = run;
     skipConnected = true;
     status.set({ status: "connecting", error: null });
     void subscribeEvents(client, onEvent, {
-      signal: events.signal,
+      signal: run.signal,
       // While there is no service, look again every 2 s: one that was just
       // started (by the first prompt, or another app) shows up promptly.
       maxBackoffMs: () => (status.get().status === "ready" ? 10_000 : 2_000),
@@ -681,8 +685,10 @@ export function createOcStore({
     });
     try {
       await loadSessions();
+      if (events !== run) return; // stopped meanwhile
       status.set({ status: "ready", error: null });
     } catch (error) {
+      if (events !== run) return;
       // No service yet (it may be started by the first prompt, or opened
       // later). The bus keeps retrying; its first connection reads
       // everything (resync) and makes the store ready.
@@ -698,6 +704,27 @@ export function createOcStore({
     for (const timer of settleTimers.values()) clearTimeout(timer);
     settleTimers.clear();
     status.set({ status: "idle", error: null });
+  }
+
+  function reset(): void {
+    stop();
+    if (frame !== undefined) clearTimeout(frame);
+    frame = undefined;
+    staged.length = 0;
+    recent.length = 0;
+    opening.clear();
+    outbox.clear();
+    sending.clear();
+    batch(() => {
+      session.info.set(() => ({}));
+      session.active.set(() => ({}));
+      session.message.set(() => ({}));
+      session.permission.set(() => ({}));
+      session.form.set(() => ({}));
+      session.paging.set(() => ({}));
+      session.failed.set(() => ({}));
+      replying.set(() => ({}));
+    });
   }
 
   // ---- reads ----
@@ -965,6 +992,7 @@ export function createOcStore({
     },
     start,
     stop,
+    reset,
     flush,
     open,
     loadOlder,

@@ -1,3 +1,4 @@
+import type { Computer } from "@thinkite/protocol";
 import {
   createContext,
   type ReactNode,
@@ -8,21 +9,18 @@ import {
   useRef,
   useState,
 } from "react";
+import { account, useAccount } from "./account-instance";
 import {
-  clearPairedDaemon,
   type DaemonClient,
   daemonClient,
-  decodePairOffer,
-  getPairedDaemon,
   IncompatibleProtocolError,
-  type PairedDaemon,
   Transport,
 } from "./daemon-client";
 import { loadOrCreateIdentity } from "./identity";
 
 // Reconnect tuning — paseo's defaults (`packages/server/src/client/daemon-client.ts`).
 // Curve: 1.5s, 3s, 6s, 12s, 24s, 30s, 30s, ... (capped). No max attempts —
-// retry forever; user can manually unpair if it never recovers.
+// retry forever; the user can go to another computer if it never recovers.
 const RECONNECT_BASE_DELAY_MS = 1500;
 const RECONNECT_MAX_DELAY_MS = 30_000;
 const reconnectDelayMs = (attempt: number): number =>
@@ -43,44 +41,36 @@ const facade = daemonClient;
  *
  * `connecting.attempt` and `offline.attempt` track the position in the
  * exponential-backoff sequence. `attempt === 0` means "first try since
- * pair / reset / mount". On a successful connect the counter resets so
- * that a brief drop heals quickly with a 1.5s retry, not a 30s one.
+ * launch / reset / going to this computer". On a successful connect the
+ * counter resets so that a brief drop heals quickly with a 1.5s retry, not
+ * a 30s one.
  *
- * Post-facade-refactor: state no longer carries the live client (the
- * `DaemonClient` facade is stable for the Provider's lifetime and held
- * in a ref). State is purely the connection-status machine; consumers
- * always get back the same facade instance via context.
- *
- * Axis note: this is the connection-HEALTH machine. The IDENTITY axis
- * (paired vs not) lives in the separate `paired` field, which is what the
- * route gate (`isUnpaired`) reads. `unpaired` here is just this machine's
- * resting value when there's no credential — set atomically with
- * `setPaired(null)`, used only for badge derivation. Do NOT route off it;
- * route off `paired` so health transitions can't move the user between
- * onboarding and main.
+ * Axis note: this is the connection-HEALTH machine. WHICH computer the app
+ * is on is the account's to say (`selected` in account.ts), and is what the
+ * route gate reads. Do NOT route off health: a dropped connection must not
+ * move the user off the main UI.
  */
 type DaemonState =
   | { status: "connecting"; attempt: number }
   | { status: "ready" }
   | { status: "offline"; reason?: string; attempt: number }
-  | { status: "unpaired" } // resting value when paired === null (not the route signal)
   | { status: "error"; error: Error };
 
+const FIRST_TRY: DaemonState = { status: "connecting", attempt: 0 };
+const NOT_CONNECTED = { publicKey: null, state: FIRST_TRY };
+
 /**
- * Public 4-tone status for UI badges. Maps to paseo's
- * `HostRuntimeConnectionStatus` (minus `idle`, since sidecode collapses
- * pre-pair into a separate `unpaired` flag). `null` when in `unpaired`
- * state — there's nothing to show until the user pairs.
+ * Public 4-tone status for UI badges. `null` when the app is on no computer
+ * — there's nothing to show.
  *
- * Tone convention (matches paseo, see `packages/app/src/utils/daemons.ts`):
  *   online      → success (green)
- *   connecting  → warning (amber) — actively trying
- *   offline     → warning (amber) — waiting for next backoff slot
+ *   connecting  → actively trying
+ *   offline     → waiting for next backoff slot
  *   error       → destructive (red) — terminal handshake failure
  */
 export type ConnectionStatus = "connecting" | "online" | "offline" | "error";
 
-function deriveConnectionStatus(state: DaemonState): ConnectionStatus | null {
+function deriveConnectionStatus(state: DaemonState): ConnectionStatus {
   switch (state.status) {
     case "connecting":
       return "connecting";
@@ -90,8 +80,6 @@ function deriveConnectionStatus(state: DaemonState): ConnectionStatus | null {
       return "offline";
     case "error":
       return "error";
-    case "unpaired":
-      return null;
   }
 }
 
@@ -113,7 +101,7 @@ export function statusColor(status: ConnectionStatus | null): string {
     case "error":
       return "#FF3B30"; // systemRed — terminal handshake failure
     case null:
-      return "#8E8E93"; // page should be unmounted while unpaired, defensive
+      return "#8E8E93";
   }
 }
 
@@ -137,473 +125,230 @@ interface DaemonClientContextValue {
    *  lifetime. Use this for all RPCs; the underlying Transport gets
    *  swapped on each reconnect transparently. */
   client: DaemonClient;
-  state: DaemonState;
-  paired: PairedDaemon | null;
-  /** Sticky protocol-mismatch record — survives retry windows (where
-   *  `state` flips to `connecting`). Non-null ⟺ the update-required
-   *  route gate is up. Cleared on successful handshake or unpair(). */
+  /**
+   * The computer the app is on, whether or not it can be reached: UI keeps
+   * its name through `offline` and the reconnect loop. Null when signed out
+   * or none is chosen, and then the route gate shows the screens for that.
+   */
+  computer: Computer | null;
+  /** True during any in-flight handshake (the first, and every reconnect). */
+  isLoading: boolean;
+  /** Sticky: true once there is something to show — no computer to connect
+   *  to, or a first connection attempt that ended either way. Use this for
+   *  one-shot UX like the splash gate. */
+  isInitialized: boolean;
+  error: Error | null;
+  /** The protocol mismatch that blocks this computer, else null. Sticky
+   *  through retries, unlike `error`; the update-required route gate keys
+   *  off it, and its `outdatedSide` picks that screen's copy + action. */
   protocolError: IncompatibleProtocolError | null;
-  initialized: boolean;
+  /** 4-tone status for UI badges; null when on no computer. */
+  connectionStatus: ConnectionStatus | null;
+  /** Tear down the current connection (if any) and connect again. */
   reset: () => void;
-  /**
-   * Run a first-time pair using a base64url-encoded `pair.offer` (the
-   * payload from `sidecode pair`'s QR or the printed base64 fallback).
-   * Resolves on successful handshake; subsequent reset()s will go
-   * through the trusted-reconnect path automatically. Throws on
-   * malformed payload, expired offer, or handshake failure.
-   */
-  pair: (offerB64: string) => Promise<void>;
-  /**
-   * Tear down the current connection, wipe the persisted PairedDaemon,
-   * and flip to `unpaired`. The root layout's `Stack.Protected` guard
-   * picks this up and routes the user back to /onboarding automatically
-   * — no imperative navigation needed at the call site.
-   */
-  unpair: () => Promise<void>;
 }
 
 const Ctx = createContext<DaemonClientContextValue | null>(null);
 
 /**
- * Owns the app's single live daemon connection. On mount it tries the
- * trusted-reconnect path; if no PairedDaemon is on disk, it lands on
- * `unpaired` so the layout can route to the pair screen.
+ * Owns the app's single live daemon connection: to the computer the
+ * account has selected, following it from one to the next.
  *
- * Auto-reconnect: every connection failure — the initial boot handshake
- * included — schedules an exponential-backoff retry and KEEPS the paired
- * credential. We never clear the pairing on a connect failure: a failure
- * is overwhelmingly a transient unreachable daemon (Mac asleep, daemon
- * not running, network blip), and silently wiping on every daemon-down
- * would force a QR re-scan on the next launch. A genuinely-dead pairing
- * (e.g. the daemon's identity actually rotated) just sits at `offline`
- * until the user clears it explicitly via Settings → Forget host
- * (`unpair()`). This mirrors paseo, where host removal is only ever an
- * explicit, confirmed user action — never an automatic connect-failure
- * side effect.
- *
- * `pair()` introduces new credentials. `reset()` re-runs the boot path
- * with whatever's already persisted. `unpair()` is the explicit user
- * teardown — the ONLY path that clears the stored credential.
+ * Auto-reconnect: every connection failure — the first handshake included —
+ * schedules an exponential-backoff retry and leaves the selection alone. A
+ * failure is overwhelmingly a transient unreachable daemon (Mac asleep,
+ * Thinkite not running or signed out there, network blip). The selection
+ * only changes when the user picks another computer, signs out, or the
+ * computer leaves the account's list (its remote control was switched off,
+ * or it was removed).
  *
  * Wrap any tree that calls `useDaemonClient()` (typically inside
  * `<QueryClientProvider>` at the layout root).
  */
 export function DaemonClientProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<DaemonState>({
-    status: "connecting",
-    attempt: 0,
-  });
-  // Sticky: flips to true on the first reach of any settled state, never
-  // flips back. Splash UX keys off this — `isLoading` flickers on every
-  // reset/reconnect and would otherwise re-mount the splash branch.
-  const [initialized, setInitialized] = useState(false);
-  // The persisted `PairedDaemon` record — orthogonal to connection state.
-  // Set when a successful `pair()` writes credentials, or when boot
-  // `getPairedDaemon()` finds them. Cleared only by `unpair()` or the
-  // initial-boot identity-rotation fallback. Stays populated through
-  // `offline` / reconnect-loop windows so settings UI keeps showing
-  // hostname / fingerprint / addresses while the WS is dropped.
-  const [paired, setPaired] = useState<PairedDaemon | null>(null);
-  // Sticky protocol-mismatch record. Set when a handshake fails with
-  // IncompatibleProtocolError; cleared ONLY on a successful handshake or
-  // unpair(). Deliberately NOT derived from `state` — a retry flips
-  // `state` to `connecting` (error gone) and the update-required route
-  // guard would flicker back to the main UI mid-retry. The screen stays
-  // up through retries and reads the LAST mismatch's direction/copy.
-  const [protocolError, setProtocolError] =
-    useState<IncompatibleProtocolError | null>(null);
-  // Bumped on every (re)connect / pair / unpair. In-flight async work
-  // detects supersession by comparing its captured epoch to the current
-  // value; mismatch = bail out without touching state.
+  const accountReady = useAccount((s) => s.ready);
+  const computer = useAccount((s) => s.selected);
+  const publicKey = computer?.publicKey ?? null;
+
+  // Both records name the computer they are about. After a switch they
+  // still hold the last one's until the new connection reports, and must
+  // not be read as this one's.
+  const [connection, setConnection] = useState<{
+    publicKey: string | null;
+    state: DaemonState;
+  }>(NOT_CONNECTED);
+  // Set when a handshake fails with IncompatibleProtocolError; cleared ONLY
+  // on a successful handshake. Deliberately NOT derived from the state — a
+  // retry flips that to `connecting` (error gone) and the update-required
+  // route guard would flicker back to the main UI mid-retry.
+  const [mismatch, setMismatch] = useState<{
+    publicKey: string;
+    error: IncompatibleProtocolError;
+  } | null>(null);
+  // Sticky: flips to true on the first settled attempt, never flips back.
+  // Splash UX keys off this — `isLoading` flickers on every reconnect and
+  // would otherwise re-mount the splash branch.
+  const [settled, setSettled] = useState(false);
+
+  // Bumped on every (re)connect and teardown. In-flight async work detects
+  // supersession by comparing its captured epoch to the current value;
+  // mismatch = bail out without touching state.
   const epochRef = useRef(0);
   const transportRef = useRef<Transport | null>(null);
-  // Pending reconnect schedule. Cleared on user-initiated transitions
-  // (reset / pair / unpair) and on provider unmount.
+  // Pending reconnect schedule. Cleared on every teardown.
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Auto-reconnect master switch. `false` while disposing (unmount /
-  // unpair) so a late-firing onUnexpectedClose / timer doesn't resurrect
-  // a doomed connection. Re-armed by `connect()` and `pair()`.
-  const shouldReconnectRef = useRef(true);
-  const clearReconnectTimer = useCallback(() => {
+
+  /** Drop the connection and whatever was about to replace it. */
+  const teardown = useCallback(() => {
+    epochRef.current += 1;
     if (reconnectTimerRef.current !== null) {
       clearTimeout(reconnectTimerRef.current);
       reconnectTimerRef.current = null;
     }
+    // Detach BEFORE closing — facade re-arms its readyPromise so any
+    // in-flight RPC blocks until the next attach instead of resolving
+    // against a dead transport. Then close the old transport.
+    const transport = transportRef.current;
+    transportRef.current = null;
+    if (transport !== null) facade._detachTransport();
+    transport?.close();
   }, []);
 
-  // `connect` (declared below) hands the two callbacks that follow to timers
-  // and to the transport's close handler, and they call `reconnect` back. A
-  // hook dependency would be a cycle, so they reach it through this ref,
-  // which the effect after `reconnect` keeps current. They only run from a
-  // timer or a transport close, never before the first commit.
-  const connectRef = useRef<(attempt: number) => void>(() => {});
-
-  /**
-   * Auto-reconnect entrypoint, called when a live transport closes
-   * unexpectedly.
-   *
-   * The `epoch` argument is captured per fresh client so a late-firing
-   * close (e.g. WS dies milliseconds after `unpair()` bumped the epoch)
-   * is dropped instead of triggering a ghost reconnect. First retry
-   * uses `attempt: 1` since this branch is only reached after at least
-   * one successful connection.
-   */
-  const handleUnexpectedClose = useCallback(
-    (epoch: number) => {
-      if (epoch !== epochRef.current) return;
-      if (!shouldReconnectRef.current) return;
-      clearReconnectTimer();
-      // Phase-4 measurement log: timestamp of loss DETECTION (QUIC idle /
-      // ICE failure / dc close — however the wire noticed).
-      console.log(`[transport] lost ${new Date().toISOString()}`);
-      setState({ status: "offline", attempt: 0 });
-      const delay = reconnectDelayMs(0);
-      reconnectTimerRef.current = setTimeout(() => {
-        reconnectTimerRef.current = null;
-        if (epoch !== epochRef.current) return;
-        if (!shouldReconnectRef.current) return;
-        connectRef.current(1);
-      }, delay);
-    },
-    [clearReconnectTimer],
-  );
-
-  /**
-   * Boot-retry entrypoint — called when the initial handshake (or a
-   * subsequent retry of it) fails.
-   */
-  const handleBootRetry = useCallback((epoch: number, attempt: number) => {
-    reconnectTimerRef.current = null;
-    if (epoch !== epochRef.current) return;
-    if (!shouldReconnectRef.current) return;
-    connectRef.current(attempt + 1);
-  }, []);
+  // `connect` hands timers and the transport's close handler a way back to
+  // `reconnect`. A hook dependency would be a cycle, so they reach it
+  // through this ref, which the effect after `reconnect` keeps current.
+  const reconnectRef = useRef<(key: string, attempt: number) => void>(() => {});
 
   const connect = useCallback(
-    (attempt: number = 0) => {
-      epochRef.current += 1;
+    (key: string, attempt: number) => {
+      teardown();
       const epoch = epochRef.current;
-
-      clearReconnectTimer();
-      // Detach BEFORE closing — facade re-arms its readyPromise so any
-      // in-flight RPC blocks until the next attach instead of resolving
-      // against a dead transport. Then close the old transport.
-      const prevTransport = transportRef.current;
-      transportRef.current = null;
-      if (prevTransport !== null) facade._detachTransport();
-      prevTransport?.close();
-      shouldReconnectRef.current = true;
+      const settle = (state: DaemonState) => {
+        setConnection({ publicKey: key, state });
+        setSettled(true);
+      };
+      const retryIn = (delay: number, nextAttempt: number) => {
+        reconnectTimerRef.current = setTimeout(() => {
+          reconnectTimerRef.current = null;
+          if (epoch === epochRef.current)
+            reconnectRef.current(key, nextAttempt);
+        }, delay);
+      };
 
       void (async () => {
+        let transport: Transport;
         try {
           const identity = await loadOrCreateIdentity();
-          const loaded = await getPairedDaemon();
-          if (!loaded) {
-            if (epoch !== epochRef.current) return;
-            setPaired(null);
-            setState({ status: "unpaired" });
-            setInitialized(true);
-            return;
-          }
-          // Publish loaded paired record IMMEDIATELY — settings UI relies
-          // on this to keep showing hostname / fingerprint / addresses
-          // through the connecting + offline window. Decoupled from the
-          // connection state machine.
-          setPaired(loaded);
-          let transport: Transport;
-          try {
-            transport = await Transport.reconnect(identity, loaded);
-          } catch (err) {
-            if (epoch !== epochRef.current) return;
-            if (!shouldReconnectRef.current) return;
-            // Protocol mismatch is TERMINAL — retrying can't change a
-            // version check. Stop the auto-reconnect loop and surface a
-            // terminal `error` (the message names which side is outdated
-            // via `err.outdatedSide`); the user re-attempts via reset()
-            // after updating. KEEP `paired` so the update screen can
-            // still show host context, like the offline path.
-            if (err instanceof IncompatibleProtocolError) {
-              shouldReconnectRef.current = false;
-              setProtocolError(err);
-              setState({ status: "error", error: err });
-              setInitialized(true);
-              return;
-            }
-            // Boot reconnect failed. We deliberately do NOT clear the
-            // paired credential — a failure is overwhelmingly a transient
-            // unreachable daemon (Mac asleep, daemon not running, network
-            // blip), not a permanent identity rotation. Go offline +
-            // schedule a backoff retry, KEEP `paired` populated so the
-            // session list / settings keep their host context, and mark
-            // initialized so the splash hands off to the real UI instead
-            // of hanging on a blank screen for the whole handshake window.
-            // A genuinely-dead pairing just retries forever at `offline`;
-            // the user clears it via Settings → Forget host (`unpair()`).
-            const reason = err instanceof Error ? err.message : String(err);
-            const delay = reconnectDelayMs(attempt);
-            console.log(
-              `[transport] connect attempt=${attempt} failed (${reason}) — retry in ${delay}ms ${new Date().toISOString()}`,
-            );
-            setState({ status: "offline", reason, attempt });
-            reconnectTimerRef.current = setTimeout(
-              () => handleBootRetry(epoch, attempt),
-              delay,
-            );
-            setInitialized(true);
-            return;
-          }
-          if (epoch !== epochRef.current) {
-            transport.close();
-            return;
-          }
-          {
-            const d = transport.transportDiagnostics();
-            console.log(
-              `[transport] ready kind=${d.kind} wire=${d.wireMs}ms hello=${d.helloMs}ms attempt=${attempt} ${new Date().toISOString()}`,
-            );
-          }
-          transport.setOnUnexpectedClose(() => handleUnexpectedClose(epoch));
-          transportRef.current = transport;
-          // Attach to the stable facade — readyPromise resolves and
-          // every registered Subscription replays against the new
-          // transport (with sinceCursor + sinceEpoch hints for
-          // incremental resume).
-          facade._attachTransport(transport);
-          setProtocolError(null);
-          setState({ status: "ready" });
-          setInitialized(true);
+          transport = await Transport.connect(identity, key, {
+            get: (options) =>
+              account.credential(key, identity.publicKeyB64, options),
+            drop: () => account.dropCredential(key),
+          });
         } catch (err) {
           if (epoch !== epochRef.current) return;
-          setState({
-            status: "error",
-            error: err instanceof Error ? err : new Error(String(err)),
-          });
-          setInitialized(true);
+          // Protocol mismatch is TERMINAL — retrying can't change a version
+          // check. Stop the auto-reconnect loop; the user re-attempts via
+          // reset() after updating.
+          if (err instanceof IncompatibleProtocolError) {
+            setMismatch({ publicKey: key, error: err });
+            settle({ status: "error", error: err });
+            return;
+          }
+          const reason = err instanceof Error ? err.message : String(err);
+          const delay = reconnectDelayMs(attempt);
+          console.log(
+            `[transport] connect attempt=${attempt} failed (${reason}) — retry in ${delay}ms ${new Date().toISOString()}`,
+          );
+          settle({ status: "offline", reason, attempt });
+          retryIn(delay, attempt + 1);
+          return;
         }
+        if (epoch !== epochRef.current) {
+          transport.close();
+          return;
+        }
+        const d = transport.transportDiagnostics();
+        console.log(
+          `[transport] ready kind=${d.kind} wire=${d.wireMs}ms hello=${d.helloMs}ms attempt=${attempt} ${new Date().toISOString()}`,
+        );
+        transport.setOnUnexpectedClose(() => {
+          if (epoch !== epochRef.current) return;
+          // Timestamp of loss DETECTION, however the wire noticed.
+          console.log(`[transport] lost ${new Date().toISOString()}`);
+          setConnection({
+            publicKey: key,
+            state: { status: "offline", attempt: 0 },
+          });
+          retryIn(reconnectDelayMs(0), 1);
+        });
+        transportRef.current = transport;
+        // Attach to the stable facade — readyPromise resolves.
+        facade._attachTransport(transport);
+        setMismatch(null);
+        settle({ status: "ready" });
       })();
     },
-    [clearReconnectTimer, handleBootRetry, handleUnexpectedClose],
+    [teardown],
   );
-  // Every connect after the first shows `connecting` with its attempt; the
-  // first one starts in that state already.
+  // Every connect but a computer's first shows `connecting` with its
+  // attempt; the first is read that way already (see `state` below).
   const reconnect = useCallback(
-    (attempt: number) => {
-      setState({ status: "connecting", attempt });
-      connect(attempt);
+    (key: string, attempt: number) => {
+      setConnection({
+        publicKey: key,
+        state: { status: "connecting", attempt },
+      });
+      connect(key, attempt);
     },
     [connect],
   );
   useEffect(() => {
-    connectRef.current = reconnect;
+    reconnectRef.current = reconnect;
   }, [reconnect]);
 
-  // First-time pair via a freshly-scanned / pasted offer. The Transport.pair
-  // call persists PairedDaemon on success, so subsequent boots skip the
-  // pair screen. We bump the epoch to invalidate any in-flight connect()
-  // attempt (e.g. if connect() lost the race against pair()).
-  //
-  // Routing is gated on the identity axis (`paired`), not on connection
-  // health, so the route can't flicker mid-pair no matter what `state`
-  // does: `paired` stays null until the handshake succeeds, keeping the
-  // /onboarding `Stack.Protected` guard active throughout (OnboardingRoute
-  // and any stacked pair modal stay mounted, so their local error state
-  // survives a failed attempt). We still don't set `connecting` here —
-  // there's nothing to show; busy/spinner + error UI are owned locally by
-  // the caller (OnboardingRoute / PairModal). This context only mutates
-  // `paired`/`state` on outcome. (Before the identity-axis split, a
-  // `connecting` here would have flipped isUnpaired false and bounced the
-  // router, unmounting the modal and wiping its error — that coupling is
-  // gone now that the gate reads `paired`, not `state.status`.)
-  const pair = useCallback(
-    async (offerB64: string): Promise<void> => {
-      epochRef.current += 1;
-      const epoch = epochRef.current;
-      clearReconnectTimer();
-      shouldReconnectRef.current = true;
-
-      try {
-        const identity = await loadOrCreateIdentity();
-        const offer = decodePairOffer(offerB64);
-        const transport = await Transport.pair(identity, offer);
-        if (epoch !== epochRef.current) {
-          transport.close();
-          return;
-        }
-        // Transport.pair persists PairedDaemon synchronously before
-        // resolving, so this read always sees the freshly-written record.
-        const loaded = await getPairedDaemon();
-        if (!loaded) {
-          // Defensive — shouldn't happen, but if SecureStore lied we'd
-          // rather fall through to error than render `ready` with no
-          // `paired`.
-          transport.close();
-          throw new Error("paired record missing after successful pair");
-        }
-        if (epoch !== epochRef.current) {
-          transport.close();
-          return;
-        }
-        // Swap: detach old transport first, close it, attach new one.
-        const prevTransport = transportRef.current;
-        transportRef.current = null;
-        if (prevTransport !== null) facade._detachTransport();
-        prevTransport?.close();
-        transport.setOnUnexpectedClose(() => handleUnexpectedClose(epoch));
-        transportRef.current = transport;
-        facade._attachTransport(transport);
-        setPaired(loaded);
-        setProtocolError(null);
-        setState({ status: "ready" });
-        setInitialized(true);
-      } catch (err) {
-        if (epoch !== epochRef.current) return;
-        // State is already `unpaired` (we never flipped it). Just rethrow
-        // so the caller (OnboardingRoute / PairModal) can surface the
-        // error in its local UI state.
-        throw err;
-      }
-    },
-    [clearReconnectTimer, handleUnexpectedClose],
-  );
-
-  // Explicit user-initiated unpair (settings → host → "Forget host").
-  // Bumps the epoch like connect/pair so any in-flight reconnect is
-  // dropped, then closes the active client, wipes SecureStore, and flips
-  // state to `unpaired`. The root Stack.Protected guard does the route
-  // switch. Sets shouldReconnectRef to false so a late-firing
-  // onUnexpectedClose / backoff-timer-fire doesn't resurrect anything.
-  const unpair = useCallback(async (): Promise<void> => {
-    epochRef.current += 1;
-    shouldReconnectRef.current = false;
-    clearReconnectTimer();
-    const prevTransport = transportRef.current;
-    transportRef.current = null;
-    if (prevTransport !== null) facade._detachTransport();
-    prevTransport?.close();
-    await clearPairedDaemon();
-    setPaired(null);
-    setProtocolError(null);
-    setState({ status: "unpaired" });
-  }, [clearReconnectTimer]);
-
   useEffect(() => {
-    connect();
+    if (publicKey === null) return;
+    connect(publicKey, 0);
     return () => {
-      epochRef.current += 1;
-      shouldReconnectRef.current = false;
-      clearReconnectTimer();
-      const prevTransport = transportRef.current;
-      transportRef.current = null;
-      if (prevTransport !== null) facade._detachTransport();
-      prevTransport?.close();
+      teardown();
+      // Coming back to the same computer starts over, too.
+      setConnection(NOT_CONNECTED);
     };
-  }, [connect, clearReconnectTimer]);
+  }, [publicKey, connect, teardown]);
 
-  const reset = useCallback(() => reconnect(0), [reconnect]);
+  const reset = useCallback(() => {
+    if (publicKey !== null) reconnect(publicKey, 0);
+  }, [publicKey, reconnect]);
 
+  const state =
+    connection.publicKey === publicKey ? connection.state : FIRST_TRY;
   const value = useMemo<DaemonClientContextValue>(
     () => ({
       client: facade,
-      state,
-      paired,
-      protocolError,
-      initialized,
+      computer,
+      isLoading: computer !== null && state.status === "connecting",
+      isInitialized: accountReady && (computer === null || settled),
+      error: state.status === "error" ? state.error : null,
+      protocolError:
+        mismatch !== null && mismatch.publicKey === computer?.publicKey
+          ? mismatch.error
+          : null,
+      connectionStatus:
+        computer === null ? null : deriveConnectionStatus(state),
       reset,
-      pair,
-      unpair,
     }),
-    [state, paired, protocolError, initialized, reset, pair, unpair],
+    [accountReady, computer, state, mismatch, settled, reset],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-interface UseDaemonClientResult {
-  /** Stable facade reference, valid for the Provider's lifetime. RPCs
-   *  on this object await the underlying transport's readyPromise
-   *  internally; the facade survives every reconnect transparently.
-   *  Use `connectionStatus` / `isUnpaired` / `isInitialized` for UI
-   *  badges that need to show offline / connecting state. */
-  client: DaemonClient;
-  /**
-   * Persisted paired-daemon record (serviceName + daemon pubkey).
-   * Available throughout `ready` AND `offline` AND reconnect-loop
-   * windows — only `null` when there's no record on disk (initial
-   * unpaired, or after an explicit `unpair()` / first-boot identity-
-   * rotation fallback). Settings UI relies on this to keep showing host
-   * info while the transport is dropped.
-   */
-  paired: PairedDaemon | null;
-  /** True during any in-flight handshake (initial boot AND every reset/reconnect). */
-  isLoading: boolean;
-  /** True when there's no paired credential (`paired === null`) — the app
-   *  should route to the pair screen. This is the IDENTITY axis and the
-   *  ONLY signal the route gate depends on; it's deliberately decoupled
-   *  from connection health (connecting/ready/offline/error) so a transient
-   *  health state can never flip the onboarding↔main route. Distinct from
-   *  `error`: being unpaired is an expected first-launch state, not a fault. */
-  isUnpaired: boolean;
-  /** Sticky: true once we've reached any settled state (ready, unpaired,
-   *  or error). Use this for one-shot UX like the splash gate. */
-  isInitialized: boolean;
-  error: Error | null;
-  /** True while a protocol mismatch blocks this pairing — the
-   *  update-required route gate keys off this (alongside `isUnpaired`).
-   *  Sticky through retry windows, unlike `error`; details (direction,
-   *  copy, versions) are on `protocolError`. */
-  isProtocolBlocked: boolean;
-  /** The mismatch record behind `isProtocolBlocked` — `outdatedSide`
-   *  picks the update-required screen's copy + primary action. */
-  protocolError: IncompatibleProtocolError | null;
-  /**
-   * 4-tone status for UI badges (connecting / online / offline / error).
-   * `null` when there's nothing to show (`unpaired` — pair screen is
-   * already up). See ConnectionStatus type for tone mapping.
-   */
-  connectionStatus: ConnectionStatus | null;
-  /** Tear down the current connection (if any) and re-run the boot path. */
-  reset: () => void;
-  /** Run a first-time pair from a base64url offer string. */
-  pair: (offerB64: string) => Promise<void>;
-  /** Forget the paired host: close, wipe SecureStore, route to /onboarding. */
-  unpair: () => Promise<void>;
-}
-
-export function useDaemonClient(): UseDaemonClientResult {
+export function useDaemonClient(): DaemonClientContextValue {
   const v = useContext(Ctx);
   if (!v) {
     throw new Error(
       "useDaemonClient must be used inside <DaemonClientProvider>",
     );
   }
-  const {
-    client,
-    state,
-    paired,
-    protocolError,
-    initialized,
-    reset,
-    pair,
-    unpair,
-  } = v;
-  return {
-    client,
-    paired,
-    isLoading: state.status === "connecting",
-    // Routing keys off the IDENTITY axis (`paired`), never connection
-    // health. A health transition (connecting/ready/offline/error) must
-    // never flip the onboarding↔main route — only acquiring or clearing a
-    // credential does. `paired === null` ⟺ no credential ⟺ show pair screen.
-    isUnpaired: paired === null,
-    isInitialized: initialized,
-    error: state.status === "error" ? state.error : null,
-    isProtocolBlocked: protocolError !== null,
-    protocolError,
-    // No credential → nothing to badge (the pair screen is up); otherwise
-    // the live health tone. Mirrors `isUnpaired` keying off identity.
-    connectionStatus: paired === null ? null : deriveConnectionStatus(state),
-    reset,
-    pair,
-    unpair,
-  };
+  return v;
 }

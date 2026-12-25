@@ -1,0 +1,200 @@
+import {
+  Button,
+  Form,
+  Host,
+  HStack,
+  Image,
+  Section,
+  Spacer,
+  Text,
+} from "@expo/ui/swift-ui";
+import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import { PROTOCOL_VERSION } from "@thinkite/protocol";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { Alert } from "react-native";
+import { account, messageOf, useAccount } from "@/lib/account-instance";
+import type { TransportDiagnostics } from "@/lib/daemon-client";
+import {
+  statusColor,
+  statusLabel,
+  useDaemonClient,
+} from "@/lib/daemon-client-context";
+
+/**
+ * One computer of the account, iOS-only. See settings/index.ios.tsx for why
+ * this lives in the SwiftUI namespace instead of the universal API.
+ *
+ * The one the app is on shows its connection; any other can be switched to.
+ * Destructive action uses `<Button role="destructive" label="...">` —
+ * SwiftUI gives us systemRed (auto light/dark adapt), red-tinted cell
+ * highlight on press, and a "destructive" VoiceOver hint, all native.
+ */
+export default function SettingsComputerScreen() {
+  const { key } = useLocalSearchParams<{ key: string }>();
+  const computer = useAccount((s) =>
+    s.computers?.find((c) => c.publicKey === key),
+  );
+  const { computer: current, connectionStatus, client } = useDaemonClient();
+  const isCurrent = current?.publicKey === key;
+
+  // Measurement panel: poll live wire diagnostics while this screen is
+  // up. 1s is fast enough to watch a QUIC path migrate during a
+  // roaming test, cheap enough to not matter (samples are synchronous
+  // FFI reads).
+  const [diag, setDiag] = useState<TransportDiagnostics | null>(null);
+  useEffect(() => {
+    const sample = () => setDiag(client.transportDiagnostics());
+    sample();
+    const id = setInterval(sample, 1000);
+    return () => clearInterval(id);
+  }, [client]);
+
+  const onUse = () => {
+    // Off the settings sheet and off any session first: it is the other
+    // computer's.
+    router.dismissTo("/");
+    void account.select(key);
+  };
+
+  const onRemove = () => {
+    Alert.alert(
+      `Remove ${computer?.name ?? "this computer"}?`,
+      "This switches its remote control off. To add it back, switch on “Allow remote control” in Thinkite on that computer.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: () => {
+            account.remove(key).then(
+              () => {
+                if (!isCurrent) router.back();
+              },
+              (err: unknown) => Alert.alert("Not removed", messageOf(err)),
+            );
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <>
+      <Stack.Screen options={{ title: computer?.name ?? "Computer" }} />
+      <Host style={{ flex: 1 }}>
+        <Form>
+          {isCurrent ? null : (
+            <Section>
+              <Button label="Use this computer" onPress={onUse} />
+            </Section>
+          )}
+          {isCurrent ? (
+            <Section>
+              <InfoRow label="Status">
+                <Image
+                  systemName="circle.fill"
+                  size={10}
+                  color={statusColor(connectionStatus)}
+                />
+                <Text modifiers={[foregroundStyle("#8E8E93")]}>
+                  {statusLabel(connectionStatus)}
+                </Text>
+              </InfoRow>
+              <InfoRow label="Protocol">
+                <Text
+                  modifiers={[
+                    font({ design: "monospaced" }),
+                    foregroundStyle("#8E8E93"),
+                  ]}
+                >
+                  {PROTOCOL_VERSION}
+                </Text>
+              </InfoRow>
+            </Section>
+          ) : null}
+          {/* Live wire panel. Rows degrade to "—" while offline. */}
+          {isCurrent ? (
+            <Section title="Connection">
+              <InfoRow label="Transport">
+                <Text modifiers={[foregroundStyle("#8E8E93")]}>
+                  {diag === null ? "—" : diag.kind}
+                </Text>
+              </InfoRow>
+              <InfoRow label="Connected in">
+                <Text
+                  modifiers={[
+                    font({ design: "monospaced" }),
+                    foregroundStyle("#8E8E93"),
+                  ]}
+                >
+                  {diag === null
+                    ? "—"
+                    : `${diag.wireMs + diag.helloMs} ms (wire ${diag.wireMs} + hello ${diag.helloMs})`}
+                </Text>
+              </InfoRow>
+              {diag?.rttMs !== undefined && (
+                <InfoRow label="RTT">
+                  <Text
+                    modifiers={[
+                      font({ design: "monospaced" }),
+                      foregroundStyle("#8E8E93"),
+                    ]}
+                  >
+                    {diag.rttMs} ms
+                  </Text>
+                </InfoRow>
+              )}
+              {diag?.paths?.map((p) => (
+                <InfoRow
+                  key={p.id}
+                  label={p.isSelected ? `Path ${p.id} ●` : `Path ${p.id}`}
+                >
+                  <Text
+                    modifiers={[
+                      font({ design: "monospaced", size: 12 }),
+                      foregroundStyle("#8E8E93"),
+                    ]}
+                  >
+                    {`${p.kind} ${shortAddr(p.remoteAddr)} ${p.rttMs}ms`}
+                  </Text>
+                </InfoRow>
+              ))}
+            </Section>
+          ) : null}
+          <Section>
+            {/* `role` is SwiftUI's ButtonRole
+                ('default' | 'cancel' | 'destructive'), not an HTML/ARIA
+                role attribute. Drives systemRed + VoiceOver "destructive"
+                hint at the SwiftUI layer. */}
+            <Button
+              role="destructive"
+              label="Remove from account"
+              onPress={onRemove}
+            />
+          </Section>
+        </Form>
+      </Host>
+    </>
+  );
+}
+
+/** Compress a path address for one Form row: relay URLs lose scheme +
+ *  trailing dot-slash noise, IPs pass through. */
+function shortAddr(addr: string): string {
+  return addr.replace(/^https?:\/\//, "").replace(/\.?\/?$/, "");
+}
+
+/**
+ * Compact label-left / value-right Form row (iOS Settings value-cell). Label is
+ * primary; pass the value as children (tint it secondary at the call site).
+ */
+function InfoRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <HStack alignment="center" spacing={8}>
+      <Text modifiers={[foregroundStyle("primary")]}>{label}</Text>
+      <Spacer />
+      {children}
+    </HStack>
+  );
+}

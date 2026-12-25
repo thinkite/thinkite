@@ -2,6 +2,7 @@ import { createPublicKey, verify } from "node:crypto";
 import {
   type AccountApiError,
   type AccountApiErrorCode,
+  COMPUTER_KINDS,
   COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
   type Computer,
   type ComputerList,
@@ -38,6 +39,7 @@ type Env = { Variables: { userId: string; sessionId: string } };
 
 const registerBody = v.object({
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100)),
+  kind: v.picklist(COMPUTER_KINDS),
   issuedAt: v.pipe(v.number(), v.safeInteger()),
   signature: v.pipe(v.string(), v.maxLength(128)),
 });
@@ -135,6 +137,7 @@ export function createApp(deps: AppDeps) {
       userId,
       publicKey,
       name: body.output.name,
+      kind: body.output.kind,
       max: MAX_COMPUTERS_PER_ACCOUNT,
     });
     if (!computer) return fail("too_many_computers", 409);

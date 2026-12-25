@@ -51,8 +51,9 @@ It needs the Thinkite extension: see [Browser extension](#browser-extension-opti
 ## How it works
 
 ```
-                QR pair (Ed25519 public key = the Mac's QUIC endpoint id)
-   ┌──────────────┐ ───────────────────────────────────────────────► ┌──────────────────────────┐
+                      account service: sign-in, your list of Macs,
+                      and a short-lived credential for each connection
+   ┌──────────────┐                                                   ┌──────────────────────────┐
    │   iOS app    │                                                   │  Thinkite for Mac        │
    │  (Expo / RN) │ ◄════════ iroh QUIC (P2P, end-to-end) ══════════► │  daemon ──► opencode     │
    └──────────────┘   HTTP/SSE to opencode + a small RPC for git      │  desktop app (Electron)  │
@@ -63,13 +64,13 @@ It needs the Thinkite extension: see [Browser extension](#browser-extension-opti
 
 opencode runs the agents. On your Mac it runs as a shared local service (`opencode serve --service`) that every opencode client attaches to, and Thinkite starts it when a task needs it if nothing is running yet.
 
-The **daemon** inside the Mac app is the phone's way in. It holds the pairing identity, accepts the phone's iroh connection, carries its HTTP and event-stream requests to the opencode service, and answers a small RPC for git status, diffs, and the folder picker. Sessions, prompts, and transcripts are opencode's own.
+The **daemon** inside the Mac app is the phone's way in. It holds the Mac's identity, accepts the phone's iroh connection while remote control is on, carries its HTTP and event-stream requests to the opencode service, and answers a small RPC for git status, diffs, and the folder picker. Sessions, prompts, and transcripts are opencode's own.
 
 The **desktop app** and the **iOS app** share one client data layer, `@thinkite/oc-client`, built on opencode's official client.
 
 ### Under the hood
 
-- **Authenticated pairing** — the QR code carries the Mac's Ed25519 public key, and that key *is* its QUIC endpoint identity, so the TLS handshake itself proves the phone reached the Mac it paired with. There is no broker in the middle.
+- **An account for finding, not for relaying** — the [account service](packages/account) keeps your list of Macs by Ed25519 public key, and that key *is* a Mac's QUIC endpoint identity, so the TLS handshake itself proves the phone reached the right one. To get in, the phone presents a credential the service signed for that phone and that Mac, good for ten minutes; the Mac checks it offline. Your sessions never pass through the service.
 - **opencode over iroh** — the daemon carries opencode's HTTP API on its own ALPN (`thinkite/http/1`), and the phone reaches it through [`react-native-iroh-ffi`](https://www.npmjs.com/package/react-native-iroh-ffi), our React Native binding for iroh, using opencode's API as if it were local.
 - **One store for two apps** — `@thinkite/oc-client` mirrors opencode's own client data layer in TanStack Store atoms: streaming deltas are folded into the transcript and committed once per frame, prompts show instantly and roll back if the send fails, and every reconnect re-reads the sessions and their newest messages.
 - **Native transcript on the phone** — prose renders as native, selectable attributed text with native syntax highlighting ([`react-native-enriched-markdown`](https://github.com/software-mansion/enriched-markdown)), virtualized with [Legend List](https://legendapp.com/open-source/list/).
@@ -81,7 +82,7 @@ The **desktop app** and the **iOS app** share one client data layer, `@thinkite/
 
 - **End-to-end encryption.** Phone traffic rides an iroh QUIC connection (TLS 1.3) between your two devices; each side's Ed25519 key is verified in the handshake.
 - **The relay can't read your data.** When NAT blocks a direct path, iroh's public relays forward already-encrypted QUIC packets, and the connection moves to a direct path as soon as one appears.
-- **Only paired phones get in.** The Mac admits a new device only while its pairing window shows the QR code.
+- **Only your account gets in.** The Mac accepts connections only while **Allow remote control** is on, and only from devices signed in to the same account. Without an account everything else on the Mac works as before. You can see and sign out your devices in **Settings › Account** on the Mac.
 - **The browser extension talks only to your Mac.** It connects to the Thinkite app on `127.0.0.1` and to nothing else, and it holds only the tabs in the Thinkite tab group. What the agent reads from a page goes to your model provider like any other tool result, so keep a tab you would not show the agent out of that group.
 - **Your keys stay on your Mac.** opencode stores provider API keys on your Mac; the phone never needs them.
 
@@ -101,8 +102,9 @@ The **desktop app** and the **iOS app** share one client data layer, `@thinkite/
 2. Launch Thinkite. It stays in your menu bar and opens its main window.
 3. If opencode has no provider set up yet, add one in **Settings › Providers** with an API key.
 4. **[Get the iOS app](https://thinkite.dev/ios)** (TestFlight).
-5. Choose **Pair new device** from the menu bar (or **Settings › Pairing**) and scan the QR code with the app.
-6. Pick a project folder on either device and start prompting.
+5. On the Mac, open **Settings › Account**, sign in with your email, and switch on **Allow remote control**.
+6. Sign in to the iOS app with the same email. It opens your Mac by itself.
+7. Pick a project folder on either device and start prompting.
 
 ### Browser extension (optional)
 
@@ -126,10 +128,11 @@ This is a bun monorepo:
 | Package | What it is |
 |---|---|
 | `packages/app` | iOS app — Expo / React Native |
-| `packages/desktop` | Mac app — Electron + Vite + React; window, menu bar, terminals, pairing, updates |
+| `packages/desktop` | Mac app — Electron + Vite + React; window, menu bar, terminals, sign-in, updates |
 | `packages/browser-extension` | Chrome / Edge extension (Manifest V3) — streams the tabs of the Thinkite tab group to the Mac app and carries input and the agent's commands back |
-| `packages/daemon` | Runs inside the Mac app — pairing identity, iroh peer server, HTTP tunnel to opencode, git and folder RPC |
+| `packages/daemon` | Runs inside the Mac app — the Mac's identity, iroh peer server, HTTP tunnel to opencode, git and folder RPC |
 | `packages/oc-client` | opencode 2 client, transcript reducers, and the TanStack Store data layer shared by both apps |
+| `packages/account` | Account service — email sign-in, the list of Macs, connect credentials (Hono, Better Auth, Postgres) |
 | `packages/protocol` | Wire protocol between the daemon and its clients — zod schemas, version negotiation, framing |
 | `packages/website` | Landing page (Astro) |
 
@@ -164,7 +167,7 @@ TypeScript · opencode 2 (`@opencode/client`) · iroh (QUIC P2P) · Electron · 
 
 ## Status
 
-Thinkite is early and under active development (0.5.1). Pairing, starting and steering sessions from the phone, question and permission cards, diffs, terminals, the browser panel, and live sync with opencode's own clients work today on macOS (Apple Silicon) and iOS. Expect rough edges; interfaces may change.
+Thinkite is early and under active development (0.5.1). Signing in, starting and steering sessions from the phone, question and permission cards, diffs, terminals, the browser panel, and live sync with opencode's own clients work today on macOS (Apple Silicon) and iOS. Expect rough edges; interfaces may change.
 
 ---
 

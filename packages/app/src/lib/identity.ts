@@ -25,9 +25,9 @@ export interface ClientIdentity {
   sign(bytes: Uint8Array): Promise<string>;
   /**
    * The raw 32-byte ed25519 seed — doubles as the iroh secret key, so
-   * the iroh wire's EndpointId IS `publicKeyB64` and the daemon's
-   * known_clients gate admits us with no extra handshake (mirrors the
-   * daemon-side `seedFromPrivateKey` derivation, validated in phase 2).
+   * the iroh wire's EndpointId IS `publicKeyB64`, the key a connect
+   * credential is issued to (mirrors the daemon-side `seedFromPrivateKey`
+   * derivation).
    */
   privateKeySeed: Uint8Array;
 }
@@ -42,8 +42,6 @@ interface StoredIdentity {
 /**
  * Load the persisted identity, or generate a new keypair on first launch.
  * Identity persists across app restarts via SecureStore (iOS Keychain).
- *
- * Resetting (re-pair flow): call `resetIdentity()` then call this again.
  */
 export async function loadOrCreateIdentity(): Promise<ClientIdentity> {
   const existing = await readStored();
@@ -55,10 +53,6 @@ export async function loadOrCreateIdentity(): Promise<ClientIdentity> {
     JSON.stringify({ privateKeyB64: bytesToBase64Url(privateKey) }),
   );
   return materialize(privateKey);
-}
-
-export async function resetIdentity(): Promise<void> {
-  await SecureStore.deleteItemAsync(STORE_KEY);
 }
 
 async function readStored(): Promise<StoredIdentity | null> {

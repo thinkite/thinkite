@@ -1,6 +1,7 @@
 import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import {
   COMPUTER_REGISTRATION_MAX_AGE_SECONDS,
+  type ComputerKind,
   type ComputerList,
   type DeviceList,
   computerRegistrationMessage,
@@ -32,6 +33,7 @@ function makeComputer() {
       });
       return {
         name,
+        kind: "mini" as ComputerKind,
         issuedAt,
         signature: sign(null, Buffer.from(message), privateKey).toString(
           "base64url",
@@ -205,6 +207,8 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         {
           publicKey: mac.publicKey,
           name: "Studio Mac",
+          kind: "mini",
+          color: 0,
           createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
         },
       ]);
@@ -230,6 +234,33 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
       const first = (await listed(token))[0]!;
       await register(token, userId, mac, "  New name  ");
       expect(await listed(token)).toEqual([{ ...first, name: "New name" }]);
+    });
+
+    it("gives each computer the lowest color not taken, for good", async () => {
+      const { token, userId } = await service.signIn("colors@example.com");
+      const [a, b, c, d] = Array.from({ length: 4 }, makeComputer);
+      const colors = async () =>
+        Object.fromEntries(
+          (await listed(token)).map((x) => [x.publicKey, x.color]),
+        );
+      for (const x of [a!, b!, c!]) await register(token, userId, x);
+      expect(await colors()).toEqual({
+        [a!.publicKey]: 0,
+        [b!.publicKey]: 1,
+        [c!.publicKey]: 2,
+      });
+
+      await service.request(`/v1/computers/${b!.publicKey}`, {
+        method: "DELETE",
+        token,
+      });
+      await register(token, userId, d!);
+      await register(token, userId, c!, "Renamed");
+      expect(await colors()).toEqual({
+        [a!.publicKey]: 0,
+        [d!.publicKey]: 1,
+        [c!.publicKey]: 2,
+      });
     });
 
     it("keeps each account's list to itself", async () => {
@@ -316,6 +347,7 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         await put(mac.publicKey.slice(0, -1), good),
         await put(mac.publicKey, { ...good, name: "   " }),
         await put(mac.publicKey, { ...good, name: "x".repeat(101) }),
+        await put(mac.publicKey, { ...good, kind: "toaster" }),
         await put(mac.publicKey, { ...good, issuedAt: "now" }),
         await put(mac.publicKey, { name: "Mac" }),
         await put(mac.publicKey, "not json"),

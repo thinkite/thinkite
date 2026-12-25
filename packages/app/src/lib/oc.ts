@@ -5,7 +5,7 @@ import {
 } from "@thinkite/oc-client";
 import { useEffect } from "react";
 import type { BiStreamLike } from "react-native-iroh-ffi";
-import { getPairedDaemon } from "./daemon-client";
+import { account } from "./account-instance";
 import { useDaemonClient } from "./daemon-client-context";
 import { loadOrCreateIdentity } from "./identity";
 import { createIrohFetch } from "./iroh-fetch";
@@ -19,7 +19,7 @@ import { closeHttpConnection, openHttpStream } from "./iroh-wire";
 // Basic auth is injected by the daemon's proxy end.
 //
 // Connection gate: unlike desktop, the tunnel is only reachable while the
-// daemon RPC connection is online (pairing + endpoint reachability), so
+// daemon RPC connection is online (its credential admits the tunnel too), so
 // `OcRuntimeGate` (mounted in the root layout) starts the store on the
 // first `online`; later offline blips only drop the cached tunnel
 // connection.
@@ -31,12 +31,10 @@ const TUNNEL_BASE_URL = "http://daemon.iroh";
 
 /** Fresh bi-stream per request on the daemon's HTTP tunnel. */
 async function openTunnelStream(): Promise<BiStreamLike> {
-  const [identity, paired] = await Promise.all([
-    loadOrCreateIdentity(),
-    getPairedDaemon(),
-  ]);
-  if (paired === null) throw new Error("no paired daemon");
-  return openHttpStream(identity, paired.daemonIdentityPublicKey);
+  const identity = await loadOrCreateIdentity();
+  const computer = account.state.get().selected;
+  if (computer === null) throw new Error("no computer selected");
+  return openHttpStream(identity, computer.publicKey);
 }
 
 let client: OcClient | null = null;
@@ -78,11 +76,17 @@ export function detachOcRuntime(): void {
   closeHttpConnection();
 }
 
+/** The app is leaving this computer: forget what was read from it. */
+export function resetOcRuntime(): void {
+  closeHttpConnection();
+  ocStore.reset();
+}
+
 /**
  * Headless gate mounted inside `DaemonClientProvider`. It owns the
  * opencode runtime lifecycle off the same `ConnectionStatus` the status
  * badge reads, so the bus and the store never start before the phone is
- * paired and online and re-open on every offline → online transition.
+ * online and re-open on every offline → online transition.
  */
 export function OcRuntimeGate(): null {
   const { connectionStatus } = useDaemonClient();

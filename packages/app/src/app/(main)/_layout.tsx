@@ -1,44 +1,43 @@
 import { Stack } from "expo-router";
 import { useColorScheme } from "react-native";
+import { useAccount } from "@/lib/account-instance";
 import { useDaemonClient } from "@/lib/daemon-client-context";
 
 /**
- * Nested Stack for the auth-gated app surface. Lives inside the
- * `(main)` route group so the root layout can anchor the `/pair`
- * modal to a route name that's ALWAYS accessible — `(main)` itself —
- * without leaking unpaired-vs-paired logic up to the root.
+ * The app's routes and what it takes to see them. One of four is open at
+ * any time, in this order: signed out → `sign-in`; on no computer →
+ * `computers`; on one that speaks another protocol version →
+ * `update-required`; else the app itself.
  *
- * Without this layer the anchor had to be either `onboarding` or
- * `(drawer)`, and whichever it was got blocked by Stack.Protected in
- * the opposite state — when that happened the formSheet couldn't
- * find a background to mount on and silently degraded to a fullscreen
- * card. Hoisting the gating one level down sidesteps that.
+ * The gates read who is signed in and which computer the app is on, never
+ * whether that computer can be reached: being offline shows inside the app.
  *
- * URL paths are unchanged — route groups (parenthesized folders) are
- * URL-transparent in expo-router. `/onboarding`, `/settings`, the `/dev/*`
- * probes and the drawer routes all stay at the same paths.
+ * URL paths leave out route groups (parenthesized folders): `/sign-in`,
+ * `/settings`, the `/dev/*` probes and the drawer routes.
  */
 export default function MainLayout() {
-  const { isUnpaired, isProtocolBlocked } = useDaemonClient();
+  const signedIn = useAccount((s) => s.user !== null);
+  const { computer, protocolError } = useDaemonClient();
+  const onComputer = signedIn && computer !== null;
+  const blocked = protocolError !== null;
   const scheme = useColorScheme() ?? "light";
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isUnpaired}>
-        {/* First-launch / re-pair gate — fullscreen card with the
-            in-app QR scanner and paste-payload fallback. */}
-        <Stack.Screen name="onboarding" />
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="sign-in" />
       </Stack.Protected>
-      <Stack.Protected guard={!isUnpaired && isProtocolBlocked}>
+      <Stack.Protected guard={signedIn && !onComputer}>
+        <Stack.Screen name="computers" />
+      </Stack.Protected>
+      <Stack.Protected guard={onComputer && blocked}>
         {/* Protocol-mismatch gate. A version mismatch is TERMINAL (no
             retry fixes it) and the main UI is a dead shell behind it
             (every RPC would hang), so the whole surface gates rather
-            than badges. This does NOT violate the identity-axis rule —
-            that rule keeps TRANSIENT health states (connecting/offline)
-            off the route gate; a terminal mismatch is stable until the
-            user updates, retries successfully, or unpairs. */}
+            than badges. Unlike being offline, it is stable until the user
+            updates, retries successfully, or goes to another computer. */}
         <Stack.Screen name="update-required" />
       </Stack.Protected>
-      <Stack.Protected guard={!isUnpaired && !isProtocolBlocked}>
+      <Stack.Protected guard={onComputer && !blocked}>
         {/* (drawer) is a route group hosting the main app: Drawer with
             custom session-list sidebar, plus the new-session create page
             (index) and session detail. */}
@@ -54,7 +53,7 @@ export default function MainLayout() {
             tool-detail BottomSheet but as a routable modal (gets a URL,
             supports deep linking). The route is a group
             (`settings/_layout.tsx`) hosting an inner native Stack so
-            list → host detail pushes inside the sheet (with native
+            list → computer detail pushes inside the sheet (with native
             back arrow), instead of stacking a second sheet on top. */}
         <Stack.Screen name="settings" options={{ presentation: "pageSheet" }} />
         {/* cwd picker — pageSheet hosting an inner Stack so each folder

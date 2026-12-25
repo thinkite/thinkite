@@ -225,6 +225,49 @@ const ids = (s: OcStore) =>
   (s.session.message.get()[SES] ?? []).map((r) => r.id);
 
 describe("session list", () => {
+  it("forgets one computer's sessions before reading the next one's", async () => {
+    const bus = new FakeBus();
+    const { client } = fakeClient({
+      bus,
+      sessions: [{ sessions: [info(SES, "a", 20)] }, { sessions: [] }],
+      active: [SES],
+    });
+    const s = store(client);
+    await s.start();
+    await s.open(SES);
+    expect(s.rootSessions.get()).toHaveLength(1);
+
+    s.reset();
+    expect(s.status.get().status).toBe("idle");
+    expect(s.session.info.get()).toEqual({});
+    expect(s.session.message.get()).toEqual({});
+    expect(s.running.get().size).toBe(0);
+
+    client.activeSessionIDs = async () => new Set();
+    await s.start();
+    expect(s.status.get().status).toBe("ready");
+    expect(s.rootSessions.get()).toEqual([]);
+  });
+
+  it("does not let a start that was cut short report on the next one", async () => {
+    const bus = new FakeBus();
+    const { client } = fakeClient({ bus, sessions: [{ sessions: [] }] });
+    const list = client.listSessions.bind(client);
+    let fail = (_: Error) => {};
+    client.listSessions = () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      });
+    const s = store(client);
+    const first = s.start();
+    s.reset();
+    client.listSessions = list;
+    await s.start();
+    fail(new Error("connection closed"));
+    await first;
+    expect(s.status.get().status).toBe("ready");
+  });
+
   it("recovers when the service comes up after a failed start", async () => {
     const bus = new FakeBus();
     const { client } = fakeClient({

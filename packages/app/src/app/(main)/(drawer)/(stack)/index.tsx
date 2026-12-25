@@ -154,15 +154,7 @@ export default function NewSessionScreen() {
             `offset.closed: -insets.bottom` lifts the composer above the
             home indicator (KSV is absolutely-positioned at bottom: 0,
             which is below the safe area); `offset.opened: -8` leaves an
-            8pt visual gap above the keyboard.
-            NOTE (likely stale — kept as history): an earlier attempt to
-            collapse this into a single KeyboardAvoidingView misaligned the
-            InputBar's `+` button on first keyboard show. The cause was
-            @expo/ui's SwiftUI Menu Host async measurement + an iOS IME
-            candidate-bar bug — BOTH now moot: the `+`/model pickers moved to
-            the Nitro menu (@yyq1025/react-native-nitro-menu, pure UIKit, no
-            Host), and the @expo/ui Host keyboard bug was fixed upstream. So
-            this caveat probably no longer applies. */}
+            8pt visual gap above the keyboard. */}
           <View>
             <GitStatusBar
               cwd={cwd}

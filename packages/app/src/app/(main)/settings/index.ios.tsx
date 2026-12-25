@@ -13,15 +13,22 @@ import {
   font,
   foregroundStyle,
   frame,
+  lineLimit,
   padding,
+  resizable,
+  truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { useQueryClient } from "@tanstack/react-query";
+import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
+import { useEffect } from "react";
 import {
   useSetThemePreference,
   useThemePreference,
 } from "@/hooks/use-theme-preference";
+import { account, useAccount } from "@/lib/account-instance";
+import { computerIcon } from "@/lib/computer-icon";
 import { statusColor, useDaemonClient } from "@/lib/daemon-client-context";
 import { clearLastUsedCwd } from "@/lib/last-used-cwd";
 import type { ThemePref } from "@/lib/theme-preference";
@@ -49,9 +56,16 @@ import type { ThemePref } from "@/lib/theme-preference";
  * up `/settings` (it scans bare-extension files only, no platform suffix).
  */
 export default function SettingsIndexScreen() {
-  const { paired, connectionStatus } = useDaemonClient();
+  const { computer: current, connectionStatus } = useDaemonClient();
+  const computers = useAccount((s) => s.computers) ?? [];
+  const email = useAccount((s) => s.user?.email ?? "");
   const queryClient = useQueryClient();
   const version = Constants.expoConfig?.version ?? "—";
+
+  // A computer switched on or off since the app came to the foreground.
+  useEffect(() => {
+    account.refresh().catch(() => undefined);
+  }, []);
 
   // Wipe the persisted "last used cwd" so the next New-session lands on the
   // empty placeholder again — lets you toggle that state without a Metro
@@ -65,9 +79,7 @@ export default function SettingsIndexScreen() {
     <>
       <Stack.Screen options={{ title: "Settings" }} />
       {/* Top-left Cancel — iOS HIG: dismiss/back actions on the leading
-          edge. Settings was historically on the right; aligned with
-          cwd-picker + pair for a single consistent sheet-dismiss
-          location across the app. */}
+          edge, as in cwd-picker. */}
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           icon="xmark"
@@ -80,8 +92,46 @@ export default function SettingsIndexScreen() {
           <Section title="General">
             <AppearanceMenu />
           </Section>
+          <Section title="Computers">
+            {computers.map((computer) => (
+              <Button
+                key={computer.publicKey}
+                onPress={() =>
+                  router.push({
+                    pathname: "/settings/computer",
+                    params: { key: computer.publicKey },
+                  })
+                }
+              >
+                <HStack alignment="center" spacing={8}>
+                  <Image
+                    uiImage={Asset.fromModule(computerIcon(computer)).uri}
+                    modifiers={[resizable(), frame({ width: 26, height: 26 })]}
+                  />
+                  {/* Without an explicit foreground style, SwiftUI Button
+                      tints the title text with the current accent color
+                      (system blue). `foregroundStyle("primary")` forces
+                      the literal `Color.primary` (black/white auto-adapt). */}
+                  <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
+                    {computer.name}
+                  </Text>
+                  <Spacer />
+                  {/* Only the one the app is on has a state to show: the
+                      others are not connected to. */}
+                  {computer.publicKey === current?.publicKey ? (
+                    <Image
+                      systemName="circle.fill"
+                      size={10}
+                      color={statusColor(connectionStatus)}
+                    />
+                  ) : null}
+                  <Image systemName="chevron.right" size={14} color="#8E8E93" />
+                </HStack>
+              </Button>
+            ))}
+          </Section>
           <Section
-            title="Host"
+            title="Account"
             footer={
               <Text
                 modifiers={[
@@ -95,23 +145,16 @@ export default function SettingsIndexScreen() {
               </Text>
             }
           >
-            <Button onPress={() => router.push("/settings/host")}>
+            <Button onPress={() => router.push("/settings/account")}>
               <HStack alignment="center" spacing={8}>
-                {/* Leading status dot (Mail.app unread-indicator pattern) —
-                    scannable at-a-glance state without reading text. Same
-                    color as the host-detail Status section so the row's
-                    state matches the page it leads to. */}
-                <Image
-                  systemName="circle.fill"
-                  size={10}
-                  color={statusColor(connectionStatus)}
-                />
-                {/* Without an explicit foreground style, SwiftUI Button
-                    tints the title text with the current accent color
-                    (system blue). `foregroundStyle("primary")` forces
-                    the literal `Color.primary` (black/white auto-adapt). */}
-                <Text modifiers={[foregroundStyle("primary")]}>
-                  {paired?.serviceName ?? "—"}
+                <Text
+                  modifiers={[
+                    foregroundStyle("primary"),
+                    lineLimit(1),
+                    truncationMode("middle"),
+                  ]}
+                >
+                  {email}
                 </Text>
                 <Spacer />
                 <Image systemName="chevron.right" size={14} color="#8E8E93" />
@@ -144,7 +187,7 @@ export default function SettingsIndexScreen() {
 /**
  * A borderless Form row with a leading title and trailing chevron — the
  * disclosure-cell shape iOS Settings uses for "tap to drill in". Same
- * Button-with-HStack-label trick as the Host row (auto-borderless inside
+ * Button-with-HStack-label trick as the computer rows (auto-borderless inside
  * Form, preserves child foreground colors, full-row hit area + tap
  * highlight). `foregroundStyle("primary")` keeps the title black/white
  * instead of inheriting the accent tint a bare Button title would get.

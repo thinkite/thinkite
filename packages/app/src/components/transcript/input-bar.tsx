@@ -1,6 +1,6 @@
+import { MenuView } from "@expo/ui/community/menu";
 import { type ModelRef, variantLabel } from "@thinkite/oc-client";
 import { useIsRunning } from "@thinkite/oc-client/react";
-import { ContextMenu } from "@yyq1025/react-native-nitro-menu";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -120,11 +120,7 @@ async function compressToAttachment(
  * sits just left of the button.
  *
  * Attachment flow: `+` button opens a native attachment menu (Camera
- * / Photos via the nitro tap menu `@yyq1025/react-native-nitro-menu` —
- * a pure-UIKit UIButton+UIMenu, NOT @expo/ui/community/menu, which wraps
- * SwiftUI Menu in a UIHostingController and conflicts with iOS 14+ auto
- * keyboard avoidance, drifting the trigger above sibling icons on first
- * keyboard show under system IME); picked assets are compressed (long
+ * / Photos); picked assets are compressed (long
  * edge 2576 / JPEG q0.85) and shown as a horizontal pill row above the
  * TextInput until the user sends or removes them.
  *
@@ -337,36 +333,29 @@ export function InputBar({
         />
         <View className="px-3 flex-row items-center justify-between">
           <View className="flex-row items-center gap-2">
-            {/* `+` button → native attachment menu via the nitro tap menu
-                  (a transparent showsMenuAsPrimaryAction UIButton + UIMenu on
-                  iOS, PopupMenu on Android — pure UIKit, no UIHostingController,
-                  so it stays put on first keyboard show; that immunity is why
-                  we don't use @expo/ui here). The trigger content renders under
-                  the overlay button (so a plain View, not a Pressable); tapping
-                  fires `onPressAction` with the `actionKey`. No `imageColor`
-                  needed — UIKit template-tints the SF Symbol. */}
-            <ContextMenu
-              trigger="tap"
-              menuConfig={{
-                items: [
-                  {
-                    actionKey: "library",
-                    title: "Photos",
-                    image: { systemName: "photo.on.rectangle" },
-                    attributes: canAdd ? [] : ["disabled"],
-                  },
-                  {
-                    actionKey: "camera",
-                    title: "Camera",
-                    image: { systemName: "camera" },
-                    attributes: canAdd ? [] : ["disabled"],
-                  },
-                ],
+            {/* The trigger is a plain View, not a Pressable: the menu takes
+                  the tap. Sized here because the menu's host fills the space
+                  it is given and does not measure its content. */}
+            <MenuView
+              actions={[
+                {
+                  id: "library",
+                  title: "Photos",
+                  image: "photo.on.rectangle",
+                  attributes: { disabled: !canAdd },
+                },
+                {
+                  id: "camera",
+                  title: "Camera",
+                  image: "camera",
+                  attributes: { disabled: !canAdd },
+                },
+              ]}
+              onPressAction={({ nativeEvent: { event } }) => {
+                if (event === "camera") pickFromCamera();
+                else if (event === "library") pickFromLibrary();
               }}
-              onPressAction={(actionKey) => {
-                if (actionKey === "camera") pickFromCamera();
-                else if (actionKey === "library") pickFromLibrary();
-              }}
+              style={{ width: 36, height: 36 }}
             >
               <View className="p-1.75 rounded-full bg-black/5 dark:bg-white/10">
                 <SymbolView
@@ -376,7 +365,7 @@ export function InputBar({
                   tintColor={colorScheme === "dark" ? "#e4e4e7" : "#3f3f46"}
                 />
               </View>
-            </ContextMenu>
+            </MenuView>
             {/* Model chip — opens the model-picker sheet (search, the
                   catalog by provider, the current model's effort and
                   context use). Names the model, and its effort when not

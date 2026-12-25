@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
-  decodePairOfferPayload,
-  encodePairOffer,
-  fromPairOfferWire,
   isProtocolCompatible,
   outdatedSide,
-  PAIR_OFFER_VERSION,
   PROTOCOL_VERSION,
 } from "./index.ts";
 
@@ -81,61 +77,5 @@ describe("outdatedSide", () => {
   it("garbage input → null (caller falls back to direction-neutral copy)", () => {
     expect(outdatedSide("not-a-version")).toBe(null);
     expect(outdatedSide("")).toBe(null);
-  });
-});
-
-describe("pair offer", () => {
-  it("PAIR_OFFER_VERSION is 2", () => {
-    // Bumping forces an old iOS app to fail-decode an incompatible QR
-    // with a clear "update sidecode on your Mac" error, rather than
-    // silently mis-parsing.
-    expect(PAIR_OFFER_VERSION).toBe(2);
-  });
-
-  const valid = {
-    type: "pair.offer" as const,
-    v: PAIR_OFFER_VERSION,
-    daemonIdentityPublicKey: "AAAA",
-    serviceName: "sidecode-mac",
-  };
-
-  it("decodes a scanned offer and rejects anything else", () => {
-    expect(fromPairOfferWire({ v: 2, k: "AAAA", s: "mac" })).toEqual({
-      type: "pair.offer",
-      v: 2,
-      daemonIdentityPublicKey: "AAAA",
-      serviceName: "mac",
-    });
-    for (const bad of [
-      null,
-      "x",
-      { v: 2, s: "mac" },
-      { v: 2, k: "AAAA" },
-      { v: "2", k: "AAAA", s: "mac" },
-      { v: 2.5, k: "AAAA", s: "mac" },
-    ])
-      expect(() => fromPairOfferWire(bad)).toThrow("not a pair offer");
-  });
-
-  it("encodePairOffer round-trips through decodePairOfferPayload", () => {
-    const encoded = encodePairOffer(valid);
-    // base64url alphabet, no padding.
-    expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
-    const decoded = decodePairOfferPayload(encoded);
-    expect(decoded).toEqual(valid);
-  });
-
-  it("wire payload is small enough for QR ecLevel M without bumping versions", () => {
-    // Sanity: a realistic pubkey (43 base64url chars for 32 raw bytes)
-    // + typical hostname should encode in well under 140 chars total,
-    // keeping the rendered QR scannable from arm's length.
-    const realistic = {
-      type: "pair.offer" as const,
-      v: PAIR_OFFER_VERSION,
-      daemonIdentityPublicKey: "vqRrAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", // 43 chars
-      serviceName: "yueqians-macbook-pro.local",
-    };
-    const encoded = encodePairOffer(realistic);
-    expect(encoded.length).toBeLessThan(140);
   });
 });

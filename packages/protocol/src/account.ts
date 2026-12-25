@@ -26,9 +26,31 @@ export interface Computer {
   publicKey: string;
   /** What the computer called itself when it registered. */
   name: string;
+  /** What to draw it as. A newer service may know kinds this build does
+   *  not. */
+  kind: ComputerKind;
+  /** Which color to draw it in: 0, 1, 2 …, the lowest number no other
+   *  computer of the account had when this one was listed. The apps pick
+   *  the colors, and start over when they run out. */
+  color: number;
   /** ISO 8601. */
   createdAt: string;
 }
+
+/** The shape of a computer, as reported by itself. */
+export const COMPUTER_KINDS = [
+  "laptop",
+  /** A screen with the computer in it: iMac. */
+  "all-in-one",
+  /** A small box: Mac mini, Mac Studio. */
+  "mini",
+  /** A tower: Mac Pro. */
+  "desktop",
+  /** A server or a virtual machine, and anything not recognized. */
+  "server",
+] as const;
+
+export type ComputerKind = (typeof COMPUTER_KINDS)[number];
 
 export interface ComputerList {
   computers: Computer[];
@@ -41,6 +63,7 @@ export interface ComputerList {
  */
 export interface RegisterComputerRequest {
   name: string;
+  kind: ComputerKind;
   /** When the proof was signed, in seconds since the epoch. */
   issuedAt: number;
   signature: string;

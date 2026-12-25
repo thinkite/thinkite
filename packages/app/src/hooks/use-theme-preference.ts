@@ -4,17 +4,16 @@ import { Uniwind } from "uniwind";
 import {
   getThemePreference,
   setThemePreference,
+  THEME_QUERY_KEY,
   type ThemePref,
 } from "@/lib/theme-preference";
-
-const QUERY_KEY = ["themePreference"] as const;
 
 /**
  * Current theme preference (light / dark / system), for the Settings Appearance
  * menu. Backed by SecureStore through react-query — mirrors use-last-used-cwd.
  */
 export function useThemePreference() {
-  return useQuery({ queryKey: QUERY_KEY, queryFn: getThemePreference });
+  return useQuery({ queryKey: THEME_QUERY_KEY, queryFn: getThemePreference });
 }
 
 /**
@@ -29,7 +28,7 @@ export function useSetThemePreference() {
   return useCallback(
     (pref: ThemePref) => {
       Uniwind.setTheme(pref);
-      queryClient.setQueryData(QUERY_KEY, pref);
+      queryClient.setQueryData(THEME_QUERY_KEY, pref);
       void setThemePreference(pref);
     },
     [queryClient],

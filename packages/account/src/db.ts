@@ -1,5 +1,6 @@
 import {
   type Computer,
+  type ComputerKind,
   type Device,
   deviceFromUserAgent,
 } from "@thinkite/protocol";
@@ -21,6 +22,8 @@ create table if not exists computer (
   user_id uuid not null references "user" (id) on delete cascade,
   public_key text not null,
   name text not null,
+  kind text not null,
+  color integer not null,
   created_at timestamptz not null default now(),
   primary key (user_id, public_key)
 );
@@ -41,12 +44,16 @@ export async function migrate(
 interface ComputerRow {
   public_key: string;
   name: string;
+  kind: ComputerKind;
+  color: number;
   created_at: Date;
 }
 
 const toComputer = (row: ComputerRow): Computer => ({
   publicKey: row.public_key,
   name: row.name,
+  kind: row.kind,
+  color: row.color,
   createdAt: row.created_at.toISOString(),
 });
 
@@ -55,7 +62,7 @@ export async function listComputers(
   userId: string,
 ): Promise<Computer[]> {
   const { rows } = await pool.query<ComputerRow>(
-    `select public_key, name, created_at from computer
+    `select public_key, name, kind, color, created_at from computer
      where user_id = $1 order by created_at, public_key`,
     [userId],
   );
@@ -63,22 +70,32 @@ export async function listComputers(
 }
 
 /**
- * List the computer under the account, or refresh its name if it is
- * already there. Returns null when the account is at `max` computers and
+ * List the computer under the account, in the lowest color not taken, or
+ * refresh its name and kind if it is already there. Returns null when the account is at `max` computers and
  * this would be one more.
  */
 export async function registerComputer(
   pool: Pool,
-  entry: { userId: string; publicKey: string; name: string; max: number },
+  entry: {
+    userId: string;
+    publicKey: string;
+    name: string;
+    kind: ComputerKind;
+    max: number;
+  },
 ): Promise<Computer | null> {
   const { rows } = await pool.query<ComputerRow>(
-    `insert into computer (user_id, public_key, name)
-     select $1, $2, $3
+    `insert into computer (user_id, public_key, name, kind, color)
+     select $1, $2, $3, $4, (
+       select min(c) from generate_series(0, $5::int) as c
+       where c not in (select color from computer where user_id = $1)
+     )
      where exists (select 1 from computer where user_id = $1 and public_key = $2)
-        or (select count(*) from computer where user_id = $1) < $4
-     on conflict (user_id, public_key) do update set name = excluded.name
-     returning public_key, name, created_at`,
-    [entry.userId, entry.publicKey, entry.name, entry.max],
+        or (select count(*) from computer where user_id = $1) < $5::int
+     on conflict (user_id, public_key) do update
+       set name = excluded.name, kind = excluded.kind
+     returning public_key, name, kind, color, created_at`,
+    [entry.userId, entry.publicKey, entry.name, entry.kind, entry.max],
   );
   return rows[0] ? toComputer(rows[0]) : null;
 }
