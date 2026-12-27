@@ -2,7 +2,7 @@
  * A throwaway opencode 2 service for end-to-end tests: `opencode serve` with
  * its state, data, config and cache in a temp dir, so nothing it does
  * touches the user's own service, credentials or sessions. Needs `opencode`
- * (≥ 2.1) on PATH.
+ * (≥ 2.1) on PATH, or Thinkite's own server in `THINKITE_SERVER`.
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
@@ -56,7 +56,7 @@ export async function startIsolatedService(
   const dir = mkdtempSync(join(tmpdir(), prefix));
   const port = await freePort();
   const service: ChildProcess = spawn(
-    "opencode",
+    process.env.THINKITE_SERVER || "opencode",
     ["serve", "--hostname", "127.0.0.1", "--port", String(port)],
     {
       cwd: dir,
@@ -68,6 +68,7 @@ export async function startIsolatedService(
         XDG_CONFIG_HOME: join(dir, "config"),
         XDG_CACHE_HOME: join(dir, "cache"),
         OPENCODE_SERVER_PASSWORD: PASSWORD,
+        OC_SLIM_SERVER_PASSWORD: PASSWORD,
       },
     },
   );

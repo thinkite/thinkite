@@ -75,7 +75,11 @@ export function parseOpencodeVersion(version: string): OpencodeVersion | null {
   return null;
 }
 
-export function isSupportedOpencodeVersion(version: string): boolean {
+export function isSupportedOpencodeVersion(
+  version: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (ownServer(env) !== null) return true;
   const parsed = parseOpencodeVersion(version);
   if (parsed === null) return false;
   if (parsed.channel !== "stable") return true;
@@ -89,9 +93,20 @@ export function isSupportedOpencodeVersion(version: string): boolean {
   );
 }
 
+/**
+ * Thinkite's own server (oc-slim), while it is on trial: the absolute path
+ * of its binary in `THINKITE_SERVER`. It speaks the same API, keeps its
+ * registration, sessions and credentials apart from opencode's, and has
+ * version numbers of its own. Null, the default, is the user's opencode.
+ */
+export function ownServer(env: NodeJS.ProcessEnv = process.env): string | null {
+  return env.THINKITE_SERVER || null;
+}
+
 export function registryPath(env: NodeJS.ProcessEnv = process.env): string {
   const state = env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
-  return join(state, "opencode", "service.json");
+  const name = ownServer(env) === null ? "opencode" : "oc-slim";
+  return join(state, name, "service.json");
 }
 
 export async function readRegistration(

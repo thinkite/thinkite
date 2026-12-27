@@ -48,6 +48,14 @@ describe("opencode registry discovery", () => {
     );
   });
 
+  it("looks for Thinkite's own server when THINKITE_SERVER names one", () => {
+    const env = { XDG_STATE_HOME: "/x/state", THINKITE_SERVER: "/x/oc-slim" };
+    expect(registryPath(env)).toBe("/x/state/oc-slim/service.json");
+    // It has version numbers of its own.
+    expect(isSupportedOpencodeVersion("0.1.0", env)).toBe(true);
+    expect(isSupportedOpencodeVersion("0.1.0", {})).toBe(false);
+  });
+
   it("reads a registration and rejects malformed files", async () => {
     expect(await readRegistration(await registration())).toMatchObject({
       url: "http://127.0.0.1:49374",

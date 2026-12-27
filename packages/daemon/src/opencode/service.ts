@@ -25,11 +25,16 @@
  */
 
 import { spawn } from "node:child_process";
-import { access, constants } from "node:fs/promises";
+import { access, constants, mkdir, open } from "node:fs/promises";
 import { homedir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { Service } from "@opencode/client/service";
-import { type OpencodeConnection, registryPath } from "./registry.ts";
+import {
+  discoverOpencode,
+  type OpencodeConnection,
+  ownServer,
+  registryPath,
+} from "./registry.ts";
 
 /** Resolve the service for a request; `start` lets a missing one be started. */
 export type ResolveOpencode = (options?: {
@@ -41,6 +46,7 @@ export type ResolveOpencode = (options?: {
 // misses whatever .zshrc adds to PATH.
 const SHELL_TIMEOUT_MS = { interactive: 10_000, login: 3_000 };
 const VERSION_TIMEOUT_MS = 5_000;
+const OWN_START_TIMEOUT_MS = 15_000;
 const ENV_MARKER = "__THINKITE_ENV__";
 
 const TASK_ROUTE =
@@ -195,13 +201,8 @@ export function opencodeOneVersion(output: string): string | null {
   return version?.[1] === "1" ? version[0] : null;
 }
 
-/** The opencode 2 binary and the environment to run it in: the user's
- *  shell's, with this process's XDG dirs. Throws when opencode is missing
- *  or is opencode 1. */
-export async function opencodeCommand(): Promise<{
-  binary: string;
-  env: Record<string, string>;
-}> {
+/** The user's shell environment with this process's XDG dirs. */
+async function serviceEnvironment(): Promise<NodeJS.ProcessEnv> {
   const env = await shellEnvironment();
   // This process's own XDG dirs win (an isolated test run sets them); the
   // registry has to be where this daemon reads it either way. `env` is laid
@@ -215,7 +216,16 @@ export async function opencodeCommand(): Promise<{
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   if (process.env.XDG_STATE_HOME === undefined) delete env.XDG_STATE_HOME;
+  return env;
+}
 
+/** The opencode 2 binary and the environment to run it in. Throws when
+ *  opencode is missing or is opencode 1. */
+export async function opencodeCommand(): Promise<{
+  binary: string;
+  env: Record<string, string>;
+}> {
+  const env = await serviceEnvironment();
   const binary = await findOpencode(env.PATH);
   if (binary === null) {
     throw new Error(
@@ -237,7 +247,48 @@ export async function opencodeCommand(): Promise<{
   return { binary, env: overlay };
 }
 
+/**
+ * Start Thinkite's own server and wait until it answers. It outlives this
+ * process, like opencode's service. A second one for the same database
+ * refuses to start, so a race leaves the first one registered. What it
+ * says goes to `server.log` beside the registration.
+ */
+async function startOwnServer(binary: string, path: string): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  const log = await open(join(dirname(path), "server.log"), "a", 0o600);
+  let ended: string | null = null;
+  try {
+    const child = spawn(binary, ["serve", "--port", "0"], {
+      cwd: homedir(),
+      detached: true,
+      env: await serviceEnvironment(),
+      // Its first lines hold the password.
+      stdio: ["ignore", "ignore", log.fd],
+    });
+    child.once("error", (error) => {
+      ended = error.message;
+    });
+    child.once("exit", (code, signal) => {
+      ended = `it ended with ${signal ?? code}`;
+    });
+    child.unref();
+  } finally {
+    await log.close();
+  }
+  const deadline = Date.now() + OWN_START_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    if ((await discoverOpencode(path)) !== null) return;
+    if (ended !== null) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(
+    `the server did not start (${ended ?? "no answer"}), see ${join(dirname(path), "server.log")}`,
+  );
+}
+
 async function startService(path: string): Promise<void> {
+  const own = ownServer();
+  if (own !== null) return startOwnServer(own, path);
   const { binary, env } = await opencodeCommand();
   await Service.ensure({
     file: path,
