@@ -19,8 +19,7 @@ async function install(env: object = {}) {
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
   return { code, said: out + err, left: fs.readdirSync(home).filter((file) => file.startsWith("tmp.")) }
 }
-const opencode = (version: string) => { fs.mkdirSync(`${home}/tools`, { recursive: true }); fs.writeFileSync(`${home}/tools/opencode`, `#!/bin/sh\necho "opencode v${version}"\n`, { mode: 0o755 }) }
-const PATH = `${home}/tools:${bin}:/usr/bin:/bin:/usr/sbin:/sbin`
+const PATH = `${bin}:/usr/bin:/bin:/usr/sbin:/sbin`
 
 let result = await install(); check("says that there is no release", result.code === 1 && result.said.includes("cannot download") && !fs.existsSync(target), result)
 offer(pack(own)); files[`${name}.sha256`] = `${"0".repeat(64)}  ${name}\n`
@@ -29,11 +28,10 @@ fs.writeFileSync(`${home}/broken`, "#!/bin/sh\nexit 1\n"); offer(pack(`${home}/b
 result = await install(); check("refuses a program that does not run", result.code === 1 && result.said.includes("does not run") && !fs.existsSync(target), result)
 offer(pack(own))
 result = await install(); check("installs", result.code === 0 && fs.statSync(target).size === fs.statSync(own).size && Bun.spawnSync([target, "--version"]).exitCode === 0, result)
-check("says what is missing: the PATH, and opencode", result.said.includes(`export PATH="${bin}:$PATH"`) && result.said.includes("--version 2.6.7"), result)
-check("tells the risk", result.said.includes("experiment") && result.said.includes("real sessions") && result.said.includes("oc-slim --as-opencode"))
-opencode("2.7.0"); result = await install({ PATH }); check("another opencode", result.code === 0 && result.said.includes("2.7.0 is installed") && result.said.includes("opencode upgrade 2.6.7") && !result.said.includes("export PATH"), result)
-const running = Bun.spawn([target, "serve", "--own", "--port", "0"], { cwd: home, env: { HOME: home, PATH, OC_SLIM_DISABLE_MODELS_FETCH: "1" }, stdout: "pipe", stderr: "ignore" }); await running.stdout.getReader().read()
-opencode("2.6.7"); result = await install({ PATH }); check("replaces it while it runs", result.code === 0 && running.exitCode === null && Bun.spawnSync([target, "--version"]).exitCode === 0 && !result.said.includes("opencode upgrade"), result)
+check("says that the PATH is missing", result.said.includes(`export PATH="${bin}:$PATH"`), result)
+check("says how to go on", result.said.includes("experiment") && result.said.includes("oc-slim run") && result.said.includes("oc-slim serve"))
+const running = Bun.spawn([target, "serve", "--port", "0"], { cwd: home, env: { HOME: home, PATH, OC_SLIM_DISABLE_MODELS_FETCH: "1" }, stdout: "pipe", stderr: "ignore" }); await running.stdout.getReader().read()
+result = await install({ PATH }); check("replaces it while it runs", result.code === 0 && running.exitCode === null && Bun.spawnSync([target, "--version"]).exitCode === 0 && !result.said.includes("export PATH"), result)
 running.kill(); await running.exited
 result = await install({ OC_SLIM_INSTALL_DIR: `${home}/a b`, PATH }); check("into another folder, and names the one that is found first", result.code === 0 && fs.existsSync(`${home}/a b/oc-slim`) && result.said.includes(`first: ${target}`), result)
 check("leaves nothing behind", !result.left.length && fs.readdirSync(bin).join() === "oc-slim", [result.left, fs.readdirSync(bin)])

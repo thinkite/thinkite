@@ -4,7 +4,7 @@
 import fs from "node:fs"; import path from "node:path"; 
 import { Server, sleep } from "./lib/server"
 const H=path.resolve(import.meta.dir,"..")
-const targets={official:{command:`${process.env.HOME}/.opencode/bin/opencode serve --port {port}`,prefix:"OPENCODE"},ts:{command:`bun ${H}/../opencode-slim/packages/server/script/serve.ts --port {port} --resume`,prefix:"OPENCODE"},rs:{command:`${H}/target/release/oc-slim serve --own --port {port} --resume`,prefix:"OC_SLIM"}} as const
+const targets={official:{command:`${process.env.HOME}/.opencode/bin/opencode serve --port {port}`,prefix:"OPENCODE"},ts:{command:`bun ${H}/../opencode-slim/packages/server/script/serve.ts --port {port} --resume`,prefix:"OPENCODE"},rs:{command:`${H}/target/release/oc-slim serve --port {port}`,prefix:"OC_SLIM"}} as const
 const unit:any={KB:1/1024,MB:1,GB:1024}
 const mb=(pid:number)=>{const t=Bun.spawnSync(["footprint",String(pid)]).stdout.toString();const m=t.match(/Footprint:\s+([\d.]+) (KB|MB|GB)/);const rss=Number(Bun.spawnSync(["ps","-o","rss=","-p",String(pid)]).stdout.toString())/1024;return {own:m?Number(m[1])*unit[m[2]!]:NaN,rss}}
 const [mode,kind]=process.argv.slice(2) as [string,"ts"|"rs"|"official"]

@@ -1,4 +1,4 @@
-//! `oc-slim run`: one task for the agent, without a server and without opencode. It ends once nothing is left to do,
+//! `oc-slim run`: one task for the agent, without a server. It ends once nothing is left to do,
 //! commands in the background and subagents included. Nobody can be asked anything meanwhile.
 
 use std::collections::HashMap;
@@ -18,11 +18,13 @@ use tokio::time::{Instant, MissedTickBehavior, interval, timeout};
 use tokio_util::sync::CancellationToken;
 
 use crate::Workshop;
+use crate::claim;
 use crate::config::settings::ModelChoice;
+use crate::db::Database;
 use crate::event::Event;
 use crate::form::Settled;
 use crate::id;
-use crate::paths::{Identity, Paths};
+use crate::paths::Paths;
 use crate::permission::Decision;
 use crate::project::Location;
 use crate::run::{Engine, Wanted};
@@ -117,24 +119,27 @@ impl Errand {
     }
 
     async fn session(&self, sessions: &Sessions, here: &Location) -> Result<Session> {
-        let model = self.model()?;
         let mut id = self.session.clone();
         if self.go_on {
             let filter = json!({"directory": here.directory, "parentID": "null", "archived": "false"});
             let latest = sessions.list(from_value(filter)?, from_value(json!({"limit": "1"}))?).await?;
             id = latest.data.into_iter().next().map(|session| session.id);
         }
-        let new = json!({"id": id, "title": self.title, "agent": self.agent, "model": model});
+        let new = json!({"id": id, "title": self.title, "agent": self.agent, "model": self.model()?});
         let new = from_value(new).context("the session cannot have this ID, agent or model")?;
         // Returns the session unchanged if there is one with this ID.
-        let session = sessions.create(new, here.clone()).await?;
-        if let Some(model) = model {
+        Ok(sessions.create(new, here.clone()).await?)
+    }
+
+    /// Changes a session that was there already.
+    async fn choose(&self, sessions: &Sessions, session: &Session) -> Result<()> {
+        if let Some(model) = self.model()? {
             sessions.select_model(session.id.clone(), model, None).await?;
         }
         if let Some(agent) = &self.agent {
             sessions.select_agent(session.id.clone(), from_value(agent.as_str().into())?, None).await?;
         }
-        Ok(session)
+        Ok(())
     }
 }
 
@@ -143,14 +148,19 @@ pub async fn run(errand: Errand) -> Result<i32> {
     let text = errand.task()?;
     let here = Location::new(std::env::current_dir()?);
     let files = errand.files(Path::new(&here.directory))?;
-    let paths = Paths::from_env(Identity::Own)?;
+    let paths = Paths::from_env()?;
     std::fs::create_dir_all(&paths.tmp)?;
-    std::fs::create_dir_all(&paths.own)?;
+    std::fs::create_dir_all(&paths.data)?;
+    let _claim = claim::run(&paths.database)?;
     let stop = CancellationToken::new();
-    let Workshop { bus, db, sessions, engine, .. } = Workshop::open(&paths, Identity::Own, &stop).await?;
+    let Workshop { bus, db, sessions, engine, .. } = Workshop::open(&paths, &stop).await?;
 
     let begun = id::now();
     let session = errand.session(&sessions, &here).await?;
+    if claim::is_served(&paths.database)? && is_claimed(&db, session.id.clone()).await? {
+        bail!("the server is working on the session {}", session.id);
+    }
+    errand.choose(&sessions, &session).await?;
     let events = bus.subscribe();
     // Work of others that was cut off is left to a server.
     engine.begin(false).await?;
@@ -192,6 +202,12 @@ pub async fn run(errand: Errand) -> Result<i32> {
             1
         }
     })
+}
+
+/// Whether somebody works on the session, or was cut off.
+async fn is_claimed(db: &Database, session: String) -> crate::error::Result<bool> {
+    let query = "SELECT time_suspended IS NOT NULL FROM session_v2 WHERE id = ?1";
+    db.read(move |db| Ok(db.query_row(query, [session], |row| row.get(0))?)).await
 }
 
 /// Ends the work and everything beside it.

@@ -1,12 +1,11 @@
 #!/bin/sh
-# Installs oc-slim, or brings it up to date. It is not started, and opencode is not touched.
+# Installs oc-slim, or brings it up to date. It is not started.
 #
 #   OC_SLIM_VERSION      a version such as v0.1.0 instead of the newest one
 #   OC_SLIM_INSTALL_DIR  where it goes, by default ~/.local/bin
 #   OC_SLIM_DOWNLOAD     another place to download from
 set -eu
 
-OPENCODE=2.6.7
 RELEASES=https://github.com/yyq1025/oc-slim/releases
 
 fail() {
@@ -74,14 +73,7 @@ main() {
         printf '\nYour shell finds another one first: %s\n' "$found"
     fi
 
-    installed="$(opencode --version 2>/dev/null | awk '{ print $NF }' | sed 's/^v//' || true)"
-    if [ -z "$installed" ]; then
-        printf '\noc-slim needs opencode %s. To install it:\n\n  curl -fsSL https://opencode.ai/v2/install | bash -s -- --version %s\n' "$OPENCODE" "$OPENCODE"
-    elif [ "$installed" != "$OPENCODE" ]; then
-        printf '\noc-slim works with opencode %s only, and %s is installed. To change that:\n\n  opencode upgrade %s\n' "$OPENCODE" "$installed" "$OPENCODE"
-    fi
-
-    printf '\nThis is an experiment. It takes the place of the server of opencode, and reads and writes your real sessions.\nTo start:\n\n  oc-slim --as-opencode\n\nTo go back:\n\n  oc-slim stop\n'
+    printf '\nThis is an experiment. To give the agent a task in the current folder:\n\n  oc-slim run "What does this project do?"\n\nTo start the server:\n\n  oc-slim serve\n'
 }
 
 # Only at the end, so that a download that breaks off does nothing.

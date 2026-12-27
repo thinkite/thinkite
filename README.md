@@ -1,26 +1,13 @@
 # oc-slim
 
-**The server of [opencode](https://opencode.ai), rewritten in Rust. Keep the interface, settings and sessions you have, with about a
-seventh of the memory.**
+**A small agent server in Rust: the server of [opencode](https://opencode.ai), rewritten, with about a seventh of the memory.**
 
-opencode has two parts: the interface you see, and a server that does the work. oc-slim takes the place of the server, and
-the interface stays the same.
+It has the HTTP interface, tools and behaviour of opencode's server, but settings, accounts and sessions of its own. It has no interface to
+look at: other programs talk to it, and `oc-slim run` gives it one task on the command line.
 
 **It is not complete.** Everyday work is there: sessions, tools, permissions, subagents, skills, tool servers (MCP). Plugins, logins with
 a subscription, automations and some more are missing. See [what to know](#what-to-know) and
 [what is different](#different-from-opencode-on-purpose).
-
-```mermaid
-flowchart LR
-    tui["opencode in the terminal"] --> server
-    run["opencode run"] --> server
-    app["opencode's desktop app<br/>(the basics work)"] --> server
-    server["oc-slim<br/>instead of opencode's server"]
-    server --> data[("your sessions<br/>and settings")]
-    server --> model["models"]
-    server --> tools["files, commands,<br/>tool servers"]
-    style server stroke-width:3px
-```
 
 | | oc‑slim | opencode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.11.7 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.11.0 |
 |---|---|---|---|---|---|
@@ -32,33 +19,22 @@ flowchart LR
 | the same, 30 seconds later | **58 MB** | 330 MB | 70 MB | 92 MB | 363 MB |
 | Start | **0.05 s** | 0.91 s | 0.08 s | 0.08 s | 0.66 s |
 
-Memory of the servers, without an interface, on Linux x64 with 2 cores (medians). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
+Memory of the servers (oc-slim 0.1.0), without an interface, on Linux x64 with 2 cores (medians). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
 or thirty with files to read. With a real model (DeepSeek V4.1 Flash, one run each) it was 43 MB, and 322 MB for opencode. Part of the
 difference is that [oc-slim does less](#different-from-opencode-on-purpose). Try it yourself: [`conformance/memory.py`](conformance).
 
 ## Before you start
 
-This is an experiment, and it **reads and writes your real opencode sessions**.
-
-- It is a rewrite, and little used so far. A mistake in it can damage or lose sessions. It makes no backup. To make one first:
-
-  ```bash
-  sqlite3 ~/.local/share/opencode/opencode.db "VACUUM INTO '$HOME/opencode-backup.db'"
-  ```
-
-- It works with opencode **2.6.7** and with no other version.
+- This is an experiment, and little used so far. A mistake in it can damage or lose sessions. It makes no backup.
 - Models need an API key. Subscription logins, such as ChatGPT or GitHub Copilot, and plugins do not work.
 - As with opencode, the agent changes files and runs commands on your computer.
 - It is not made or supported by the people of opencode.
-- Most of the code was written by Claude. It is [compared with opencode](#how-it-is-compared-with-opencode) in 188 tests, but they cannot find everything.
+- Most of the code was written by Claude. It is [compared with opencode](#how-it-is-compared-with-opencode) in many tests, but they cannot
+  find everything.
 
 ## Install
 
-First opencode 2.6.7, then oc-slim, for macOS or Linux:
-
-```bash
-curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7
-```
+For macOS or Linux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/yyq1025/oc-slim/main/install.sh | sh
@@ -69,61 +45,41 @@ this repository does the same.
 
 ## Use
 
-```bash
-oc-slim --as-opencode
-```
-
-This opens opencode in the current folder, with your settings, accounts and sessions. From then on, plain `opencode` in any folder
-uses this server, also `opencode -s` to go on with a session, until the server stops, for example with the computer.
-
 | Command | What it does |
 |---|---|
-| `oc-slim --as-opencode [folder or options of opencode]` | opens the interface, like `opencode`. Starts the server in the background if needed |
-| `oc-slim serve --as-opencode` | runs only the server, until Ctrl+C, like `opencode serve` |
-| `oc-slim stop` | stops it. opencode uses its own server again |
+| `oc-slim serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
+| `oc-slim stop` | stops it, however it was started |
+| `oc-slim run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
 
-Without `--as-opencode`, nothing is started, so that nobody takes the place of opencode by accident.
+There is one server for a database. While it runs, `~/.local/state/oc-slim/service.json` says where it listens, which version it is,
+and what its password is; only you can read that file. The user name is `opencode`. The password is a new one each time, and is
+printed at the start, unless `OC_SLIM_SERVER_PASSWORD` is set.
 
-### For scripts and other agents
+With `oc-slim run`, nobody is there to answer, so whatever needs permission is refused. `--auto` allows it instead, except what your
+settings deny. It works beside a server, but not on a session that the server is working on. If one is at work while a server starts,
+the server leaves what was cut off to its next start.
 
-```bash
-oc-slim --as-opencode run "What does this project do?"
-```
-
-This is `opencode run` with oc-slim behind it, and takes the same options. Runs at the same time share one server: three took about
-140 MB together, and a single one with opencode's own server about 230 MB (macOS). While oc-slim is running, plain `opencode run`
-uses it too.
-
-Nobody is there to answer, so whatever needs permission is refused. `--auto` allows it instead, except what your settings deny.
+Settings are in `~/.config/oc-slim`, in the format of opencode 2, and in the `.opencode` folders and `opencode.json` files of a project. Sessions and accounts are in
+`~/.local/share/oc-slim/oc-slim.db`.
 
 ## What to know
 
 - It has been used on macOS with an Apple chip. On Linux (x64) it was installed and did the work of the table above, but nobody
   has used it there day by day. Builds for other computers have not been tried.
-- It works with opencode 2.6.7 and with no other version.
-- If opencode was never used on this computer, oc-slim makes its database. An opencode that is installed later goes on with it.
-  What older versions left is taken over by opencode itself: open opencode 2.6.7 once first.
-- It refuses while opencode works on a session (`--force` interrupts that work, and it goes on here), and if the database
-  is of an older or newer opencode. opencode keeps running then.
-- The desktop app of opencode finds this server too. Sending messages basically works there, but **better leave its settings alone**:
-  some of them need things that are missing here. Automations and voice do not work either.
-  To use all of the app, run `oc-slim stop` first. An update of the app puts opencode's own server back.
-- After `oc-slim stop`, an open interface, or the next `opencode`, starts opencode's own server again.
-- An opencode of another version puts its own server back as soon as it is opened.
-- Open terminals of opencode end when its server stops.
-- Server plugins of opencode do not run, and opencode's remote access is off.
-- Sessions with a model behind a subscription login can be read. To go on, choose a model with an API key.
+- It does not touch the database of opencode, and refuses to work with it. A session can be brought over with
+  `/api/experimental/session/import`.
 - Tools that are missing: making pictures and videos, `classify`, automations, starting or moving a session from within a session,
   and worktrees. The skill for the browser is missing too.
-- Only the terminal interface and `opencode run`, `session`, `models`, `mcp`, `service` and `stats` have tests.
-  Worktrees, pairing and the limits of an OpenCode plan (`/usage`) do not work in the terminal either.
 
-These variables of opencode work as they do there (with `serve --own`, they begin with `OC_SLIM_`): `OPENCODE_CONFIG`,
+These variables work like those of opencode that begin with `OPENCODE_`: `OC_SLIM_CONFIG`,
 `_CONFIG_CONTENT`, `_DISABLE_PROJECT_CONFIG`, `_DISABLE_CLAUDE_CODE`, `_DISABLE_CLAUDE_CODE_PROMPT`, `_DISABLE_CLAUDE_CODE_SKILLS`,
-and `_FLAGS`, of which only `project_overlay` does something. These are ours:
+and `_FLAGS`, of which only `project_overlay` does something. The others:
 
 | Variable | Meaning |
 |---|---|
+| `OC_SLIM_CONFIG_DIR` | another folder for the settings |
+| `OC_SLIM_DB` | another database |
+| `OC_SLIM_SERVER_PASSWORD` | the password of the server |
 | `OC_SLIM_LOG` | what to log, for example `debug` |
 | `OC_SLIM_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
 | `OC_SLIM_PTY_BIN` | another `opencode-pty` than the one that comes along |

@@ -234,6 +234,14 @@
         "type": "file"
        },
        {
+        "path": "../server.db.run.lock",
+        "type": "file"
+       },
+       {
+        "path": "../server.db.server.lock",
+        "type": "file"
+       },
+       {
         "path": "../server.log",
         "type": "file"
        }

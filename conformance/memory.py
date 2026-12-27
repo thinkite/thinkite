@@ -296,7 +296,7 @@ class Opencode(Server):
 
 
 class OcSlim(Opencode):
-    prefix, command = "OC_SLIM", ["serve", "--own"]
+    prefix, command = "OC_SLIM", ["serve"]
 
 
 class Jcode(Server):

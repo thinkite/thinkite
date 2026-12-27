@@ -7,7 +7,7 @@ a separate process, answer its model requests with a fake model, and use only it
 
 ```sh
 cargo build
-bun conformance/run.ts --server "$PWD/target/debug/oc-slim serve --own --port {port} --resume" --prefix OC_SLIM
+bun conformance/run.ts --server "$PWD/target/debug/oc-slim serve --port {port}" --prefix OC_SLIM
 bun conformance/run.ts --server "…" --prefix OC_SLIM --only "text reply,permission"
 ```
 
@@ -37,7 +37,7 @@ two places that name the same message still have to name the same message.
 ## Compare with the released opencode
 
 ```sh
-bun conformance/official.ts "$PWD/target/debug/oc-slim serve --own --port {port} --resume" OC_SLIM
+bun conformance/official.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
 bun conformance/official.ts "…" OC_SLIM "a part of a name"
 ```
 
@@ -71,6 +71,15 @@ bun conformance/errand.ts target/debug/oc-slim
 It has no server, so it has tests of its own: what is printed, permissions, work in the background, going on with a session,
 and being stopped.
 
+## `oc-slim serve` and `oc-slim stop`
+
+```sh
+bun conformance/service.ts target/debug/oc-slim
+```
+
+What clients on the same computer rely on: the entry that says where the server is, one server for each database, going on after a crash,
+and `oc-slim run` beside a server.
+
 ## Random order
 
 ```sh
@@ -84,7 +93,7 @@ nine rules, such as "a withdrawn message never reaches the model". A seed repeat
 ## At the same moment
 
 ```sh
-bun conformance/races.ts "$PWD/target/debug/oc-slim serve --own --port {port} --resume" OC_SLIM
+bun conformance/races.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
 ```
 
 Deletes sessions while they work and get messages, and kills the server at random moments. Afterwards nothing may be left
@@ -94,8 +103,8 @@ over or open.
 
 ```sh
 cargo build --features pauses --target-dir target/pauses
-bun conformance/order.ts "$PWD/target/pauses/debug/oc-slim serve --own --port {port} --resume" OC_SLIM
-bun conformance/random.ts --server "env PAUSE_SEED={seed} $PWD/target/pauses/debug/oc-slim serve --own --port {port} --resume" \
+bun conformance/order.ts "$PWD/target/pauses/debug/oc-slim serve --port {port}" OC_SLIM
+bun conformance/random.ts --server "env PAUSE_SEED={seed} $PWD/target/pauses/debug/oc-slim serve --port {port}" \
     --prefix OC_SLIM --seeds 1-30
 ```
 
@@ -123,15 +132,9 @@ repeats where it dawdles, not what else the system does. Releases are built with
 - `POST /api/session/:id/shell` with an ID that was used before runs the command a second time and only then answers 500.
 - `GET /api/location` for a path that is a file answers 500 (404 when there is nothing).
 
-## With the real opencode
+## Memory
 
-```sh
-bun conformance/takeover.ts    # takes the place of its server, reads its sessions, and gives them back
-bun conformance/launch.ts      # opens its interface, stops, starts again after a crash
-bun conformance/memory.ts run-10-same
-```
-
-These need opencode 2.6.7, and work in folders of their own.
+`bun conformance/memory.ts run-10-same` compares with opencode 2.6.7, which has to be installed, in folders of its own.
 
 `memory.py` compares with other agents, on Linux only: several sessions at once do the same work with a scripted model, and
 it adds up the memory of the server and everything it has started. `--long` has thirty turns for each session.

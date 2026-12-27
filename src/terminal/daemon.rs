@@ -216,7 +216,7 @@ pub fn read(frame: &BytesMut) -> Result<Answer, Trouble> {
 
 impl Daemon {
     pub fn new(paths: &Paths) -> Self {
-        Self { root: paths.own.join("pty"), programs: paths.own.join("bin"), running: Mutex::default() }
+        Self { root: paths.data.join("pty"), programs: paths.data.join("bin"), running: Mutex::default() }
     }
 
     /// Nothing if it does not run and need not be started.

@@ -15,8 +15,8 @@
 | Place | What it does |
 |---|---|
 | `main.rs`, `paths.rs` | start and stop, folders |
-| `launch.rs` | opens the interface with the server in the background, and stops it |
-| `service.rs` | tells clients where the server is, and takes the place of opencode |
+| `service.rs`, `claim.rs` | tells clients where the server is, and stops it; sees to it that a database has one server |
+| `errand.rs` | `oc-slim run` |
 | `http/` | login, other web sites, one thin function per endpoint |
 | `input.rs` | reads bodies and queries into structs and says what does not fit and where |
 | `config/` | finds, reads, watches and edits settings files |
@@ -53,32 +53,28 @@ execution on duty may take it until it is stopped, and a stop silences it in the
 A change of a session is one `Change`. `record` numbers it, stores it and announces it in one transaction, so clients
 never hear of something that is not stored.
 
-## In the place of opencode
+## One server for a database
 
-opencode's server writes its address, version and password to `~/.local/state/opencode/service.json`, and
-its clients look there. `service.rs` ends the server named in that file and puts its own entry in,
-and a second one in `~/.local/state/oc-slim`, by which `oc-slim stop` knows it. If another server does
-the same to us, we stop.
-`session/stored.rs` reads messages that older versions of opencode stored in other shapes, and never rewrites them.
+The server locks a file beside the database for as long as it lives (`claim.rs`). Then it writes its address, version and password to
+`~/.local/state/oc-slim/service.json`, where clients and `oc-slim stop` look (`service.rs`). The entry goes last.
+`oc-slim run` has another lock, which many can hold. If somebody does while a server starts, the server does not go on with work that was cut
+off, because it cannot tell it from the work of that run.
 
-`bun conformance/takeover.ts` tests all of this with the installed opencode in folders of its own, and
-`bun conformance/launch.ts` tests how it opens and stops.
+`bun conformance/service.ts` tests all of this in folders of its own.
 
 ## Compare with the reference
 
 ```bash
-cargo build && bun conformance/run.ts --prefix OC_SLIM --server "$PWD/target/debug/oc-slim serve --own --port {port} --resume"
+cargo build && bun conformance/run.ts --prefix OC_SLIM --server "$PWD/target/debug/oc-slim serve --port {port}"
 ```
 
 All 94 scenarios give the same result. So do all 94 comparisons with the released opencode:
 
 ```bash
-bun conformance/official.ts "$PWD/target/debug/oc-slim serve --own --port {port} --resume" OC_SLIM
+bun conformance/official.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
 ```
 
-`oc-slim serve --own` is for such tests. The server then stays away from opencode: its settings are in `~/.config/oc-slim` (or `OC_SLIM_CONFIG_DIR`),
-its database is `~/.local/share/oc-slim/oc-slim.db` (or `OC_SLIM_DB`), it listens on port 4096, and it prints a random password unless
-`OC_SLIM_SERVER_PASSWORD` is set. The user name is `opencode`.
+Tests give the server folders of its own with the `XDG_*` variables, `OC_SLIM_CONFIG_DIR` and `OC_SLIM_DB`. The user name is `opencode`.
 
 `conformance/random.ts` and `conformance/races.ts` click at random and at the same moment, also with crashes in between. `conformance/order.ts` holds the server at the worst moment, to see what happens then.
 

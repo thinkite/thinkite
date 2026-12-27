@@ -42,7 +42,7 @@ pub struct Models {
 
 impl Models {
     pub fn new(paths: &Paths, db: Database, bus: Bus, accounts: Arc<Store>, client: reqwest::Client) -> Self {
-        let file = paths.own.join("models.bin");
+        let file = paths.data.join("models.bin");
         // A list of an older version of this server may not fit any more. The next one will.
         let stored = std::fs::read(&file).ok().and_then(|packed| Shelf::unpack(packed).ok());
         let shelf = RwLock::new(Arc::new(stored.unwrap_or_else(Shelf::bundled)));
