@@ -96,8 +96,7 @@
      "status": 0,
      "got": [
       "deepseek",
-      "fake",
-      "opencode"
+      "fake"
      ]
     }
    ],

@@ -48,10 +48,6 @@ pub fn complete(provider: &mut Provider, connection: Option<&Connection>) {
         provider.compatibility = Some(Map::from_iter([("supportsPromptCacheKey".to_owned(), true.into())]));
     }
     match provider.id.as_str() {
-        "opencode" if connection.is_none() => {
-            provider.activation = Activation::Enabled;
-            provider.overlay.set("apiKey", "public");
-        }
         "amazon-bedrock" => {
             let external = matches!(secret, Some(Secret::External { method, .. }) if method == method::AWS_PROFILE);
             if let Some(profile) = answer("profile").filter(|_| external) {
@@ -115,11 +111,6 @@ pub fn explain_cache(model: &mut Model) {
     if model.model.as_deref().unwrap_or(&model.id).contains("claude") {
         add("cacheFormat", "anthropic");
     }
-}
-
-/// Without a key only the free models of OpenCode answer.
-pub fn is_out_of_reach(provider: &Provider, model: &Model) -> bool {
-    provider.id == "opencode" && provider.overlay.setting("apiKey") == Some("public") && !model.is_free()
 }
 
 /// Some providers want to know which program asks.

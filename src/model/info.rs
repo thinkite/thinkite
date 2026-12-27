@@ -146,10 +146,6 @@ impl Model {
         self.kind.as_deref().is_none_or(|kind| kind == "chat")
     }
 
-    pub fn is_free(&self) -> bool {
-        self.cost.iter().all(|cost| cost.input <= 0.0)
-    }
-
     /// Whether it reads and writes text.
     pub fn knows_text(&self) -> bool {
         let text = |kinds: &[String]| kinds.is_empty() || kinds.iter().any(|kind| kind.starts_with("text"));

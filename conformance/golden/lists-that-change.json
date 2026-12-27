@@ -319,46 +319,6 @@
      "status": 0,
      "got": [
       [
-       "deepseek-v4.1-flash-free",
-       null
-      ],
-      [
-       "muse-ember-1.1-free",
-       null
-      ],
-      [
-       "subq-savant-1.4-free",
-       null
-      ],
-      [
-       "flint-v1.1-free",
-       null
-      ],
-      [
-       "hy4-flash-free",
-       null
-      ],
-      [
-       "iceman-free",
-       null
-      ],
-      [
-       "nemotron-3.5-super-vl-free",
-       null
-      ],
-      [
-       "mimo-v2.6-flash-free",
-       null
-      ],
-      [
-       "nemotron-3.5-lightning-free",
-       null
-      ],
-      [
-       "big-pickle",
-       null
-      ],
-      [
        "fake",
        null
       ],
@@ -384,10 +344,6 @@
      "do": "note: providers",
      "status": 0,
      "got": [
-      [
-       "opencode",
-       null
-      ],
       [
        "fake",
        null

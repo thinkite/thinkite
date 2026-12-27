@@ -18,9 +18,6 @@ use crate::account::{Accounts, Connection, Integration};
 use crate::config::Entry;
 use crate::session::Model;
 
-/// Signed out, clients take the first model, so it had better be a good one.
-const BEST_FREE: [&str; 3] = ["big-pickle", "deepseek-v4.1-flash-free", "muse-spark-1.3-contributor-free"];
-
 /// Families that write titles well for little money.
 const SMALL: [&str; 4] = ["gpt-luna", "gemini-flash-lite", "gemini-flash", "claude-haiku"];
 
@@ -263,9 +260,6 @@ impl Catalog {
             cloud::explain_cache(model);
             inherit(&provider, model);
             fill_address(&mut model.overlay);
-            if cloud::is_out_of_reach(&provider, model) {
-                model.enabled = false;
-            }
         }
         fill_address(&mut provider.overlay);
         // Some packages only exist for the original.
@@ -340,10 +334,6 @@ impl Catalog {
         let models = ready.iter().flat_map(|ready| ready.models.values());
         let mut models: Vec<_> = models.filter(|model| model.enabled).cloned().collect();
         models.sort_by_key(|model| std::cmp::Reverse(model.time.released));
-        if models.iter().all(|model| model.provider == "opencode" && model.is_free()) {
-            let rank = |id: &str| BEST_FREE.iter().position(|best| *best == id).unwrap_or(BEST_FREE.len());
-            models.sort_by_key(|model| rank(&model.id));
-        }
         models
     }
 
