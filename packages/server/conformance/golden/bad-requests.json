@@ -1,0 +1,354 @@
+{
+ "steps": [
+  {
+   "step": "a session that does not exist",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "hi"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/message",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/interrupt",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    },
+    {
+     "do": "DELETE /api/session/ses#1",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "title": "x"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a body that does not fit",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#2/prompt",
+     "send": {},
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"text\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/prompt",
+     "send": {
+      "text": 1
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected string\n  at [\"text\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session",
+     "send": {
+      "location": 5
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected Location.PublicRef | null\n  at [\"location\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "GET /api/session/not-an-id",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a string starting with \"ses\"\n  at [\"sessionID\"]",
+      "kind": "Params"
+     }
+    },
+    {
+     "do": "GET /api/session?limit=lots",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected an integer\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "things that do not exist",
+   "calls": [
+    {
+     "do": "GET /api/nothing-here",
+     "status": 404,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#2/permission/per#1",
+     "status": 404,
+     "got": {
+      "_tag": "PermissionNotFoundError",
+      "requestID": "per#1",
+      "message": "Permission request not found: per#1"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/permission/per#1/reply",
+     "send": {
+      "decision": "once"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "PermissionNotFoundError",
+      "requestID": "per#1",
+      "message": "Permission request not found: per#1"
+     }
+    },
+    {
+     "do": "GET /api/shell/sh#1?location[directory]=<root>/project",
+     "status": 404,
+     "got": {
+      "_tag": "ShellNotFoundError",
+      "id": "sh#1",
+      "message": "Shell command not found: sh#1"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/command",
+     "send": {
+      "name": "no-such-command",
+      "text": ""
+     },
+     "status": 404,
+     "got": {
+      "_tag": "CommandNotFoundError",
+      "command": "no-such-command",
+      "message": "Command not found: no-such-command"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/agent",
+     "send": {
+      "agent": "nobody"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/command?location[directory]=/no/such/directory",
+     "status": 404,
+     "got": {
+      "_tag": "LocationNotFoundError",
+      "location": {
+       "directory": "/no/such/directory"
+      },
+      "message": "Location not found: /no/such/directory"
+     }
+    }
+   ],
+   "events": {
+    "ses#2": [
+     {
+      "created": "<time>",
+      "type": "session.agent.selected",
+      "data": {
+       "sessionID": "ses#2",
+       "agent": "nobody"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 1,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "no password",
+   "calls": [
+    {
+     "do": "note: none",
+     "status": 0,
+     "got": {
+      "status": 401,
+      "body": "{\"_tag\":\"UnauthorizedError\",\"message\":\"Authentication required\"}",
+      "asks": "Basic realm=\"Secure Area\""
+     }
+    },
+    {
+     "do": "note: wrong",
+     "status": 0,
+     "got": {
+      "status": 401,
+      "body": "{\"_tag\":\"UnauthorizedError\",\"message\":\"Authentication required\"}",
+      "asks": "Basic realm=\"Secure Area\""
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#2",
+    "seq": 1,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#1",
+    "session_id": "ses#2",
+    "type": "agent-switched",
+    "seq": 1,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "agent": "nobody"
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#2",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "errors",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": "nobody",
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

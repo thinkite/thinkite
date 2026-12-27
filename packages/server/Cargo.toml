@@ -1,0 +1,104 @@
+[package]
+name = "thinkite"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.100"
+description = "A small agent server with the HTTP interface of opencode"
+publish = false
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1.92"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "ws"] }
+base64 = "0.23.1"
+bytes = "1"
+chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
+clap = { version = "4.6", features = ["derive"] }
+etcetera = "0.11"
+fail-parallel = { version = "0.6", features = ["failpoints"], optional = true }
+flate2 = "1.1"
+futures-util = { version = "0.3", features = ["sink"] }
+gethostname = "1.1"
+globset = "0.4.22"
+grep-matcher = "0.1.10"
+grep-regex = "0.1.15"
+grep-searcher = "0.1.18"
+htmd = "0.8.1"
+html5ever = "0.40.1"
+httpdate = "1.0.4"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["service", "tokio"] }
+icu_collator = "2.4.1"
+icu_locale_core = "2.4.0"
+icu_segmenter = "2.4"
+ignore = "0.4.35"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+indexmap = { version = "2", features = ["serde"] }
+iroh = { version = "1.7", default-features = false, features = ["tls-ring", "fast-apple-datapath", "portmapper"] }
+jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always", "tzdb-zoneinfo"] }
+jsonc-parser = { version = "0.34.2", features = ["cst", "serde_json", "serde"] }
+mime_guess = { version = "2.0.5", default-features = false, features = ["rev-mappings"] }
+nix = { version = "0.32.0", features = ["feature", "signal", "user"] }
+notify-debouncer-mini = "0.8"
+nucleo-matcher = "0.3.1"
+opencode-ai = { version = "0.1.1", default-features = false, features = [
+    "rustls-ring", "anthropic", "anthropic-compatible", "deepseek", "google", "moonshot", "openai", "openai-compatible",
+    "openrouter", "vercel-ai-gateway", "zai",
+] }
+percent-encoding = "2.3"
+petname = "3.2"
+psychoscript = "0.10.3"
+pty-process = { version = "0.5.4", features = ["async"] }
+rand = "0.10"
+regex = "1.13"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip", "stream", "json"] }
+rmcp = { version = "3.17.0", default-features = false, features = [
+    "client", "transport-async-rw", "transport-streamable-http-client-reqwest", "reqwest-tls-no-provider", "auth",
+    "elicitation",
+] }
+rusqlite = { version = "0.44", features = ["bundled", "functions", "serde_json"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+serde_with = { version = "3.25", default-features = false, features = ["macros"] }
+sha1 = "0.11"
+sha2 = "0.11"
+similar = "3.3.0"
+# The version that rmcp uses.
+sse-stream = "0.2.6"
+strsim = "0.11.1"
+subtle = "2.6"
+thiserror = "2"
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "net", "signal", "process", "time", "sync", "fs", "io-util"] }
+tokio-rusqlite = "0.11"
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = { version = "0.7", features = ["codec", "io", "rt"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7.1", features = ["compression-gzip"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+unicode-normalization = "0.1.26"
+url = "2.5"
+vt100 = "0.18.1"
+uuid = { version = "1", features = ["serde", "v4"] }
+walkdir = "2.5"
+
+[features]
+# Places where tests can hold the server. Never for a release.
+pauses = ["dep:fail-parallel"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+# LTO made neither speed nor size better, but every build two minutes longer.
+incremental = true
+strip = true

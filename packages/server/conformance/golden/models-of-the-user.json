@@ -1,0 +1,2838 @@
+{
+ "steps": [
+  {
+   "step": "settings of providers and models",
+   "calls": [
+    {
+     "do": "note: models of anthropic",
+     "status": 0,
+     "got": [
+      {
+       "id": "claude-fable-5",
+       "modelID": "claude-fable-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-fable",
+       "name": "Claude Fable 5",
+       "compatibility": {
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 10,
+         "output": 50,
+         "cache": {
+          "read": 1,
+          "write": 12.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-fable-5-1",
+       "modelID": "claude-fable-5-1",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-fable",
+       "name": "Claude Fable 5.1",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "high"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 10,
+         "output": 50,
+         "cache": {
+          "read": 0.25,
+          "write": 12.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-fable-5-2",
+       "modelID": "claude-fable-5-2",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-fable",
+       "name": "Claude Fable 5.2",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "high"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 8,
+         "output": 40,
+         "cache": {
+          "read": 0.2,
+          "write": 10
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-fable-5-2-fast",
+       "modelID": "claude-fable-5-2",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-fable",
+       "name": "Claude Fable 5.2 Fast",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "body": {
+        "speed": "fast"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "high"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 16,
+         "output": 80,
+         "cache": {
+          "read": 0.4,
+          "write": 20
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-haiku-4-5",
+       "modelID": "claude-haiku-4-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-haiku",
+       "name": "Claude Haiku 4.5 (latest)",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": true
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "enabled",
+           "budgetTokens": 16000
+          }
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "enabled",
+           "budgetTokens": 31999
+          }
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 1,
+         "output": 5,
+         "cache": {
+          "read": 0.1,
+          "write": 1.25
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 200000,
+        "output": 64000
+       }
+      },
+      {
+       "id": "claude-haiku-4-5-20251001",
+       "modelID": "claude-haiku-4-5-20251001",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-haiku",
+       "name": "Claude Haiku 4.5",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": true
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "enabled",
+           "budgetTokens": 16000
+          }
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "enabled",
+           "budgetTokens": 31999
+          }
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 1,
+         "output": 5,
+         "cache": {
+          "read": 0.1,
+          "write": 1.25
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 200000,
+        "output": 64000
+       }
+      },
+      {
+       "id": "claude-opus-4-6",
+       "modelID": "claude-opus-4-6",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 4.6",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": true
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 5,
+         "output": 25,
+         "cache": {
+          "read": 0.5,
+          "write": 6.25
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-opus-4-7",
+       "modelID": "claude-opus-4-7",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 4.7",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 5,
+         "output": 25,
+         "cache": {
+          "read": 0.5,
+          "write": 6.25
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-opus-4-8",
+       "modelID": "claude-opus-4-8",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 4.8",
+       "compatibility": {
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 5,
+         "output": 25,
+         "cache": {
+          "read": 0.5,
+          "write": 6.25
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-opus-5",
+       "modelID": "claude-opus-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 5",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 5,
+         "output": 25,
+         "cache": {
+          "read": 0.5,
+          "write": 6.25
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-opus-5-5",
+       "modelID": "claude-opus-5-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 5.5",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "medium"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 4,
+         "output": 20,
+         "cache": {
+          "read": 0.2,
+          "write": 5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-opus-5-5-fast",
+       "modelID": "claude-opus-5-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 5.5 Fast",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "body": {
+        "speed": "fast"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "medium"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 8,
+         "output": 40,
+         "cache": {
+          "read": 0.4,
+          "write": 10
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-opus-5-6",
+       "modelID": "claude-opus-5-6",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "My Opus",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high",
+          "b": 2
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        },
+        {
+         "id": "own",
+         "body": {
+          "a": 1
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "medium"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 1,
+         "output": 2,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 4096
+       }
+      },
+      {
+       "id": "claude-opus-5-fast",
+       "modelID": "claude-opus-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-opus",
+       "name": "Claude Opus 5 Fast",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1",
+        "anthropic-beta": "fast-mode-<time>"
+       },
+       "body": {
+        "speed": "fast"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 10,
+         "output": 50,
+         "cache": {
+          "read": 1,
+          "write": 12.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-sonnet-4-6",
+       "modelID": "claude-sonnet-4-6",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-sonnet",
+       "name": "Claude Sonnet 4.6",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": true
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 3,
+         "output": 15,
+         "cache": {
+          "read": 0.3,
+          "write": 3.75
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-sonnet-5",
+       "modelID": "claude-sonnet-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-sonnet",
+       "name": "Claude Sonnet 5",
+       "compatibility": {
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "none",
+         "settings": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 2,
+         "output": 10,
+         "cache": {
+          "read": 0.2,
+          "write": 2.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-sonnet-5-5",
+       "modelID": "claude-sonnet-5-5",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-sonnet",
+       "name": "Claude Sonnet 5.5",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "high"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 2,
+         "output": 10,
+         "cache": {
+          "read": 0.1,
+          "write": 2.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "claude-sonnet-5-6",
+       "modelID": "claude-sonnet-5-6",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-sonnet",
+       "name": "Claude Sonnet 5.6",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "medium"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 2,
+         "output": 10,
+         "cache": {
+          "read": 0.1,
+          "write": 2.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "copy",
+       "modelID": "claude-sonnet-5-6",
+       "providerID": "anthropic",
+       "type": "chat",
+       "family": "claude-sonnet",
+       "name": "Copy",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image",
+         "pdf"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "high"
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "xhigh"
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "thinking": {
+           "type": "adaptive",
+           "display": "summarized"
+          },
+          "effort": "max"
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "medium"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 2,
+         "output": 10,
+         "cache": {
+          "read": 0.1,
+          "write": 2.5
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 432000,
+        "output": 128000
+       }
+      }
+     ]
+    },
+    {
+     "do": "note: models of my-openai",
+     "status": 0,
+     "got": [
+      {
+       "id": "gpt-6.3-astra",
+       "modelID": "gpt-6.3-astra",
+       "providerID": "my-openai",
+       "canonical": "openai",
+       "type": "chat",
+       "family": "gpt-astra",
+       "name": "GPT-6.3 Astra",
+       "compatibility": {
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/openai/responses",
+       "settings": {
+        "apiKey": "y",
+        "baseURL": "http://127.0.0.1:1/v1"
+       },
+       "capabilities": {
+        "tools": true,
+        "freeform": [
+         "text",
+         "lark",
+         "regex"
+        ],
+        "input": [
+         "text",
+         "image",
+         "pdf",
+         "audio"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": false
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "reasoningEffort": "medium",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "reasoningEffort": "high",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        },
+        {
+         "id": "xhigh",
+         "settings": {
+          "reasoningEffort": "xhigh",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "reasoningEffort": "max",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        },
+        {
+         "id": "persistent",
+         "settings": {
+          "reasoningEffort": "disabled",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        }
+       ],
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 8,
+         "output": 40,
+         "cache": {
+          "read": 0.4,
+          "write": 10
+         }
+        },
+        {
+         "tier": {
+          "type": "context",
+          "size": 272000
+         },
+         "input": 16,
+         "output": 60,
+         "cache": {
+          "read": 0.8,
+          "write": 20
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 400000,
+        "input": 272000,
+        "output": 128000
+       }
+      },
+      {
+       "id": "local-one",
+       "modelID": "local-one",
+       "providerID": "my-openai",
+       "canonical": "openai",
+       "name": "local-one",
+       "package": "@opencode/ai/providers/openai/responses",
+       "settings": {
+        "apiKey": "y",
+        "baseURL": "http://127.0.0.1:1/v1"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image"
+        ],
+        "output": [
+         "text"
+        ]
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "reasoningEffort": "max",
+          "reasoningSummary": "auto",
+          "include": [
+           "reasoning.encrypted_content"
+          ]
+         }
+        }
+       ],
+       "time": {
+        "released": 0
+       },
+       "cost": [],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 200000,
+        "output": 32000
+       }
+      }
+     ]
+    },
+    {
+     "do": "note: models of plain",
+     "status": 0,
+     "got": [
+      {
+       "id": "a",
+       "modelID": "a",
+       "providerID": "plain",
+       "name": "a",
+       "package": "@opencode/ai/providers/openai-compatible",
+       "settings": {
+        "baseURL": "https://plain.example/${PLAIN}/v1",
+        "provider": "plain"
+       },
+       "headers": {
+        "X-A": "b"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image"
+        ],
+        "output": [
+         "text"
+        ]
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "reasoningEffort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "reasoningEffort": "high"
+         }
+        }
+       ],
+       "time": {
+        "released": 0
+       },
+       "cost": [],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 200000,
+        "output": 32000
+       }
+      },
+      {
+       "id": "b",
+       "modelID": "b",
+       "providerID": "plain",
+       "name": "b",
+       "package": "@opencode/ai/providers/openai-compatible",
+       "settings": {
+        "baseURL": "https://plain.example/${PLAIN}/v1",
+        "provider": "plain"
+       },
+       "headers": {
+        "X-A": "b"
+       },
+       "capabilities": {
+        "tools": false,
+        "input": [
+         "text",
+         "image"
+        ],
+        "output": [
+         "text"
+        ]
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low"
+         }
+        },
+        {
+         "id": "medium",
+         "settings": {
+          "reasoningEffort": "medium"
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "reasoningEffort": "high"
+         }
+        }
+       ],
+       "time": {
+        "released": 0
+       },
+       "cost": [
+        {
+         "input": 1,
+         "output": 2,
+         "cache": {
+          "read": 0.1,
+          "write": 0
+         }
+        },
+        {
+         "tier": {
+          "type": "context",
+          "size": 500
+         },
+         "input": 3,
+         "output": 4,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 1000,
+        "output": 100
+       }
+      },
+      {
+       "id": "c",
+       "modelID": "c",
+       "providerID": "plain",
+       "name": "c",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "baseURL": "https://plain.example/${PLAIN}/v1",
+        "provider": "plain"
+       },
+       "headers": {
+        "X-A": "b"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image"
+        ],
+        "output": [
+         "text"
+        ]
+       },
+       "variants": [],
+       "time": {
+        "released": 0
+       },
+       "cost": [],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 200000,
+        "output": 32000
+       }
+      }
+     ]
+    },
+    {
+     "do": "note: models of deepseek",
+     "status": 0,
+     "got": [
+      {
+       "id": "deepseek-flash",
+       "modelID": "deepseek-flash",
+       "providerID": "deepseek",
+       "type": "chat",
+       "family": "deepseek-flash",
+       "name": "DeepSeek V4.1 Flash 1214",
+       "compatibility": {
+        "reasoningField": "reasoning_content",
+        "maxTokensField": "max_tokens",
+        "supportsSystemUpdates": true
+       },
+       "package": "@opencode/ai/providers/deepseek",
+       "settings": {
+        "baseURL": "https://api.deepseek.com"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": true
+       },
+       "variants": [
+        {
+         "id": "none",
+         "body": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "reasoningEffort": "high"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "reasoningEffort": "max"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "high"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 0.15,
+         "output": 0.6,
+         "cache": {
+          "read": 0.003,
+          "write": 0
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 1048576,
+        "output": 393216
+       }
+      },
+      {
+       "id": "deepseek-v4-pro",
+       "modelID": "deepseek-v4-pro",
+       "providerID": "deepseek",
+       "type": "chat",
+       "family": "deepseek-pro",
+       "name": "DeepSeek V4 Pro",
+       "compatibility": {
+        "reasoningField": "reasoning_content",
+        "maxTokensField": "max_tokens"
+       },
+       "package": "@opencode/ai/providers/deepseek",
+       "settings": {
+        "baseURL": "https://api.deepseek.com"
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text"
+        ],
+        "output": [
+         "text"
+        ],
+        "temperature": true
+       },
+       "variants": [
+        {
+         "id": "none",
+         "body": {
+          "thinking": {
+           "type": "disabled"
+          }
+         }
+        },
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "reasoningEffort": "high"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "reasoningEffort": "max"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        }
+       ],
+       "experimental": {
+        "defaultVariant": "high"
+       },
+       "time": {
+        "released": "<time>"
+       },
+       "cost": [
+        {
+         "input": 0.66,
+         "output": 1.98,
+         "cache": {
+          "read": 0.022,
+          "write": 0
+         }
+        }
+       ],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 1048576,
+        "output": 393216
+       }
+      },
+      {
+       "id": "deepseek-v4.1-flash",
+       "modelID": "deepseek-v4.1-flash",
+       "providerID": "deepseek",
+       "name": "deepseek-v4.1-flash",
+       "package": "@opencode/ai/providers/deepseek",
+       "settings": {
+        "baseURL": "https://api.deepseek.com"
+       },
+       "body": {
+        "x": 1
+       },
+       "capabilities": {
+        "tools": true,
+        "input": [
+         "text",
+         "image"
+        ],
+        "output": [
+         "text"
+        ]
+       },
+       "variants": [
+        {
+         "id": "low",
+         "settings": {
+          "reasoningEffort": "low"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        },
+        {
+         "id": "high",
+         "settings": {
+          "reasoningEffort": "high"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        },
+        {
+         "id": "max",
+         "settings": {
+          "reasoningEffort": "max"
+         },
+         "body": {
+          "thinking": {
+           "type": "enabled"
+          }
+         }
+        }
+       ],
+       "time": {
+        "released": 0
+       },
+       "cost": [],
+       "status": "active",
+       "enabled": true,
+       "limit": {
+        "context": 200000,
+        "output": 32000
+       }
+      }
+     ]
+    },
+    {
+     "do": "GET /api/provider/anthropic?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "anthropic",
+       "integrationID": "anthropic",
+       "name": "Anthropic",
+       "activation": "enabled",
+       "package": "@opencode/ai/providers/anthropic",
+       "settings": {
+        "timeout": 5000,
+        "apiKey": "x",
+        "baseURL": "https://api.anthropic.com/v1"
+       },
+       "headers": {
+        "X-Own": "1"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/integration/anthropic?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "anthropic",
+       "name": "Anthropic",
+       "methods": [
+        {
+         "type": "key"
+        },
+        {
+         "type": "env",
+         "names": [
+          "ANTHROPIC_API_KEY"
+         ]
+        }
+       ],
+       "connections": []
+      }
+     }
+    },
+    {
+     "do": "GET /api/provider/my-openai?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "my-openai",
+       "canonical": "openai",
+       "name": "Mine",
+       "activation": "enabled",
+       "package": "@opencode/ai/providers/openai/responses",
+       "settings": {
+        "apiKey": "y",
+        "baseURL": "http://127.0.0.1:1/v1"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/integration/my-openai?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "my-openai",
+       "name": "Mine",
+       "methods": [
+        {
+         "type": "key",
+         "label": "Manually enter API Key"
+        }
+       ],
+       "connections": []
+      }
+     }
+    },
+    {
+     "do": "GET /api/provider/plain?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "plain",
+       "name": "plain",
+       "activation": "enabled",
+       "package": "@opencode/ai/providers/openai-compatible",
+       "settings": {
+        "baseURL": "https://plain.example/${PLAIN}/v1",
+        "provider": "plain"
+       },
+       "headers": {
+        "X-A": "b"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/integration/plain?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "plain",
+       "name": "plain",
+       "methods": [
+        {
+         "type": "key",
+         "label": "Manually enter API Key"
+        }
+       ],
+       "connections": []
+      }
+     }
+    },
+    {
+     "do": "GET /api/provider/deepseek?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "deepseek",
+       "integrationID": "deepseek",
+       "name": "DeepSeek",
+       "activation": "enabled",
+       "package": "@opencode/ai/providers/deepseek",
+       "settings": {
+        "baseURL": "https://api.deepseek.com"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/integration/deepseek?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "deepseek",
+       "name": "DeepSeek",
+       "methods": [
+        {
+         "type": "key"
+        },
+        {
+         "type": "env",
+         "names": [
+          "MY_DEEPSEEK"
+         ]
+        }
+       ],
+       "connections": []
+      }
+     }
+    },
+    {
+     "do": "GET /api/provider/openai?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "openai",
+       "integrationID": "openai",
+       "name": "OpenAI",
+       "activation": "auto",
+       "package": "@opencode/ai/providers/openai/responses",
+       "settings": {
+        "baseURL": "https://api.openai.com/v1"
+       }
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

@@ -1,0 +1,63 @@
+# Builds the programs that install.sh downloads, for tags such as v0.1.0. Started by hand, it builds them too and releases nothing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          # Apple's tools build for both of its processors, so one computer is enough.
+          - { on: macos-15, systems: "darwin-arm64=aarch64-apple-darwin darwin-x64=x86_64-apple-darwin" }
+          # Old ones, so that the program also runs with an old glibc.
+          - { on: ubuntu-22.04-arm, systems: "linux-arm64=aarch64-unknown-linux-gnu" }
+          - { on: ubuntu-22.04, systems: "linux-x64=x86_64-unknown-linux-gnu" }
+    runs-on: ${{ matrix.on }}
+    env:
+      SYSTEMS: ${{ matrix.systems }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag has to name the version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+      - name: Build
+        run: |
+          for system in $SYSTEMS; do
+            rustup target add "${system#*=}"
+            cargo build --release --locked --target "${system#*=}"
+          done
+      - name: Pack
+        run: |
+          for system in $SYSTEMS; do
+            name="thinkite-${system%%=*}.tar.gz" pack="pack/${system%%=*}"
+            mkdir -p out "$pack"
+            cp "target/${system#*=}/release/thinkite" LICENSE LICENSE-opencode "$pack"
+            file "$pack/thinkite"
+            tar -czf "out/$name" -C "$pack" .
+            (cd out && shasum -a 256 "$name" > "$name.sha256")
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.on }}
+          path: out/thinkite-*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --prerelease=false --notes "An experiment. Works with opencode 2.6.7 only."
+        env:
+          GH_TOKEN: ${{ github.token }}

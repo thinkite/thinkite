@@ -1,0 +1,952 @@
+{
+ "steps": [
+  {
+   "step": "mistakes",
+   "calls": [
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"chat-completions\",\"url\":\"relay.example\"}",
+     "status": 0,
+     "got": [
+      400,
+      "Enter an address that starts with http:// or https://.",
+      []
+     ]
+    },
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"smoke-signals\",\"url\":\"<relay>\"}",
+     "status": 0,
+     "got": [
+      400,
+      "Expected Api\n  at [\"api\"]",
+      []
+     ]
+    },
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"chat-completions\",\"url\":\"http://127.0.0.1:1/v1\"}",
+     "status": 0,
+     "got": [
+      400,
+      "Cannot reach http://127.0.0.1:1/v1/models.",
+      []
+     ]
+    },
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"chat-completions\",\"url\":\"<relay>/v1\"}",
+     "status": 0,
+     "got": [
+      400,
+      "This address needs an API key.",
+      [
+       "GET /v1/models null"
+      ]
+     ]
+    },
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"chat-completions\",\"url\":\"<relay>/v1\",\"key\":\"wrong\"}",
+     "status": 0,
+     "got": [
+      400,
+      "This address does not accept the API key.",
+      [
+       "GET /v1/models Bearer wrong"
+      ]
+     ]
+    },
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"chat-completions\",\"url\":\"<relay>/bare\"}",
+     "status": 0,
+     "got": [
+      400,
+      "<relay>/bare/models answered with 404. Enter the IDs of its models.",
+      [
+       "GET /bare/models null"
+      ]
+     ]
+    },
+    {
+     "do": "note: shown",
+     "status": 0,
+     "got": {
+      "models": []
+     }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      404,
+      null
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "with the models it lists",
+   "calls": [
+    {
+     "do": "note: {\"name\":\"Relay\",\"api\":\"chat-completions\",\"url\":\"<relay>/v1/\",\"key\":\"sk-made-up\"}",
+     "status": 0,
+     "got": [
+      204,
+      null,
+      [
+       "GET /v1/models Bearer sk-made-up"
+      ]
+     ]
+    },
+    {
+     "do": "note: shown",
+     "status": 0,
+     "got": {
+      "name": "Relay",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "address": "<relay>/v1",
+      "keys": 1,
+      "models": [
+       [
+        "deepseek/deepseek-v4-pro",
+        "DeepSeek V4 Pro",
+        1048576,
+        "text",
+        "none,low,high,max"
+       ],
+       [
+        "small/one",
+        "Small One",
+        64000,
+        "text",
+        ""
+       ],
+       [
+        "two",
+        "Two",
+        200000,
+        "text",
+        ""
+       ]
+      ]
+     }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "Relay",
+       "api": "chat-completions",
+       "url": "<relay>/v1",
+       "models": []
+      }
+     ]
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "custom-relay",
+       "credentialID": "cred#1"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "custom-relay",
+       "credentialID": "cred#1"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "talk",
+   "calls": [
+    {
+     "do": "note: asked",
+     "status": 0,
+     "got": [
+      "POST /v1/chat/completions Bearer sk-made-up"
+     ]
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#1",
+       "location": {
+        "directory": "<root>/project"
+       },
+       "subpath": "",
+       "title": "Talk",
+       "model": {
+        "id": "small/one",
+        "providerID": "custom-relay"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 0,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "hello relay"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 1,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 2,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.instructions.updated",
+      "metadata": {
+       "instructions": {
+        "initial": true
+       }
+      },
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "delta": {
+        "core/codemode": "sha256#1",
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 3,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 4,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "agent": "build",
+       "model": {
+        "id": "small/one",
+        "providerID": "custom-relay",
+        "variant": "default"
+       },
+       "credentialID": "cred#1",
+       "snapshot": "sha#2",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 5,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 6,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 7,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "ordinal": 0,
+       "delta": "You said: hello relay"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "ordinal": 0,
+       "text": "You said: hello relay"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 8,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 9,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "snapshot": "sha#2",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 10,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 11,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": " turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "small/one",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 32000
+       },
+       "cacheOf": "none",
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "hello relay"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "change it and keep the key",
+   "calls": [
+    {
+     "do": "note: {\"name\":\"My relay\",\"api\":\"messages\",\"url\":\"<relay>/anthropic\",\"models\":[\"two\",\"unlisted\"]}",
+     "status": 0,
+     "got": [
+      204,
+      null,
+      [
+       "GET /anthropic/v1/models?limit=1000 sk-made-up"
+      ]
+     ]
+    },
+    {
+     "do": "note: shown",
+     "status": 0,
+     "got": {
+      "name": "My relay",
+      "package": "@opencode/ai/providers/anthropic-compatible",
+      "address": "<relay>/anthropic/v1",
+      "keys": 1,
+      "models": [
+       [
+        "two",
+        "two",
+        200000,
+        "text,image",
+        "low,medium,high,xhigh,max"
+       ],
+       [
+        "unlisted",
+        "unlisted",
+        200000,
+        "text,image",
+        "low,medium,high,xhigh,max"
+       ]
+      ]
+     }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "My relay",
+       "api": "messages",
+       "url": "<relay>/anthropic/v1",
+       "models": [
+        "two",
+        "unlisted"
+       ]
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "one that speaks like Google",
+   "calls": [
+    {
+     "do": "note: {\"name\":\"Like Google\",\"api\":\"generate-content\",\"url\":\"<relay>/v1beta\"}",
+     "status": 0,
+     "got": [
+      204,
+      null,
+      [
+       "GET /v1beta/models?pageSize=1000 sk-made-up"
+      ]
+     ]
+    },
+    {
+     "do": "note: shown",
+     "status": 0,
+     "got": {
+      "name": "Like Google",
+      "package": "@opencode/ai/providers/google",
+      "address": "<relay>/v1beta",
+      "keys": 1,
+      "models": [
+       [
+        "writer",
+        "Writer",
+        32000,
+        "text",
+        ""
+       ]
+      ]
+     }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "Like Google",
+       "api": "generate-content",
+       "url": "<relay>/v1beta",
+       "models": []
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "an address without a list",
+   "calls": [
+    {
+     "do": "note: {\"name\":\"Bare\",\"api\":\"responses\",\"url\":\"<relay>/bare\",\"models\":[\"x\",\"gpt-5.6-luna\"]}",
+     "status": 0,
+     "got": [
+      204,
+      null,
+      [
+       "GET /bare/models Bearer sk-made-up"
+      ]
+     ]
+    },
+    {
+     "do": "note: shown",
+     "status": 0,
+     "got": {
+      "name": "Bare",
+      "package": "@opencode/ai/providers/openai-compatible/responses",
+      "address": "<relay>/bare",
+      "keys": 1,
+      "models": [
+       [
+        "gpt-5.6-luna",
+        "GPT-5.6 Luna",
+        400000,
+        "text,image,pdf",
+        "none,low,medium,high,xhigh,max"
+       ],
+       [
+        "x",
+        "x",
+        200000,
+        "text,image",
+        "low,medium,high"
+       ]
+      ]
+     }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "Bare",
+       "api": "responses",
+       "url": "<relay>/bare",
+       "models": [
+        "x",
+        "gpt-5.6-luna"
+       ]
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "remove it",
+   "calls": [
+    {
+     "do": "note: shown",
+     "status": 0,
+     "got": {
+      "models": []
+     }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      404,
+      null
+     ]
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": false
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "custom-relay",
+       "credentialID": null
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "custom-relay",
+       "credentialID": "cred#1"
+      }
+     }
+    ]
+   },
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 11,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#5",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#1",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#1",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#2",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "small/one",
+      "providerID": "custom-relay",
+      "variant": "default"
+     },
+     "credentialID": "cred#1",
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "hello relay"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#2",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: hello relay"
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "Talk",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "small/one",
+     "providerID": "custom-relay"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

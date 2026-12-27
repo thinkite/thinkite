@@ -1,0 +1,345 @@
+{
+ "steps": [
+  {
+   "step": "start one",
+   "calls": [
+    {
+     "do": "POST /api/shell?location[directory]=<root>/project",
+     "send": {
+      "command": "echo from-app; sleep 300"
+     },
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#1",
+       "status": "running",
+       "command": "echo from-app; sleep 300",
+       "cwd": "<root>/project",
+       "shell": "/bin/sh",
+       "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+       "pid": "<pid>",
+       "metadata": {},
+       "time": {
+        "started": "<time>"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "shell.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "info": {
+        "id": "sh#1",
+        "status": "running",
+        "command": "echo from-app; sleep 300",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+        "metadata": {},
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "look at it",
+   "calls": [
+    {
+     "do": "GET /api/shell?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       {
+        "id": "sh#1",
+        "status": "running",
+        "command": "echo from-app; sleep 300",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+        "pid": "<pid>",
+        "metadata": {},
+        "time": {
+         "started": "<time>"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "do": "GET /api/shell/sh#1?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#1",
+       "status": "running",
+       "command": "echo from-app; sleep 300",
+       "cwd": "<root>/project",
+       "shell": "/bin/sh",
+       "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+       "pid": "<pid>",
+       "metadata": {},
+       "time": {
+        "started": "<time>"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/shell/sh#1/output?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "output": "from-app\n",
+       "cursor": 9,
+       "size": 9,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "GET /api/shell/sh#1/output?cursor=0&location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "output": "from-app\n",
+       "cursor": 9,
+       "size": 9,
+       "truncated": false
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "remove it",
+   "calls": [
+    {
+     "do": "DELETE /api/shell/sh#1?location[directory]=<root>/project",
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/shell/sh#1?location[directory]=<root>/project",
+     "status": 404,
+     "got": {
+      "_tag": "ShellNotFoundError",
+      "id": "sh#1",
+      "message": "Shell command not found: sh#1"
+     }
+    },
+    {
+     "do": "GET /api/shell?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "shell.deleted",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#1"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.exited",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#1",
+       "status": "killed"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "one that ends by itself",
+   "calls": [
+    {
+     "do": "POST /api/shell?location[directory]=<root>/project",
+     "send": {
+      "command": "exit 7"
+     },
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#2",
+       "status": "running",
+       "command": "exit 7",
+       "cwd": "<root>/project",
+       "shell": "/bin/sh",
+       "file": "<root>/home/data/<app>/shell/sha#1/sh#2.out",
+       "pid": "<pid>",
+       "metadata": {},
+       "time": {
+        "started": "<time>"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/shell/sh#2?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#2",
+       "status": "exited",
+       "command": "exit 7",
+       "cwd": "<root>/project",
+       "shell": "/bin/sh",
+       "file": "<root>/home/data/<app>/shell/sha#1/sh#2.out",
+       "pid": "<pid>",
+       "exit": 7,
+       "metadata": {},
+       "time": {
+        "started": "<time>",
+        "completed": "<time>"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/shell?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "shell.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "info": {
+        "id": "sh#2",
+        "status": "running",
+        "command": "exit 7",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#2.out",
+        "metadata": {},
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.exited",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#2",
+       "exit": 7,
+       "status": "exited"
+      }
+     }
+    ]
+   },
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

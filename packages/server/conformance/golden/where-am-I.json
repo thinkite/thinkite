@@ -1,0 +1,239 @@
+{
+ "steps": [
+  {
+   "step": "locations",
+   "calls": [
+    {
+     "do": "GET /api/location",
+     "status": 200,
+     "got": {
+      "directory": "<root>/project",
+      "project": {
+       "id": "sha#1",
+       "directory": "<root>/project",
+       "canonical": "<root>/project"
+      }
+     }
+    },
+    {
+     "do": "GET /api/location?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "directory": "<root>/project",
+      "project": {
+       "id": "sha#1",
+       "directory": "<root>/project",
+       "canonical": "<root>/project"
+      }
+     }
+    },
+    {
+     "do": "GET /api/location?location[directory]=<root>/project/src/deep",
+     "status": 200,
+     "got": {
+      "directory": "<root>/project/src/deep",
+      "project": {
+       "id": "sha#1",
+       "directory": "<root>/project",
+       "canonical": "<root>/project"
+      }
+     }
+    },
+    {
+     "do": "GET /api/location?location[directory]=<root>/plain/inner",
+     "status": 200,
+     "got": {
+      "directory": "<root>/plain/inner",
+      "project": {
+       "id": "sha#2",
+       "directory": "<root>/plain/inner",
+       "canonical": "<root>/plain/inner"
+      }
+     }
+    },
+    {
+     "do": "GET /api/location?location[directory]=<root>/gone",
+     "status": 404,
+     "got": {
+      "_tag": "LocationNotFoundError",
+      "location": {
+       "directory": "<root>/gone"
+      },
+      "message": "Location not found: <root>/gone"
+     }
+    },
+    {
+     "do": "GET /api/location?location[directory]=<root>/project/a.txt",
+     "status": 500,
+     "got": {
+      "_tag": "UnknownError",
+      "message": "Server failed to handle the request. Check server logs for details.",
+      "ref": "err_<random>"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "projects",
+   "calls": [
+    {
+     "do": "note: projects ",
+     "status": 0,
+     "got": [
+      {
+       "id": "sha#2",
+       "canonical": "<root>/plain/inner",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "active": "<time>"
+       },
+       "sandboxes": []
+      },
+      {
+       "id": "sha#1",
+       "canonical": "<root>/project",
+       "vcs": "git",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "active": "<time>"
+       },
+       "sandboxes": []
+      }
+     ]
+    },
+    {
+     "do": "note: projects ?archived=true",
+     "status": 0,
+     "got": [
+      {
+       "id": "sha#2",
+       "canonical": "<root>/plain/inner",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "active": "<time>"
+       },
+       "sandboxes": []
+      },
+      {
+       "id": "sha#1",
+       "canonical": "<root>/project",
+       "vcs": "git",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "active": "<time>"
+       },
+       "sandboxes": []
+      }
+     ]
+    },
+    {
+     "do": "note: projects ?archived=false",
+     "status": 0,
+     "got": [
+      {
+       "id": "sha#2",
+       "canonical": "<root>/plain/inner",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "active": "<time>"
+       },
+       "sandboxes": []
+      },
+      {
+       "id": "sha#1",
+       "canonical": "<root>/project",
+       "vcs": "git",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "active": "<time>"
+       },
+       "sandboxes": []
+      }
+     ]
+    },
+    {
+     "do": "note: projects ?archived=x",
+     "status": 0,
+     "got": {
+      "status": 400,
+      "type": "application/json",
+      "body": {
+       "_tag": "InvalidRequestError",
+       "message": "Expected \"true\" | \"false\"\n  at [\"archived\"]",
+       "kind": "Query"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#2",
+    "worktree": "<root>/plain/inner",
+    "vcs": null,
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

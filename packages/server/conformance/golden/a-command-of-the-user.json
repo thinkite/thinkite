@@ -1,0 +1,1818 @@
+{
+ "steps": [
+  {
+   "step": "run one",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/shell",
+     "send": {
+      "command": "echo mine; pwd; echo bad >&2; exit 3"
+     },
+     "status": 204,
+     "got": ""
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.shell.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "shell": {
+        "id": "sh#1",
+        "status": "running",
+        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 1,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.shell.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "shell": {
+        "id": "sh#1",
+        "status": "exited",
+        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>",
+         "completed": "<time>"
+        },
+        "pid": "<pid>",
+        "exit": 3
+       },
+       "output": {
+        "output": "mine\n<root>/project\nbad\n",
+        "cursor": 93,
+        "size": 93,
+        "truncated": false
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 2,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#1",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "synthetic",
+        "delivery": "steer",
+        "payload": {
+         "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>",
+         "metadata": {
+          "source": "shell",
+          "shellID": "sh#1",
+          "state": "completed",
+          "truncated": false,
+          "exit": 3
+         }
+        }
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 3,
+       "version": 1
+      }
+     }
+    ],
+    "server": [
+     {
+      "created": "<time>",
+      "type": "shell.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "info": {
+        "id": "sh#1",
+        "status": "running",
+        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.exited",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#1",
+       "exit": 3,
+       "status": "exited"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "with its own ID, twice",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/shell",
+     "send": {
+      "id": "msg#2",
+      "command": "echo named"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/shell",
+     "send": {
+      "id": "msg#2",
+      "command": "echo named"
+     },
+     "status": 500,
+     "got": {
+      "_tag": "UnknownError",
+      "message": "Server failed to handle the request. Check server logs for details.",
+      "ref": "err_<random>"
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.shell.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "shell": {
+        "id": "sh#2",
+        "status": "running",
+        "command": "echo named",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#2.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 4,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.shell.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "shell": {
+        "id": "sh#2",
+        "status": "exited",
+        "command": "echo named",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#2.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>",
+         "completed": "<time>"
+        },
+        "pid": "<pid>",
+        "exit": 0
+       },
+       "output": {
+        "output": "named\n",
+        "cursor": 6,
+        "size": 6,
+        "truncated": false
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 5,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#3",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "synthetic",
+        "delivery": "steer",
+        "payload": {
+         "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>",
+         "metadata": {
+          "source": "shell",
+          "shellID": "sh#2",
+          "state": "completed",
+          "truncated": false,
+          "exit": 0
+         }
+        }
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 6,
+       "version": 1
+      }
+     }
+    ],
+    "server": [
+     {
+      "created": "<time>",
+      "type": "shell.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "info": {
+        "id": "sh#2",
+        "status": "running",
+        "command": "echo named",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#2.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "info": {
+        "id": "sh#3",
+        "status": "running",
+        "command": "echo named",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#3.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.exited",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#2",
+       "exit": 0,
+       "status": "exited"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.exited",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#3",
+       "exit": 0,
+       "status": "exited"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "the model is told",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "what did it say"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#4",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "what did it say"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#4",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "what did it say"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 7,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 8,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "metadata": {
+       "instructions": {
+        "initial": true
+       }
+      },
+      "type": "session.instructions.updated",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "delta": {
+        "core/codemode": "sha256#1",
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 9,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 10,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#3"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 11,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#4"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 12,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#5",
+       "snapshot": "sha#2",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 13,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 14,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 15,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "ordinal": 0,
+       "delta": "You said: what did it say"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "ordinal": 0,
+       "text": "You said: what did it say"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 16,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 17,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#2",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 18,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 19,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>"
+        },
+        {
+         "role": "user",
+         "content": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>"
+        },
+        {
+         "role": "user",
+         "content": "what did it say"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "while the model answers",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO slow"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#6",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO slow"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/shell",
+     "send": {
+      "command": "echo meanwhile"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/interrupt",
+     "status": 200,
+     "got": {
+      "interrupted": true
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#6",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "DO slow"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 20,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 21,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#6"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 22,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#7",
+       "snapshot": "sha#2",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 23,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#7"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 24,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#7",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 25,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#7",
+       "ordinal": 0,
+       "delta": "<words>"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.shell.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "shell": {
+        "id": "sh#4",
+        "status": "running",
+        "command": "echo meanwhile",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#4.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 26,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.shell.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "shell": {
+        "id": "sh#4",
+        "status": "exited",
+        "command": "echo meanwhile",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#4.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>",
+         "completed": "<time>"
+        },
+        "pid": "<pid>",
+        "exit": 0
+       },
+       "output": {
+        "output": "meanwhile\n",
+        "cursor": 10,
+        "size": 10,
+        "truncated": false
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 27,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#8",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "synthetic",
+        "delivery": "steer",
+        "payload": {
+         "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#4\" state=\"completed\" command=\"echo meanwhile\">\nmeanwhile\n\n</background-result>",
+         "metadata": {
+          "source": "shell",
+          "shellID": "sh#4",
+          "state": "completed",
+          "truncated": false,
+          "exit": 0
+         }
+        }
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 28,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#7",
+       "ordinal": 0,
+       "text": "<words>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 29,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#7"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 30,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.failed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#7",
+       "error": {
+        "type": "aborted",
+        "message": "Step interrupted"
+       },
+       "snapshot": "sha#2",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 31,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.interrupted",
+      "data": {
+       "sessionID": "ses#1",
+       "reason": "user"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 32,
+       "version": 1
+      }
+     }
+    ],
+    "server": [
+     {
+      "created": "<time>",
+      "type": "shell.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "info": {
+        "id": "sh#4",
+        "status": "running",
+        "command": "echo meanwhile",
+        "cwd": "<root>/project",
+        "shell": "/bin/sh",
+        "file": "<root>/home/data/<app>/shell/sha#1/sh#4.out",
+        "metadata": {
+         "sessionID": "ses#1",
+         "background": true
+        },
+        "time": {
+         "started": "<time>"
+        },
+        "pid": "<pid>"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "shell.exited",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "id": "sh#4",
+       "exit": 0,
+       "status": "exited"
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 4,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: what did it say"
+        },
+        {
+         "role": "user",
+         "content": "DO slow"
+        }
+       ],
+       "aborted": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "not possible",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/shell",
+     "send": {},
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"command\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/shell",
+     "send": {
+      "command": "true"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "history",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#9",
+        "metadata": {
+         "background": true
+        },
+        "time": {
+         "created": "<time>",
+         "completed": "<time>"
+        },
+        "type": "shell",
+        "shellID": "sh#1",
+        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "status": "exited",
+        "exit": 3,
+        "output": {
+         "output": "mine\n<root>/project\nbad\n",
+         "cursor": 93,
+         "size": 93,
+         "truncated": false
+        }
+       },
+       {
+        "id": "msg#2",
+        "metadata": {
+         "background": true
+        },
+        "time": {
+         "created": "<time>",
+         "completed": "<time>"
+        },
+        "type": "shell",
+        "shellID": "sh#2",
+        "command": "echo named",
+        "status": "exited",
+        "exit": 0,
+        "output": {
+         "output": "named\n",
+         "cursor": 6,
+         "size": 6,
+         "truncated": false
+        }
+       },
+       {
+        "id": "msg#1",
+        "metadata": {
+         "source": "shell",
+         "shellID": "sh#1",
+         "state": "completed",
+         "truncated": false,
+         "exit": 3
+        },
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>",
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#3",
+        "metadata": {
+         "source": "shell",
+         "shellID": "sh#2",
+         "state": "completed",
+         "truncated": false,
+         "exit": 0
+        },
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>",
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "what did it say",
+        "type": "user"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: what did it say"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       },
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO slow",
+        "type": "user"
+       },
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "<words>"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#11",
+        "metadata": {
+         "background": true
+        },
+        "time": {
+         "created": "<time>",
+         "completed": "<time>"
+        },
+        "type": "shell",
+        "shellID": "sh#4",
+        "command": "echo meanwhile",
+        "status": "exited",
+        "exit": 0,
+        "output": {
+         "output": "meanwhile\n",
+         "cursor": 10,
+         "size": 10,
+         "truncated": false
+        }
+       },
+       {
+        "id": "msg#12",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 32,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#5",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#1",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#1",
+    "epoch_start": 9,
+    "through_seq": 9,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_inbox": [
+   {
+    "id": "msg#8",
+    "session_id": "ses#1",
+    "type": "synthetic",
+    "payload": {
+     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#4\" state=\"completed\" command=\"echo meanwhile\">\nmeanwhile\n\n</background-result>",
+     "metadata": {
+      "source": "shell",
+      "shellID": "sh#4",
+      "state": "completed",
+      "truncated": false,
+      "exit": 0
+     }
+    },
+    "delivery": "steer",
+    "wake_on_restart": 0,
+    "enqueued_seq": 28,
+    "time_created": "<time>"
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#5",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 13,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#7",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 23,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "error",
+     "error": {
+      "type": "aborted",
+      "message": "Step interrupted"
+     }
+    }
+   },
+   {
+    "id": "msg#10",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 19,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#12",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 32,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "interrupted"
+    }
+   },
+   {
+    "id": "msg#9",
+    "session_id": "ses#1",
+    "type": "shell",
+    "seq": 1,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "background": true
+     },
+     "time": {
+      "created": "<time>",
+      "completed": "<time>"
+     },
+     "shellID": "sh#1",
+     "command": "echo mine; pwd; echo bad >&2; exit 3",
+     "status": "exited",
+     "exit": 3,
+     "output": {
+      "output": "mine\n<root>/project\nbad\n",
+      "cursor": 93,
+      "size": 93,
+      "truncated": false
+     }
+    }
+   },
+   {
+    "id": "msg#11",
+    "session_id": "ses#1",
+    "type": "shell",
+    "seq": 26,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "background": true
+     },
+     "time": {
+      "created": "<time>",
+      "completed": "<time>"
+     },
+     "shellID": "sh#4",
+     "command": "echo meanwhile",
+     "status": "exited",
+     "exit": 0,
+     "output": {
+      "output": "meanwhile\n",
+      "cursor": 10,
+      "size": 10,
+      "truncated": false
+     }
+    }
+   },
+   {
+    "id": "msg#2",
+    "session_id": "ses#1",
+    "type": "shell",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "background": true
+     },
+     "time": {
+      "created": "<time>",
+      "completed": "<time>"
+     },
+     "shellID": "sh#2",
+     "command": "echo named",
+     "status": "exited",
+     "exit": 0,
+     "output": {
+      "output": "named\n",
+      "cursor": 6,
+      "size": 6,
+      "truncated": false
+     }
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "synthetic",
+    "seq": 10,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "source": "shell",
+      "shellID": "sh#1",
+      "state": "completed",
+      "truncated": false,
+      "exit": 3
+     },
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>"
+    }
+   },
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "synthetic",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "source": "shell",
+      "shellID": "sh#2",
+      "state": "completed",
+      "truncated": false,
+      "exit": 0
+     },
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>"
+    }
+   },
+   {
+    "id": "msg#4",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 12,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "what did it say"
+    }
+   },
+   {
+    "id": "msg#6",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 22,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO slow"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#5",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: what did it say"
+    }
+   },
+   {
+    "message_id": "msg#7",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "<words>"
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "shell",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "interrupted",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

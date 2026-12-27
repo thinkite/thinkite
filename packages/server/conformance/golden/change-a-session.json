@@ -1,0 +1,1154 @@
+{
+ "steps": [
+  {
+   "step": "name",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "title": "two"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "title": "two"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "two",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.renamed",
+      "data": {
+       "sessionID": "ses#1",
+       "title": "two"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 1,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.renamed",
+      "data": {
+       "sessionID": "ses#1",
+       "title": "two"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 2,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "notes and rules",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "metadata": {
+       "k": "v"
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "permissions": [
+       {
+        "action": "read",
+        "resource": "*.env",
+        "effect": "ask"
+       }
+      ]
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "two",
+       "metadata": {
+        "k": "v"
+       },
+       "permissions": [
+        {
+         "action": "read",
+         "resource": "*.env",
+         "effect": "ask"
+        }
+       ],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.metadata.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "metadata": {
+        "k": "v"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 3,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.permissions",
+      "data": {
+       "sessionID": "ses#1",
+       "permissions": [
+        {
+         "action": "read",
+         "resource": "*.env",
+         "effect": "ask"
+        }
+       ]
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 4,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "several at once",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "archived": true,
+      "metadata": {},
+      "title": "three",
+      "permissions": []
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "archived": "<time>"
+       },
+       "title": "three",
+       "metadata": {},
+       "permissions": [],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.renamed",
+      "data": {
+       "sessionID": "ses#1",
+       "title": "three"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 5,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.metadata.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "metadata": {}
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 6,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.permissions",
+      "data": {
+       "sessionID": "ses#1",
+       "permissions": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 7,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.archived",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 8,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "archive twice, and back twice",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "archived": true
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "archived": false
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "archived": false
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "three",
+       "metadata": {},
+       "permissions": [],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.unarchived",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 9,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "nothing",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {},
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "three",
+       "metadata": {},
+       "permissions": [],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "agent",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/agent",
+     "send": {
+      "agent": "plan"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/agent",
+     "send": {
+      "agent": "plan"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/agent",
+     "send": {
+      "agent": "build"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "three",
+       "metadata": {},
+       "permissions": [],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.agent.selected",
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "plan"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 10,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.agent.selected",
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "previous": "plan"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 11,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "model",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/model",
+     "send": {
+      "model": {
+       "providerID": "fake",
+       "id": "fake"
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/model",
+     "send": {
+      "model": {
+       "providerID": "fake",
+       "id": "fake",
+       "variant": "default"
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/model",
+     "send": {
+      "model": {
+       "providerID": "fake",
+       "id": "other",
+       "variant": "low"
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/session/ses#1/model",
+     "send": {
+      "model": {
+       "providerID": "fake",
+       "id": "other"
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "agent": "build",
+       "model": {
+        "id": "other",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "three",
+       "metadata": {},
+       "permissions": [],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.model.selected",
+      "data": {
+       "sessionID": "ses#1",
+       "model": {
+        "id": "other",
+        "providerID": "fake",
+        "variant": "low"
+       },
+       "previous": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 12,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.model.selected",
+      "data": {
+       "sessionID": "ses#1",
+       "model": {
+        "id": "other",
+        "providerID": "fake"
+       },
+       "previous": {
+        "id": "other",
+        "providerID": "fake",
+        "variant": "low"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 13,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "seen, before there is anything to see",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/view",
+     "send": {
+      "idle": 5
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "agent": "build",
+       "model": {
+        "id": "other",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "three",
+       "metadata": {},
+       "permissions": [],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "bodies that do not fit",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "title": 1
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected string | null\n  at [\"title\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "archived": "yes"
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected boolean | null\n  at [\"archived\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "archived": null
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "metadata": 1
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected Session.Metadata | null\n  at [\"metadata\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": {
+      "permissions": [
+       1
+      ]
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected Permission.Rule\n  at [\"permissions\"][0]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/session/ses#1",
+     "send": [],
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected object",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/agent",
+     "send": {},
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"agent\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/agent",
+     "send": {
+      "agent": 1
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected Agent.ID\n  at [\"agent\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/model",
+     "send": {},
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"model\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/model",
+     "send": {
+      "model": {}
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"model\"][\"id\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/view",
+     "send": {},
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"idle\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/view",
+     "send": {
+      "idle": "x"
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected number\n  at [\"idle\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/view",
+     "send": {
+      "idle": 1.5
+     },
+     "status": 204,
+     "got": ""
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a session that does not exist",
+   "calls": [
+    {
+     "do": "PATCH /api/session/ses#2",
+     "send": {
+      "title": "x"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "PATCH /api/session/ses#2",
+     "send": {},
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/agent",
+     "send": {
+      "agent": "a"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/model",
+     "send": {
+      "model": {
+       "providerID": "fake",
+       "id": "fake"
+      }
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/view",
+     "send": {
+      "idle": 1
+     },
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "DELETE /api/session/ses#2",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "GET /api/session/nope",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a string starting with \"ses\"\n  at [\"sessionID\"]",
+      "kind": "Params"
+     }
+    },
+    {
+     "do": "DELETE /api/session/nope",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a string starting with \"ses\"\n  at [\"sessionID\"]",
+      "kind": "Params"
+     }
+    },
+    {
+     "do": "PATCH /api/session/nope",
+     "send": {
+      "title": 5
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a string starting with \"ses\"\n  at [\"sessionID\"]",
+      "kind": "Params"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 13,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "agent-switched",
+    "seq": 10,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "agent": "plan"
+    }
+   },
+   {
+    "id": "msg#2",
+    "session_id": "ses#1",
+    "type": "agent-switched",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "agent": "build",
+     "previous": "plan"
+    }
+   },
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "model-switched",
+    "seq": 12,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "model": {
+      "id": "other",
+      "providerID": "fake",
+      "variant": "low"
+     },
+     "previous": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     }
+    }
+   },
+   {
+    "id": "msg#4",
+    "session_id": "ses#1",
+    "type": "model-switched",
+    "seq": 13,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "model": {
+      "id": "other",
+      "providerID": "fake"
+     },
+     "previous": {
+      "id": "other",
+      "providerID": "fake",
+      "variant": "low"
+     }
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "three",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": {},
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": [],
+    "agent": "build",
+    "model": {
+     "id": "other",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

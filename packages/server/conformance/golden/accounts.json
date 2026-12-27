@@ -1,0 +1,357 @@
+{
+ "steps": [
+  {
+   "step": "add two keys",
+   "calls": [
+    {
+     "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
+     "send": {
+      "key": "sk-One",
+      "label": "One"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "credential.updated"
+    },
+    {
+     "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
+     "send": {
+      "key": "sk-Two",
+      "label": "Two"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "credential.updated"
+    },
+    {
+     "do": "note: connections",
+     "status": 0,
+     "got": [
+      {
+       "type": "credential",
+       "id": "cred#1",
+       "label": "Two",
+       "method": "key"
+      },
+      {
+       "type": "credential",
+       "id": "cred#2",
+       "label": "One",
+       "method": "key"
+      }
+     ]
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#1"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#2"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#1"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#2"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "the models of that provider appear",
+   "calls": [
+    {
+     "do": "note: providers",
+     "status": 0,
+     "got": [
+      "deepseek",
+      "fake"
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "rename",
+   "calls": [
+    {
+     "do": "PATCH /api/credential/cred#1",
+     "send": {
+      "label": "First"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: connections",
+     "status": 0,
+     "got": [
+      {
+       "type": "credential",
+       "id": "cred#1",
+       "label": "First",
+       "method": "key"
+      },
+      {
+       "type": "credential",
+       "id": "cred#2",
+       "label": "One",
+       "method": "key"
+      }
+     ]
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#1"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "use the other",
+   "calls": [
+    {
+     "do": "POST /api/credential/cred#1/activate",
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: connections",
+     "status": 0,
+     "got": [
+      {
+       "type": "credential",
+       "id": "cred#1",
+       "label": "First",
+       "method": "key"
+      },
+      {
+       "type": "credential",
+       "id": "cred#2",
+       "label": "One",
+       "method": "key"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "remove both",
+   "calls": [
+    {
+     "do": "DELETE /api/credential/cred#1",
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "credential.updated"
+    },
+    {
+     "do": "DELETE /api/credential/cred#2",
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "credential.updated"
+    },
+    {
+     "do": "note: connections",
+     "status": 0,
+     "got": []
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#2"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": null
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#1"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "deepseek",
+       "credentialID": "cred#2"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "an account that does not exist",
+   "calls": [
+    {
+     "do": "PATCH /api/credential/cred#3",
+     "send": {
+      "label": "x"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "POST /api/credential/cred#3/activate",
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "DELETE /api/credential/cred#3",
+     "status": 204,
+     "got": ""
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "logins that do not fit",
+   "calls": [
+    {
+     "do": "POST /api/integration/nobody/connect/key?location[directory]=<root>/project",
+     "send": {
+      "key": "x"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "IntegrationNotFoundError",
+      "message": "Integration not found: nobody",
+      "integrationID": "nobody"
+     }
+    },
+    {
+     "do": "POST /api/integration/amazon-bedrock/connect/key?location[directory]=<root>/project",
+     "send": {
+      "key": "x"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "IntegrationNotFoundError",
+      "message": "Integration not found: amazon-bedrock",
+      "integrationID": "amazon-bedrock"
+     }
+    },
+    {
+     "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Missing key\n  at [\"key\"]",
+      "kind": "Payload"
+     },
+     "send": {}
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

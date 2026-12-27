@@ -1,0 +1,495 @@
+{
+ "steps": [
+  {
+   "step": "edit",
+   "calls": [
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"a\",\"newString\":\"c\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Found 2 matches for oldString, but expected exactly one. Add more surrounding context to make oldString unique, or set replaceAll to true to replace every occurrence."
+      }
+     }
+    },
+    {
+     "do": "note: twice",
+     "status": 0,
+     "got": "a\nb\na\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"a\",\"newString\":\"c\",\"replaceAll\":true}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (2 replacements)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,3 +1,3 @@\n-a\n+c\n b\n-a\n+c\n",
+         "status": "modified",
+         "additions": 2,
+         "deletions": 2
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: every",
+     "status": 0,
+     "got": "c\nb\nc\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"a\",\"newString\":\"a\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "No changes to apply: oldString and newString are identical."
+      }
+     }
+    },
+    {
+     "do": "note: same",
+     "status": 0,
+     "got": "a\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"\",\"newString\":\"a\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "oldString must not be empty. Use write to create or overwrite a file."
+      }
+     }
+    },
+    {
+     "do": "note: nothing",
+     "status": 0,
+     "got": "a\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"say \\\"hi\\\" - now\",\"newString\":\"bye\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,1 +1,1 @@\n-say “hi” — now\n+bye\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: quotes",
+     "status": 0,
+     "got": "bye\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"one\\n\\ttwo\\n\",\"newString\":\"1\\n2\\n\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,3 +1,3 @@\n-one  \n-\ttwo\t\n+1\n+2\n three\n",
+         "status": "modified",
+         "additions": 2,
+         "deletions": 2
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: spaces",
+     "status": 0,
+     "got": "1\n2\nthree\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"one\\ntwo\",\"newString\":\"1\\n2\\n3\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,3 +1,4 @@\n-one\r\n-two\r\n+1\r\n+2\r\n+3\r\n three\r\n",
+         "status": "modified",
+         "additions": 3,
+         "deletions": 2
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: crlf",
+     "status": 0,
+     "got": "1\r\n2\r\n3\r\nthree\r\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"one\\ntwo\\nthree\\n\",\"newString\":\"one\\n2\\nthree\\n\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,4 +1,4 @@\n one\r\n-two\n+2\n three\r\n four\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: mixed",
+     "status": 0,
+     "got": "one\r\n2\nthree\r\nfour\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"one\\r\\ntwo\",\"newString\":\"one\\ntwo\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,2 +1,2 @@\n-one\r\n+one\n two\r\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: to lf",
+     "status": 0,
+     "got": "one\ntwo\r\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"two\",\"newString\":\"2\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+2\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: mark",
+     "status": 0,
+     "got": "﻿one\n2\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"const answer = 1\",\"newString\":\"const answer = compute(42)\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Could not find oldString in f.txt. It must match exactly, including whitespace and indentation.\n\nnewString is already in the file, so this edit may already be applied."
+      }
+     }
+    },
+    {
+     "do": "note: applied",
+     "status": 0,
+     "got": "const answer = compute(42)\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"function a() {\\n    let x = 1\\n    let y = 3\\n    return x + y\\n}\",\"newString\":\"z\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Could not find oldString in f.txt. It must match exactly, including whitespace and indentation.\n\nThe closest lines in the file:\n1: function a() {\n2:   let x = 1\n3:   let y = 2\n4:   return x + y\n5: }"
+      }
+     }
+    },
+    {
+     "do": "note: close",
+     "status": 0,
+     "got": "function a() {\n  let x = 1\n  let y = 2\n  return x + y\n}\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"two\",\"newString\":\"2\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,2 +1,2 @@\n one\n-two\n\\ No newline at end of file\n+2\n\\ No newline at end of file\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: no end",
+     "status": 0,
+     "got": "one\n2"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"one\\n\",\"newString\":\"\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,1 +0,0 @@\n-one\n",
+         "status": "modified",
+         "additions": 0,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: all gone",
+     "status": 0,
+     "got": ""
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"l2\\n\",\"newString\":\"L2\\nnew\\n\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,7 +1,8 @@\n l0\n l1\n-l2\n+L2\n+new\n l3\n l4\n l5\n l6\n",
+         "status": "modified",
+         "additions": 2,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: far apart",
+     "status": 0,
+     "got": "l0\nl1\nL2\nnew\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\nl16\nl17\nl18\nl19\nl20\nl21\nl22\nl23\nl24\nl25\nl26\nl27\nl28\nl29\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"f.txt\",\"oldString\":\"été\",\"newString\":\"hiver\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Edited f.txt (1 replacement)"
+       }
+      ],
+      "metadata": {
+       "files": [
+        {
+         "file": "f.txt",
+         "patch": "Index: f.txt\n===================================================================\n--- f.txt\n+++ f.txt\n@@ -1,1 +1,1 @@\n-café été\n+café hiver\n",
+         "status": "modified",
+         "additions": 1,
+         "deletions": 1
+        }
+       ],
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: accent",
+     "status": 0,
+     "got": "café hiver\n"
+    },
+    {
+     "do": "note: edit {\"path\":\"raw.bin\",\"oldString\":\"a\",\"newString\":\"b\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Unable to edit raw.bin: file is not valid UTF-8. It was left unchanged because rewriting it as text would replace every byte that is not UTF-8 with U+FFFD; change it with a tool that preserves its bytes, or convert it to UTF-8 first"
+      }
+     }
+    },
+    {
+     "do": "note: edit {\"path\":\"none.txt\",\"oldString\":\"a\",\"newString\":\"b\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "File not found: none.txt"
+      }
+     }
+    },
+    {
+     "do": "note: edit {\"path\":\".\",\"oldString\":\"a\",\"newString\":\"b\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Path is a directory, not a file: ."
+      }
+     }
+    },
+    {
+     "do": "note: write {\"path\":\"new/deep/file.txt\",\"content\":\"x\\n\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Created file successfully: new/deep/file.txt"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: write {\"path\":\"new/deep/file.txt\",\"content\":\"y\\n\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Wrote file successfully: new/deep/file.txt"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: write {\"path\":\"new\",\"content\":\"y\\n\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Unable to write new"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1642 @@
+{
+ "steps": [
+  {
+   "step": "a copy of everything",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/fork",
+     "send": {},
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#2",
+       "fork": {
+        "sessionID": "ses#1",
+        "boundary": {
+         "type": "through",
+         "messageID": "msg#1"
+        }
+       },
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "original (fork #1)",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2_4",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "one",
+        "type": "user"
+       },
+       {
+        "id": "msg#2_5",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: one"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#2_11",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       },
+       {
+        "id": "msg#2_14",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "two",
+        "type": "user"
+       },
+       {
+        "id": "msg#2_15",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: two"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#2_21",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#2": [
+     {
+      "created": "<time>",
+      "type": "session.forked",
+      "data": {
+       "sessionID": "ses#2",
+       "parentID": "ses#1",
+       "boundary": {
+        "type": "through",
+        "messageID": "msg#1"
+       },
+       "instructions": {
+        "core/codemode": "sha256#1",
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
+       },
+       "instructionEntries": []
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 0,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg_fork_notice_ses#2",
+       "sessionID": "ses#2",
+       "item": {
+        "type": "synthetic",
+        "delivery": "steer",
+        "payload": {
+         "text": "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>",
+         "description": "Fork notice"
+        }
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 22,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "a copy up to a message",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/fork",
+     "send": {
+      "before": "msg#3"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#3",
+       "fork": {
+        "sessionID": "ses#1",
+        "boundary": {
+         "type": "before",
+         "messageID": "msg#3"
+        }
+       },
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "original (fork #1)",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#3/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#4_4",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "one",
+        "type": "user"
+       },
+       {
+        "id": "msg#4_5",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: one"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#4_11",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "POST /api/session/ses#3/prompt",
+     "send": {
+      "text": "another way"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#5",
+       "sessionID": "ses#3",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "another way"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#3": [
+     {
+      "created": "<time>",
+      "type": "session.forked",
+      "data": {
+       "sessionID": "ses#3",
+       "parentID": "ses#1",
+       "boundary": {
+        "type": "before",
+        "messageID": "msg#3"
+       },
+       "instructions": {
+        "core/codemode": "sha256#1",
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
+       },
+       "instructionEntries": []
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 0,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg_fork_notice_ses#3",
+       "sessionID": "ses#3",
+       "item": {
+        "type": "synthetic",
+        "delivery": "steer",
+        "payload": {
+         "text": "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>",
+         "description": "Fork notice"
+        }
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 12,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#5",
+       "sessionID": "ses#3",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "another way"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 13,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#3"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 14,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "inboxID": "msg_fork_notice_ses#3"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 15,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "inboxID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 16,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#6",
+       "snapshot": "sha#2",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 17,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "assistantMessageID": "msg#6"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 18,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "assistantMessageID": "msg#6",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 19,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "assistantMessageID": "msg#6",
+       "ordinal": 0,
+       "delta": "You said: another way"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "assistantMessageID": "msg#6",
+       "ordinal": 0,
+       "text": "You said: another way"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 20,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "assistantMessageID": "msg#6"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 21,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "assistantMessageID": "msg#6",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#2",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 22,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#3",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#3"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 23,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#3 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "cacheOf": "ses#1",
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "one"
+        },
+        {
+         "role": "assistant",
+         "content": "You said: one"
+        },
+        {
+         "role": "user",
+         "content": "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>"
+        },
+        {
+         "role": "user",
+         "content": "another way"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "the original is unchanged",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "one",
+        "type": "user"
+       },
+       {
+        "id": "msg#8",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: one"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#9",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "two",
+        "type": "user"
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: two"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 21,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#2",
+    "seq": 22,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#3",
+    "seq": 23,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#5",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#1",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#1",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   },
+   {
+    "session_id": "ses#2",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   },
+   {
+    "session_id": "ses#3",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_inbox": [
+   {
+    "id": "msg_fork_notice_ses#2",
+    "session_id": "ses#2",
+    "type": "synthetic",
+    "payload": {
+     "text": "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>",
+     "description": "Fork notice"
+    },
+    "delivery": "steer",
+    "wake_on_restart": 0,
+    "enqueued_seq": 22,
+    "time_created": "<time>"
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#10",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 15,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#6",
+    "session_id": "ses#3",
+    "type": "assistant",
+    "seq": 17,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#8",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#9",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 21,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#11",
+    "session_id": "ses#3",
+    "type": "idle",
+    "seq": 23,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 14,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "two"
+    }
+   },
+   {
+    "id": "msg#5",
+    "session_id": "ses#3",
+    "type": "user",
+    "seq": 16,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "another way"
+    }
+   },
+   {
+    "id": "msg#7",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "one"
+    }
+   },
+   {
+    "id": "msg#2_11",
+    "session_id": "ses#2",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#4_11",
+    "session_id": "ses#3",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#2_14",
+    "session_id": "ses#2",
+    "type": "user",
+    "seq": 14,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "two"
+    }
+   },
+   {
+    "id": "msg#2_15",
+    "session_id": "ses#2",
+    "type": "assistant",
+    "seq": 15,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#2_21",
+    "session_id": "ses#2",
+    "type": "idle",
+    "seq": 21,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#2_4",
+    "session_id": "ses#2",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "one"
+    }
+   },
+   {
+    "id": "msg#4_4",
+    "session_id": "ses#3",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "one"
+    }
+   },
+   {
+    "id": "msg#2_5",
+    "session_id": "ses#2",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#4_5",
+    "session_id": "ses#3",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#2",
+      "end": "sha#2",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg_fork_notice_ses#3",
+    "session_id": "ses#3",
+    "type": "synthetic",
+    "seq": 15,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>",
+     "description": "Fork notice"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#6",
+    "session_id": "ses#3",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: another way"
+    }
+   },
+   {
+    "message_id": "msg#8",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: one"
+    }
+   },
+   {
+    "message_id": "msg#10",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: two"
+    }
+   },
+   {
+    "message_id": "msg#2_15",
+    "session_id": "ses#2",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: two"
+    }
+   },
+   {
+    "message_id": "msg#2_5",
+    "session_id": "ses#2",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: one"
+    }
+   },
+   {
+    "message_id": "msg#4_5",
+    "session_id": "ses#3",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: one"
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#3",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": "ses#1",
+    "fork_boundary": {
+     "type": "before",
+     "messageID": "msg#3"
+    },
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "original (fork #1)",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#2",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": "ses#1",
+    "fork_boundary": {
+     "type": "through",
+     "messageID": "msg#1"
+    },
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "original (fork #1)",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "original",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 20,
+    "tokens_output": 10,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

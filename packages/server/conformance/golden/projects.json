@@ -1,0 +1,1429 @@
+{
+ "steps": [
+  {
+   "step": "a folder inside the project",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "inside",
+      "location": {
+       "directory": "<root>/project/deep/er"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "inside",
+       "subpath": "deep/er",
+       "location": {
+        "directory": "<root>/project/deep/er"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/project/deep/er"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#1",
+       "location": {
+        "directory": "<root>/project/deep/er"
+       },
+       "subpath": "deep/er",
+       "title": "inside"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "a folder without git",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "loose",
+      "location": {
+       "directory": "<root>/loose"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#2",
+       "projectID": "sha#2",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "loose",
+       "location": {
+        "directory": "<root>/loose"
+       }
+      }
+     }
+    },
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "loose again",
+      "location": {
+       "directory": "<root>/loose"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#3",
+       "projectID": "sha#2",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "loose again",
+       "location": {
+        "directory": "<root>/loose"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#2": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/loose"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#2",
+       "location": {
+        "directory": "<root>/loose"
+       },
+       "subpath": "",
+       "title": "loose"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ],
+    "ses#3": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/loose"
+      },
+      "data": {
+       "sessionID": "ses#3",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#2",
+       "location": {
+        "directory": "<root>/loose"
+       },
+       "subpath": "",
+       "title": "loose again"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "an empty repository",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "empty",
+      "location": {
+       "directory": "<root>/empty"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#4",
+       "projectID": "sha#3",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "empty",
+       "location": {
+        "directory": "<root>/empty"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#4": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/empty"
+      },
+      "data": {
+       "sessionID": "ses#4",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#3",
+       "location": {
+        "directory": "<root>/empty"
+       },
+       "subpath": "",
+       "title": "empty"
+      },
+      "durable": {
+       "aggregateID": "ses#4",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "a repository with an address",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "r1",
+      "location": {
+       "directory": "<root>/r1"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#5",
+       "projectID": "sha#4",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "r1",
+       "location": {
+        "directory": "<root>/r1"
+       }
+      }
+     }
+    },
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "r2",
+      "location": {
+       "directory": "<root>/r2"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#6",
+       "projectID": "sha#4",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "r2",
+       "location": {
+        "directory": "<root>/r2"
+       }
+      }
+     }
+    },
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "r3",
+      "location": {
+       "directory": "<root>/r3"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#7",
+       "projectID": "sha#5",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "r3",
+       "location": {
+        "directory": "<root>/r3"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#5": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/r1"
+      },
+      "data": {
+       "sessionID": "ses#5",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#4",
+       "location": {
+        "directory": "<root>/r1"
+       },
+       "subpath": "",
+       "title": "r1"
+      },
+      "durable": {
+       "aggregateID": "ses#5",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ],
+    "ses#6": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/r2"
+      },
+      "data": {
+       "sessionID": "ses#6",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#4",
+       "location": {
+        "directory": "<root>/r2"
+       },
+       "subpath": "",
+       "title": "r2"
+      },
+      "durable": {
+       "aggregateID": "ses#6",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ],
+    "ses#7": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/r3"
+      },
+      "data": {
+       "sessionID": "ses#7",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#5",
+       "location": {
+        "directory": "<root>/r3"
+       },
+       "subpath": "",
+       "title": "r3"
+      },
+      "durable": {
+       "aggregateID": "ses#7",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "a second working copy",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "copy",
+      "location": {
+       "directory": "<root>/copy"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#8",
+       "projectID": "sha#1",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "copy",
+       "location": {
+        "directory": "<root>/copy"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#8": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/copy"
+      },
+      "data": {
+       "sessionID": "ses#8",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#1",
+       "location": {
+        "directory": "<root>/copy"
+       },
+       "subpath": "",
+       "title": "copy"
+      },
+      "durable": {
+       "aggregateID": "ses#8",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "through a link",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "link",
+      "location": {
+       "directory": "<root>/link"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#9",
+       "projectID": "sha#1",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "link",
+       "subpath": "../link",
+       "location": {
+        "directory": "<root>/link"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#9": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/link"
+      },
+      "data": {
+       "sessionID": "ses#9",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#1",
+       "location": {
+        "directory": "<root>/link"
+       },
+       "subpath": "../link",
+       "title": "link"
+      },
+      "durable": {
+       "aggregateID": "ses#9",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "a folder that is not there",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "gone",
+      "location": {
+       "directory": "<root>/gone"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#10",
+       "projectID": "sha#6",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "gone",
+       "location": {
+        "directory": "<root>/gone"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#10": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/gone"
+      },
+      "data": {
+       "sessionID": "ses#10",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#6",
+       "location": {
+        "directory": "<root>/gone"
+       },
+       "subpath": "",
+       "title": "gone"
+      },
+      "durable": {
+       "aggregateID": "ses#10",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "a parent whose folder is gone",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "parent",
+      "location": {
+       "directory": "<root>/soon-gone"
+      }
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#11",
+       "projectID": "sha#7",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "parent",
+       "location": {
+        "directory": "<root>/soon-gone"
+       }
+      }
+     }
+    },
+    {
+     "do": "POST /api/session",
+     "send": {
+      "parentID": "ses#11"
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Session folder <root>/soon-gone no longer exists. Move this session to an existing folder with session.move or recreate it, then retry."
+     }
+    }
+   ],
+   "events": {
+    "ses#11": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/soon-gone"
+      },
+      "data": {
+       "sessionID": "ses#11",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#7",
+       "location": {
+        "directory": "<root>/soon-gone"
+       },
+       "subpath": "",
+       "title": "parent"
+      },
+      "durable": {
+       "aggregateID": "ses#11",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "settings of a folder that is not there",
+   "calls": [
+    {
+     "do": "GET /api/config?location[directory]=/no/such/directory",
+     "status": 404,
+     "got": {
+      "_tag": "LocationNotFoundError",
+      "location": {
+       "directory": "/no/such/directory"
+      },
+      "message": "Location not found: /no/such/directory"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#3",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "sha#5",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "sha#1",
+    "seq": 1,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "sha#4",
+    "seq": 1,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#11",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#10",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#9",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#8",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#7",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#6",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#5",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#4",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#3",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#2",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#3",
+    "worktree": "<root>/empty",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#6",
+    "worktree": "<root>/gone",
+    "vcs": null,
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#2",
+    "worktree": "<root>/loose",
+    "vcs": null,
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#4",
+    "worktree": "<root>/r1",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#5",
+    "worktree": "<root>/r3",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   },
+   {
+    "id": "sha#7",
+    "worktree": "<root>/soon-gone",
+    "vcs": null,
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#8",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/copy",
+    "path": "",
+    "title": "copy",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#4",
+    "project_id": "sha#3",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/empty",
+    "path": "",
+    "title": "empty",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#10",
+    "project_id": "sha#6",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/gone",
+    "path": "",
+    "title": "gone",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#9",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/link",
+    "path": "../link",
+    "title": "link",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#3",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/loose",
+    "path": "",
+    "title": "loose again",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#2",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/loose",
+    "path": "",
+    "title": "loose",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project/deep/er",
+    "path": "deep/er",
+    "title": "inside",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#5",
+    "project_id": "sha#4",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/r1",
+    "path": "",
+    "title": "r1",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#6",
+    "project_id": "sha#4",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/r2",
+    "path": "",
+    "title": "r2",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#7",
+    "project_id": "sha#5",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/r3",
+    "path": "",
+    "title": "r3",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#11",
+    "project_id": "sha#7",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/soon-gone",
+    "path": "",
+    "title": "parent",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/copy",
+    "strategy": "git",
+    "time_created": "<time>"
+   },
+   {
+    "project_id": "sha#3",
+    "directory": "<root>/empty",
+    "strategy": null,
+    "time_created": "<time>"
+   },
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   },
+   {
+    "project_id": "sha#4",
+    "directory": "<root>/r1",
+    "strategy": null,
+    "time_created": "<time>"
+   },
+   {
+    "project_id": "sha#4",
+    "directory": "<root>/r2",
+    "strategy": null,
+    "time_created": "<time>"
+   },
+   {
+    "project_id": "sha#5",
+    "directory": "<root>/r3",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

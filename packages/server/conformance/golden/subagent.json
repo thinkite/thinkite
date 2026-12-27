@@ -1,0 +1,2611 @@
+{
+ "steps": [
+  {
+   "step": "does its work and reports back",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#1",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#1",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 1,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 2,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "metadata": {
+       "instructions": {
+        "initial": true
+       }
+      },
+      "type": "session.instructions.updated",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "delta": {
+        "core/codemode": "sha256#1",
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 3,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 4,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#2",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 5,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 6,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "name": "subagent"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 7,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "text": "{\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 8,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.called",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "input": {
+        "agent": "general",
+        "description": "Say hi",
+        "prompt": "DO later hi from the child"
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 9,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 10,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "experimental.job.updated",
+      "data": {
+       "info": {
+        "kind": "subagent",
+        "id": "ses#2",
+        "sessionID": "ses#1",
+        "status": "running",
+        "title": "Say hi",
+        "time": {
+         "started": "<time>"
+        },
+        "childSessionID": "ses#2",
+        "agent": "General",
+        "description": "Say hi"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.success",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "content": [
+        {
+         "type": "text",
+         "text": "The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+        }
+       ],
+       "metadata": {
+        "sessionID": "ses#2",
+        "status": "running",
+        "truncated": false
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 11,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "finish": "tool-calls",
+       "rawFinish": "tool_calls",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 12,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#3",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 13,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 14,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 15,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "ordinal": 0,
+       "delta": "Tool said: The subagent is working in the background (sessionID: ses#2)."
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "ordinal": 0,
+       "text": "Tool said: The subagent is working in the background (sessionID: ses#2)."
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 16,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 17,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 18,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 20,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 19,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "data": {
+       "inboxID": "msg#4",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "synthetic",
+        "payload": {
+         "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nhi from the child\n</background-result>",
+         "description": "Say hi",
+         "metadata": {
+          "source": "subagent",
+          "childID": "ses#2",
+          "agent": "General",
+          "state": "completed"
+         }
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 20,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "experimental.job.updated",
+      "data": {
+       "info": {
+        "kind": "subagent",
+        "id": "ses#2",
+        "sessionID": "ses#1",
+        "status": "completed",
+        "title": "Say hi",
+        "time": {
+         "started": "<time>",
+         "completed": "<time>"
+        },
+        "childSessionID": "ses#2",
+        "agent": "General",
+        "description": "Say hi"
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 21,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#4"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 22,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#5",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 23,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 24,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 25,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "ordinal": 0,
+       "delta": "You said: </background-result>"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "ordinal": 0,
+       "text": "You said: </background-result>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 26,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 27,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 28,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 30,
+        "output": 15,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 29,
+       "version": 1
+      }
+     }
+    ],
+    "ses#2": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#2",
+       "parentID": "ses#1",
+       "location": {
+        "directory": "<root>/project"
+       },
+       "subpath": "",
+       "title": "Say hi",
+       "agent": "general",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 0,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#6",
+       "sessionID": "ses#2",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "You are a subagent spawned by another session.\nDO later hi from the child"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 1,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#2"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 2,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "metadata": {
+       "instructions": {
+        "initial": true
+       }
+      },
+      "type": "session.instructions.updated",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "delta": {
+        "core/codemode": "sha256#1",
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 3,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "inboxID": "msg#6"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 4,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "agent": "general",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#7",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 5,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "assistantMessageID": "msg#7"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 6,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "assistantMessageID": "msg#7",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 7,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "assistantMessageID": "msg#7",
+       "ordinal": 0,
+       "delta": "hi from the child"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "assistantMessageID": "msg#7",
+       "ordinal": 0,
+       "text": "hi from the child"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 8,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "assistantMessageID": "msg#7"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 9,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#2",
+       "assistantMessageID": "msg#7",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 10,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#2",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#2"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 11,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t0n0",
+           "type": "function",
+           "function": {
+            "name": "subagent",
+            "arguments": "{\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t0n0",
+         "content": "The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 4,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: The subagent is working in the background (sessionID: ses#2)."
+        },
+        {
+         "role": "user",
+         "content": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nhi from the child\n</background-result>"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": "ses#2 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "cacheOf": "ses#1",
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "You are a subagent spawned by another session.\nDO later hi from the child"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "its own history",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#2",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#2",
+       "parentID": "ses#1",
+       "projectID": "sha#2",
+       "agent": "general",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "outcome": "succeeded",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "busy": "<time>",
+        "idle": "<time>"
+       },
+       "title": "Say hi",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "You are a subagent spawned by another session.\nDO later hi from the child",
+        "type": "user"
+       },
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "general",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "hi from the child"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#8",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "history of the parent",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "subagent",
+          "executed": false,
+          "state": {
+           "status": "completed",
+           "input": {
+            "agent": "general",
+            "description": "Say hi",
+            "prompt": "DO later hi from the child"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+            }
+           ],
+           "metadata": {
+            "sessionID": "ses#2",
+            "status": "running",
+            "truncated": false
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: The subagent is working in the background (sessionID: ses#2)."
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#9",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       },
+       {
+        "id": "msg#4",
+        "metadata": {
+         "source": "subagent",
+         "childID": "ses#2",
+         "agent": "General",
+         "state": "completed"
+        },
+        "time": {
+         "created": "<time>"
+        },
+        "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nhi from the child\n</background-result>",
+        "description": "Say hi",
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: </background-result>"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "an agent that does not exist",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO subagent {\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#11",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO subagent {\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#11",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "DO subagent {\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 30,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 31,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#11"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 32,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#12",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 33,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 34,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12",
+       "id": "call_t3n0",
+       "name": "subagent"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 35,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12",
+       "id": "call_t3n0",
+       "text": "{\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 36,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.called",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12",
+       "id": "call_t3n0",
+       "input": {
+        "agent": "nobody",
+        "description": "x",
+        "prompt": "hi"
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 37,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 38,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.failed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12",
+       "id": "call_t3n0",
+       "error": {
+        "type": "tool.execution",
+        "message": "Unknown agent: nobody"
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 39,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#12",
+       "finish": "tool-calls",
+       "rawFinish": "tool_calls",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 40,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 40,
+        "output": 20,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#13",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 41,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#13"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 42,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#13",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 43,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#13",
+       "ordinal": 0,
+       "delta": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Unknown agent: nobody\"},\"content\":[]}"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#13",
+       "ordinal": 0,
+       "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Unknown agent: nobody\"},\"content\":[]}"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 44,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#13"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 45,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#13",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 46,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 50,
+        "output": 25,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 47,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 6,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: </background-result>"
+        },
+        {
+         "role": "user",
+         "content": "DO subagent {\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 8,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t3n0",
+           "type": "function",
+           "function": {
+            "name": "subagent",
+            "arguments": "{\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t3n0",
+         "content": "{\"error\":{\"type\":\"tool.execution\",\"message\":\"Unknown agent: nobody\"},\"content\":[]}"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#2",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#2",
+    "seq": 11,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 47,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#5",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#1",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#1",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   },
+   {
+    "session_id": "ses#2",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#2",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 13,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#5",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 23,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#12",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 33,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "tool-calls",
+     "rawFinish": "tool_calls",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#13",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 41,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#2",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "tool-calls",
+     "rawFinish": "tool_calls",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#7",
+    "session_id": "ses#2",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "general",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#8",
+    "session_id": "ses#2",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#9",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 19,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#10",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 29,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#14",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 47,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#4",
+    "session_id": "ses#1",
+    "type": "synthetic",
+    "seq": 22,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "source": "subagent",
+      "childID": "ses#2",
+      "agent": "General",
+      "state": "completed"
+     },
+     "time": {
+      "created": "<time>"
+     },
+     "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nhi from the child\n</background-result>",
+     "description": "Say hi"
+    }
+   },
+   {
+    "id": "msg#11",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 32,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO subagent {\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"
+    }
+   },
+   {
+    "id": "msg#6",
+    "session_id": "ses#2",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "You are a subagent spawned by another session.\nDO later hi from the child"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#3",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "Tool said: The subagent is working in the background (sessionID: ses#2)."
+    }
+   },
+   {
+    "message_id": "msg#13",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Unknown agent: nobody\"},\"content\":[]}"
+    }
+   },
+   {
+    "message_id": "msg#5",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: </background-result>"
+    }
+   },
+   {
+    "message_id": "msg#7",
+    "session_id": "ses#2",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "hi from the child"
+    }
+   },
+   {
+    "message_id": "msg#2",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t0n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t0n0",
+     "name": "subagent",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "agent": "general",
+       "description": "Say hi",
+       "prompt": "DO later hi from the child"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+       }
+      ],
+      "metadata": {
+       "sessionID": "ses#2",
+       "status": "running",
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   },
+   {
+    "message_id": "msg#12",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t3n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t3n0",
+     "name": "subagent",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "agent": "nobody",
+       "description": "x",
+       "prompt": "hi"
+      },
+      "error": {
+       "type": "tool.execution",
+       "message": "Unknown agent: nobody"
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#2",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": "ses#1",
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "Say hi",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": "general",
+    "model": {
+     "id": "fake",
+     "providerID": "fake",
+     "variant": "default"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#1",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "parent",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 50,
+    "tokens_output": 25,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#2",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

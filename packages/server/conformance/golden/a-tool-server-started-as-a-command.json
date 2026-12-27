@@ -1,0 +1,2548 @@
+{
+ "steps": [
+  {
+   "step": "listed",
+   "calls": [
+    {
+     "do": "GET /api/mcp?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       {
+        "name": "local",
+        "status": {
+         "status": "connected"
+        }
+       },
+       {
+        "name": "off",
+        "status": {
+         "status": "disabled"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "called",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO local_add {\"a\":2,\"b\":3}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#1",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO local_add {\"a\":2,\"b\":3}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#1",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "DO local_add {\"a\":2,\"b\":3}"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 1,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 2,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "metadata": {
+       "instructions": {
+        "initial": true
+       }
+      },
+      "type": "session.instructions.updated",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "delta": {
+        "core/codemode": "sha256#1",
+        "core/mcp-guidance": "sha256#2",
+        "core/date": "sha256#4",
+        "core/environment": "sha256#5",
+        "core/temp-dir": "sha256#6",
+        "core/skill-guidance": "sha256#3"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 3,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 4,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#2",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 5,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 6,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "name": "local_add"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 7,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "text": "{\"a\":2,\"b\":3}"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 8,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.called",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "input": {
+        "a": 2,
+        "b": 3
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 9,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 10,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.success",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "id": "call_t0n0",
+       "content": [
+        {
+         "type": "text",
+         "text": "<tool-repair>\nlocal_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.\n</tool-repair>"
+        },
+        {
+         "type": "text",
+         "text": "{\"sum\":5}"
+        }
+       ],
+       "metadata": {
+        "truncated": false
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 11,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
+       "finish": "tool-calls",
+       "rawFinish": "tool_calls",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 12,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#3",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 13,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 14,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 15,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "ordinal": 0,
+       "delta": "Tool said: <tool-repair>"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "ordinal": 0,
+       "text": "Tool said: <tool-repair>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 16,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 17,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 18,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 20,
+        "output": 10,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 19,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "DO local_add {\"a\":2,\"b\":3}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t0n0",
+           "type": "function",
+           "function": {
+            "name": "local_add",
+            "arguments": "{\"a\":2,\"b\":3}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t0n0",
+         "content": "<tool-repair>\nlocal_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.\n</tool-repair>\n{\"sum\":5}"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "fails",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO local_broken {}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#4",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO local_broken {}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#4",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "DO local_broken {}"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 20,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 21,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#4"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 22,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#5",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 23,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 24,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "id": "call_t2n0",
+       "name": "local_broken"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 25,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "id": "call_t2n0",
+       "text": "{}"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 26,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.called",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "id": "call_t2n0",
+       "input": {},
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 27,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 28,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.failed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "id": "call_t2n0",
+       "error": {
+        "type": "tool.execution",
+        "message": "<tool-repair>\nlocal_broken is a Code Mode tool, so this ran inside execute as tools.local.broken(input). Call it there next time.\n</tool-repair>\n\nit broke"
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 29,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
+       "finish": "tool-calls",
+       "rawFinish": "tool_calls",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 30,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 30,
+        "output": 15,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#6",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 31,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#6"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 32,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#6",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 33,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#6",
+       "ordinal": 0,
+       "delta": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"<tool-repair>\\nlocal_broken is a Code Mode tool, so this ran"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#6",
+       "ordinal": 0,
+       "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"<tool-repair>\\nlocal_broken is a Code Mode tool, so this ran"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 34,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#6"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 35,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#6",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 36,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 40,
+        "output": 20,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 37,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 4,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: <tool-repair>"
+        },
+        {
+         "role": "user",
+         "content": "DO local_broken {}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 6,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t2n0",
+           "type": "function",
+           "function": {
+            "name": "local_broken",
+            "arguments": "{}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t2n0",
+         "content": "{\"error\":{\"type\":\"tool.execution\",\"message\":\"<tool-repair>\\nlocal_broken is a Code Mode tool, so this ran inside execute as tools.local.broken(input). Call it there next time.\\n</tool-repair>\\n\\nit broke\"},\"content\":[]}"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "called from a script",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#7",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.inbox.enqueued",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "inboxID": "msg#7",
+       "sessionID": "ses#1",
+       "item": {
+        "type": "user",
+        "payload": {
+         "text": "DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+        },
+        "delivery": "steer"
+       }
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 38,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.started",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 39,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.inbox.delivered",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "inboxID": "msg#7"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 40,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#8",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 41,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 42,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
+       "id": "call_t4n0",
+       "name": "execute"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 43,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.input.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
+       "id": "call_t4n0",
+       "text": "{\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 44,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.called",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
+       "id": "call_t4n0",
+       "input": {
+        "code": "const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 45,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 46,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.tool.success",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
+       "id": "call_t4n0",
+       "content": [
+        {
+         "type": "text",
+         "text": "18"
+        }
+       ],
+       "metadata": {
+        "toolCalls": [
+         {
+          "tool": "local.add",
+          "status": "completed",
+          "input": {
+           "a": 4,
+           "b": 5
+          }
+         }
+        ],
+        "truncated": false
+       },
+       "executed": false
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 47,
+       "version": 2
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
+       "finish": "tool-calls",
+       "rawFinish": "tool_calls",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 48,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 50,
+        "output": 25,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "assistantMessageID": "msg#9",
+       "snapshot": "sha#1",
+       "started": "<time>"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 49,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.first-token",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#9"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 50,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.started",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#9",
+       "ordinal": 0
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 51,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.delta",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#9",
+       "ordinal": 0,
+       "delta": "Tool said: 18"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.text.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#9",
+       "ordinal": 0,
+       "text": "Tool said: 18"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 52,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.streamed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#9"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 53,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.step.ended",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "assistantMessageID": "msg#9",
+       "finish": "stop",
+       "rawFinish": "stop",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0,
+       "snapshot": "sha#1",
+       "files": []
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 54,
+       "version": 1
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.usage.updated",
+      "data": {
+       "sessionID": "ses#1",
+       "cost": 0,
+       "tokens": {
+        "input": 60,
+        "output": 30,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       }
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "session.execution.succeeded",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 55,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 8,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"<tool-repair>\\nlocal_broken is a Code Mode tool, so this ran"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 10,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t4n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t4n0",
+         "content": "18"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "history",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO local_add {\"a\":2,\"b\":3}",
+        "type": "user"
+       },
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "local_add",
+          "executed": false,
+          "state": {
+           "status": "completed",
+           "input": {
+            "a": 2,
+            "b": 3
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "<tool-repair>\nlocal_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.\n</tool-repair>"
+            },
+            {
+             "type": "text",
+             "text": "{\"sum\":5}"
+            }
+           ],
+           "metadata": {
+            "truncated": false
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: <tool-repair>"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO local_broken {}",
+        "type": "user"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t2n0",
+          "name": "local_broken",
+          "executed": false,
+          "state": {
+           "status": "error",
+           "input": {},
+           "error": {
+            "type": "tool.execution",
+            "message": "<tool-repair>\nlocal_broken is a Code Mode tool, so this ran inside execute as tools.local.broken(input). Call it there next time.\n</tool-repair>\n\nit broke"
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"<tool-repair>\\nlocal_broken is a Code Mode tool, so this ran"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#11",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       },
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#8",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t4n0",
+          "name": "execute",
+          "executed": false,
+          "state": {
+           "status": "completed",
+           "input": {
+            "code": "const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "18"
+            }
+           ],
+           "metadata": {
+            "toolCalls": [
+             {
+              "tool": "local.add",
+              "status": "completed",
+              "input": {
+               "a": 4,
+               "b": 5
+              }
+             }
+            ],
+            "truncated": false
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#9",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: 18"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#12",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#2",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 55,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#6",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#5",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "server": "local",
+      "instructions": "Use add for sums."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#1",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      },
+      {
+       "_tag": "namespace",
+       "path": [
+        "local"
+       ],
+       "text": "- local"
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#1",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#1",
+     "core/mcp-guidance": "sha256#2",
+     "core/date": "sha256#4",
+     "core/environment": "sha256#5",
+     "core/temp-dir": "sha256#6",
+     "core/skill-guidance": "sha256#3"
+    },
+    "current_values": {
+     "core/codemode": "sha256#1",
+     "core/mcp-guidance": "sha256#2",
+     "core/date": "sha256#4",
+     "core/environment": "sha256#5",
+     "core/temp-dir": "sha256#6",
+     "core/skill-guidance": "sha256#3"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#2",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 13,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#5",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 23,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "tool-calls",
+     "rawFinish": "tool_calls",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#6",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 31,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#8",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 41,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "tool-calls",
+     "rawFinish": "tool_calls",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#9",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 49,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#2",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "tool-calls",
+     "rawFinish": "tool_calls",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#10",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 19,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#11",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 37,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#12",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 55,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#4",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 22,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO local_broken {}"
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO local_add {\"a\":2,\"b\":3}"
+    }
+   },
+   {
+    "id": "msg#7",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 40,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#9",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "Tool said: 18"
+    }
+   },
+   {
+    "message_id": "msg#3",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "Tool said: <tool-repair>"
+    }
+   },
+   {
+    "message_id": "msg#6",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"<tool-repair>\\nlocal_broken is a Code Mode tool, so this ran"
+    }
+   },
+   {
+    "message_id": "msg#2",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t0n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t0n0",
+     "name": "local_add",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "a": 2,
+       "b": 3
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "<tool-repair>\nlocal_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.\n</tool-repair>"
+       },
+       {
+        "type": "text",
+        "text": "{\"sum\":5}"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   },
+   {
+    "message_id": "msg#5",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t2n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t2n0",
+     "name": "local_broken",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {},
+      "error": {
+       "type": "tool.execution",
+       "message": "<tool-repair>\nlocal_broken is a Code Mode tool, so this ran inside execute as tools.local.broken(input). Call it there next time.\n</tool-repair>\n\nit broke"
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   },
+   {
+    "message_id": "msg#8",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t4n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t4n0",
+     "name": "execute",
+     "executed": false,
+     "state": {
+      "status": "completed",
+      "input": {
+       "code": "const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "18"
+       }
+      ],
+      "metadata": {
+       "toolCalls": [
+        {
+         "tool": "local.add",
+         "status": "completed",
+         "input": {
+          "a": 4,
+          "b": 5
+         }
+        }
+       ],
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#1",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "local",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 60,
+    "tokens_output": 30,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#2",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

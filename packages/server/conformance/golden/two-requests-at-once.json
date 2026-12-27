@@ -1,0 +1,74 @@
+{
+ "steps": [
+  {
+   "step": "refusing one refuses the other",
+   "calls": [
+    {
+     "do": "note: calls",
+     "status": 0,
+     "got": [
+      {
+       "input": {
+        "command": "printf one > 1.txt"
+       },
+       "status": "error",
+       "error": {
+        "type": "permission.rejected",
+        "message": "no"
+       }
+      },
+      {
+       "input": {
+        "command": "touch 2.txt"
+       },
+       "status": "error",
+       "error": {
+        "type": "permission.rejected",
+        "message": "no"
+       }
+      }
+     ]
+    },
+    {
+     "do": "note: files",
+     "status": 0,
+     "got": {
+      "1.txt": null,
+      "2.txt": null
+     }
+    }
+   ]
+  },
+  {
+   "step": "each one is answered",
+   "calls": [
+    {
+     "do": "note: calls",
+     "status": 0,
+     "got": [
+      {
+       "input": {
+        "command": "printf one > 1.txt"
+       },
+       "status": "completed"
+      },
+      {
+       "input": {
+        "command": "touch 2.txt"
+       },
+       "status": "completed"
+      }
+     ]
+    },
+    {
+     "do": "note: files",
+     "status": 0,
+     "got": {
+      "1.txt": "one",
+      "2.txt": ""
+     }
+    }
+   ]
+  }
+ ]
+}

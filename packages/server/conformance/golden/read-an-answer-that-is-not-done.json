@@ -1,0 +1,1093 @@
+{
+ "steps": [
+  {
+   "step": "half a text",
+   "calls": [
+    {
+     "do": "note: text",
+     "status": 0,
+     "got": [
+      {
+       "type": "text",
+       "text": "half0 half1 half2 "
+      }
+     ]
+    },
+    {
+     "do": "GET /api/session/ses#1/message?limit=1",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "half0 half1 half2 "
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        }
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/message/msg#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#1",
+       "time": {
+        "created": "<time>",
+        "firstToken": "<time>"
+       },
+       "type": "assistant",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "half0 half1 half2 "
+        }
+       ],
+       "snapshot": {
+        "start": "sha#1"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/context",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO half",
+        "type": "user"
+       },
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": ""
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the text after the stop",
+   "calls": [
+    {
+     "do": "note: text",
+     "status": 0,
+     "got": [
+      {
+       "type": "text",
+       "text": "half0 half1 half2 "
+      }
+     ]
+    },
+    {
+     "do": "GET /api/session/ses#1/message?limit=1",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/message/msg#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#1",
+       "time": {
+        "created": "<time>",
+        "firstToken": "<time>",
+        "streamed": "<time>",
+        "completed": "<time>"
+       },
+       "type": "assistant",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "content": [
+        {
+         "type": "text",
+         "text": "half0 half1 half2 "
+        }
+       ],
+       "snapshot": {
+        "start": "sha#1",
+        "end": "sha#1",
+        "files": []
+       },
+       "finish": "error",
+       "error": {
+        "type": "aborted",
+        "message": "Step interrupted"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/context",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO half",
+        "type": "user"
+       },
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "half0 half1 half2 "
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a command that runs",
+   "calls": [
+    {
+     "do": "note: tool",
+     "status": 0,
+     "got": [
+      {
+       "type": "tool",
+       "id": "call_t1n0",
+       "name": "shell",
+       "executed": false,
+       "state": {
+        "status": "running",
+        "input": {
+         "command": "sleep 300"
+        },
+        "metadata": {
+         "shellID": "sh#1"
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "ran": "<time>"
+       }
+      }
+     ]
+    },
+    {
+     "do": "GET /api/session/ses#1/message?limit=1",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t1n0",
+          "name": "shell",
+          "executed": false,
+          "state": {
+           "status": "running",
+           "input": {
+            "command": "sleep 300"
+           },
+           "metadata": {
+            "shellID": "sh#1"
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        }
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/message/msg#4",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#4",
+       "time": {
+        "created": "<time>",
+        "firstToken": "<time>",
+        "streamed": "<time>"
+       },
+       "type": "assistant",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "content": [
+        {
+         "type": "tool",
+         "id": "call_t1n0",
+         "name": "shell",
+         "executed": false,
+         "state": {
+          "status": "running",
+          "input": {
+           "command": "sleep 300"
+          },
+          "metadata": {
+           "shellID": "sh#1"
+          }
+         },
+         "time": {
+          "created": "<time>",
+          "ran": "<time>"
+         }
+        }
+       ],
+       "snapshot": {
+        "start": "sha#1"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/context",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO half",
+        "type": "user"
+       },
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "half0 half1 half2 "
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO shell {\"command\":\"sleep 300\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t1n0",
+          "name": "shell",
+          "executed": false,
+          "state": {
+           "status": "running",
+           "input": {
+            "command": "sleep 300"
+           },
+           "metadata": {}
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the command after the stop",
+   "calls": [
+    {
+     "do": "note: tool",
+     "status": 0,
+     "got": [
+      {
+       "type": "tool",
+       "id": "call_t1n0",
+       "name": "shell",
+       "executed": false,
+       "state": {
+        "status": "error",
+        "input": {
+         "command": "sleep 300"
+        },
+        "error": {
+         "type": "tool.execution",
+         "message": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+        },
+        "metadata": {
+         "shellID": "sh#1",
+         "interrupted": true,
+         "truncated": false,
+         "notice": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "ran": "<time>",
+        "completed": "<time>"
+       }
+      }
+     ]
+    },
+    {
+     "do": "GET /api/session/ses#1/message?limit=1",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/message/msg#4",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#4",
+       "time": {
+        "created": "<time>",
+        "firstToken": "<time>",
+        "streamed": "<time>",
+        "completed": "<time>"
+       },
+       "type": "assistant",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "content": [
+        {
+         "type": "tool",
+         "id": "call_t1n0",
+         "name": "shell",
+         "executed": false,
+         "state": {
+          "status": "error",
+          "input": {
+           "command": "sleep 300"
+          },
+          "error": {
+           "type": "tool.execution",
+           "message": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+          },
+          "metadata": {
+           "shellID": "sh#1",
+           "interrupted": true,
+           "truncated": false,
+           "notice": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+          }
+         },
+         "time": {
+          "created": "<time>",
+          "ran": "<time>",
+          "completed": "<time>"
+         }
+        }
+       ],
+       "snapshot": {
+        "start": "sha#1",
+        "end": "sha#1",
+        "files": []
+       },
+       "finish": "error",
+       "rawFinish": "tool_calls",
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "error": {
+        "type": "aborted",
+        "message": "Step interrupted"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/context",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO half",
+        "type": "user"
+       },
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "half0 half1 half2 "
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO shell {\"command\":\"sleep 300\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t1n0",
+          "name": "shell",
+          "executed": false,
+          "state": {
+           "status": "error",
+           "input": {
+            "command": "sleep 300"
+           },
+           "error": {
+            "type": "tool.execution",
+            "message": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+           },
+           "metadata": {
+            "shellID": "sh#1",
+            "interrupted": true,
+            "truncated": false,
+            "notice": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "error",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "interrupted"
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#2",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 23,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#1",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#5",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#1",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    },
+    "current_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#2",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#4",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 15,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "error",
+     "rawFinish": "tool_calls",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     },
+     "error": {
+      "type": "aborted",
+      "message": "Step interrupted"
+     }
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "error",
+     "error": {
+      "type": "aborted",
+      "message": "Step interrupted"
+     }
+    }
+   },
+   {
+    "id": "msg#3",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "interrupted"
+    }
+   },
+   {
+    "id": "msg#6",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 23,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "interrupted"
+    }
+   },
+   {
+    "id": "msg#5",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 14,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO shell {\"command\":\"sleep 300\"}"
+    }
+   },
+   {
+    "id": "msg#2",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO half"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#1",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "half0 half1 half2 "
+    }
+   },
+   {
+    "message_id": "msg#4",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t1n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t1n0",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "command": "sleep 300"
+      },
+      "error": {
+       "type": "tool.execution",
+       "message": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+      },
+      "metadata": {
+       "shellID": "sh#1",
+       "interrupted": true,
+       "truncated": false,
+       "notice": "[no output; output file: <root>/home/data/<app>/shell/sha#2/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#1",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "unfinished",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "interrupted",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#2",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

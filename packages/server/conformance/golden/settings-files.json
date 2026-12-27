@@ -1,0 +1,837 @@
+{
+ "steps": [
+  {
+   "step": "only the user's",
+   "calls": [
+    {
+     "do": "GET /api/config?location[directory]=<root>/project",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the project's own, with comments",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "config.updated"
+    },
+    {
+     "do": "GET /api/config?location[directory]=<root>/project",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/thinkite.jsonc",
+       "info": {
+        "shell": "/bin/bash",
+        "username": "me"
+       }
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a hidden folder, and values from elsewhere",
+   "calls": [
+    {
+     "do": "GET /api/config?location[directory]=<root>/project",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/thinkite.jsonc",
+       "info": {
+        "shell": "/bin/bash",
+        "username": "me"
+       }
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/.thinkite/thinkite.json",
+       "info": {
+        "default_agent": "",
+        "username": "from a \"file\"",
+        "timezone": "en_US.UTF-8",
+        "instructions": [
+         ""
+        ]
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/project/.thinkite"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a file that is broken is left out",
+   "calls": [
+    {
+     "do": "GET /api/config?location[directory]=<root>/project",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/.thinkite/thinkite.json",
+       "info": {
+        "default_agent": "",
+        "username": "from a \"file\"",
+        "timezone": "en_US.UTF-8",
+        "instructions": [
+         ""
+        ]
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/project/.thinkite"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a field that does not fit is left out",
+   "calls": [
+    {
+     "do": "GET /api/config?location[directory]=<root>/project",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/thinkite.jsonc",
+       "info": {
+        "snapshots": false
+       }
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/.thinkite/thinkite.json",
+       "info": {
+        "default_agent": "",
+        "username": "from a \"file\"",
+        "timezone": "en_US.UTF-8",
+        "instructions": [
+         ""
+        ]
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/project/.thinkite"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "seen from a folder below",
+   "calls": [
+    {
+     "do": "GET /api/config?location[directory]=<root>/project/a/b",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/thinkite.jsonc",
+       "info": {
+        "snapshots": false
+       }
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/.thinkite/thinkite.json",
+       "info": {
+        "default_agent": "",
+        "username": "from a \"file\"",
+        "timezone": "en_US.UTF-8",
+        "instructions": [
+         ""
+        ]
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/project/.thinkite"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "without a place",
+   "calls": [
+    {
+     "do": "GET /api/config",
+     "status": 200,
+     "got": [
+      {
+       "type": "document",
+       "path": "<root>/home/config/thinkite.json",
+       "info": {
+        "model": {
+         "providerID": "fake",
+         "model": "fake"
+        },
+        "permissions": [
+         {
+          "action": "shell",
+          "resource": "*",
+          "effect": "ask"
+         }
+        ],
+        "agents": {
+         "title": {
+          "model": {
+           "providerID": "fake",
+           "model": "fake"
+          }
+         }
+        },
+        "providers": {
+         "fake": {
+          "name": "Fake",
+          "package": "aisdk:@ai-sdk/openai-compatible",
+          "settings": {
+           "baseURL": "http://<host>/v1",
+           "apiKey": "x"
+          },
+          "models": {
+           "fake": {
+            "name": "Fake",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           },
+           "other": {
+            "name": "Other",
+            "capabilities": {
+             "tools": true
+            },
+            "limit": {
+             "context": 100000,
+             "output": 8000
+            }
+           }
+          }
+         }
+        }
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/home/config"
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/thinkite.jsonc",
+       "info": {
+        "snapshots": false
+       }
+      },
+      {
+       "type": "document",
+       "path": "<root>/project/.thinkite/thinkite.json",
+       "info": {
+        "default_agent": "",
+        "username": "from a \"file\"",
+        "timezone": "en_US.UTF-8",
+        "instructions": [
+         ""
+        ]
+       }
+      },
+      {
+       "type": "directory",
+       "path": "<root>/project/.thinkite"
+      }
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "change the user's file",
+   "calls": [
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "shell": "/bin/sh"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": "{\n  // keep me\n  \"username\": \"you\",\n  \"shell\": \"/bin/sh\"\n}\n"
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "agents": {
+       "build": {
+        "model": "fake/other#high"
+       }
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": "{\n  // keep me\n  \"username\": \"you\",\n  \"shell\": \"/bin/sh\",\n  \"agents\": {\n    \"build\": {\n      \"model\": \"fake/other#high\"\n    }\n  }\n}\n"
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "agents": {
+       "build": {
+        "model": null
+       }
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": "{\n  // keep me\n  \"username\": \"you\",\n  \"shell\": \"/bin/sh\"\n}\n"
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "experimental": {
+       "mcp_apps": true
+      }
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": "{\n  // keep me\n  \"username\": \"you\",\n  \"shell\": \"/bin/sh\",\n  \"experimental\": {\n    \"mcp_apps\": true\n  }\n}\n"
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "experimental": {
+       "mcp_apps": null
+      },
+      "shell": null
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": "{\n  // keep me\n  \"username\": \"you\",\n  \"experimental\": {}\n}\n"
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {},
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "note: file",
+     "status": 0,
+     "got": "{\n  // keep me\n  \"username\": \"you\",\n  \"experimental\": {}\n}\n"
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "shell": 5
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected string | null\n  at [\"shell\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "agents": {
+       "build": {
+        "model": "nomodel"
+       }
+      }
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a string matching the RegExp ^[^/#]+\\/[^#]+(?:#[^#]+)?$\n  at [\"agents\"][\"build\"][\"model\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "agents": []
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected object\n  at [\"agents\"]",
+      "kind": "Payload"
+     }
+    },
+    {
+     "do": "PATCH /api/experimental/config",
+     "send": {
+      "experimental": {
+       "mcp_apps": "x"
+      }
+     },
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected boolean | null\n  at [\"experimental\"][\"mcp_apps\"]",
+      "kind": "Payload"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

@@ -1,0 +1,730 @@
+{
+ "steps": [
+  {
+   "step": "filters",
+   "calls": [
+    {
+     "do": "note: ",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "child",
+      "BETA_two",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: order=asc",
+     "status": 0,
+     "got": [
+      "Alpha one",
+      "beta 100%",
+      "BETA_two",
+      "child",
+      "Ärger [x]*"
+     ]
+    },
+    {
+     "do": "note: directory=<root>%2Fproject",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "child",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: directory=<root>%2Fproject%2Fsub",
+     "status": 0,
+     "got": [
+      "BETA_two"
+     ]
+    },
+    {
+     "do": "note: directory=/nowhere",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: project=<project>",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "child",
+      "BETA_two",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: project=<project>&subpath=sub",
+     "status": 0,
+     "got": [
+      "BETA_two"
+     ]
+    },
+    {
+     "do": "note: project=<project>&subpath=",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "child",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: project=none",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: subpath=sub",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "child",
+      "BETA_two",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: parentID=null",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "BETA_two",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: parentID=ses#1",
+     "status": 0,
+     "got": [
+      "child"
+     ]
+    },
+    {
+     "do": "note: archived=true",
+     "status": 0,
+     "got": [
+      "Ärger [x]*"
+     ]
+    },
+    {
+     "do": "note: archived=false",
+     "status": 0,
+     "got": [
+      "child",
+      "BETA_two",
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: unknown=1",
+     "status": 0,
+     "got": [
+      "Ärger [x]*",
+      "child",
+      "BETA_two",
+      "beta 100%",
+      "Alpha one"
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "search",
+   "calls": [
+    {
+     "do": "note: beta",
+     "status": 0,
+     "got": [
+      "beta 100%",
+      "BETA_two"
+     ]
+    },
+    {
+     "do": "note: ALPHA",
+     "status": 0,
+     "got": [
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: one",
+     "status": 0,
+     "got": [
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: 0%",
+     "status": 0,
+     "got": [
+      "beta 100%"
+     ]
+    },
+    {
+     "do": "note: a_t",
+     "status": 0,
+     "got": [
+      "BETA_two"
+     ]
+    },
+    {
+     "do": "note: [x]",
+     "status": 0,
+     "got": [
+      "Ärger [x]*"
+     ]
+    },
+    {
+     "do": "note: ]*",
+     "status": 0,
+     "got": [
+      "Ärger [x]*"
+     ]
+    },
+    {
+     "do": "note: ärger",
+     "status": 0,
+     "got": [
+      "Ärger [x]*"
+     ]
+    },
+    {
+     "do": "note: nothing",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: ",
+     "status": 0,
+     "got": [
+      "Alpha one",
+      "beta 100%",
+      "BETA_two",
+      "child",
+      "Ärger [x]*"
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "page by page",
+   "calls": [
+    {
+     "do": "note: desc, first two",
+     "status": 0,
+     "got": [
+      "child",
+      "BETA_two"
+     ]
+    },
+    {
+     "do": "note: next",
+     "status": 0,
+     "got": [
+      "beta 100%",
+      "Alpha one"
+     ]
+    },
+    {
+     "do": "note: next, other filters are ignored",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: back",
+     "status": 0,
+     "got": [
+      "child",
+      "BETA_two"
+     ]
+    },
+    {
+     "do": "note: back again",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: before the first",
+     "status": 0,
+     "got": {
+      "previous": null,
+      "next": null
+     }
+    },
+    {
+     "do": "note: what a cursor holds",
+     "status": 0,
+     "got": {
+      "order": "desc",
+      "archived": "false",
+      "anchor": {
+       "id": "ses#1",
+       "time": "<time>",
+       "direction": "next"
+      }
+     }
+    },
+    {
+     "do": "note: asc, first two",
+     "status": 0,
+     "got": [
+      "Alpha one",
+      "beta 100%"
+     ]
+    },
+    {
+     "do": "note: next",
+     "status": 0,
+     "got": [
+      "BETA_two",
+      "child"
+     ]
+    },
+    {
+     "do": "note: next, other filters are ignored",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: back",
+     "status": 0,
+     "got": [
+      "Alpha one",
+      "beta 100%"
+     ]
+    },
+    {
+     "do": "note: back again",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: before the first",
+     "status": 0,
+     "got": {
+      "previous": null,
+      "next": null
+     }
+    },
+    {
+     "do": "note: what a cursor holds",
+     "status": 0,
+     "got": {
+      "order": "asc",
+      "archived": "false",
+      "anchor": {
+       "id": "ses#2",
+       "time": "<time>",
+       "direction": "next"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "questions that do not fit",
+   "calls": [
+    {
+     "do": "GET /api/session?limit=0",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a value greater than 0\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?limit=-1",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a value greater than 0\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?limit=1.5",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected an integer\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?limit=x",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected an integer\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?limit=",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a value greater than 0\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?order=up",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected \"asc\" | \"desc\"\n  at [\"order\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?archived=yes",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected \"true\" | \"false\"\n  at [\"archived\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?parentID=x",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected a string starting with \"ses\"\n  at [\"parentID\"]",
+      "kind": "Query"
+     }
+    },
+    {
+     "do": "GET /api/session?cursor=x",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidCursorError",
+      "message": "Invalid cursor"
+     }
+    },
+    {
+     "do": "GET /api/session?cursor=e30=",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidCursorError",
+      "message": "Invalid cursor"
+     }
+    },
+    {
+     "do": "GET /api/session?limit=2&limit=3",
+     "status": 400,
+     "got": {
+      "_tag": "InvalidRequestError",
+      "message": "Expected string\n  at [\"limit\"]",
+      "kind": "Query"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#2",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#3",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#4",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#5",
+    "seq": 1,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#2",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": "ses#1",
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "child",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "Alpha one",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#4",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "beta 100%",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#5",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "Ärger [x]*",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": "<time>",
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#3",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project/sub",
+    "path": "sub",
+    "title": "BETA_two",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

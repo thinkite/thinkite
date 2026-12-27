@@ -1,0 +1,127 @@
+{
+ "steps": [
+  {
+   "step": "requests",
+   "calls": [
+    {
+     "do": "note: git status && git push origin main",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "git status",
+        "git push origin main"
+       ],
+       "save": [
+        "git status *",
+        "git push *"
+       ]
+      }
+     ]
+    },
+    {
+     "do": "note: cd /usr && ls -la",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "ls -la"
+       ],
+       "save": [
+        "ls *"
+       ]
+      }
+     ]
+    },
+    {
+     "do": "note: eval 'echo hi'",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "eval 'echo hi'"
+       ],
+       "save": [
+        "eval *"
+       ]
+      }
+     ]
+    },
+    {
+     "do": "note: cd sub",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "note: npm run build -- --watch; FOO=1 make test",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "npm run build -- --watch",
+        "FOO=1 make test"
+       ],
+       "save": [
+        "npm run build *",
+        "make test *"
+       ]
+      }
+     ]
+    },
+    {
+     "do": "note: cat a.txt | grep one > out.txt",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "cat a.txt",
+        "grep one > out.txt"
+       ],
+       "save": [
+        "cat *",
+        "grep *"
+       ]
+      }
+     ]
+    },
+    {
+     "do": "note: for f in *.txt; do wc -l $f; done",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "wc -l $f"
+       ],
+       "save": [
+        "wc *"
+       ]
+      }
+     ]
+    },
+    {
+     "do": "note: echo $(date)",
+     "status": 0,
+     "got": [
+      {
+       "action": "shell",
+       "resources": [
+        "echo $(date)",
+        "date"
+       ],
+       "save": [
+        "echo *",
+        "date *"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,417 @@
+{
+ "steps": [
+  {
+   "step": "an agent file",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "agent.updated"
+    },
+    {
+     "do": "note: agents",
+     "status": 0,
+     "got": [
+      [
+       "build",
+       "The default agent. Executes tools based on configured permissions."
+      ],
+      [
+       "general",
+       "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ],
+      [
+       "explore",
+       "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ],
+      [
+       "compaction",
+       null
+      ],
+      [
+       "title",
+       null
+      ],
+      [
+       "summary",
+       null
+      ],
+      [
+       "plan",
+       "Read-only agent for exploring the codebase and planning work before implementation."
+      ],
+      [
+       "one",
+       "one"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a changed agent file",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "agent.updated"
+    },
+    {
+     "do": "note: agents",
+     "status": 0,
+     "got": [
+      [
+       "build",
+       "The default agent. Executes tools based on configured permissions."
+      ],
+      [
+       "general",
+       "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ],
+      [
+       "explore",
+       "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ],
+      [
+       "compaction",
+       null
+      ],
+      [
+       "title",
+       null
+      ],
+      [
+       "summary",
+       null
+      ],
+      [
+       "plan",
+       "Read-only agent for exploring the codebase and planning work before implementation."
+      ],
+      [
+       "one",
+       "another"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "an agent in the settings",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "agent.updated"
+    },
+    {
+     "do": "note: agents",
+     "status": 0,
+     "got": [
+      [
+       "build",
+       "The default agent. Executes tools based on configured permissions."
+      ],
+      [
+       "general",
+       "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ],
+      [
+       "explore",
+       "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ],
+      [
+       "compaction",
+       null
+      ],
+      [
+       "title",
+       null
+      ],
+      [
+       "summary",
+       null
+      ],
+      [
+       "plan",
+       "Read-only agent for exploring the codebase and planning work before implementation."
+      ],
+      [
+       "helper",
+       "helps"
+      ],
+      [
+       "one",
+       "another"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a command file",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "command.updated"
+    },
+    {
+     "do": "note: commands",
+     "status": 0,
+     "got": [
+      [
+       "init",
+       "guided AGENTS.md setup"
+      ],
+      [
+       "review",
+       "review changes [commit|branch|pr], defaults to uncommitted"
+      ],
+      [
+       "two",
+       "two"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "no command file",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "command.updated"
+    },
+    {
+     "do": "note: commands",
+     "status": 0,
+     "got": [
+      [
+       "init",
+       "guided AGENTS.md setup"
+      ],
+      [
+       "review",
+       "review changes [commit|branch|pr], defaults to uncommitted"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a skill",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "skill.updated"
+    },
+    {
+     "do": "note: skills",
+     "status": 0,
+     "got": [
+      [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
+      [
+       "three",
+       "third"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a skill in the folder of another program",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "skill.updated"
+    },
+    {
+     "do": "note: skills",
+     "status": 0,
+     "got": [
+      [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
+      [
+       "four",
+       "fourth"
+      ],
+      [
+       "three",
+       "third"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "no skills",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "skill.updated"
+    },
+    {
+     "do": "note: skills",
+     "status": 0,
+     "got": [
+      [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
+      [
+       "four",
+       "fourth"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a skill again",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "skill.updated"
+    },
+    {
+     "do": "note: skills",
+     "status": 0,
+     "got": [
+      [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
+      [
+       "four",
+       "fourth"
+      ],
+      [
+       "five",
+       "fifth"
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a model",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "model.updated"
+    },
+    {
+     "do": "note: models",
+     "status": 0,
+     "got": [
+      [
+       "fake",
+       null
+      ],
+      [
+       "other",
+       null
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a provider",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "provider.updated"
+    },
+    {
+     "do": "note: providers",
+     "status": 0,
+     "got": [
+      [
+       "fake",
+       null
+      ]
+     ]
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

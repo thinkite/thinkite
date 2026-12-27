@@ -1,0 +1,2922 @@
+{
+ "reverts without files": {
+  "withoutFiles": 200,
+  "list": 200
+ },
+ "tools left open": [
+  {
+   "done": true,
+   "content": [
+    [
+     "text",
+     "You said: hi",
+     null,
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "done": false,
+   "content": [
+    [
+     "tool",
+     null,
+     "running",
+     null,
+     {}
+    ]
+   ]
+  },
+  {
+   "done": true,
+   "content": [
+    [
+     "tool",
+     null,
+     "running",
+     null,
+     {}
+    ]
+   ]
+  },
+  {
+   "metadata": {
+    "b": 2
+   },
+   "done": true,
+   "error": "Step interrupted",
+   "content": [
+    [
+     "text",
+     "INLINE",
+     null,
+     null,
+     null
+    ],
+    [
+     "tool",
+     null,
+     "error",
+     "Tool execution interrupted: subagent (sessionID: ses_child)",
+     {
+      "sessionID": "ses_child"
+     }
+    ]
+   ]
+  },
+  {
+   "done": true,
+   "content": [
+    [
+     "text",
+     "You said: go on",
+     null,
+     null,
+     null
+    ]
+   ]
+  }
+ ],
+ "copy of a summary": [
+  {
+   "keepID": "msg_gone",
+   "x": 1
+  },
+  {
+   "keepID": "copied"
+  }
+ ],
+ "lost counter": [
+  "user",
+  "assistant",
+  "idle",
+  "user",
+  "assistant",
+  "idle"
+ ],
+ "synthetic while a revert is staged": {
+  "status": 200,
+  "revertStillThere": true,
+  "userMessagesStored": 2
+ },
+ "tool call cut off by length, for ever?": {
+  "requestsIn5s": 3,
+  "stillWorking": false
+ },
+ "queued message after a failed turn": {
+  "waiting": 0,
+  "answered": [
+   "You said: second",
+   "You said: third"
+  ]
+ },
+ "queue -> steer in an idle session": {
+  "status": 204,
+  "waiting": 0,
+  "answered": true
+ },
+ "interrupt with resume, only queued messages": {
+  "status": [
+   200,
+   200
+  ],
+  "waiting": 1,
+  "answered": false
+ },
+ "compact twice while busy": {
+  "status": [
+   200,
+   200
+  ],
+  "summaries": 1
+ },
+ "idle, two put aside, first fails": {
+  "waiting": 0,
+  "answered": [
+   "You said: second",
+   "You said: third",
+   "You said: wake"
+  ]
+ },
+ "stop between two steps": {
+  "waiting": 1,
+  "kinds": "user,assistant!,idle"
+ },
+ "stop the server while waiting to retry": [
+  {
+   "error": "Step interrupted",
+   "retry": false,
+   "completed": true
+  }
+ ],
+ "background work after a summary": {
+  "modelKnowsWhatRuns": false,
+  "summaries": 1
+ },
+ "answer cut off in the middle": [
+  [
+   "user",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "assistant",
+   "error",
+   "provider.invalid-output",
+   "OpenAI Chat stream ended without finish_reason",
+   [
+    "half a"
+   ]
+  ],
+  [
+   "assistant",
+   "stop",
+   null,
+   null,
+   [
+    "You said: CUT"
+   ]
+  ]
+ ],
+ "an unknown end": [
+  [
+   "user",
+   null,
+   null,
+   null,
+   null
+  ],
+  [
+   "assistant",
+   "error",
+   "provider.invalid-output",
+   "The provider response ended with an unknown finish reason.",
+   [
+    "odd"
+   ]
+  ],
+  [
+   "assistant",
+   "stop",
+   null,
+   null,
+   [
+    "You said: x"
+   ]
+  ],
+  [
+   "idle",
+   null,
+   null,
+   null,
+   null
+  ]
+ ],
+ "too many bytes": {
+  "seen": [
+   "SEEN 4",
+   "SEEN 1",
+   "SEEN 1"
+  ],
+  "types": [
+   [
+    "user",
+    null
+   ],
+   [
+    "assistant",
+    null
+   ],
+   [
+    "idle",
+    null
+   ],
+   [
+    "user",
+    null
+   ],
+   [
+    "assistant",
+    null
+   ],
+   [
+    "idle",
+    null
+   ]
+  ]
+ },
+ "too many images": {
+  "status": 200,
+  "asked": [
+   [
+    "look",
+    "image_url",
+    "image_url",
+    "image_url",
+    "image_url"
+   ],
+   [
+    "look",
+    "[This image was removed to reduce the request size and is no longer visible. Do not make claims about its contents from memory. If needed, retrieve it again with an available tool or ask the user to attach it again.]",
+    "[This image was removed to reduce the request size and is no longer visible. Do not make claims about its contents from memory. If needed, retrieve it again with an available tool or ask the user to attach it again.]",
+    "image_url",
+    "image_url"
+   ]
+  ]
+ },
+ "reverting to an answer": {
+  "0": [
+   200,
+   null,
+   [
+    "n2.txt"
+   ],
+   true,
+   false
+  ],
+  "1": [
+   200,
+   null,
+   [
+    "n2.txt"
+   ],
+   true,
+   false
+  ],
+  "2": [
+   200,
+   null,
+   [],
+   true,
+   true
+  ],
+  "3": [
+   200,
+   null,
+   [],
+   true,
+   true
+  ]
+ },
+ "rules of the shell (sh)": {
+  "rm victim.txt": "error: Permission denied: shell",
+  "builtin alias a='rm victim.txt'; a": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "command alias a='rm victim.txt'": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "compgen -C 'rm victim.txt'": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "x='$(rm victim.txt)'; echo $((x))": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "x='a[$(rm victim.txt)]'; echo $((x))": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "set -k; echo hi": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "eval 'rm victim.txt'": "completed (FILE DELETED)",
+  "echo hi": "completed"
+ },
+ "rules of the shell (zsh)": {
+  "x='$(rm victim.txt)'; echo ${(e)x}": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "setopt promptsubst; x='$(rm victim.txt)'; print -P $x": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "builtin alias a='rm victim.txt'; eval a": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "x='a[$(rm victim.txt)]'; echo $((x))": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con"
+ },
+ "cd out of the project": {
+  "cd /etc && ls": "asks external_directory [\"/etc/*\"]",
+  "command -p cd /etc && ls hosts": "asks external_directory [\"/etc/*\"]",
+  "builtin -- cd /etc && ls hosts": "asks external_directory [\"/etc/*\"]",
+  "cd ~root && pwd": "asks external_directory [\"/var/root/*\"]",
+  "echo hi": "completed"
+ },
+ "tools and prompts by model": {
+  "fake/fake": {
+   "tools": "edit,write",
+   "system": [
+    "axsxm",
+    "You are an AI agent running in Thinkite, a coding agent harn"
+   ],
+   "defs": "9k6rv",
+   "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
+   "rest": "model,stream,stream_options,max_completion_tokens"
+  },
+  "fake/gpt-5.1": {
+   "tools": "patch",
+   "system": [
+    "fejt0",
+    "You are an AI agent running in Thinkite, a coding agent harn"
+   ],
+   "defs": "22xtf",
+   "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
+   "rest": "model,stream,stream_options,max_completion_tokens"
+  },
+  "fake/claude-sonnet-4-5": {
+   "tools": "edit,write",
+   "system": [
+    "1ingl",
+    "You are an AI agent running in Thinkite, a coding agent harn"
+   ],
+   "defs": "9k6rv",
+   "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
+   "rest": "model,stream,stream_options,max_completion_tokens"
+  },
+  "fake/kimi-k2": {
+   "tools": "edit,write",
+   "system": [
+    "38bkf",
+    "You are an AI agent running in Thinkite, a coding agent harn"
+   ],
+   "defs": "9k6rv",
+   "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
+   "rest": "model,stream,stream_options,max_completion_tokens"
+  },
+  "openai/gpt-5.1": {
+   "tools": "patch",
+   "system": [
+    "2b9y6",
+    "You are an AI agent running in Thinkite, a coding agent harn"
+   ],
+   "defs": "22xtf",
+   "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
+   "rest": "model,stream,stream_options,store"
+  }
+ },
+ "patches": {
+  "all": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: new/n.txt\n+one\n+\n*** Update File: a.txt\n@@ two\n-  three\n+  3\n   four\n*** Update File: b.txt\n*** Move to: moved/b2.txt\n-b\n+B\n*** Delete File: c.txt\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nA new/n.txt\nM a.txt\nM moved/b2.txt\nD c.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "new/n.txt",
+       "patch": "Index: <P>/new/n.txt\n===================================================================\n--- <P>/new/n.txt\n+++ <P>/new/n.txt\n@@ -0,0 +1,2 @@\n+one\n+\n",
+       "status": "added",
+       "additions": 2,
+       "deletions": 0
+      },
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,4 @@\n one\n   two\n-  three\n+  3\n   four\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      },
+      {
+       "file": "moved/b2.txt",
+       "patch": "Index: <P>/b.txt\n===================================================================\n--- <P>/b.txt\n+++ <P>/b.txt\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+B\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      },
+      {
+       "file": "c.txt",
+       "patch": "Index: <P>/c.txt\n===================================================================\n--- <P>/c.txt\n+++ <P>/c.txt\n@@ -1,1 +0,0 @@\n-gone\n",
+       "status": "deleted",
+       "additions": 0,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "moved/b2.txt": "a\nB\n",
+    "a.txt": "one\n  two\n  3\n  four\n",
+    "bin.dat": "x\nÿ",
+    "new/n.txt": "one\n\n",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "twice": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n-one\n+1\n*** Update File: a.txt\n-1\n+uno\n*** Update File: a.txt\n+end\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nM a.txt\nM a.txt\nM a.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,5 @@\n-one\n+uno\n   two\n   three\n   four\n+end\n",
+       "status": "modified",
+       "additions": 2,
+       "deletions": 1
+      },
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,5 @@\n-1\n+uno\n   two\n   three\n   four\n+end\n",
+       "status": "modified",
+       "additions": 2,
+       "deletions": 1
+      },
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,5 @@\n uno\n   two\n   three\n   four\n+end\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 0
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "uno\n  two\n  three\n  four\nend\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "recase": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: b.txt\n*** Move to: B.txt\n-b\n+BB\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nM B.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "B.txt",
+       "patch": "Index: <P>/b.txt\n===================================================================\n--- <P>/b.txt\n+++ <P>/b.txt\n@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+BB\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "B.txt": "a\nBB\n",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "addDelete": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: t.txt\n+x\n*** Delete File: t.txt\n*** Delete File: t.txt\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to delete t.txt: file does not exist"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "bom": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: bom.txt\n-x\n+y\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nM bom.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "bom.txt",
+       "patch": "Index: <P>/bom.txt\n===================================================================\n--- <P>/bom.txt\n+++ <P>/bom.txt\n@@ -1,1 +1,1 @@\n-x\n+y\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿y\n"
+   }
+  },
+  "utf": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: bin.dat\n-x\n+y\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to read file to update <P>/bin.dat: file is not valid UTF-8. It was left unchanged because rewriting it as text would replace every byte that is not UTF-8 with U+FFFD; change it with a tool that preserves its bytes, or convert it to UTF-8 first"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "dir": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: dir\n-x\n+y\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to read file to update <P>/dir: path is a directory"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "missing": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: none.txt\n-x\n+y\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to read file to update <P>/none.txt: file does not exist"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "missingDelete": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Delete File: none.txt\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to delete none.txt: file does not exist"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "noLines": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n-zzz\n+y\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to find expected lines in a.txt:\nzzz"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "noContext": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n@@ zzz\n-one\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to find context 'zzz' in a.txt"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "blank": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: b.txt\n-\n-\n+y\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Failed to find 2 consecutive blank lines in b.txt"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "empty": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": ""
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patchText is required"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "none": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch rejected: empty patch"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "noStart": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "hello"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: The first line of the patch must be '*** Begin Patch'"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "noEnd": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Delete File: a"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: The last line of the patch must be '*** End Patch'"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "header": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Remove File: a\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 2: '*** Remove File: a' is not a valid hunk header. Valid hunk headers: '*** Add File: {path}', '*** Delete File: {path}', '*** Update File: {path}'"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "badAdd": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: q\n+a\nb\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 4: Invalid Add File line for 'q': expected a line starting with '+', got 'b'"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "badDelete": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Delete File: q\nb\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 3: Unexpected line after Delete File 'q': 'b'. Delete hunks do not contain body lines"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "emptyUpdate": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 2: Update file hunk for path 'a.txt' is empty"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "badLine": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n@@\nfoo\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 4: Unexpected line found in update hunk: 'foo'. Every line should start with ' ' (context line), '+' (added line), or '-' (removed line)"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "badMove": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n*** Move to:\n-one\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 3: Move destination for 'a.txt' must not be empty"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "eof": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n-four\n+4\n*** End of File\nfoo\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 6: Expected update hunk to start with a @@ context marker, got: 'foo'"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "twoMarks": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: a.txt\n@@ a\n@@ b\n-one\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "patch verification failed: Invalid hunk at line 4: Unexpected line found in update hunk: '@@ b'. Every line should start with ' ' (context line), '+' (added line), or '-' (removed line)"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "heredoc": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "cat <<'EOF'\n*** Begin Patch\n*** Update File: a.txt\n-one\n+1\n*** End Patch\nEOF"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nM a.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,4 @@\n-one\n+1\n   two\n   three\n   four\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "1\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "crlf": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\r\n*** Update File: a.txt\r\n-one\r\n+1\r\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nM a.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,4 @@\n-one\n+1\n   two\n   three\n   four\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "1\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "typographic": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Update File: q.txt\n-say \"hi\" - ok\n+bye\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nM q.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "q.txt",
+       "patch": "Index: <P>/q.txt\n===================================================================\n--- <P>/q.txt\n+++ <P>/q.txt\n@@ -1,1 +1,1 @@\n-say “hi” — ok\n+bye\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "bye\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "denied": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: secret.txt\n+x\n*** End Patch"
+    },
+    "error": {
+     "type": "permission.rejected",
+     "message": "Permission denied: edit"
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "asked": {
+   "asks": {
+    "action": "edit",
+    "resources": [
+     "ask1.txt",
+     "a.txt"
+    ],
+    "save": [
+     "*"
+    ],
+    "metadata": {
+     "filepath": "ask1.txt, a.txt",
+     "diff": "Index: <P>/ask1.txt\n===================================================================\n--- <P>/ask1.txt\n+++ <P>/ask1.txt\n@@ -0,0 +1,1 @@\n+x\n\nIndex: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,4 @@\n-one\n+1\n   two\n   three\n   four\n\n",
+     "files": [
+      {
+       "file": "ask1.txt",
+       "patch": "Index: <P>/ask1.txt\n===================================================================\n--- <P>/ask1.txt\n+++ <P>/ask1.txt\n@@ -0,0 +1,1 @@\n+x\n",
+       "status": "added",
+       "additions": 1,
+       "deletions": 0
+      },
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,4 @@\n-one\n+1\n   two\n   three\n   four\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ]
+    }
+   },
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: ask1.txt\n+x\n*** Update File: a.txt\n-one\n+1\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nA ask1.txt\nM a.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "ask1.txt",
+       "patch": "Index: <P>/ask1.txt\n===================================================================\n--- <P>/ask1.txt\n+++ <P>/ask1.txt\n@@ -0,0 +1,1 @@\n+x\n",
+       "status": "added",
+       "additions": 1,
+       "deletions": 0
+      },
+      {
+       "file": "a.txt",
+       "patch": "Index: <P>/a.txt\n===================================================================\n--- <P>/a.txt\n+++ <P>/a.txt\n@@ -1,4 +1,4 @@\n-one\n+1\n   two\n   three\n   four\n",
+       "status": "modified",
+       "additions": 1,
+       "deletions": 1
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "1\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n",
+    "ask1.txt": "x\n"
+   }
+  },
+  "outside": {
+   "state": {
+    "status": "completed",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: /private/tmp/oc-patch-probe.txt\n+x\n*** End Patch"
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "Success. Updated the following files:\nA /private/tmp/oc-patch-probe.txt"
+     }
+    ],
+    "metadata": {
+     "files": [
+      {
+       "file": "/private/tmp/oc-patch-probe.txt",
+       "patch": "Index: /private/tmp/oc-patch-probe.txt\n===================================================================\n--- /private/tmp/oc-patch-probe.txt\n+++ /private/tmp/oc-patch-probe.txt\n@@ -0,0 +1,1 @@\n+x\n",
+       "status": "added",
+       "additions": 1,
+       "deletions": 0
+      }
+     ],
+     "truncated": false
+    }
+   },
+   "files": {
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  },
+  "partly": {
+   "state": {
+    "status": "error",
+    "input": {
+     "patchText": "*** Begin Patch\n*** Add File: ok.txt\n+x\n*** Add File: a.txt/x\n+x\n*** End Patch"
+    },
+    "error": {
+     "type": "tool.execution",
+     "message": "Failed to write a.txt/x: <exists>. Completed before failure: ok.txt"
+    }
+   },
+   "files": {
+    "ok.txt": "x\n",
+    "c.txt": "gone\n",
+    "b.txt": "a\nb",
+    "a.txt": "one\n  two\n  three\n  four\n",
+    "bin.dat": "x\nÿ",
+    "q.txt": "say âhiâ â ok\n",
+    "bom.txt": "ï»¿x\n"
+   }
+  }
+ },
+ "long error of a tool, tool_output setting": {
+  "linesSeenByModel": [
+   "cut"
+  ]
+ },
+ "instructions with a pattern": {
+  "glob": true,
+  "plain": true
+ },
+ "long error of a tool server / webfetch": {
+  "charactersSeenByModel": [
+   "cut"
+  ]
+ },
+ "output limit for openai": {
+  "openai": {
+   "model": "gpt-5.1",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "store": false,
+   "systems": 1
+  },
+  "fake": {
+   "model": "gpt-5.1",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "max_completion_tokens": 32000,
+   "systems": 1
+  }
+ },
+ "a file name that is nearly right": {
+  "asks": 1,
+  "found": true
+ },
+ "the same picture twice": [
+  200,
+  [
+   "[Image 1] [Image 1] @a",
+   "Attached file ([Image 1]): a.png",
+   "image_url",
+   "Attached file (@a): a.png",
+   "image_url",
+   "Attached file: b.png",
+   "image_url",
+   "Attached file: b.png",
+   "image_url"
+  ],
+  [
+   "x",
+   "image_url",
+   "image_url"
+  ]
+ ],
+ "pages and patterns": [
+  "Instructions from: /project/AGENTS.md\\nAGENTS",
+  "Instructions from: http://web/a.md\\nRULE-FROM-WEB",
+  "Instructions from: /project/up1.md\\nUP1",
+  "Instructions from: /project/docs/.h.md\\nH",
+  "Instructions from: /project/docs/x/y.md\\nY",
+  "Instructions from: /project/docs/z.md\\nZ",
+  "Instructions from: /abs/b.md\\nB",
+  "Instructions from: /home/home1.md\\nHOME"
+ ],
+ "GPT through the real package": {
+  "gpt-5.1": {
+   "model": "gpt-5.1",
+   "stream": true,
+   "store": false,
+   "include": [
+    "reasoning.encrypted_content"
+   ],
+   "reasoning": {
+    "effort": "medium",
+    "summary": "auto"
+   },
+   "text": {
+    "verbosity": "low"
+   },
+   "tools": [
+    "function:glob",
+    "function:grep",
+    "custom:patch",
+    "function:question",
+    "function:read",
+    "function:shell",
+    "function:skill",
+    "function:subagent",
+    "function:webfetch",
+    "function:websearch",
+    "function:execute"
+   ],
+   "input": [
+    "developer",
+    "user"
+   ],
+   "freeform": [
+    "grammar:lark"
+   ]
+  },
+  "gpt-4.1": {
+   "model": "gpt-4.1",
+   "stream": true,
+   "store": false,
+   "include": [
+    "reasoning.encrypted_content"
+   ],
+   "tools": [
+    "function:edit",
+    "function:glob",
+    "function:grep",
+    "function:question",
+    "function:read",
+    "function:shell",
+    "function:skill",
+    "function:subagent",
+    "function:webfetch",
+    "function:websearch",
+    "function:write",
+    "function:execute"
+   ],
+   "input": [
+    "developer",
+    "user"
+   ],
+   "freeform": []
+  }
+ },
+ "thoughts without a signature are refused": {
+  "seen": [
+   [
+    [
+     "text"
+    ]
+   ],
+   [
+    [
+     "text"
+    ],
+    [
+     "thinking()",
+     "text"
+    ],
+    [
+     "text"
+    ]
+   ],
+   [
+    [
+     "text"
+    ],
+    [
+     "text"
+    ],
+    [
+     "text"
+    ]
+   ],
+   [
+    [
+     "text"
+    ],
+    [
+     "text"
+    ],
+    [
+     "text"
+    ],
+    [
+     "text"
+    ],
+    [
+     "text"
+    ]
+   ]
+  ],
+  "messages": [
+   [
+    "user",
+    null
+   ],
+   [
+    "assistant",
+    null
+   ],
+   [
+    "idle",
+    null
+   ],
+   [
+    "user",
+    null
+   ],
+   [
+    "assistant",
+    null
+   ],
+   [
+    "idle",
+    null
+   ],
+   [
+    "user",
+    null
+   ],
+   [
+    "assistant",
+    null
+   ],
+   [
+    "idle",
+    null
+   ]
+  ]
+ },
+ "names with a slash in the address": {
+  "listed": true,
+  "status": 200,
+  "plain": 200
+ },
+ "opencode.ai as origin": {
+  "https://opencode.ai": [
+   200,
+   "https://opencode.ai"
+  ],
+  "https://app.opencode.ai": [
+   200,
+   "https://app.opencode.ai"
+  ],
+  "https://evil.com": [
+   200,
+   null
+  ]
+ },
+ "agents and ~": {
+  "first": "plan",
+  "exploreBack": true,
+  "~/scripts/run.sh": "error: Permission denied: shell"
+ },
+ "dismissing a form with a message": [
+  204,
+  [
+   {
+    "type": "tool.execution",
+    "message": "NOT-NOW"
+   }
+  ],
+  [
+   [
+    "form.created",
+    null
+   ],
+   [
+    "form.cancelled",
+    null
+   ]
+  ]
+ ],
+ "no variables": {
+  "agents": [
+   "build:The default ",
+   "general:General-purp",
+   "explore:Read-only se",
+   "compaction:",
+   "title:",
+   "summary:",
+   "plan:Read-only ag",
+   "mine:reads"
+  ],
+  "skills": [
+   "talk"
+  ],
+  "claude": true
+ },
+ "project settings off": {
+  "agents": [
+   "build:The default ",
+   "general:General-purp",
+   "explore:Read-only se",
+   "compaction:",
+   "title:",
+   "summary:",
+   "plan:Read-only ag"
+  ],
+  "skills": [],
+  "claude": false
+ },
+ "claude off": {
+  "agents": [
+   "build:The default ",
+   "general:General-purp",
+   "explore:Read-only se",
+   "compaction:",
+   "title:",
+   "summary:",
+   "plan:Read-only ag",
+   "mine:reads"
+  ],
+  "skills": [],
+  "claude": false
+ },
+ "claude skills off, prompt off": {
+  "agents": [
+   "build:The default ",
+   "general:General-purp",
+   "explore:Read-only se",
+   "compaction:",
+   "title:",
+   "summary:",
+   "plan:Read-only ag",
+   "mine:reads"
+  ],
+  "skills": [],
+  "claude": true
+ },
+ "file and content": {
+  "agents": [
+   "plan:Read-only ag",
+   "build:The default ",
+   "general:General-purp",
+   "explore:Read-only se",
+   "compaction:",
+   "title:",
+   "summary:",
+   "fromfile:f",
+   "mine:text",
+   "fromtext:t"
+  ],
+  "skills": [
+   "talk"
+  ],
+  "claude": true,
+  "config": [
+   [
+    "document",
+    "/home/config/opencode.json"
+   ],
+   [
+    "directory",
+    "/home/config"
+   ],
+   [
+    "document",
+    "/more.json"
+   ],
+   [
+    "directory",
+    "/project/.opencode"
+   ],
+   [
+    "document",
+    null
+   ]
+  ]
+ },
+ "own folder for the project": {
+  "off": false,
+  "on": true
+ },
+ "import": {
+  "taken": [
+   409,
+   "Session already exists: <id>"
+  ],
+  "other": [
+   409,
+   "Session messages already exist: <session>"
+  ],
+  "orphan": [
+   404,
+   "Session not found: ses_nobody"
+  ],
+  "twice": [
+   409,
+   "Session messages already exist: <id>"
+  ],
+  "noInfo": [
+   400,
+   "Missing key\n  at [\"info\"]"
+  ],
+  "bad": 400,
+  "back": [
+   200,
+   [
+    "cost",
+    "id",
+    "location",
+    "metadata",
+    "model",
+    "outcome",
+    "projectID",
+    "time",
+    "title",
+    "tokens"
+   ]
+  ],
+  "same": true,
+  "strange": [
+   "time"
+  ],
+  "continues": [
+   "system",
+   "user",
+   "user"
+  ]
+ },
+ "patterns of a case in zsh": {
+  "case x in a(.)) echo ok ;; esac": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "case x in a(N)) echo ok ;; esac": "error: Portable shell scanner cannot analyze command: dynamic-execution. A shell deny rule is con",
+  "case x in (a|b)) echo ok ;; esac": "error: Portable shell scanner cannot analyze command: compound-command. A shell deny rule is conf",
+  "case x in (a) echo ok ;; esac": "completed",
+  "echo *(N)": "completed"
+ },
+ "too long, told after the answer began": {
+  "asked": 4,
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: one"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: two"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "compaction",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: </conversation-checkpoint>"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "too many pictures, told after the answer began": {
+  "asked": 5,
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: "
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: "
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: "
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: "
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "too long, told by Claude after the answer began": {
+  "asked": [
+   "turn",
+   "turn",
+   "turn",
+   "summary",
+   "summary"
+  ],
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "words 1"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "words 2"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "compaction",
+    null,
+    "compaction.failed",
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-request",
+    null,
+    "closed",
+    ""
+   ],
+   [
+    "idle",
+    null,
+    "provider.invalid-request",
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "too long, told by GPT after the answer began": {
+  "asked": [
+   "turn",
+   "turn",
+   "turn",
+   "summary",
+   "summary"
+  ],
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "words 1"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "words 2"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "compaction",
+    null,
+    "compaction.failed",
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-request",
+    null,
+    "closed",
+    ""
+   ],
+   [
+    "idle",
+    null,
+    "provider.invalid-request",
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "an unknown end without a word": {
+  "asked": 2,
+  "busy": true,
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    null,
+    null,
+    "retry",
+    "open",
+    ""
+   ]
+  ]
+ },
+ "cut off without a word": {
+  "asked": 3,
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: x"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "a new answer after one that was cut off": {
+  "waiting": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-output",
+    "retry",
+    "closed",
+    "half"
+   ]
+  ],
+  "after": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-output",
+    null,
+    "closed",
+    "half"
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: x"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "stopped by the user before a new answer": {
+  "failed": [
+   1,
+   1
+  ],
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-output",
+    null,
+    "closed",
+    "half"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "the server stops before a new answer": [
+  [
+   "user",
+   null,
+   null,
+   null,
+   "open",
+   null
+  ],
+  [
+   "assistant",
+   "error",
+   "provider.invalid-output",
+   null,
+   "closed",
+   "half"
+  ],
+  [
+   "synthetic",
+   null,
+   null,
+   null,
+   "open",
+   null
+  ],
+  [
+   "assistant",
+   "stop",
+   null,
+   null,
+   "closed",
+   "You said: The server restarted while you were working. Continue from where you left off wi"
+  ],
+  [
+   "idle",
+   null,
+   null,
+   null,
+   "open",
+   null
+  ]
+ ],
+ "stopped while a tool server starts": {
+  "asked": 0,
+  "waiting": 1,
+  "story": [
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "a message that waits while old work fails": {
+  "asked": 3,
+  "waiting": 0,
+  "busy": false,
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "synthetic",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-request",
+    null,
+    "closed",
+    ""
+   ],
+   [
+    "idle",
+    null,
+    "provider.invalid-request",
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: second"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "a message that waited before old work fails": {
+  "asked": 3,
+  "waiting": 0,
+  "busy": false,
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "synthetic",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "error",
+    "provider.invalid-request",
+    null,
+    "closed",
+    ""
+   ],
+   [
+    "idle",
+    null,
+    "provider.invalid-request",
+    null,
+    "open",
+    null
+   ],
+   [
+    "user",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ],
+   [
+    "assistant",
+    "stop",
+    null,
+    null,
+    "closed",
+    "You said: second"
+   ],
+   [
+    "idle",
+    null,
+    null,
+    null,
+    "open",
+    null
+   ]
+  ]
+ },
+ "import what does not fit": {
+  "as it was": [
+   200,
+   200,
+   1
+  ],
+  "user without text": 400,
+  "user with a number": 400,
+  "user without time": 400,
+  "user with odd files": 400,
+  "user with odd metadata": 400,
+  "user with more": [
+   200,
+   200,
+   1
+  ],
+  "idle without outcome": 400,
+  "idle with an odd outcome": 400,
+  "answer without content": 400,
+  "answer without agent": 400,
+  "open answer without agent": 400,
+  "open answer": [
+   200,
+   200,
+   0
+  ],
+  "answer with odd content": 400,
+  "answer with an odd tool": 400,
+  "answer without model": 400,
+  "agent switched": [
+   200,
+   200,
+   1
+  ],
+  "agent switched to nobody": 400,
+  "model switched": [
+   200,
+   200,
+   1
+  ],
+  "model switched to nothing": 400,
+  "synthetic": [
+   200,
+   200,
+   1
+  ],
+  "synthetic without text": 400,
+  "system without text": 400,
+  "skill without name": 400,
+  "shell without command": 400,
+  "summary without status": 400,
+  "failed summary": [
+   200,
+   200,
+   1
+  ],
+  "running summary without reason": 400,
+  "an odd ID": 400,
+  "text": 400
+ },
+ "instructions from a page that is gone": false,
+ "a copy with parts that look alike": {
+  "status": 200,
+  "texts": [
+   "You said: three",
+   "You said: two",
+   "low 0",
+   "low 1",
+   "low 10",
+   "low 2",
+   "low 3",
+   "low 4",
+   "low 5",
+   "low 6",
+   "low 7",
+   "low 8",
+   "low 9",
+   "see \"media:x\""
+  ]
+ },
+ "a rule that changes while the model answers": {
+  "deny": {
+   "changed": 204,
+   "asks": 0,
+   "written": false
+  },
+  "ask": {
+   "changed": 204,
+   "asks": 1,
+   "written": false
+  },
+  "allow": {
+   "changed": 204,
+   "asks": 0,
+   "written": true
+  }
+ },
+ "always, and a rule that changed in between": {
+  "changed": 204,
+  "waits": [
+   0,
+   1,
+   0
+  ],
+  "written": [
+   true,
+   false,
+   true
+  ]
+ },
+ "work for a subagent that is rewound": {
+  "staged": 200,
+  "jobs": 0,
+  "child": [
+   [
+    "user",
+    null
+   ],
+   [
+    "assistant",
+    "You said: again"
+   ],
+   [
+    "idle",
+    null
+   ]
+  ],
+  "inbox": 0,
+  "parent": [
+   "user",
+   "assistant",
+   "assistant",
+   "synthetic",
+   "assistant",
+   "user",
+   "assistant",
+   "assistant",
+   "synthetic",
+   "assistant"
+  ]
+ },
+ "stopped by the user just before the server stops": {
+  "stopped": {
+   "interrupted": true
+  },
+  "busy": false,
+  "story": [
+   [
+    "user",
+    null,
+    null
+   ],
+   [
+    "assistant",
+    "aborted",
+    "tool"
+   ],
+   [
+    "idle",
+    null,
+    null
+   ]
+  ]
+ },
+ "two calls with the same ID": {
+  "ran": 0,
+  "parts": [
+   [
+    "error",
+    "Duplicate tool input start: call_1"
+   ]
+  ],
+  "why": [
+   null,
+   "Duplicate tool input start: call_1",
+   "Duplicate tool input start: call_1"
+  ],
+  "story": [
+   [
+    "user",
+    null,
+    null,
+    "open"
+   ],
+   [
+    "assistant",
+    "error",
+    "unknown",
+    "closed"
+   ],
+   [
+    "idle",
+    null,
+    "unknown",
+    "open"
+   ]
+  ]
+ },
+ "summaries that were never finished": {
+  "covered": {
+   "waiting": 0,
+   "summaries": [
+    "failed",
+    "completed"
+   ],
+   "story": [
+    [
+     "user",
+     null,
+     null
+    ],
+    [
+     "assistant",
+     null,
+     "You said: one"
+    ],
+    [
+     "idle",
+     null,
+     null
+    ],
+    [
+     "compaction",
+     "compaction.interrupted",
+     null
+    ],
+    [
+     "compaction",
+     null,
+     null
+    ],
+    [
+     "user",
+     null,
+     null
+    ],
+    [
+     "assistant",
+     null,
+     "You said: two"
+    ],
+    [
+     "idle",
+     null,
+     null
+    ]
+   ]
+  },
+  "both": {
+   "waiting": 0,
+   "summaries": [
+    "failed",
+    "failed"
+   ],
+   "story": [
+    [
+     "user",
+     null,
+     null
+    ],
+    [
+     "assistant",
+     null,
+     "You said: one"
+    ],
+    [
+     "idle",
+     null,
+     null
+    ],
+    [
+     "compaction",
+     "compaction.interrupted",
+     null
+    ],
+    [
+     "compaction",
+     "compaction.interrupted",
+     null
+    ],
+    [
+     "user",
+     null,
+     null
+    ],
+    [
+     "assistant",
+     null,
+     "You said: two"
+    ],
+    [
+     "idle",
+     null,
+     null
+    ]
+   ]
+  },
+  "one": {
+   "waiting": 0,
+   "summaries": [
+    "failed"
+   ],
+   "story": [
+    [
+     "user",
+     null,
+     null
+    ],
+    [
+     "assistant",
+     null,
+     "You said: one"
+    ],
+    [
+     "idle",
+     null,
+     null
+    ],
+    [
+     "compaction",
+     "compaction.interrupted",
+     null
+    ],
+    [
+     "user",
+     null,
+     null
+    ],
+    [
+     "assistant",
+     null,
+     "You said: two"
+    ],
+    [
+     "idle",
+     null,
+     null
+    ]
+   ]
+  }
+ },
+ "a subagent that is called off at once": [
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ],
+  [
+   204,
+   0,
+   false
+  ]
+ ],
+ "stopped as soon as the server is back": {
+  "stops": [
+   200,
+   200,
+   200,
+   200,
+   200,
+   200
+  ],
+  "again": 0,
+  "busy": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ]
+ },
+ "a session that is deleted as it hands out work": {
+  "ends": [
+   "204, then 404"
+  ],
+  "left": 0
+ },
+ "a message right after a stop": [
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ],
+  [
+   "You said: two",
+   0
+  ]
+ ],
+ "a refusal while more waits": {
+  "question, steer": {
+   "waiting": 1,
+   "story": [
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     "tool"
+    ],
+    [
+     "idle",
+     null
+    ]
+   ]
+  },
+  "question, queue": {
+   "waiting": 1,
+   "story": [
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     "tool"
+    ],
+    [
+     "idle",
+     null
+    ]
+   ]
+  },
+  "shell, steer": {
+   "waiting": 1,
+   "story": [
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     "tool"
+    ],
+    [
+     "idle",
+     null
+    ]
+   ]
+  },
+  "shell, queue": {
+   "waiting": 1,
+   "story": [
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     "tool"
+    ],
+    [
+     "idle",
+     null
+    ]
+   ]
+  },
+  "question, queue, after a crash": {
+   "waiting": 1,
+   "story": [
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     ""
+    ],
+    [
+     "synthetic",
+     null
+    ],
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     "tool"
+    ],
+    [
+     "idle",
+     null
+    ]
+   ]
+  },
+  "shell, queue, after a crash": {
+   "waiting": 1,
+   "story": [
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     ""
+    ],
+    [
+     "synthetic",
+     null
+    ],
+    [
+     "user",
+     null
+    ],
+    [
+     "assistant",
+     "tool"
+    ],
+    [
+     "idle",
+     null
+    ]
+   ]
+  }
+ },
+ "a command that does not want to end with the server": {
+  "goesOn": false,
+  "waiting": 1
+ },
+ "logins of a tool server that say little": {
+  "no lifetime": "connected",
+  "no issuer": "connected",
+  "no lifetime and no issuer": "connected",
+  "nothing about the login server": "connected",
+  "no metadata": "connected"
+ }
+}

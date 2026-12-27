@@ -1,0 +1,1726 @@
+{
+ "steps": [
+  {
+   "step": "the request for permission is gone",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#3/permission",
+     "status": 200,
+     "got": {
+      "data": []
+     }
+    },
+    {
+     "do": "POST /api/session/ses#3/permission/per#1/reply",
+     "send": {
+      "decision": "once"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "PermissionNotFoundError",
+      "requestID": "per#1",
+      "message": "Permission request not found: per#1"
+     }
+    },
+    {
+     "do": "GET /api/session/ses#3/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO shell {\"command\":\"printf x\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "shell",
+          "executed": false,
+          "state": {
+           "status": "error",
+           "input": {
+            "command": "printf x"
+           },
+           "error": {
+            "type": "aborted",
+            "message": "Tool execution interrupted: shell"
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#3",
+        "metadata": {
+         "notice": "restart"
+        },
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+        "description": "Continuing after restart",
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: The server restarted while you were working. Continue from where you left off wi"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the question is gone",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#4/form",
+     "status": 200,
+     "got": {
+      "data": []
+     }
+    },
+    {
+     "do": "GET /api/session/ses#4/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO question {\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}",
+        "type": "user"
+       },
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "question",
+          "executed": false,
+          "state": {
+           "status": "error",
+           "input": {
+            "questions": [
+             {
+              "question": "Which one?",
+              "header": "Pick",
+              "options": [
+               {
+                "label": "A",
+                "description": "first"
+               },
+               {
+                "label": "B",
+                "description": "second"
+               }
+              ]
+             }
+            ]
+           },
+           "error": {
+            "type": "aborted",
+            "message": "Tool execution interrupted: question"
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#8",
+        "metadata": {
+         "notice": "restart"
+        },
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+        "description": "Continuing after restart",
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#9",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: The server restarted while you were working. Continue from where you left off wi"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the waiting message was delivered",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#5/inbox",
+     "status": 200,
+     "got": {
+      "data": []
+     }
+    },
+    {
+     "do": "GET /api/session/ses#5/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#11",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO shell {\"command\":\"printf q\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#12",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "shell",
+          "executed": false,
+          "state": {
+           "status": "error",
+           "input": {
+            "command": "printf q"
+           },
+           "error": {
+            "type": "aborted",
+            "message": "Tool execution interrupted: shell"
+           }
+          },
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1"
+        },
+        "finish": "error",
+        "error": {
+         "type": "aborted",
+         "message": "Step interrupted"
+        }
+       },
+       {
+        "id": "msg#13",
+        "metadata": {
+         "notice": "restart"
+        },
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+        "description": "Continuing after restart",
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#14",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "written before the crash",
+        "type": "user"
+       },
+       {
+        "id": "msg#15",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: written before the crash"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#16",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the rewind is still there",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#2",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "outcome": "succeeded",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "busy": "<time>",
+        "idle": "<time>"
+       },
+       "title": "rewound",
+       "revert": {
+        "messageID": "msg#17",
+        "snapshot": "sha#1",
+        "files": []
+       },
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "DELETE /api/session/ses#1/revert",
+     "status": 204,
+     "got": ""
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.revert.cleared",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 13,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "the idle session was left alone",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#18",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "one",
+        "type": "user"
+       },
+       {
+        "id": "msg#19",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "type": "assistant",
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: one"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        }
+       },
+       {
+        "id": "msg#20",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "idle",
+        "outcome": "succeeded"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the app's command is gone",
+   "calls": [
+    {
+     "do": "GET /api/shell/sh#1?location[directory]=<root>/project",
+     "status": 404,
+     "got": {
+      "_tag": "ShellNotFoundError",
+      "id": "sh#1",
+      "message": "Shell command not found: sh#1"
+     }
+    },
+    {
+     "do": "GET /api/shell?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#2",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#2",
+    "seq": 11,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 13,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#4",
+    "seq": 21,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#3",
+    "seq": 21,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#5",
+    "seq": 23,
+    "owner_id": null
+   }
+  ],
+  "instruction_blob": [
+   {
+    "hash": "sha256#1",
+    "value": "\"<root>/tmp/<app>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
+   },
+   {
+    "hash": "sha256#3",
+    "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#4",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#5",
+    "value": {
+     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
+     "blocks": [
+      {
+       "_tag": "namespace",
+       "path": [
+        "harness"
+       ],
+       "text": "- harness // Tools for reading MCP resources."
+      }
+     ]
+    }
+   }
+  ],
+  "instruction_state": [
+   {
+    "session_id": "ses#3",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    },
+    "current_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    }
+   },
+   {
+    "session_id": "ses#4",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    },
+    "current_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    }
+   },
+   {
+    "session_id": "ses#5",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    },
+    "current_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    }
+   },
+   {
+    "session_id": "ses#1",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    },
+    "current_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    }
+   },
+   {
+    "session_id": "ses#2",
+    "epoch_start": 3,
+    "through_seq": 3,
+    "initial_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    },
+    "current_values": {
+     "core/codemode": "sha256#5",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#2",
+     "core/temp-dir": "sha256#1",
+     "core/skill-guidance": "sha256#4"
+    }
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#2",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_message": [
+   {
+    "id": "msg#4",
+    "session_id": "ses#3",
+    "type": "assistant",
+    "seq": 15,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#9",
+    "session_id": "ses#4",
+    "type": "assistant",
+    "seq": 15,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#15",
+    "session_id": "ses#5",
+    "type": "assistant",
+    "seq": 17,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#21",
+    "session_id": "ses#1",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#19",
+    "session_id": "ses#2",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1",
+      "end": "sha#1",
+      "files": []
+     },
+     "finish": "stop",
+     "rawFinish": "stop",
+     "cost": 0,
+     "tokens": {
+      "input": 10,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+       "read": 0,
+       "write": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "msg#2",
+    "session_id": "ses#3",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1"
+     },
+     "finish": "error",
+     "error": {
+      "type": "aborted",
+      "message": "Step interrupted"
+     }
+    }
+   },
+   {
+    "id": "msg#7",
+    "session_id": "ses#4",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1"
+     },
+     "finish": "error",
+     "error": {
+      "type": "aborted",
+      "message": "Step interrupted"
+     }
+    }
+   },
+   {
+    "id": "msg#12",
+    "session_id": "ses#5",
+    "type": "assistant",
+    "seq": 5,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>",
+      "firstToken": "<time>",
+      "streamed": "<time>",
+      "completed": "<time>"
+     },
+     "agent": "build",
+     "model": {
+      "id": "fake",
+      "providerID": "fake",
+      "variant": "default"
+     },
+     "content": [],
+     "snapshot": {
+      "start": "sha#1"
+     },
+     "finish": "error",
+     "error": {
+      "type": "aborted",
+      "message": "Step interrupted"
+     }
+    }
+   },
+   {
+    "id": "msg#22",
+    "session_id": "ses#1",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#20",
+    "session_id": "ses#2",
+    "type": "idle",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#5",
+    "session_id": "ses#3",
+    "type": "idle",
+    "seq": 21,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#10",
+    "session_id": "ses#4",
+    "type": "idle",
+    "seq": 21,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#16",
+    "session_id": "ses#5",
+    "type": "idle",
+    "seq": 23,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "outcome": "succeeded"
+    }
+   },
+   {
+    "id": "msg#3",
+    "session_id": "ses#3",
+    "type": "synthetic",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "notice": "restart"
+     },
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+     "description": "Continuing after restart"
+    }
+   },
+   {
+    "id": "msg#8",
+    "session_id": "ses#4",
+    "type": "synthetic",
+    "seq": 11,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "notice": "restart"
+     },
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+     "description": "Continuing after restart"
+    }
+   },
+   {
+    "id": "msg#13",
+    "session_id": "ses#5",
+    "type": "synthetic",
+    "seq": 12,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "metadata": {
+      "notice": "restart"
+     },
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+     "description": "Continuing after restart"
+    }
+   },
+   {
+    "id": "msg#14",
+    "session_id": "ses#5",
+    "type": "user",
+    "seq": 16,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "written before the crash"
+    }
+   },
+   {
+    "id": "msg#6",
+    "session_id": "ses#4",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO question {\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}"
+    }
+   },
+   {
+    "id": "msg#11",
+    "session_id": "ses#5",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO shell {\"command\":\"printf q\"}"
+    }
+   },
+   {
+    "id": "msg#1",
+    "session_id": "ses#3",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "DO shell {\"command\":\"printf x\"}"
+    }
+   },
+   {
+    "id": "msg#17",
+    "session_id": "ses#1",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "one"
+    }
+   },
+   {
+    "id": "msg#18",
+    "session_id": "ses#2",
+    "type": "user",
+    "seq": 4,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "one"
+    }
+   }
+  ],
+  "session_part": [
+   {
+    "message_id": "msg#4",
+    "session_id": "ses#3",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: The server restarted while you were working. Continue from where you left off wi"
+    }
+   },
+   {
+    "message_id": "msg#9",
+    "session_id": "ses#4",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: The server restarted while you were working. Continue from where you left off wi"
+    }
+   },
+   {
+    "message_id": "msg#21",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: one"
+    }
+   },
+   {
+    "message_id": "msg#19",
+    "session_id": "ses#2",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: one"
+    }
+   },
+   {
+    "message_id": "msg#15",
+    "session_id": "ses#5",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "You said: written before the crash"
+    }
+   },
+   {
+    "message_id": "msg#7",
+    "session_id": "ses#4",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t0n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t0n0",
+     "name": "question",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "questions": [
+        {
+         "question": "Which one?",
+         "header": "Pick",
+         "options": [
+          {
+           "label": "A",
+           "description": "first"
+          },
+          {
+           "label": "B",
+           "description": "second"
+          }
+         ]
+        }
+       ]
+      },
+      "error": {
+       "type": "aborted",
+       "message": "Tool execution interrupted: question"
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   },
+   {
+    "message_id": "msg#12",
+    "session_id": "ses#5",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t0n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t0n0",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "command": "printf q"
+      },
+      "error": {
+       "type": "aborted",
+       "message": "Tool execution interrupted: shell"
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   },
+   {
+    "message_id": "msg#2",
+    "session_id": "ses#3",
+    "ordinal": 0,
+    "type": "tool",
+    "call_id": "call_t0n0",
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "tool",
+     "id": "call_t0n0",
+     "name": "shell",
+     "executed": false,
+     "state": {
+      "status": "error",
+      "input": {
+       "command": "printf x"
+      },
+      "error": {
+       "type": "aborted",
+       "message": "Tool execution interrupted: shell"
+      }
+     },
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     }
+    }
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#3",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "asking",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#2",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "idle",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#4",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "question",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#5",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "queue",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#1",
+    "project_id": "sha#2",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "rewound",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 10,
+    "tokens_output": 5,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": "<time>",
+    "time_idle": "<time>",
+    "time_viewed": null,
+    "idle_outcome": "succeeded",
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#2",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

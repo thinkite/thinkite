@@ -1,0 +1,391 @@
+{
+ "steps": [
+  {
+   "step": "nothing changed",
+   "calls": [
+    {
+     "do": "GET /api/vcs?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "provider": "git",
+       "branch": {
+        "current": "main",
+        "default": "main"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/vcs/status?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    },
+    {
+     "do": "GET /api/vcs/branch?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       "main"
+      ]
+     }
+    },
+    {
+     "do": "GET /api/vcs/base?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "name": "main",
+       "ref": "refs/heads/main",
+       "source": "default"
+      }
+     }
+    },
+    {
+     "do": "GET /api/vcs/diff?mode=working&location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "changed, new and deleted files",
+   "calls": [
+    {
+     "do": "GET /api/vcs?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "provider": "git",
+       "branch": {
+        "current": "main",
+        "default": "main"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/vcs/status?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       {
+        "file": "a.txt",
+        "additions": 1,
+        "deletions": 1,
+        "status": "modified"
+       },
+       {
+        "file": "b.txt",
+        "additions": 0,
+        "deletions": 1,
+        "status": "deleted"
+       },
+       {
+        "file": "new.txt",
+        "additions": 1,
+        "deletions": 0,
+        "status": "added"
+       }
+      ]
+     }
+    },
+    {
+     "do": "GET /api/vcs/branch?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       "main"
+      ]
+     }
+    },
+    {
+     "do": "GET /api/vcs/base?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "name": "main",
+       "ref": "refs/heads/main",
+       "source": "default"
+      }
+     }
+    },
+    {
+     "do": "GET /api/vcs/diff?mode=working&location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       {
+        "file": "a.txt",
+        "patch": "diff --git a/a.txt b/a.txt\nindex 814f4a4..f687d0f 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+changed\n",
+        "additions": 1,
+        "deletions": 1,
+        "status": "modified"
+       },
+       {
+        "file": "b.txt",
+        "patch": "diff --git a/b.txt b/b.txt\ndeleted file mode 100644\nindex 6178079..0000000\n--- a/b.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-b\n",
+        "additions": 0,
+        "deletions": 1,
+        "status": "deleted"
+       },
+       {
+        "file": "new.txt",
+        "patch": "diff --git a/new.txt b/new.txt\nnew file mode 100644\nindex 0000000..3e75765\n--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+new\n",
+        "additions": 1,
+        "deletions": 0,
+        "status": "added"
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "on a branch",
+   "calls": [
+    {
+     "do": "note: announced",
+     "status": 0,
+     "got": "vcs.branch.updated"
+    },
+    {
+     "do": "GET /api/vcs?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "provider": "git",
+       "branch": {
+        "current": "work",
+        "default": "main"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/vcs/status?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    },
+    {
+     "do": "GET /api/vcs/branch?location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       "main",
+       "work"
+      ]
+     }
+    },
+    {
+     "do": "GET /api/vcs/base?location[directory]=<root>/project",
+     "status": 503,
+     "got": {
+      "_tag": "ServiceUnavailableError",
+      "message": "Choose a review base",
+      "service": "vcs"
+     }
+    },
+    {
+     "do": "GET /api/vcs/diff?mode=working&location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": []
+     }
+    },
+    {
+     "do": "GET /api/vcs/diff?mode=branch&location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       {
+        "file": "a.txt",
+        "patch": "diff --git a/a.txt b/a.txt\nindex 814f4a4..f687d0f 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+changed\n",
+        "additions": 1,
+        "deletions": 1,
+        "status": "modified"
+       },
+       {
+        "file": "b.txt",
+        "patch": "diff --git a/b.txt b/b.txt\ndeleted file mode 100644\nindex 6178079..0000000\n--- a/b.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-b\n",
+        "additions": 0,
+        "deletions": 1,
+        "status": "deleted"
+       },
+       {
+        "file": "new.txt",
+        "patch": "diff --git a/new.txt b/new.txt\nnew file mode 100644\nindex 0000000..3e75765\n--- /dev/null\n+++ b/new.txt\n@@ -0,0 +1 @@\n+new\n",
+        "additions": 1,
+        "deletions": 0,
+        "status": "added"
+       }
+      ]
+     }
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "filesystem.changed",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "file": "<root>/project/.git/HEAD",
+       "event": "change"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "find files",
+   "calls": [
+    {
+     "do": "note: find query=main",
+     "status": 0,
+     "got": [
+      "src/deep/main.test.ts",
+      "src/main.ts"
+     ]
+    },
+    {
+     "do": "note: find query=main&type=file&limit=1",
+     "status": 0,
+     "got": [
+      "src/main.ts"
+     ]
+    },
+    {
+     "do": "note: find query=deep&type=directory",
+     "status": 0,
+     "got": [
+      "src/deep/"
+     ]
+    },
+    {
+     "do": "note: find query=zzz",
+     "status": 0,
+     "got": []
+    },
+    {
+     "do": "GET /api/fs/find?query=other.ts&location[directory]=<root>/project",
+     "status": 200,
+     "got": {
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": [
+       {
+        "path": "src/other.ts",
+        "type": "file"
+       }
+      ]
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

@@ -1,0 +1,327 @@
+{
+ "steps": [
+  {
+   "step": "a session goes with its children",
+   "calls": [
+    {
+     "do": "DELETE /api/session/ses#1",
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#2",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#2",
+      "message": "Session not found: ses#2"
+     }
+    },
+    {
+     "do": "note: left",
+     "status": 0,
+     "got": [
+      "other"
+     ]
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.deleted",
+      "data": {
+       "sessionID": "ses#1"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 1,
+       "version": 2
+      }
+     }
+    ],
+    "ses#2": [
+     {
+      "created": "<time>",
+      "type": "session.deleted",
+      "data": {
+       "sessionID": "ses#2"
+      },
+      "durable": {
+       "aggregateID": "ses#2",
+       "seq": 1,
+       "version": 2
+      }
+     }
+    ],
+    "ses#3": [
+     {
+      "created": "<time>",
+      "type": "session.deleted",
+      "data": {
+       "sessionID": "ses#3"
+      },
+      "durable": {
+       "aggregateID": "ses#3",
+       "seq": 1,
+       "version": 2
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "twice",
+   "calls": [
+    {
+     "do": "DELETE /api/session/ses#1",
+     "status": 404,
+     "got": {
+      "_tag": "SessionNotFoundError",
+      "sessionID": "ses#1",
+      "message": "Session not found: ses#1"
+     }
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "the ID may be used again",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "id": "ses#1",
+      "title": "again"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#1",
+       "projectID": "sha#1",
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "again",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#4",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#4",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "other",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "events": {
+    "ses#1": [
+     {
+      "created": "<time>",
+      "type": "session.created",
+      "location": {
+       "directory": "<root>/project"
+      },
+      "data": {
+       "sessionID": "ses#1",
+       "slug": "<slug>",
+       "version": "<version>",
+       "projectID": "sha#1",
+       "location": {
+        "directory": "<root>/project"
+       },
+       "subpath": "",
+       "title": "again"
+      },
+      "durable": {
+       "aggregateID": "ses#1",
+       "seq": 0,
+       "version": 1
+      }
+     }
+    ]
+   },
+   "model": []
+  }
+ ],
+ "database": {
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#4",
+    "seq": 0,
+    "owner_id": null
+   },
+   {
+    "aggregate_id": "ses#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "session_v2": [
+   {
+    "id": "ses#1",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "again",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   },
+   {
+    "id": "ses#4",
+    "project_id": "sha#1",
+    "workspace_id": null,
+    "parent_id": null,
+    "fork_session_id": null,
+    "fork_boundary": null,
+    "slug": "<slug>",
+    "directory": "<root>/project",
+    "path": "",
+    "title": "other",
+    "version": "<version>",
+    "share_url": null,
+    "summary_additions": null,
+    "summary_deletions": null,
+    "summary_files": null,
+    "summary_diffs": null,
+    "metadata": null,
+    "cost": 0,
+    "tokens_input": 0,
+    "tokens_output": 0,
+    "tokens_reasoning": 0,
+    "tokens_cache_read": 0,
+    "tokens_cache_write": 0,
+    "revert": null,
+    "permission": null,
+    "agent": null,
+    "model": {
+     "id": "fake",
+     "providerID": "fake"
+    },
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_busy": null,
+    "time_idle": null,
+    "time_viewed": null,
+    "idle_outcome": null,
+    "time_compacting": null,
+    "time_archived": null,
+    "time_suspended": null,
+    "resume_attempts": 0,
+    "doorbell": 0
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

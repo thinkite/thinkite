@@ -1,0 +1,353 @@
+{
+ "steps": [
+  {
+   "step": "search",
+   "calls": [
+    {
+     "do": "note: glob {\"pattern\":\"src/one.ts\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "<root>/project/src/one.ts"
+       }
+      ],
+      "metadata": {
+       "count": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"src/*.{ts,js}\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "<root>/project/src/one.ts\n<root>/project/src/two.js"
+       }
+      ],
+      "metadata": {
+       "count": 2,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"*.nothing\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "No files found"
+       }
+      ],
+      "metadata": {
+       "count": 0,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"one.ts\",\"path\":\"src\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "<root>/project/src/one.ts"
+       }
+      ],
+      "metadata": {
+       "count": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"one.ts\",\"hidden\":true}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "<root>/project/src/one.ts"
+       }
+      ],
+      "metadata": {
+       "count": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"four.ts\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "No files found"
+       }
+      ],
+      "metadata": {
+       "count": 0,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"four.ts\",\"hidden\":true}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "<root>/project/.secret/four.ts"
+       }
+      ],
+      "metadata": {
+       "count": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"*\",\"path\":\"a.txt\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Search path is not a directory: a.txt"
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"*\",\"path\":\"gone\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Search path does not exist: gone"
+      }
+     }
+    },
+    {
+     "do": "note: glob {\"pattern\":\"[a\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Invalid glob in pattern '[a': unclosed character class; missing ']'"
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"needle two\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/one.ts:\n  Line 2: needle two\n"
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"needle one\",\"caseSensitive\":false}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/one.ts:\n  Line 1: Needle one\n"
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"a.b\",\"path\":\"src/deep\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 2 matches\n<root>/project/src/deep/three.ts:\n  Line 1: a.b\n\n  Line 2: axb\n"
+       }
+      ],
+      "metadata": {
+       "matches": 2,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"a.b\",\"literal\":true}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/deep/three.ts:\n  Line 1: a.b\n"
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"needle\",\"include\":\"*.js\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/two.js:\n  Line 1: needle needle\n"
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"needle\",\"path\":\"src/two.js\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/two.js:\n  Line 1: needle needle\n"
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"needle\",\"path\":\"src/long.txt\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/long.txt:\n  Line 1 (2 matches, showing the first): ...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaneedlebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb..."
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"nowhere\"}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "No matches found"
+       }
+      ],
+      "metadata": {
+       "matches": 0,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Invalid arguments for tool \"grep\":\n- pattern: Pattern must not be empty\n\nArguments provided:\n{\n  \"pattern\": \"\"\n}\n\nUpdate the arguments and call the tool again."
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"x\",\"path\":\"gone\"}",
+     "status": 0,
+     "got": {
+      "status": "error",
+      "error": {
+       "type": "tool.execution",
+       "message": "Search path does not exist: gone"
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"l\",\"path\":\"src/deep/three.ts\",\"limit\":1}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "No matches found"
+       }
+      ],
+      "metadata": {
+       "matches": 0,
+       "truncated": false
+      }
+     }
+    },
+    {
+     "do": "note: grep {\"pattern\":\"x|b\",\"path\":\"src/deep\",\"limit\":1}",
+     "status": 0,
+     "got": {
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "Found 1 matches\n<root>/project/src/deep/three.ts:\n  Line 1: a.b\n\n\n(Results are truncated: showing first 1 results. Consider using a more specific path or pattern.)"
+       }
+      ],
+      "metadata": {
+       "matches": 1,
+       "truncated": true
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
