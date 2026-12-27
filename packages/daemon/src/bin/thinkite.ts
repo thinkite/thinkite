@@ -91,17 +91,17 @@ async function main(): Promise<void> {
       return;
 
     default:
-      console.error(`thinkite: unknown command "${subcommand}"\n`);
+      console.error(`thinkite-daemon: unknown command "${subcommand}"\n`);
       printHelp();
       process.exit(1);
   }
 }
 
 function printHelp(): void {
-  console.log(`thinkite — reach your opencode from your phone
+  console.log(`thinkite-daemon — reach your opencode from your phone
 
 Usage:
-  thinkite <command>
+  thinkite-daemon <command>
 
 Commands:
   up, start          Start the daemon in the foreground

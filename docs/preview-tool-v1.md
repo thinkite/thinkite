@@ -158,7 +158,7 @@ opencode service ──client MCP (WS, per directory)── daemon: PreviewHost
 ```
 
 `PreviewHost` lives in `packages/daemon`, not the desktop, so the tools
-work under `thinkite up` too.
+work under `thinkite-daemon up` too.
 
 ```
 packages/daemon/src/preview/

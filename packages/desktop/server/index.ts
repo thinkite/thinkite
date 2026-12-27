@@ -95,7 +95,7 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 // ─── In-process daemon: this process IS the Thinkite daemon ────────────────
 // Same identity, same ~/.thinkite home, same iroh endpoint the iOS app
 // connects to. `start()` only writes the liveness lock, so check it first:
-// if another daemon owns the home (`thinkite up`), the GUI keeps working
+// if another daemon owns the home (`thinkite-daemon up`), the GUI keeps working
 // without one (the `/oc` proxy needs it) rather than publishing a twin
 // identity to discovery.
 //

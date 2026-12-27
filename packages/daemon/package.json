@@ -8,7 +8,7 @@
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "thinkite": "./dist/bin/thinkite.js",
+    "thinkite-daemon": "./dist/bin/thinkite.js",
     "sidecode": "./dist/bin/thinkite.js"
   },
   "files": [
