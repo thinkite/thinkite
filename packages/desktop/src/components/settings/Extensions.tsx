@@ -1,10 +1,12 @@
 import { Badge } from "@astryxdesign/core/Badge";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { useState } from "react";
 import { ocClient } from "../../lib/oc";
 import { extensionKeys } from "../../lib/query";
 import { Note, Row, Section, useLoad } from "./parts";
 
-// Settings › Extensions: the server's MCP servers and skills, read-only.
-// It has no plugins.
+// Settings › Extensions: the server's MCP servers and skills, one tab each,
+// read-only. It has no plugins.
 
 function McpServers() {
   const mcp = useLoad(extensionKeys.mcp, () =>
@@ -50,11 +52,38 @@ function Skills() {
   );
 }
 
+const TABS = [
+  { value: "mcp", label: "MCP", Panel: McpServers },
+  { value: "skills", label: "Skills", Panel: Skills },
+] as const;
+
 export function Extensions() {
+  const [tab, setTab] = useState<string>("mcp");
+  const current = TABS.find((t) => t.value === tab) ?? TABS[0];
   return (
     <>
-      <McpServers />
-      <Skills />
+      <div className="mb-4">
+        <TabList
+          aria-label="Extensions"
+          role="tablist"
+          size="sm"
+          hasDivider
+          value={current.value}
+          onChange={setTab}
+        >
+          {TABS.map((t) => (
+            <Tab
+              key={t.value}
+              value={t.value}
+              label={t.label}
+              panelId={`extensions-${t.value}`}
+            />
+          ))}
+        </TabList>
+      </div>
+      <div id={`extensions-${current.value}`} role="tabpanel">
+        <current.Panel />
+      </div>
     </>
   );
 }
