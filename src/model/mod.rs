@@ -3,6 +3,7 @@
 mod build;
 mod catalog;
 mod cloud;
+pub mod custom;
 pub mod failure;
 mod feed;
 pub mod info;

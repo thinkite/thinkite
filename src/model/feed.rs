@@ -36,7 +36,7 @@ pub struct Models {
     bus: Bus,
     pub accounts: Arc<Store>,
     workspace: Workspace,
-    client: reqwest::Client,
+    pub client: reqwest::Client,
     picky: Picky,
 }
 

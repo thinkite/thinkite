@@ -88,6 +88,7 @@ pub fn router(app: Arc<App>) -> Router {
     router
         .merge(steady)
         .route("/api/experimental/config", patch(config::update))
+        .route("/api/experimental/provider/{item}", put(account::save_provider).delete(account::remove_provider))
         .route("/api/info", get(server::info))
         .route("/api/event", get(server::events))
         .route("/api/session", get(session::list).post(session::create))

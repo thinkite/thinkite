@@ -81,6 +81,14 @@ impl Integration {
         Ok(())
     }
 
+    /// Forgets all accounts for it, except the one to keep.
+    pub async fn forget(store: &Store, integration: &str, keep: Option<&str>) -> Result<()> {
+        for one in store.all().iter().filter(|one| one.integration == integration && Some(one.id.as_str()) != keep) {
+            store.remove(one.id.clone()).await?;
+        }
+        Ok(())
+    }
+
     pub async fn connect_external(
         &self,
         store: &Store,

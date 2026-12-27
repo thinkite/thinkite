@@ -10,10 +10,13 @@ use super::App;
 use super::input::{self, Attempt, Here, Item};
 use super::place::at;
 use crate::account::method::Method;
+use crate::account::store::Secret;
 use crate::account::{Integration, in_order};
+use crate::config::Patch;
 use crate::error::{Error, Result};
 use crate::form::Answer;
 use crate::model::Catalog;
+use crate::model::custom::Custom;
 use crate::project::Location;
 use crate::websearch;
 
@@ -41,6 +44,35 @@ pub async fn providers(State(app): super::State, Here(location): Here) -> Result
 pub async fn provider(State(app): super::State, Here(location): Here, Item(id): Item) -> Result<Json<Value>> {
     let found = catalog(&app, &location).await?.known(&id).ok_or(Error::ProviderNotFound(id))?;
     Ok(at(&location, serde_json::to_value(&found.provider)?))
+}
+
+/// Adds a provider by its address, or changes one that was added this way.
+pub async fn save_provider(
+    State(app): super::State,
+    Item(id): Item,
+    input::Json(custom): input::Json<Custom>,
+) -> Result<StatusCode> {
+    let models = &app.engine.models;
+    let accounts = models.accounts.all();
+    let stored = accounts.iter().find(|account| account.integration == id).and_then(|account| match &account.secret {
+        Secret::Key { key, .. } => Some(key.as_str()),
+        _ => None,
+    });
+    let new = custom.key.as_deref().map(str::trim).filter(|key| !key.is_empty());
+    let settings = custom.settings(&models.client, new.or(stored)).await?;
+    app.config.update(&Patch::provider(&id, Some(settings)))?;
+    if let Some(key) = new {
+        let secret = Secret::Key { key: key.to_owned(), metadata: None };
+        let account = models.accounts.create(&id, custom.name.trim(), None, secret).await?;
+        Integration::forget(&models.accounts, &id, Some(&account)).await?;
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn remove_provider(State(app): super::State, Item(id): Item) -> Result<StatusCode> {
+    app.config.update(&Patch::provider(&id, None))?;
+    Integration::forget(&app.engine.models.accounts, &id, None).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Everything one can have an account for.

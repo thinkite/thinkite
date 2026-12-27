@@ -143,4 +143,38 @@ export default [
     const command = [process.execPath, path.join(import.meta.dir, "../fixtures/mcp-command.ts")]
     return { mcp: { servers: { local: { type: "local", command }, spare: { type: "local", command, disabled: true }, broken: { type: "local", command: ["false"], disabled: true } } } }
   }),
+
+  scenario("a provider by its address", async (t) => {
+    const asked: string[] = []
+    // Has a list of models behind a key, and passes on what is said to the model.
+    const relay = Bun.serve({ port: 0, hostname: "127.0.0.1", idleTimeout: 0, async fetch(request) {
+      const url = new URL(request.url), key = request.headers.get("x-api-key") ?? request.headers.get("x-goog-api-key") ?? request.headers.get("authorization")
+      asked.push(`${request.method} ${url.pathname}${url.search} ${key}`)
+      if (url.pathname.startsWith("/bare")) return new Response("", { status: 404 })
+      if (!key?.endsWith("sk-made-up")) return new Response("", { status: 401 })
+      if (url.pathname === "/v1beta/models") return Response.json({ models: [{ name: "models/writer", displayName: "Writer", inputTokenLimit: 32000, supportedGenerationMethods: ["generateContent"] }, { name: "models/numbers", supportedGenerationMethods: ["embedContent"] }] })
+      if (url.pathname.endsWith("/models")) return Response.json({ data: [{ id: "small/one", name: "Small One", context_length: 64000 }, { id: "two", display_name: "Two" }, { nothing: 1 }] })
+      return fetch(t.model.url + url.pathname.replace("/v1", ""), { method: "POST", headers: { "content-type": "application/json" }, body: await request.text() })
+    } })
+    const at = `http://127.0.0.1:${relay.port}`, own = "/api/experimental/provider/custom-relay"
+    const save = async (body: object) => { asked.length = 0; const r = await t.server.fetch("PUT", own, body); t.note(JSON.stringify(body).replaceAll(at, "<relay>"), JSON.parse(JSON.stringify([r.status, r.body?.message ?? null, asked]).replaceAll(at, "<relay>"))) }
+    const shown = async () => {
+      const provider = (await t.quiet("GET", t.at("/api/provider"))).find((p: any) => p.id === "custom-relay")
+      const integration = (await t.quiet("GET", t.at("/api/integration"))).find((i: any) => i.id === "custom-relay")
+      const models = (await t.quiet("GET", t.at("/api/model"))).filter((m: any) => m.providerID === "custom-relay")
+      t.note("shown", { name: provider?.name, package: provider?.package, address: provider?.settings?.baseURL.replace(at, "<relay>"), keys: integration?.connections.length, models: models.map((m: any) => [m.id, m.name, m.limit.context]) })
+    }
+    try {
+      await t.step("mistakes", async () => {
+        await save({ name: "Relay", api: "chat-completions", url: "relay.example" }); await save({ name: "Relay", api: "smoke-signals", url: at }); await save({ name: "Relay", api: "chat-completions", url: "http://127.0.0.1:1/v1" })
+        await save({ name: "Relay", api: "chat-completions", url: `${at}/v1` }); await save({ name: "Relay", api: "chat-completions", url: `${at}/v1`, key: "wrong" }); await save({ name: "Relay", api: "chat-completions", url: `${at}/bare` }); await shown()
+      })
+      await t.step("with the models it lists", async () => { await save({ name: "Relay", api: "chat-completions", url: `${at}/v1/`, key: "sk-made-up" }); await shown() })
+      await t.step("talk", async () => { asked.length = 0; const s = (await t.server.fetch("POST", "/api/session", { title: "Talk", location: { directory: t.server.project }, model: { providerID: "custom-relay", id: "small/one" } })).body.data; await t.server.fetch("POST", `/api/session/${s.id}/prompt`, { text: "hello relay" }); await t.idle(s.id); t.note("asked", [...new Set(asked)]) })
+      await t.step("change it and keep the key", async () => { await save({ name: "My relay", api: "messages", url: `${at}/anthropic`, models: ["two", "unlisted"] }); await shown() })
+      await t.step("one that speaks like Google", async () => { await save({ name: "Like Google", api: "generate-content", url: `${at}/v1beta` }); await shown() })
+      await t.step("an address without a list", async () => { await save({ name: "Bare", api: "responses", url: `${at}/bare`, models: ["x"] }); await shown() })
+      await t.step("remove it", async () => { await t.server.fetch("DELETE", own); await shown(); t.note("file", fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8").includes("custom-relay")) })
+    } finally { relay.stop(true) }
+  }),
 ]

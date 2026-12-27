@@ -7,13 +7,14 @@ use anyhow::{Context, Result};
 use indexmap::IndexMap;
 use jsonc_parser::cst::{CstInputValue, CstObject, CstRootNode};
 use serde::{Deserialize, Deserializer};
+use serde_json::Value;
 
 use super::files::{NAMES, SYNTAX};
 use super::settings::is_model;
 use crate::input::given;
 
 /// The settings a client may change. `null` removes a value.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 #[serde(rename = "object")]
 pub struct Patch {
     #[serde(default, deserialize_with = "given")]
@@ -22,6 +23,15 @@ pub struct Patch {
     agents: IndexMap<String, AgentPatch>,
     #[serde(default)]
     experimental: ExperimentalPatch,
+    /// These come with an account, so they have a call of their own.
+    #[serde(skip)]
+    providers: IndexMap<String, Option<Value>>,
+}
+
+impl Patch {
+    pub fn provider(id: &str, settings: Option<Value>) -> Self {
+        Self { providers: [(id.to_owned(), settings)].into(), ..Self::default() }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -77,6 +87,18 @@ fn edit(text: &str, patch: &Patch) -> Result<String> {
             None => {}
         }
     }
+    for (id, provider) in &patch.providers {
+        match provider {
+            Some(provider) => set(&root.object_value_or_set("providers"), id, written(provider)),
+            None => {
+                let Some(providers) = root.object_value("providers") else { continue };
+                remove(&providers, id);
+                if providers.properties().is_empty() {
+                    remove(&root, "providers");
+                }
+            }
+        }
+    }
     match patch.experimental.mcp_apps {
         Some(Some(on)) => set(&root.object_value_or_set("experimental"), "mcp_apps", on.into()),
         Some(None) => {
@@ -114,6 +136,19 @@ fn set(object: &CstObject, name: &str, value: CstInputValue) {
     }
 }
 
+fn written(value: &Value) -> CstInputValue {
+    match value {
+        Value::Null => CstInputValue::Null,
+        Value::Bool(value) => (*value).into(),
+        Value::Number(value) => CstInputValue::Number(value.to_string()),
+        Value::String(value) => value.as_str().into(),
+        Value::Array(values) => CstInputValue::Array(values.iter().map(written).collect()),
+        Value::Object(fields) => {
+            CstInputValue::Object(fields.iter().map(|(name, value)| (name.clone(), written(value))).collect())
+        }
+    }
+}
+
 fn remove(object: &CstObject, name: &str) {
     if let Some(property) = object.get(name) {
         property.remove();
@@ -135,5 +170,11 @@ mod tests {
         let with = after(text, json!({"agents": {"build": {"model": "a/b"}}}));
         assert!(with.contains("// keep me") && with.contains("\"model\": \"a/b\""), "{with}");
         assert_eq!(after(&with, json!({"agents": {"build": {"model": null}}})), text);
+
+        let provider = |value| Patch::provider("mine", value);
+        let with = edit(text, &provider(Some(json!({"name": "Mine", "models": {"a/b": {"limit": {"context": 8}}}}))));
+        let with = with.unwrap();
+        assert!(with.contains("// keep me") && with.contains("\"context\": 8"), "{with}");
+        assert_eq!(edit(&with, &provider(None)).unwrap(), text);
     }
 }
