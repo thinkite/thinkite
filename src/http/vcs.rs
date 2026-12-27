@@ -4,13 +4,18 @@ use std::path::Path;
 
 use axum::Json;
 use axum::extract::State;
+use axum::response::{IntoResponse, Response};
+use futures_util::StreamExt;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::App;
 use super::input::{Here, Query};
 use super::place::at;
+use super::server::feed;
+use crate::changes;
 use crate::error::{Error, Result};
+use crate::event::Event;
 use crate::find;
 use crate::project::{Location, Project};
 use crate::vcs::{Checkout, Mode, New};
@@ -47,6 +52,13 @@ pub async fn info(State(app): super::State, Here(location): Here) -> Result<Json
         Ok(json!({"provider": "git", "branch": branches}))
     })
     .await
+}
+
+/// Says so whenever the other questions may have new answers.
+pub async fn changes(State(app): super::State, Here(location): Here) -> Response {
+    let changes = changes::of(Path::new(&location.directory));
+    let changes = changes.map(move |()| Event::new("vcs.changed", json!({})).at(location.clone()));
+    feed(changes, app.stop.clone()).into_response()
 }
 
 pub async fn base(State(app): super::State, Here(location): Here) -> Result<Json<Value>> {

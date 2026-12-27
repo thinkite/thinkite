@@ -85,6 +85,7 @@ and `_FLAGS`, of which only `project_overlay` does something. The others:
 | `THINKITE_CONFIG_DIR` | another folder for the settings |
 | `THINKITE_DB` | another database |
 | `THINKITE_SERVER_PASSWORD` | the password of the server |
+| `THINKITE_ACCOUNT_KEYS` | the public keys of another account service, for remote control |
 | `THINKITE_LOG` | what to log, for example `debug` |
 | `THINKITE_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
 

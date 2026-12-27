@@ -105,6 +105,16 @@ bun conformance/terminal.ts target/debug/thinkite
 
 They have an interface of their own: coming back, several clients, editors, what is left when one closes, and tickets.
 
+## Remote control
+
+```sh
+bun add --no-save @number0/iroh
+bun conformance/remote.ts target/debug/thinkite
+```
+
+Another device, with the library that the phone uses: who may come in and for how long, requests, ports, folders, and turning it on and off.
+All of it stays on this computer. A second argument names a file next to which the library is installed already.
+
 ## Random order
 
 ```sh

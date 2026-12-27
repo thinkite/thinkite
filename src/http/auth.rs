@@ -15,7 +15,7 @@ use url::form_urlencoded;
 const USER: &str = "opencode";
 
 pub async fn password(State(app): super::State, request: Request, next: Next) -> Response {
-    if super::terminal::has_ticket(&request) {
+    if super::terminal::has_ticket(&request) || request.extensions().get::<super::FromDevice>().is_some() {
         return next.run(request).await;
     }
     let wanted = format!("{USER}:{}", app.password);

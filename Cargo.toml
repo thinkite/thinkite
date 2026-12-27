@@ -27,12 +27,15 @@ grep-searcher = "0.1.18"
 htmd = "0.8.1"
 html5ever = "0.40.1"
 httpdate = "1.0.4"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["service", "tokio"] }
 icu_collator = "2.4.1"
 icu_locale_core = "2.4.0"
 icu_segmenter = "2.4"
 ignore = "0.4.35"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 indexmap = { version = "2", features = ["serde"] }
+iroh = { version = "1.7", default-features = false, features = ["tls-ring", "fast-apple-datapath", "portmapper"] }
 jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always", "tzdb-zoneinfo"] }
 jsonc-parser = { version = "0.34.2", features = ["cst", "serde_json", "serde"] }
 mime_guess = { version = "2.0.5", default-features = false, features = ["rev-mappings"] }

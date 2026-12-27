@@ -1,6 +1,7 @@
 mod account;
 mod agent;
 mod attachment;
+mod changes;
 mod claim;
 mod command;
 mod config;
@@ -27,6 +28,7 @@ mod paths;
 mod pause;
 mod permission;
 mod project;
+mod remote;
 mod run;
 mod script;
 mod service;
@@ -65,6 +67,7 @@ use crate::lists::Lists;
 use crate::model::Models;
 use crate::paths::{Paths, VERSION, setting};
 use crate::project::Projects;
+use crate::remote::Remote;
 use crate::service::Registration;
 use crate::session::Sessions;
 use crate::watch::Watcher;
@@ -157,6 +160,7 @@ async fn main() -> Result<()> {
     let registration = Registration::new(&paths.registration, VERSION, &address, &password)?;
     let stop = CancellationToken::new();
     let Workshop { bus, db, config, lists, sessions, engine } = Workshop::open(&paths, &stop).await?;
+    let remote = Arc::new(Remote::new(&paths, engine.clone()));
     let app = App {
         version: VERSION,
         password,
@@ -168,6 +172,7 @@ async fn main() -> Result<()> {
         engine: engine.clone(),
         finder: Finder::default(),
         tickets: Default::default(),
+        remote: remote.clone(),
         branches: vcs::Watch::new(bus.clone())?,
         bus,
         sessions,
@@ -188,18 +193,21 @@ async fn main() -> Result<()> {
     }
     let mut terminate = signal(SignalKind::terminate())?;
     let farewell = tokio::spawn({
-        let stop = stop.clone();
+        let (stop, remote) = (stop.clone(), remote.clone());
         async move {
             tokio::select! {
                 _ = terminate.recv() => {}
                 _ = tokio::signal::ctrl_c() => {}
             }
             stop.cancel();
-            engine.close().await;
+            tokio::join!(engine.close(), remote.close());
         }
     });
-    let serve =
-        axum::serve(listener, http::router(Arc::new(app))).with_graceful_shutdown(stop.clone().cancelled_owned());
+    let router = http::router(Arc::new(app));
+    if let Err(error) = remote.begin(router.clone()).await {
+        tracing::error!(%error, "remote control does not go on");
+    }
+    let serve = axum::serve(listener, router).with_graceful_shutdown(stop.clone().cancelled_owned());
     let late = async {
         stop.cancelled().await;
         tokio::time::sleep(PATIENCE).await;

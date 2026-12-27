@@ -385,6 +385,11 @@ impl Sessions {
     pub async fn list(&self, filter: Filter, paging: Paging) -> Result<Page> {
         self.db.read(move |db| list::list(db, filter, paging)).await
     }
+
+    /// Where the user worked, and when they last did, newest first.
+    pub async fn folders(&self) -> Result<Vec<(String, i64)>> {
+        self.db.read(list::folders).await
+    }
 }
 
 /// A name for a session that is easy to say.

@@ -38,6 +38,8 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports |
+| `changes.rs` | tells when git may say something new about a folder |
 | `mcp/` | tool servers: `server.rs` keeps one alive, `client.rs` talks to it, `login.rs` is OAuth, `command.rs` is `thinkite mcp`, `socket.rs` takes tools that a client of ours offers |
 | `terminal/` | terminals beside a session; `screen.rs` follows what they show, for whoever comes later |
 | `tool/` | one file for each tool; `Tool` is the trait, and `mod.rs` checks the input, the rules and the size of the output; `check.rs` compares the input with the schema, `repair.rs` mends what is nearly right |
@@ -62,6 +64,18 @@ The server locks a file beside the database for as long as it lives (`claim.rs`)
 off, because it cannot tell it from the work of that run.
 
 `bun conformance/service.ts` tests all of this in folders of its own.
+
+## Other devices
+
+Off until the app turns it on for an account (`PUT /api/experimental/remote`). Then the server listens over iroh, which finds a way between
+two computers and encrypts it; relays help where there is none, and cannot read along. `remote.json` in the data folder holds the key of this
+computer and the account, and only the user may read it.
+
+A device shows a credential that the account service signed: for this device, this computer and this account, and only for some minutes.
+The server checks it without asking the service, and closes every connection of the device when it runs out. Whoever is in can do all that
+the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
+
+`bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
 
 ## Compare with the reference
 
@@ -100,6 +114,8 @@ In use: `axum`, `tower-http` (compression), `tokio`, `serde`, `rusqlite` with `t
 `opencode-ai` (models), `ignore`, `globset`, `grep-searcher` and `grep-regex` (parts of ripgrep), `similar` (patches),
 `strsim` (names that look alike), `nucleo-matcher` (finds files), `htmd` (web pages), `rmcp` (tool servers and their
 logins), `flate2`, `nix` (stops whole process groups), `image` (makes pictures smaller), `serde-saphyr` (the head of Markdown files), `walkdir`.
+
+`iroh` connects other devices, with `hyper` for the requests that come that way.
 
 `psychoscript` runs the scripts of Code Mode. It is the engine that opencode uses, in its own Rust version. A script
 reaches nothing but what the server hands to it. `icu_segmenter` splits languages without spaces into words.
