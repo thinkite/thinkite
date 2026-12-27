@@ -1,5 +1,4 @@
-import { Icon } from "@astryxdesign/core/Icon";
-import { BrainIcon } from "lucide-react";
+import { ServerIcon } from "lucide-react";
 
 // A provider's own mark in the color of the text beside it. The files draw in
 // one color, so they serve as masks and follow the light and dark mode.
@@ -16,14 +15,14 @@ const SAME: Readonly<Record<string, string>> = {
   zhipuai: "zai",
 };
 
-/** A brain for a provider without a mark, such as an address of one's own. */
+/** An address of one's own has no mark. */
 export function ProviderIcon({ id }: { id: string }) {
   const file = FILES[`../../assets/providers/${SAME[id] ?? id}.svg`];
-  if (file === undefined) return <Icon icon={BrainIcon} size="md" />;
+  if (file === undefined) return <ServerIcon className="size-4" />;
   return (
     <span
       aria-hidden
-      className="inline-block size-5 shrink-0 bg-current"
+      className="inline-block size-4 shrink-0 bg-current"
       style={{ mask: `url("${file}") center / contain no-repeat` }}
     />
   );

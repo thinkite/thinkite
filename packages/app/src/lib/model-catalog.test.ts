@@ -1,6 +1,6 @@
 import type { ModelInfo } from "@thinkite/oc-client";
 import { describe, expect, it } from "vite-plus/test";
-import { modelSections, newestOfFamilies } from "./model-catalog";
+import { modelSections } from "./model-catalog";
 
 const NOW = Date.UTC(2026, 9, 22);
 const DAY = 24 * 60 * 60 * 1000;
@@ -29,26 +29,6 @@ const providers = new Map([
   ["zai", "Z.AI"],
   ["opencode", "OpenCode Zen"],
 ]);
-
-describe("newestOfFamilies", () => {
-  it("keeps the newest of a family, and nothing older than six months", () => {
-    const refs = newestOfFamilies(
-      [
-        model("anthropic", "a-1", {
-          family: "a",
-          time: { released: NOW - 50 * DAY },
-        }),
-        model("anthropic", "a-2", {
-          family: "a",
-          time: { released: NOW - 5 * DAY },
-        }),
-        model("anthropic", "old", { time: { released: NOW - 400 * DAY } }),
-      ],
-      NOW,
-    );
-    expect([...refs]).toEqual(["anthropic/a-2"]);
-  });
-});
 
 describe("modelSections", () => {
   const models = [

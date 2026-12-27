@@ -43,6 +43,7 @@ export {
   type SkillInfo,
   type VcsFileStatus,
   type VcsInfo,
+  type Delivery,
 } from "./client.ts";
 export {
   durableSeq,
@@ -55,6 +56,13 @@ export {
 } from "./events.ts";
 export { mintMessageId } from "./identifier.ts";
 export { formatModelRef, parseModelRef, variantLabel } from "./model-ref.ts";
+export {
+  displayName,
+  isFreeModel,
+  newestOfFamilies,
+  providerRank,
+  refOf,
+} from "./models.ts";
 export {
   applySessionEvent,
   type SessionStatus,

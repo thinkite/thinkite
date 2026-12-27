@@ -102,6 +102,8 @@ function fakeClient(opts: {
   active?: string[];
   prompt?: (text: string) => Promise<void>;
   replyPermission?: () => Promise<void>;
+  /** What the session's inbox holds. */
+  inbox?: Array<{ id: string; text: string; delivery: "steer" | "queue" }>;
   /** null = the default can't be read. */
   defaultModel?: { providerID: string; id: string } | null;
   /** Subagent sessions' parents, for `getSession`. */
@@ -179,6 +181,15 @@ function fakeClient(opts: {
       prompts.push({ id: o.id, text });
       await opts.prompt?.(text);
     },
+    async listInbox() {
+      return (opts.inbox ?? []).map(({ id, text, delivery }) => ({
+        id,
+        type: "user",
+        payload: { text },
+        delivery,
+        time: { created: 1 },
+      }));
+    },
     async replyPermission() {
       await opts.replyPermission?.();
     },
@@ -223,6 +234,78 @@ afterEach(() => {
 const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 const ids = (s: OcStore) =>
   (s.session.message.get()[SES] ?? []).map((r) => r.id);
+
+describe("queued messages", () => {
+  const queuedOf = (s: OcStore) => s.session.queued.get()[SES] ?? [];
+  const sent = (id: string, delivery: string) =>
+    ev("session.inbox.enqueued", {
+      sessionID: SES,
+      inboxID: id,
+      item: { type: "user", payload: { text: id }, delivery },
+    });
+
+  it("waits outside the turn until it is delivered, sent now or taken back", async () => {
+    const bus = new FakeBus();
+    const { client } = fakeClient({
+      bus,
+      sessions: [{ sessions: [info(SES, "a", 20)] }],
+      inbox: [
+        { id: "msg_1", text: "one", delivery: "queue" },
+        { id: "msg_2", text: "two", delivery: "steer" },
+      ],
+    });
+    const s = store(client);
+    await s.start();
+    await s.open(SES);
+    expect(ids(s)).toEqual(["msg_1", "msg_2"]);
+    expect(queuedOf(s)).toEqual(["msg_1"]);
+
+    void s.prompt(SES, "three", { id: "msg_3", delivery: "queue" });
+    expect(queuedOf(s)).toEqual(["msg_1", "msg_3"]);
+    bus.push(sent("msg_3", "queue"));
+    bus.push(sent("msg_4", "queue"));
+    await tick();
+    expect(queuedOf(s)).toEqual(["msg_1", "msg_3", "msg_4"]);
+
+    bus.push(
+      ev("session.inbox.delivery.changed", {
+        sessionID: SES,
+        inboxID: "msg_1",
+        delivery: "steer",
+      }),
+    );
+    bus.push(
+      ev("session.inbox.cancelled", { sessionID: SES, inboxID: "msg_3" }),
+    );
+    await tick();
+    expect(ids(s)).toEqual(["msg_2", "msg_4", "msg_1"]);
+    expect(queuedOf(s)).toEqual(["msg_4"]);
+
+    bus.push(
+      ev("session.inbox.delivered", { sessionID: SES, inboxID: "msg_4" }),
+    );
+    await tick();
+    expect(ids(s)).toEqual(["msg_2", "msg_1", "msg_4"]);
+    expect(queuedOf(s)).toEqual([]);
+  });
+
+  it("a failed send leaves the queue", async () => {
+    const bus = new FakeBus();
+    const { client } = fakeClient({
+      bus,
+      sessions: [{ sessions: [info(SES, "a", 20)] }],
+      prompt: () => Promise.reject(new Error("no")),
+    });
+    const s = store(client);
+    await s.start();
+    await s.open(SES);
+    await expect(
+      s.prompt(SES, "x", { id: "msg_1", delivery: "queue" }),
+    ).rejects.toThrow();
+    expect(queuedOf(s)).toEqual([]);
+    expect(ids(s)).toEqual([]);
+  });
+});
 
 describe("session list", () => {
   it("forgets one computer's sessions before reading the next one's", async () => {

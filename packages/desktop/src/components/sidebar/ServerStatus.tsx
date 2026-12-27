@@ -1,0 +1,38 @@
+import { useConnectionStatus } from "@thinkite/oc-client/react";
+import { CircleAlertIcon } from "lucide-react";
+import { useState } from "react";
+import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
+import { ocStore } from "@/lib/oc";
+import { server } from "@/lib/server";
+
+/** The server while it can't be reached; nothing once it can. The store
+ *  keeps looking for it, so a server that was started shows up by itself. */
+export function ServerStatus() {
+  const status = useConnectionStatus(ocStore);
+  const [starting, setStarting] = useState(false);
+  if (status === "ready") return null;
+  const down = status === "error" && !starting;
+  const restart = () => {
+    setStarting(true);
+    // Asking where the server is starts it. The store finds it within 2 s.
+    server
+      .address()
+      .then(() => new Promise((resolve) => setTimeout(resolve, 3_000)))
+      .catch((err) => console.warn("[server] start failed:", err))
+      .finally(() => setStarting(false));
+  };
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        disabled={!down}
+        className="disabled:opacity-100"
+        onClick={restart}
+      >
+        {down ? <CircleAlertIcon className="text-destructive" /> : <Spinner />}
+        <span>{down ? "Server not running" : "Connecting"}</span>
+        {down && <span className="ml-auto text-muted-foreground">Restart</span>}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}

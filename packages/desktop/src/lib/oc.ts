@@ -16,7 +16,11 @@ export const ocClient: OcClient = createOcClient({
   fetch: server.ask as typeof fetch,
 });
 
-export const ocStore = createOcStore({ client: ocClient });
+export const ocStore = createOcStore({
+  client: ocClient,
+  // A chat's subagents, opened in it, count too.
+  keepTranscripts: 16,
+});
 
 /** Resolves once the session list is in; route loaders wait on it. */
 export const ocReady = ocStore.start();
@@ -25,7 +29,7 @@ ocReady.catch(() => {});
 
 // Whenever the service's providers, accounts or models change, on the
 // events opencode's own client re-reads them on, the catalog queries
-// (the model picker, Settings › Providers; lib/query) read again.
+// (the model picker, Settings › Models; lib/query) read again.
 const CATALOG_EVENTS = new Set([
   "integration.updated",
   "provider.updated",

@@ -9,17 +9,17 @@ import {
   Text as SwiftText,
 } from "@expo/ui/swift-ui";
 import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
-import type { ModelInfo } from "@thinkite/oc-client";
+import {
+  type ModelInfo,
+  displayName,
+  isFreeModel,
+  refOf,
+} from "@thinkite/oc-client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { pickModel, useModelChoice } from "@/hooks/use-model-choice";
 import { useOcProviders } from "@/hooks/use-oc-models";
-import {
-  displayName,
-  isFreeModel,
-  modelSections,
-  refOf,
-} from "@/lib/model-catalog";
+import { modelSections } from "@/lib/model-catalog";
 
 /**
  * The model picker's second level: the catalog by provider (opencode

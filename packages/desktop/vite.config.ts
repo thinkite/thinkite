@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -73,9 +74,10 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    // The workspace hoists one react (pinned by the Expo app) while Astryx's
-    // peer range can pull a nested copy — two React instances break hooks
-    // (`p.H.use` TypeError in Theme). Always bundle exactly one.
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    // The workspace hoists one react (pinned by the Expo app) while a
+    // dependency's peer range can pull a nested copy — two React instances
+    // break hooks. Always bundle exactly one.
     dedupe: ["react", "react-dom"],
   },
   // Pierre's worker.js is an ES module — the official docs call out that

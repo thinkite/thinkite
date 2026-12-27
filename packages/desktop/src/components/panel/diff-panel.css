@@ -1,0 +1,21 @@
+/* Pierre Diffs on shadcn's colors, light and dark. */
+.diff-panel diffs-container {
+  --diffs-font-family: var(--font-mono);
+  --diffs-header-font-family: var(--font-sans);
+  --diffs-font-size: 12px;
+
+  --diffs-bg: var(--background);
+  --diffs-fg: var(--foreground);
+  --diffs-bg-context-override: var(--background);
+  --diffs-bg-separator-override: var(--muted);
+  --diffs-fg-number-override: var(--muted-foreground);
+
+  /* shadcn has no green. */
+  --diffs-addition-color-override: var(--color-emerald-600);
+  --diffs-deletion-color-override: var(--destructive);
+  --diffs-fg-number-addition-override: var(--muted-foreground);
+  --diffs-fg-number-deletion-override: var(--muted-foreground);
+}
+.dark .diff-panel diffs-container {
+  --diffs-addition-color-override: var(--color-emerald-400);
+}

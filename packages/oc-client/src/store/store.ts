@@ -36,6 +36,7 @@ import {
   type ReadonlyAtom,
 } from "@tanstack/store";
 import type {
+  Delivery,
   ModelRef,
   OcClient,
   PromptFile,
@@ -54,11 +55,15 @@ import {
 import {
   applyTranscriptEvent,
   mergeProjection,
+  moveToEnd,
   STREAMING_EVENT_TYPES,
   type TranscriptRows,
   TURN_END_EVENT_TYPES,
+  userRow,
 } from "../transcript-reducer.ts";
 import { drop, put, type Records, removeIn, upsertIn } from "./records.ts";
+
+const EMPTY: readonly never[] = [];
 
 export interface Paging {
   /** Cursor for the next older page; undefined once the start is loaded. */
@@ -162,6 +167,9 @@ export interface OcStore {
     readonly message: Atom<Records<TranscriptRows>>;
     readonly permission: Atom<Records<readonly PermissionRequest[]>>;
     readonly form: Atom<Records<readonly FormInfo[]>>;
+    /** Ids of the messages waiting for the turn to end, in order. Their rows
+     *  are in `message` too, wherever they were when sent. */
+    readonly queued: Atom<Records<readonly string[]>>;
     readonly paging: Atom<Records<Paging>>;
     /** Sessions whose last turn failed (cleared when the next one starts). */
     readonly failed: Atom<Records<true>>;
@@ -212,8 +220,13 @@ export interface OcStore {
       model?: ModelRef;
       /** The row's `msg_*` id, when the caller needs it up front (scroll anchoring). */
       id?: string;
+      delivery?: Delivery;
     } & PromptParts,
   ): Promise<void>;
+  /** Have a queued message read after the step at hand. */
+  sendNow(sessionID: string, messageID: string): Promise<void>;
+  /** Take a queued message back; rejects when the agent already has it. */
+  withdraw(sessionID: string, messageID: string): Promise<void>;
   /** Run a service command (`/review …`) in the session's send order. Its
    *  user message arrives from the service; nothing shows before. */
   command(
@@ -270,6 +283,7 @@ export function createOcStore({
     message: createAtom<Records<TranscriptRows>>({}),
     permission: createAtom<Records<readonly PermissionRequest[]>>({}),
     form: createAtom<Records<readonly FormInfo[]>>({}),
+    queued: createAtom<Records<readonly string[]>>({}),
     paging: createAtom<Records<Paging>>({}),
     failed: createAtom<Records<true>>({}),
   };
@@ -391,10 +405,76 @@ export function createOcStore({
       const old = recent.shift() as string;
       stage(() => {
         session.message.set((all) => drop(all, old));
+        session.queued.set((all) => drop(all, old));
         session.paging.set((all) => drop(all, old));
       });
     }
     flush();
+  }
+
+  // ---- waiting messages ----
+
+  /** Messages the agent has, or that were taken back: a list of the waiting
+   *  ones read before that must not bring them back. */
+  const settled = new Set<string>();
+
+  function setQueued(
+    sessionID: string,
+    fn: (ids: readonly string[]) => readonly string[],
+  ): void {
+    stage(() =>
+      session.queued.set((all) => {
+        const ids = all[sessionID] ?? EMPTY;
+        const next = fn(ids);
+        return next === ids ? all : put(all, sessionID, next);
+      }),
+    );
+  }
+
+  const enqueue = (sessionID: string, id: string) =>
+    setQueued(sessionID, (ids) => (ids.includes(id) ? ids : [...ids, id]));
+  const dequeue = (sessionID: string, id: string) =>
+    setQueued(sessionID, (ids) =>
+      ids.includes(id) ? ids.filter((x) => x !== id) : ids,
+    );
+
+  /** Read the messages the agent does not have yet: the transcript the
+   *  service keeps is without them. */
+  async function readInbox(sessionID: string): Promise<void> {
+    try {
+      const items = await client.listInbox(sessionID);
+      stage(() => {
+        if (!hasMessages(sessionID)) return;
+        const waiting = items.filter((item) => !settled.has(item.id));
+        const ids = new Set(waiting.map((item) => item.id));
+        // Gone while we weren't connected.
+        const gone = new Set(
+          (session.queued.get()[sessionID] ?? EMPTY).filter(
+            (id) => !ids.has(id) && !outbox.has(id),
+          ),
+        );
+        session.message.set((all) => {
+          const rows = (all[sessionID] ?? []).filter((r) => !gone.has(r.id));
+          const present = new Set(rows.map((r) => r.id));
+          return put(all, sessionID, [
+            ...rows,
+            ...waiting
+              .filter((item) => !present.has(item.id))
+              .map((item) => userRow(item.id, item.payload, item.time.created)),
+          ]);
+        });
+        session.queued.set((all) =>
+          put(all, sessionID, [
+            ...waiting.filter((i) => i.delivery === "queue").map((i) => i.id),
+            ...(all[sessionID] ?? EMPTY).filter(
+              (id) => outbox.has(id) && !ids.has(id),
+            ),
+          ]),
+        );
+      });
+    } catch (error) {
+      onError("inbox", error);
+    }
   }
 
   /** Re-read the newest page and merge it over the live rows. */
@@ -456,6 +536,7 @@ export function createOcStore({
   /** The send failed: take back a row this call added, unless the echo beat us. */
   function rollback(sessionID: string, id: string): void {
     if (!outbox.delete(id)) return;
+    dequeue(sessionID, id);
     updateMessages(sessionID, (rows) => rows.filter((r) => r.id !== id));
     flush();
   }
@@ -570,7 +651,8 @@ export function createOcStore({
     } catch (error) {
       onError("resync", error);
     }
-    for (const sessionID of recent) void refreshTail(sessionID);
+    for (const sessionID of recent)
+      void readInbox(sessionID).then(() => refreshTail(sessionID));
   }
 
   function onEvent(event: OcEvent): void {
@@ -643,12 +725,34 @@ export function createOcStore({
     if (next === "idle" && session.info.get()[sessionID] !== undefined)
       void syncSession(sessionID);
 
-    // The echo of an input makes it server state: no longer ours to roll back.
-    if (
-      event.type === "session.inbox.enqueued" ||
-      event.type === "session.inbox.cancelled"
-    ) {
-      outbox.delete(event.data.inboxID);
+    switch (event.type) {
+      case "session.inbox.enqueued":
+        // The echo of an input makes it server state: no longer ours to
+        // roll back.
+        outbox.delete(event.data.inboxID);
+        if (event.data.item.type === "user") {
+          if (event.data.item.delivery === "queue")
+            enqueue(sessionID, event.data.inboxID);
+          else dequeue(sessionID, event.data.inboxID);
+        }
+        break;
+      case "session.inbox.cancelled":
+      case "session.inbox.delivered":
+        outbox.delete(event.data.inboxID);
+        settled.add(event.data.inboxID);
+        dequeue(sessionID, event.data.inboxID);
+        break;
+      case "session.inbox.delivery.changed": {
+        const { inboxID, delivery } = event.data;
+        if (delivery === "queue") enqueue(sessionID, inboxID);
+        else {
+          dequeue(sessionID, inboxID);
+          updateMessages(sessionID, (rows) =>
+            moveToEnd(rows, inboxID, event.created),
+          );
+        }
+        break;
+      }
     }
     if (!hasMessages(sessionID)) return;
     if (event.type === "session.revert.committed") {
@@ -721,6 +825,7 @@ export function createOcStore({
       session.message.set(() => ({}));
       session.permission.set(() => ({}));
       session.form.set(() => ({}));
+      session.queued.set(() => ({}));
       session.paging.set(() => ({}));
       session.failed.set(() => ({}));
       replying.set(() => ({}));
@@ -769,6 +874,7 @@ export function createOcStore({
     holdMessages(sessionID);
     void loadPending(sessionID);
     if (warm) {
+      await readInbox(sessionID);
       await refreshTail(sessionID);
       return;
     }
@@ -776,6 +882,7 @@ export function createOcStore({
       const page = await client.listMessages(sessionID, { limit: pageSize });
       const fetched = page.messages.slice().reverse();
       updateMessages(sessionID, (rows) => mergeProjection(fetched, rows));
+      await readInbox(sessionID);
       setPaging(sessionID, { cursor: page.nextCursor, hydrated: true });
     } catch (error) {
       onError("open", error);
@@ -816,7 +923,11 @@ export function createOcStore({
   async function prompt(
     sessionID: string,
     text: string,
-    options?: { model?: ModelRef; id?: string } & PromptParts,
+    options?: {
+      model?: ModelRef;
+      id?: string;
+      delivery?: Delivery;
+    } & PromptParts,
   ) {
     const id = options?.id ?? mintMessageId();
     const files = options?.files ?? [];
@@ -830,7 +941,9 @@ export function createOcStore({
       ...(files.length > 0 ? { files: files.flatMap(inlineFile) } : {}),
       time: { created: Date.now() },
     } as SessionMessageInfo;
+    const delivery = options?.delivery;
     const undo = commitLocally(sessionID);
+    if (delivery === "queue") enqueue(sessionID, id);
     const fresh = admit(sessionID, row);
     try {
       await sendInOrder(sessionID, async () => {
@@ -845,7 +958,13 @@ export function createOcStore({
         ) {
           await client.switchModel(sessionID, model);
         }
-        await client.prompt(sessionID, text, { id, files, agents, skills });
+        await client.prompt(sessionID, text, {
+          id,
+          files,
+          agents,
+          skills,
+          ...(delivery !== undefined ? { delivery } : {}),
+        });
       });
     } catch (error) {
       if (fresh) rollback(sessionID, id);
@@ -997,6 +1116,9 @@ export function createOcStore({
     open,
     loadOlder,
     prompt,
+    // Their events change what shows.
+    sendNow: (sessionID, id) => client.redeliver(sessionID, id, "steer"),
+    withdraw: (sessionID, id) => client.withdraw(sessionID, id),
     command,
     revert,
     unrevert,

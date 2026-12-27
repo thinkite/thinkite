@@ -1,24 +1,34 @@
-import { AppShell } from "@astryxdesign/core/AppShell";
-import { Button } from "@astryxdesign/core/Button";
-import { Icon } from "@astryxdesign/core/Icon";
-import { Spinner } from "@astryxdesign/core/Spinner";
-import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { createRootRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useConnectionStatus, useWaiting } from "@thinkite/oc-client/react";
-import { PanelLeftOpenIcon, SquarePenIcon } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
-import { FirstRun } from "../components/FirstRun";
-import { useNeedsKey } from "../components/ModelPicker";
+import { useEffect, useState } from "react";
+import { usePanelRef } from "react-resizable-panels";
+import { AppSidebar } from "@/components/sidebar/AppSidebar";
+import { SearchDialog } from "@/components/sidebar/SearchDialog";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { Spinner } from "@/components/ui/spinner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { isMobileNow, useIsMobile } from "@/hooks/use-mobile";
+import { Onboarding } from "../components/Onboarding";
 import { PierrePool } from "../components/PierrePool";
-import { SessionSidebar } from "../components/SessionSidebar";
 import { ProviderDialog } from "../components/settings/ProviderDialog";
-import { Settings } from "../components/settings/Settings";
-import { SignInDialog } from "../components/SignInDialog";
+import { SettingsDialog } from "../components/settings/SettingsDialog";
+import { SignInDialog } from "../components/settings/SignInDialog";
 import { isDesktopShell } from "../lib/desktop-shell";
+import { useNeedsKey } from "../lib/models";
 import { ocStore } from "../lib/oc";
-import { addKeyOpen, prefs, settingsOpen, updatePrefs } from "../lib/prefs";
-import { readyVersion, useUpdate } from "../lib/update";
+import {
+  addKeyOpen,
+  prefs,
+  searchOpen,
+  settingsOpen,
+  updatePrefs,
+} from "../lib/prefs";
 
 export const Route = createRootRoute({
   // PierrePool at the root: the pool is a refcounted module singleton — were
@@ -27,7 +37,7 @@ export const Route = createRootRoute({
   // once at app launch and every diff surface (session Diff tab, P2
   // transcript tool-call diffs) shares the warm pool.
   //
-  // AppShell + SessionSidebar live here too: the sidebar is global chrome
+  // The sidebar lives here too: it is global chrome
   // (t3code-style), not route content — it survives navigation, so xterm-less
   // routes and session routes share one list and one resize state.
   component: RootLayout,
@@ -53,7 +63,7 @@ function Connected() {
     if (needsKey === false) updatePrefs((p) => ({ ...p, welcomed: true }));
   }, [needsKey]);
   if (!welcomed && needsKey === undefined) return <LoadingScreen />;
-  if (!welcomed && needsKey === true) return <FirstRun />;
+  if (!welcomed && needsKey === true) return <Onboarding />;
   return (
     <PierrePool>
       <RootChrome />
@@ -95,79 +105,30 @@ function LoadingScreen() {
       className="flex h-screen w-screen items-center justify-center"
       data-window-drag
     >
-      {spinner ? <Spinner size="sm" shade="subtle" /> : null}
+      {spinner ? <Spinner className="text-muted-foreground" /> : null}
     </div>
   );
 }
 
-/** ⌘N opens a new session, ⌘, the settings. */
+/** ⌘N opens a new chat, ⌘K finds one, ⌘, opens the settings. */
 function useAppShortcuts() {
   const navigate = useNavigate();
   useEffect(() => {
+    const actions: Record<string, () => void> = {
+      n: () => void navigate({ to: "/" }),
+      k: () => searchOpen.set(true),
+      ",": () => settingsOpen.set(true),
+    };
     const onKey = (e: KeyboardEvent) => {
       if (!e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;
-      if (e.key === "n") {
-        e.preventDefault();
-        void navigate({ to: "/" });
-      } else if (e.key === ",") {
-        e.preventDefault();
-        settingsOpen.set(true);
-      }
+      const action = actions[e.key];
+      if (action === undefined) return;
+      e.preventDefault();
+      action();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [navigate]);
-}
-
-// The traffic lights end at x 77; the seat starts a little after them.
-const SEAT_LEFT = isDesktopShell ? 84 : 8;
-
-/**
- * With the sidebar hidden, its two buttons wait in the window's top row,
- * after the traffic lights (DeepSeek Harness's leading seat): bring the
- * sidebar back, or start a new session.
- */
-function LeadingSeat() {
-  const navigate = useNavigate();
-  // The sidebar's update button is hidden with it; a dot on the expand
-  // button says one is ready (after DeepSeek Harness's badge).
-  const update = useUpdate();
-  const ready = update !== null && readyVersion(update.state) !== undefined;
-  return (
-    <div
-      // top 10 centres the 28px buttons on y 24, with the lights.
-      className="fixed top-2.5 z-20 flex items-center gap-1"
-      style={{ left: SEAT_LEFT }}
-      // Floats over the title bar's drag row; its buttons must click.
-      data-window-no-drag
-    >
-      <span className="relative inline-flex">
-        <Button
-          label="Expand sidebar"
-          variant="ghost"
-          size="sm"
-          isIconOnly
-          icon={<Icon icon={PanelLeftOpenIcon} size="sm" />}
-          onClick={() =>
-            updatePrefs((p) => ({ ...p, sidebar: { collapsed: false } }))
-          }
-        />
-        {ready ? (
-          <span className="pointer-events-none absolute top-0.5 right-0.5 inline-flex">
-            <StatusDot variant="accent" label="Update ready" />
-          </span>
-        ) : null}
-      </span>
-      <Button
-        label="New session"
-        variant="ghost"
-        size="sm"
-        isIconOnly
-        icon={<Icon icon={SquarePenIcon} size="sm" />}
-        onClick={() => void navigate({ to: "/" })}
-      />
-    </div>
-  );
 }
 
 /** The Dock badge counts the sessions waiting for an answer from the user
@@ -182,38 +143,92 @@ function useDockBadge() {
   }, [waiting]);
 }
 
+/** The chat list beside the chat, there only while the window has room. */
+function SidebarPanel({
+  panelRef,
+  open,
+  onOpen,
+}: {
+  panelRef: ReturnType<typeof usePanelRef>;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+}) {
+  // Read once: from then on the panel holds its size.
+  const [{ collapsed, width }] = useState(() => prefs.get().sidebar);
+  return (
+    <>
+      {/* Dragged to less than half its least width, it goes. */}
+      <ResizablePanel
+        id="sidebar"
+        panelRef={panelRef}
+        collapsible
+        collapsedSize={0}
+        minSize={200}
+        maxSize={400}
+        defaultSize={collapsed ? 0 : width}
+        groupResizeBehavior="preserve-pixel-size"
+        inert={!open}
+        onResize={({ inPixels }) => {
+          // A window that gets too narrow for it is not the user closing it.
+          if (isMobileNow()) return;
+          onOpen(inPixels > 0);
+          updatePrefs((p) => ({
+            ...p,
+            sidebar: {
+              collapsed: inPixels === 0,
+              width: inPixels || p.sidebar.width,
+            },
+          }));
+        }}
+      >
+        <AppSidebar />
+      </ResizablePanel>
+      <ResizableHandle
+        aria-label="Resize chat list"
+        className={open ? "bg-sidebar-border" : "bg-transparent"}
+      />
+    </>
+  );
+}
+
 function RootChrome() {
   useAppShortcuts();
   useDockBadge();
-  // Collapsed means gone, not a rail: AppShell takes no sideNav, and the
-  // top rows start after the seat (two 28px buttons and a gap).
-  const collapsed = useSelector(prefs, (p) => p.sidebar.collapsed);
+  const isMobile = useIsMobile();
+  const sidebar = usePanelRef();
+  const [open, setOpen] = useState(() => !prefs.get().sidebar.collapsed);
   const addingKey = useSelector(addKeyOpen);
-  const style = collapsed
-    ? ({ "--leading-inset": `${SEAT_LEFT + 76}px` } as CSSProperties)
-    : undefined;
   return (
-    <AppShell
-      style={style}
-      height="fill"
-      contentPadding={0}
-      variant="section"
-      // Desktop app — never trade the sidebar for a mobile drawer. NOTE:
-      // mobileNav={false} is NOT this: it only removes the drawer while the
-      // default md(768px) breakpoint still hides the SideNav, leaving no
-      // navigation at all in a narrow window.
-      mobileNav={{ breakpoint: "none" }}
-      sideNav={collapsed ? undefined : <SessionSidebar />}
-    >
-      <Outlet />
-      <Settings />
-      {/* After Settings, which opens it: the later dialog is on top. */}
-      <SignInDialog />
-      <ProviderDialog
-        start={addingKey ? "add" : null}
-        onClose={() => addKeyOpen.set(false)}
-      />
-      {collapsed && <LeadingSeat />}
-    </AppShell>
+    <TooltipProvider>
+      <SidebarProvider
+        open={open}
+        onOpenChange={(next) =>
+          next
+            ? sidebar.current?.resize(prefs.get().sidebar.width)
+            : sidebar.current?.collapse()
+        }
+      >
+        <ResizablePanelGroup className="h-svh">
+          {isMobile ? (
+            <AppSidebar />
+          ) : (
+            <SidebarPanel panelRef={sidebar} open={open} onOpen={setOpen} />
+          )}
+          <ResizablePanel id="main" minSize={360}>
+            <SidebarInset className="h-svh min-w-0">
+              <Outlet />
+            </SidebarInset>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+        <SearchDialog />
+        <SettingsDialog />
+        {/* After Settings, which opens it: the later dialog is on top. */}
+        <SignInDialog />
+        <ProviderDialog
+          start={addingKey ? "add" : null}
+          onClose={() => addKeyOpen.set(false)}
+        />
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }

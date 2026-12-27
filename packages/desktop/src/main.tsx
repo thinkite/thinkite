@@ -1,11 +1,8 @@
-import { Theme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { useSelector } from "@tanstack/react-store";
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { prefs } from "./lib/prefs";
+import "./lib/appearance";
 import { queryClient } from "./lib/query";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -16,18 +13,6 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
-}
-
-/** The theme in the color mode chosen in settings. */
-function App() {
-  const mode = useSelector(prefs, (p) => p.appearance.mode);
-  return (
-    <Theme theme={neutralTheme} mode={mode}>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </Theme>
-  );
 }
 
 // In development this file can run twice in one page: when the app's server
@@ -45,6 +30,8 @@ container.appRoot ??= createRoot(container);
 const root = container.appRoot;
 root.render(
   <StrictMode>
-    <App />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 );

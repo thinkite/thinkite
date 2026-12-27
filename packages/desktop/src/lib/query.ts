@@ -39,12 +39,15 @@ export const catalogKeys = {
 export const invalidateCatalog = () =>
   queryClient.invalidateQueries({ queryKey: catalogKeys.all });
 
-/** Keys of Settings › Extensions' reads, all under `["extensions"]`: read
+/** Keys of the reads about MCP servers, skills and commands, all under `["extensions"]`: read
  *  again on the bus's config, MCP and skill events (lib/oc). */
 export const extensionKeys = {
   all: ["extensions"] as const,
   mcp: ["extensions", "mcp"] as const,
   skills: ["extensions", "skills"] as const,
+  /** What the composer suggests in a folder. */
+  suggestions: (directory: string) =>
+    ["extensions", "suggestions", directory] as const,
 };
 
 export const invalidateExtensions = () =>

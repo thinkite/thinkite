@@ -1,74 +1,71 @@
-import { Button } from "@astryxdesign/core/Button";
-import { Divider } from "@astryxdesign/core/Divider";
-import { Icon } from "@astryxdesign/core/Icon";
-import { Layout, LayoutContent } from "@astryxdesign/core/Layout";
-import { ResizeHandle, useResizable } from "@astryxdesign/core/Resizable";
-import { Text } from "@astryxdesign/core/Text";
-import {
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@astryxdesign/core/ToggleButton";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { useSelector } from "@tanstack/react-store";
 import {
   formatModelRef,
   isSessionNotFoundError,
-  mintMessageId,
   type PromptParts,
   parseModelRef,
+  type SessionInfo,
   visibleMessages,
 } from "@thinkite/oc-client";
 import {
   useConnectionStatus,
+  useForms,
   useIsRunning,
+  useMessages,
+  usePermissions,
+  useQueued,
   useSession,
 } from "@thinkite/oc-client/react";
+import { useEffect, useMemo, useState } from "react";
+import { ApprovalCard } from "@/components/chat/ApprovalCard";
+import { ChatTitle } from "@/components/chat/ChatTitle";
+import { Composer, type SendInfo } from "@/components/chat/Composer";
 import {
-  FileDiffIcon,
-  GlobeIcon,
-  LayoutListIcon,
-  TerminalIcon,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { BrowserPanel } from "../../components/BrowserPanel";
-import { type Builtin, Composer, PLACEHOLDER } from "../../components/Composer";
-import { DiffPanel } from "../../components/DiffPanel";
-import { InfoPanel } from "../../components/InfoPanel";
+  type Draft,
+  draftOf,
+  type QueuedMessage,
+} from "@/components/chat/composer-parts";
+import { MessageQueue } from "@/components/chat/MessageQueue";
+import { DEFAULT_VARIANT } from "@/components/chat/ModelPicker";
+import { OpenIn } from "@/components/chat/OpenIn";
+import { QuestionCard } from "@/components/chat/QuestionCard";
+import { Transcript } from "@/components/chat/Transcript";
+import type { Builtin } from "@/components/chat/use-suggestions";
+import { BrowserPanel } from "@/components/panel/BrowserPanel";
+import { DiffPanel } from "@/components/panel/DiffPanel";
+import { InfoPanel } from "@/components/panel/InfoPanel";
+import { type Surface, SurfaceToggle } from "@/components/panel/SurfaceToggle";
+import { TerminalPanel } from "@/components/panel/TerminalPanel";
+import { TopBar } from "@/components/TopBar";
+import { Button } from "@/components/ui/button";
 import {
-  findModel,
-  inputsOf,
-  ModelPicker,
-  useDefaultModel,
-  useModels,
-  VariantPicker,
-} from "../../components/ModelPicker";
-import { OpenIn } from "../../components/OpenIn";
-import { usePendingPrompt } from "../../components/Prompts";
-import { SessionTitle } from "../../components/SessionTitle";
-import { TerminalPanel } from "../../components/TerminalPanel";
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import {
-  type MessageActions,
-  TranscriptPanel,
-} from "../../components/TranscriptPanel";
-import { showBrowserPage } from "../../lib/browser";
-import { useGitEvents } from "../../lib/git-events";
-import { ocClient, ocReady, ocStore } from "../../lib/oc";
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
+import { Separator } from "@/components/ui/separator";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { showBrowserPage } from "@/lib/browser";
+import { draftTaken, handDraft, handedDrafts } from "@/lib/drafts";
+import { useGitEvents } from "@/lib/git-events";
+import { useDefaultModel } from "@/lib/models";
+import { ocClient, ocReady, ocStore } from "@/lib/oc";
+import { openSettings } from "@/lib/prefs";
 
-// Session screen: transcript center column with a live composer (opencode
-// v2 `session.prompt`), and a right
-// panel laid out after Claude Code's: buttons at the end of the title bar
-// each open one view in it — the session's info cards (shown at first),
-// the terminal or the diff — and clicking the open one closes the panel
-// (ToggleButtonGroup single mode: deselect → null → closed).
+// A chat: its messages, the composer below them, and a panel beside them.
 //
-// `$sessionId` IS the opencode `ses_*` id, aligned with the iOS routes.
-// The loader waits for the first session list (a session created from the
-// landing page is already in it). A subagent's session isn't listed, so its
-// row (and those above it, for the breadcrumb) is read from the service; a
-// stale link bounces to the landing page. A subagent's session reads like
-// any other, but takes no prompts (opencode's rule) and has no revert or
-// fork: its "prompt" is the task its parent wrote.
-// The component then reads the LIVE row so title and busy state keep
-// updating while the screen is open.
+// `$sessionId` is the service's `ses_*` id, as in the phone's routes. The
+// loader waits for the first session list (a chat just started is in it
+// already) and reads a session the list lacks; a stale link goes to the page
+// that starts a chat. The page then reads the live row, so the title and
+// what runs stay current.
 export const Route = createFileRoute("/session/$sessionId")({
   loader: async ({ params }) => {
     await ocReady.catch(() => {});
@@ -80,333 +77,284 @@ export const Route = createFileRoute("/session/$sessionId")({
       throw redirect({ to: "/" });
     }
   },
-  component: SessionRoute,
+  component: ChatRoute,
 });
 
-type Surface = "info" | "terminal" | "browser" | "diff";
-
-// Tool-panel UI state is PER SESSION, in memory (the t3code drawer pattern:
-// per-thread height/open state, reset on app restart). Keying the Session
-// component on the id makes every useState below per-session for free; these
-// maps carry the state across remounts within one app run.
-const surfaceBySession = new Map<string, Surface | null>();
-const panelSizeBySession = new Map<string, number>();
-// Every view opens at this width. The info cards stay at it (summaries
-// gain nothing from more room); the terminal and diff can be widened.
-const PANEL_WIDTH = 320;
-// A fork opens with the forked-from prompt in its composer, as opencode's.
-const draftForSession = new Map<string, string>();
-
-/** Where a subagent's session has its composer: it takes no prompts. */
-function SubagentNotice({ parentID }: { parentID: string }) {
-  const navigate = useNavigate();
-  return (
-    <div className="flex items-center gap-1 rounded-xl border border-[var(--color-border)] px-4 py-3">
-      <Text size="sm" color="secondary">
-        Subagent sessions can't be prompted.
-      </Text>
-      <Button
-        label="Back to the main session"
-        variant="ghost"
-        size="sm"
-        onClick={() =>
-          void navigate({
-            to: "/session/$sessionId",
-            params: { sessionId: parentID },
-          })
-        }
-      />
-    </div>
-  );
-}
-
-/** An open session deleted from elsewhere (opencode desktop, the CLI, the
- *  phone), after opencode desktop's page for it: what happened, which
- *  session, and the way home. */
-function SessionNotFound({ sessionId }: { sessionId: string }) {
-  const navigate = useNavigate();
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-      <div className="flex flex-col items-center gap-2">
-        <Text size="base" weight="medium">
-          This session cannot be found
-        </Text>
-        <Text size="sm" color="secondary">
-          It was deleted, perhaps from another app.
-        </Text>
-      </div>
-      <code className="max-w-full break-all rounded bg-[var(--color-background-secondary)] px-1.5 py-0.5 font-mono text-xs">
-        {sessionId}
-      </code>
-      <Button
-        label="Back to home"
-        variant="secondary"
-        onClick={() => void navigate({ to: "/", replace: true })}
-      />
-    </div>
-  );
-}
-
-function SessionRoute() {
+function ChatRoute() {
   const { sessionId } = Route.useParams();
-  return <Session key={sessionId} sessionId={sessionId} />;
+  // Its own state per chat.
+  return <Chat key={sessionId} sessionId={sessionId} />;
 }
 
-function Session({ sessionId }: { sessionId: string }) {
+function Chat({ sessionId }: { sessionId: string }) {
   const session = useSession(ocStore, sessionId);
-  // Keeps the side panel's change counts and diff current.
-  useGitEvents(session?.location.directory);
-  const running = useIsRunning(ocStore, sessionId);
-  // `has` not `??`: null is a real remembered value ("closed"), which `??`
-  // would silently swallow. Default for an unvisited session: the info
-  // cards, as in Claude Code.
-  const [surface, setSurface] = useState<Surface | null>(() =>
-    surfaceBySession.has(sessionId)
-      ? (surfaceBySession.get(sessionId) as Surface | null)
-      : "info",
+  const isMissing = useIsMissing(sessionId, session === undefined);
+  if (session !== undefined) return <ChatPage session={session} />;
+  // Deleted, or away until the read brings it back.
+  return (
+    <div className="flex h-svh flex-col">
+      <TopBar />
+      {isMissing && <ChatNotFound />}
+    </div>
   );
-  // Both surfaces mount on FIRST VISIT and stay mounted (t3code's drawer
-  // pattern: `return null` until terminalOpen). For the terminal that
-  // structural gate IS the lazy attach — an unopened panel never mounts,
-  // never connects, never spawns a shell; after first open it stays mounted
-  // so closing the panel keeps the xterm buffer instead of re-replaying
-  // the scrollback ring.
-  const [diffVisited, setDiffVisited] = useState(surface === "diff");
-  const [terminalVisited, setTerminalVisited] = useState(
-    surface === "terminal",
-  );
-  const [browserVisited, setBrowserVisited] = useState(surface === "browser");
+}
 
-  const toolPanel = useResizable({
-    defaultSize: panelSizeBySession.get(sessionId) ?? PANEL_WIDTH,
-    minSize: PANEL_WIDTH,
-    onSizeChange: (size) => panelSizeBySession.set(sessionId, size),
-  });
-
-  // Composer → optimistic send: the user bubble paints at once under a
-  // client-minted id, and the durable `session.inbox.enqueued` echo replaces
-  // it in place. A rejected send takes the bubble back; here we restore the
-  // draft and surface the error in the composer's status slot. Sending while
-  // a turn runs queues the message, as in opencode's own clients.
-  const [draft, setDraft] = useState(
-    () => draftForSession.get(sessionId) ?? "",
-  );
-  // Taken once mounted (a StrictMode double render reads it twice).
-  useEffect(() => {
-    draftForSession.delete(sessionId);
-  }, [sessionId]);
-  // A finished turn counts as seen once its session is on screen in the
-  // focused window (the sidebar's "new reply" dot goes, on every client).
-  const idle = session?.time.idle;
-  useEffect(() => {
-    if (idle === undefined) return;
-    const mark = () => {
-      if (document.hasFocus()) ocStore.markViewed(sessionId);
-    };
-    mark();
-    window.addEventListener("focus", mark);
-    return () => window.removeEventListener("focus", mark);
-  }, [sessionId, idle]);
-  const [sendError, setSendError] = useState<string | null>(null);
-  // The just-sent prompt's id — TranscriptPanel pins that row near the top
-  // while the reply streams below it (anchoredEndSpace). iOS ChatPanel
-  // lifecycle: kept across turns (clearing collapses the reserved space and
-  // jumps the viewport), replaced by the next send, reset with the
-  // per-session remount; only a failed send rolls it back.
-  const [anchorUuid, setAnchorUuid] = useState<string | null>(null);
-  // A permission request or question waiting on the user takes the
-  // composer's place (components/Prompts.tsx).
-  const prompt = usePendingPrompt(sessionId);
-
-  const fail = (err: unknown) =>
-    setSendError(err instanceof Error ? err.message : String(err));
-
-  const send = (text: string, parts: PromptParts) => {
-    if (session === undefined) return Promise.resolve();
-    const value = draft;
-    setDraft("");
-    setSendError(null);
-    const userMessageUuid = mintMessageId();
-    setAnchorUuid(userMessageUuid);
-    return ocStore
-      .prompt(sessionId, text, { id: userMessageUuid, ...parts })
-      .catch((err: unknown) => {
-        setDraft(value);
-        setAnchorUuid((cur) => (cur === userMessageUuid ? null : cur));
-        fail(err);
-        throw err;
-      });
-  };
-
-  // A service command's user message comes from the service, so there is
-  // no bubble to anchor until it lands.
-  const runCommand = (name: string, args: string, parts: PromptParts) => {
-    const value = draft;
-    setDraft("");
-    setSendError(null);
-    return ocStore.command(sessionId, name, args, parts).catch((err) => {
-      setDraft(value);
-      fail(err);
-      throw err;
-    });
-  };
-
+function ChatNotFound() {
   const navigate = useNavigate();
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyTitle>This chat no longer exists</EmptyTitle>
+        <EmptyDescription>
+          It was deleted, maybe from another app.
+        </EmptyDescription>
+      </EmptyHeader>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => void navigate({ to: "/", replace: true })}
+      >
+        New chat
+      </Button>
+    </Empty>
+  );
+}
 
-  // The row can leave the store while the screen is open: deleted from
-  // elsewhere (opencode desktop, the CLI, the phone — Thinkite's own delete
-  // navigates away itself), or dropped by a resync, whose list holds only
-  // the latest root sessions. Ask the service which: a session still there
-  // comes back into the store and the screen stays; only "not found" turns
-  // the screen into SessionNotFound, which says so and offers the way home
-  // (opencode desktop's session-not-found page). A service that can't be
-  // reached (offline, restarting) leaves it as it is, to ask again once the
-  // connection is back.
-  const gone = session === undefined;
-  const connected = useConnectionStatus(ocStore) === "ready";
-  const [missing, setMissing] = useState(false);
+/**
+ * Whether a chat that left the store is gone for good. A row can leave
+ * because it was deleted from elsewhere, or because the store read its list
+ * again, which holds the latest chats only: the service knows which, and a
+ * chat still there comes back. While it can't be reached nothing is said; it
+ * is asked again once the connection is back.
+ */
+function useIsMissing(sessionId: string, isAway: boolean): boolean {
+  const isConnected = useConnectionStatus(ocStore) === "ready";
+  const [isMissing, setMissing] = useState(false);
   useEffect(() => {
-    if (!gone || !connected) return;
-    let live = true;
+    if (!isAway || !isConnected) return;
+    let isCurrent = true;
     ocClient.getSession(sessionId).then(
       () => {
-        if (live) void ocStore.loadSession(sessionId);
+        if (isCurrent) void ocStore.loadSession(sessionId);
       },
       (err: unknown) => {
-        if (!live) return;
+        if (!isCurrent) return;
         if (isSessionNotFoundError(err)) setMissing(true);
         else console.warn("[session] reload failed:", err);
       },
     );
     return () => {
-      live = false;
+      isCurrent = false;
     };
-  }, [gone, connected, sessionId]);
+  }, [isAway, isConnected, sessionId]);
+  return isMissing;
+}
 
-  // opencode's revert puts the prompt back in the composer for an edit and
-  // resend, replacing the draft; redo leaves the composer alone.
-  const actions: MessageActions = {
-    revert: (messageId, text) =>
-      ocStore.revert(sessionId, messageId).then(() => {
-        setDraft(text);
-        setSendError(null);
-      }, fail),
-    fork: (messageId, text) =>
-      ocStore.fork(sessionId, messageId).then((forked) => {
-        draftForSession.set(forked.id, text);
-        void navigate({
-          to: "/session/$sessionId",
-          params: { sessionId: forked.id },
-        });
-      }, fail),
-    redo: () => ocStore.unrevert(sessionId).catch(fail),
+/** A finished turn counts as seen once its chat is on screen in the window
+ *  in front: the dot in the list goes, on every client. */
+function useMarkViewed({ id, time }: SessionInfo) {
+  useEffect(() => {
+    if (time.idle === undefined) return;
+    const mark = () => {
+      if (document.hasFocus()) ocStore.markViewed(id);
+    };
+    mark();
+    window.addEventListener("focus", mark);
+    return () => window.removeEventListener("focus", mark);
+  }, [id, time.idle]);
+}
+
+/** The chat's model. A pick shows at once and goes to the service; its
+ *  failure takes it back. */
+function useChatModel(session: SessionInfo, onError: (err: unknown) => void) {
+  const [picked, setPicked] = useState<{
+    model: string;
+    variant: string;
+  } | null>(null);
+  const own = session.model;
+  const pinned =
+    picked?.model ??
+    (own !== undefined ? formatModelRef(own.providerID, own.id) : null);
+  // One without a model runs on its folder's default.
+  const fallback = useDefaultModel(
+    pinned === null ? session.location.directory : null,
+  );
+  const model = pinned ?? fallback;
+  const variant = picked?.variant ?? own?.variant ?? DEFAULT_VARIANT;
+  const pick = (nextModel: string, nextVariant: string) => {
+    if (nextModel === model && nextVariant === variant) return;
+    const previous = picked;
+    setPicked({ model: nextModel, variant: nextVariant });
+    ocClient
+      .switchModel(session.id, {
+        ...parseModelRef(nextModel),
+        ...(nextVariant !== DEFAULT_VARIANT ? { variant: nextVariant } : {}),
+      })
+      .catch((err: unknown) => {
+        setPicked(previous);
+        onError(err);
+      });
+  };
+  return { model, variant, pick };
+}
+
+/** The messages that wait for the turn to end, as drafts. */
+function useQueue(sessionId: string): QueuedMessage[] {
+  const messages = useMessages(ocStore, sessionId);
+  const ids = useQueued(ocStore, sessionId);
+  return useMemo(
+    () =>
+      ids.flatMap((id) => {
+        const message = messages.find((m) => m.id === id);
+        return message?.type === "user" ? [{ id, ...draftOf(message) }] : [];
+      }),
+    // The rows change with every word that streams in, waiting ones never.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ids],
+  );
+}
+
+// What each chat's panel shows, for this run of the app.
+const surfaces = new Map<string, Surface | null>();
+let panelWidth = 340;
+
+function ChatPage({ session }: { session: SessionInfo }) {
+  const { id: sessionId } = session;
+  const { directory } = session.location;
+  const navigate = useNavigate();
+  const isRunning = useIsRunning(ocStore, sessionId);
+  const isMobile = useIsMobile();
+  // Keeps the panel's changes current.
+  useGitEvents(directory);
+  useMarkViewed(session);
+
+  const [error, setError] = useState<string | null>(null);
+  const fail = (err: unknown) =>
+    setError(err instanceof Error ? err.message : String(err));
+  const { model, variant, pick } = useChatModel(session, fail);
+
+  // ---- what is in the composer ----
+
+  const [draft, setDraft] = useState<Draft>();
+  const handed = useSelector(handedDrafts, (all) => all[sessionId]);
+  const [lastHanded, setLastHanded] = useState<typeof handed>();
+  if (handed !== undefined && handed !== lastHanded) {
+    setLastHanded(handed);
+    setDraft(handed.draft);
+    setError(handed.error ?? null);
+  }
+  useEffect(() => {
+    if (handed !== undefined) draftTaken(sessionId);
+  }, [handed, sessionId]);
+
+  const queue = useQueue(sessionId);
+  const [editingId, setEditing] = useState<string>();
+  // Gone from the queue: the agent has it, or it was taken back elsewhere.
+  const editing = queue.find((q) => q.id === editingId);
+
+  const send = async (
+    text: string,
+    parts: PromptParts,
+    { isNow }: SendInfo,
+  ) => {
+    setError(null);
+    if (editing !== undefined) {
+      // There is no changing one: the new text goes to the queue's end.
+      await ocStore.withdraw(sessionId, editing.id);
+      setEditing(undefined);
+    }
+    await ocStore.prompt(sessionId, text, {
+      ...parts,
+      delivery: isRunning && !isNow ? "queue" : "steer",
+    });
   };
 
-  // /undo reverts the last prompt still showing, so repeating it walks back.
-  const undo = () => {
-    const shown = visibleMessages(
-      ocStore.session.message.get()[sessionId] ?? [],
-      ocStore.session.info.get()[sessionId]?.revert,
-    );
-    const last = shown.findLast((m) => m.type === "user");
-    if (last?.type === "user") void actions.revert(last.id, last.text);
+  // ---- what can be done to the messages ----
+
+  const draftBefore = (messageId: string): Draft | undefined => {
+    const message = ocStore.session.message
+      .get()
+      [sessionId]?.find((m) => m.id === messageId);
+    return message?.type === "user" ? draftOf(message) : undefined;
+  };
+  const undo = (messageId: string) => {
+    const before = draftBefore(messageId);
+    ocStore.revert(sessionId, messageId).then(() => {
+      if (before !== undefined) handDraft(sessionId, before);
+    }, fail);
+  };
+  const restore = () => {
+    ocStore.unrevert(sessionId).catch(fail);
+  };
+  const fork = (messageId: string) => {
+    const before = draftBefore(messageId);
+    ocStore.fork(sessionId, messageId).then((forked) => {
+      if (before !== undefined) handDraft(forked.id, before);
+      void navigate({
+        to: "/session/$sessionId",
+        params: { sessionId: forked.id },
+      });
+    }, fail);
   };
 
   const builtins: Builtin[] = [
     {
       name: "new",
-      description: "Start a new session",
+      description: "Start a new chat",
       run: () => void navigate({ to: "/" }),
     },
     {
       name: "compact",
-      description: "Summarize the session to free up context",
+      description: "Summarize the chat to free up context",
       run: () => void ocClient.compact(sessionId).catch(fail),
     },
     {
       name: "undo",
-      description: "Revert the last message",
-      run: undo,
+      description: "Undo the last message",
+      run: () => {
+        // The last one still showing: again and again walks back.
+        const last = visibleMessages(
+          ocStore.session.message.get()[sessionId] ?? [],
+          session.revert,
+        ).findLast((m) => m.type === "user");
+        if (last !== undefined) undo(last.id);
+      },
     },
     {
       name: "redo",
-      description: "Bring back reverted messages",
+      description: "Bring back undone messages",
       run: () => {
-        if (ocStore.session.info.get()[sessionId]?.revert !== undefined)
-          void actions.redo();
+        if (session.revert !== undefined) restore();
       },
     },
   ];
 
-  const isChild = session?.parentID !== undefined;
-  const openSession = (id: string) =>
-    void navigate({ to: "/session/$sessionId", params: { sessionId: id } });
+  // ---- what waits for the user, in the composer's place ----
 
-  const stop = () => {
-    void ocClient.interrupt(sessionId).catch(fail);
-  };
-
-  // Model picker: the models the user's connected providers expose, by
-  // provider. A pick commits at once through the session's model route;
-  // the picked value wins over the live row until the bus push catches up
-  // (they converge to equal), and a rejected commit rolls back.
-  // A session without a model (made before new sessions pinned one) runs
-  // on its folder's default, so the picker shows that. The reasoning
-  // variant rides on the same route; a new model starts at its default.
-  const models = useModels();
-  const [picked, setPicked] = useState<{
-    model: string;
-    variant: string;
-  } | null>(null);
-  const pinnedModel =
-    picked?.model ??
-    (session?.model !== undefined
-      ? formatModelRef(session.model.providerID, session.model.id)
-      : null);
-  const defaultModel = useDefaultModel(
-    pinnedModel === null ? (session?.location.directory ?? null) : null,
-  );
-  const currentModel = pinnedModel ?? defaultModel;
-  const currentVariant =
-    picked?.variant ?? session?.model?.variant ?? "default";
-  const modelInfo = findModel(models, currentModel);
-
-  const switchTo = (model: string, variant: string) => {
-    const previous = picked;
-    setPicked({ model, variant });
-    setSendError(null);
-    const ref = {
-      ...parseModelRef(model),
-      ...(variant !== "default" ? { variant } : {}),
-    };
-    void ocClient.switchModel(sessionId, ref).catch((err) => {
-      setPicked(previous);
-      fail(err);
-    });
-  };
-  const pickModel = (model: string) => {
-    if (model !== pinnedModel) switchTo(model, "default");
-  };
-  const pickVariant = (variant: string) => {
-    if (currentModel !== null && variant !== currentVariant)
-      switchTo(currentModel, variant);
-  };
-
-  const pick = (v: string | null) => {
-    const s =
-      v === "info" || v === "terminal" || v === "browser" || v === "diff"
-        ? v
+  const permission = usePermissions(ocStore, sessionId)[0];
+  const form = useForms(ocStore, sessionId)[0];
+  const waiting =
+    permission !== undefined
+      ? "approval"
+      : form !== undefined
+        ? "answer"
         : null;
-    setSurface(s);
-    if (s === "diff") setDiffVisited(true);
-    if (s === "terminal") setTerminalVisited(true);
-    if (s === "browser") setBrowserVisited(true);
-    surfaceBySession.set(sessionId, s);
+
+  // ---- the panel ----
+
+  const [surface, setSurface] = useState<Surface | null>(() => {
+    const known = surfaces.get(sessionId);
+    // On a phone the panel covers the chat.
+    return known !== undefined ? known : isMobile ? null : "info";
+  });
+  const show = (next: Surface | null) => {
+    setSurface(next);
+    surfaces.set(sessionId, next);
   };
-  // The panel shows tabs of the user's own browser (lib/browser). With no
-  // browser connected to it, the page opens in the user's default one.
+  // Shows a page in the panel's browser. Without a browser connected to it,
+  // the page opens in the user's own.
   const openPage = (url: string) => {
-    if (showBrowserPage(url)) pick("browser");
+    if (showBrowserPage(url)) show("browser");
     else window.open(url, "_blank");
   };
   // A web link in a reply opens in the panel's browser, in the tab already
@@ -414,199 +362,137 @@ function Session({ sessionId }: { sessionId: string }) {
   const openLink = (href: string) => {
     if (!/^https?:\/\//i.test(href)) return false;
     if (!showBrowserPage(href, "url")) return false;
-    pick("browser");
+    show("browser");
     return true;
   };
-
-  // The row is gone: deleted, or blank until the effect above brings it back.
-  if (session === undefined)
-    return missing ? <SessionNotFound sessionId={sessionId} /> : null;
+  const panel = surface !== null && (
+    <Panel
+      session={session}
+      isRunning={isRunning}
+      surface={surface}
+      onShow={show}
+      onOpenPage={openPage}
+    />
+  );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Title bar after DeepSeek Harness's, with a rule under it: the
-          title and its "…" menu of session actions, where opencode
-          desktop puts them, and the panel buttons. It runs the full
-          width over the panel too, as Claude Code's does, so the whole
-          top row drags the window. */}
-      <SessionTitle
-        session={session}
-        trailing={
-          <div className="flex items-center gap-2">
-            <OpenIn directory={session.location.directory} />
-            <Divider orientation="vertical" className="h-4" />
-            <ToggleButtonGroup
-              label="Session panel"
-              size="sm"
-              value={surface}
-              onChange={pick}
-            >
-              <ToggleButton
-                value="info"
-                label="Session info"
-                isIconOnly
-                tooltip="Session info"
-                icon={<Icon icon={LayoutListIcon} size="sm" />}
-              />
-              <ToggleButton
-                value="terminal"
-                label="Terminal"
-                isIconOnly
-                tooltip="Terminal"
-                icon={<Icon icon={TerminalIcon} size="sm" />}
-              />
-              <ToggleButton
-                value="browser"
-                label="Browser"
-                isIconOnly
-                tooltip="Browser"
-                icon={<Icon icon={GlobeIcon} size="sm" />}
-              />
-              <ToggleButton
-                value="diff"
-                label="Diff"
-                isIconOnly
-                tooltip="Diff"
-                icon={<Icon icon={FileDiffIcon} size="sm" />}
-              />
-            </ToggleButtonGroup>
-          </div>
-        }
-      />
-      <div className="min-h-0 flex-1">
-        <Layout
-          height="fill"
-          content={
-            <LayoutContent padding={0}>
-              {/* Self-owned transcript shell: the LegendList inside
-              TranscriptPanel is the single scroll writer (landing, follow,
-              scroll button), and the composer floats over its bottom edge
-              (LegendList's floating composer, DeepSeek Harness's look): the
-              scrollbar runs the pane's full height, and the list keeps its
-              last rows clear of the card. No ChatLayout, so nothing else
-              ever touches scrollTop. The whole Session subtree remounts per
-              session (SessionRoute key), so scroll position, the follow
-              lock, and the draft never survive a switch (t3code resets on
-              thread open too). */}
-              <TranscriptPanel
-                sessionId={sessionId}
-                isRunning={running}
-                isWaiting={prompt !== null}
-                anchorUuid={anchorUuid}
-                {...(isChild ? {} : { actions })}
-                onOpenSession={openSession}
-                onOpenLink={openLink}
-                composer={
-                  prompt ??
-                  (session.parentID !== undefined ? (
-                    <SubagentNotice parentID={session.parentID} />
-                  ) : (
-                    <Composer
-                      directory={session?.location.directory ?? null}
-                      value={draft}
-                      onChange={setDraft}
-                      onSend={send}
-                      onCommand={runCommand}
-                      builtins={builtins}
-                      accepts={inputsOf(modelInfo)}
-                      onStop={stop}
-                      isStopShown={running}
-                      placeholder={running ? "Queue a message…" : PLACEHOLDER}
-                      error={sendError}
-                      footerActions={
-                        <>
-                          <ModelPicker
-                            value={currentModel}
-                            onChange={pickModel}
-                          />
-                          <VariantPicker
-                            model={modelInfo}
-                            value={currentVariant}
-                            onChange={pickVariant}
-                          />
-                        </>
-                      }
-                    />
-                  ))
+    <div className="flex h-svh flex-col">
+      <TopBar className="border-b">
+        <ChatTitle session={session} />
+        <div className="flex items-center gap-2 max-md:hidden">
+          <OpenIn directory={directory} />
+          <Separator
+            orientation="vertical"
+            className="my-auto data-vertical:h-4"
+          />
+        </div>
+        <SurfaceToggle value={surface} onChange={show} />
+      </TopBar>
+      <ResizablePanelGroup className="relative min-h-0 flex-1">
+        <ResizablePanel id="chat" minSize={360} className="flex flex-col">
+          <Transcript
+            sessionId={sessionId}
+            waiting={waiting}
+            onUndo={undo}
+            onRestore={restore}
+            onFork={fork}
+            onOpenSettings={() => openSettings("models")}
+            onOpenLink={openLink}
+          />
+          <Composer
+            hidden={waiting !== null}
+            directory={directory}
+            isRunning={isRunning}
+            model={model}
+            variant={variant}
+            onModel={pick}
+            draft={draft}
+            editing={editing}
+            error={error}
+            builtins={builtins}
+            onSend={send}
+            onCommand={(name, args, parts) => {
+              setError(null);
+              return ocStore.command(sessionId, name, args, parts);
+            }}
+            onCancelEdit={() => setEditing(undefined)}
+            onStop={() => void ocClient.interrupt(sessionId).catch(fail)}
+          >
+            {queue.length > 0 && (
+              <MessageQueue
+                queue={queue}
+                editing={editing?.id}
+                onEdit={setEditing}
+                onSendNow={(id) =>
+                  void ocStore.sendNow(sessionId, id).catch(fail)
+                }
+                onRemove={(id) =>
+                  void ocStore.withdraw(sessionId, id).catch(fail)
                 }
               />
-            </LayoutContent>
-          }
-          end={
+            )}
+          </Composer>
+          {permission !== undefined ? (
+            <ApprovalCard key={permission.id} request={permission} />
+          ) : (
+            form !== undefined && <QuestionCard key={form.id} form={form} />
+          )}
+        </ResizablePanel>
+        {panel &&
+          (isMobile ? (
+            // No room beside the chat: over it.
+            <div className="absolute inset-0 z-10 bg-background">{panel}</div>
+          ) : (
             <>
-              {surface === "info" ? (
-                <div className="w-px shrink-0 bg-[var(--color-border)]" />
-              ) : surface !== null ? (
-                <ResizeHandle
-                  direction="horizontal"
-                  hasDivider
-                  isReversed
-                  isAlwaysVisible={false}
-                  resizable={toolPanel.props}
-                  label="Resize session panel"
-                />
-              ) : null}
-              {/* Panel body — width-zeroed when closed. The terminal and diff
-              stay mounted once opened (terminal buffer) and hide while
-              another view shows. Plain div rather than LayoutPanel so
-              closing doesn't unmount children. */}
-              <div
-                style={{
-                  width:
-                    surface === null
-                      ? 0
-                      : surface === "info"
-                        ? PANEL_WIDTH
-                        : toolPanel.size,
-                  flexShrink: 0,
-                  overflow: "hidden",
-                  height: "100%",
+              <ResizableHandle aria-label="Resize panel" />
+              <ResizablePanel
+                id="panel"
+                defaultSize={panelWidth}
+                minSize={300}
+                groupResizeBehavior="preserve-pixel-size"
+                onResize={({ inPixels }) => {
+                  panelWidth = inPixels;
                 }}
               >
-                {surface === "info" ? (
-                  <InfoPanel
-                    session={session}
-                    isRunning={running}
-                    onOpenDiff={() => pick("diff")}
-                    onOpenPage={openPage}
-                  />
-                ) : null}
-                {terminalVisited ? (
-                  <div
-                    className={
-                      surface === "terminal" ? "h-full min-h-0" : "hidden"
-                    }
-                  >
-                    <TerminalPanel sessionId={sessionId} />
-                  </div>
-                ) : null}
-                {browserVisited ? (
-                  <div
-                    className={
-                      surface === "browser" ? "h-full min-h-0" : "hidden"
-                    }
-                  >
-                    <BrowserPanel
-                      directory={session.location.directory}
-                      isVisible={surface === "browser"}
-                    />
-                  </div>
-                ) : null}
-                {diffVisited ? (
-                  <div
-                    className={surface === "diff" ? "h-full min-h-0" : "hidden"}
-                  >
-                    <DiffPanel
-                      active={surface === "diff"}
-                      dir={session.location.directory}
-                    />
-                  </div>
-                ) : null}
-              </div>
+                {panel}
+              </ResizablePanel>
             </>
-          }
-        />
-      </div>
+          ))}
+      </ResizablePanelGroup>
     </div>
   );
+}
+
+function Panel({
+  session,
+  isRunning,
+  surface,
+  onShow,
+  onOpenPage,
+}: {
+  session: SessionInfo;
+  isRunning: boolean;
+  surface: Surface;
+  onShow: (surface: Surface) => void;
+  onOpenPage: (url: string) => void;
+}) {
+  const { directory } = session.location;
+  switch (surface) {
+    case "info":
+      return (
+        <InfoPanel
+          session={session}
+          isRunning={isRunning}
+          onOpenDiff={() => onShow("diff")}
+          onOpenPage={onOpenPage}
+        />
+      );
+    // Closed and opened again, a terminal draws what it has printed anew.
+    case "terminal":
+      return <TerminalPanel sessionId={session.id} />;
+    case "browser":
+      return <BrowserPanel directory={directory} />;
+    case "diff":
+      return <DiffPanel directory={directory} />;
+  }
 }

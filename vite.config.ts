@@ -85,7 +85,28 @@ export default defineConfig({
         // their own accessibility props, which the a11y rules misread.
         files: ["packages/desktop/**"],
         plugins: ["jsx-a11y"],
-        rules: { "react/preserve-manual-memoization": "off" },
+        rules: {
+          "react/preserve-manual-memoization": "off",
+          // What a dialog opens for is the field to type in.
+          "jsx-a11y/no-autofocus": "off",
+          // Base UI's and shadcn's own patterns: ARIA roles on plain
+          // elements, and `render={<button />}`, whose content is elsewhere.
+          "jsx-a11y/prefer-tag-over-role": "off",
+          "jsx-a11y/anchor-has-content": "off",
+          "jsx-a11y/control-has-associated-label": "off",
+        },
+      },
+      {
+        // As shadcn wrote them.
+        files: ["packages/desktop/src/components/ui/**"],
+        plugins: ["jsx-a11y"],
+        rules: {
+          eqeqeq: "off",
+          "jsx-a11y/click-events-have-key-events": "off",
+          "jsx-a11y/label-has-associated-control": "off",
+          "jsx-a11y/no-noninteractive-element-interactions": "off",
+          "jsx-a11y/no-noninteractive-tabindex": "off",
+        },
       },
       {
         files: ["**/*.test.ts", "**/*.test.tsx"],

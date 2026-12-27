@@ -59,6 +59,17 @@ export function useMessages(
   );
 }
 
+/** Ids of the messages waiting for the turn to end, in order. */
+export function useQueued(
+  store: OcStore,
+  sessionID: string | null,
+): readonly string[] {
+  return useSelector(
+    store.session.queued,
+    (all) => (sessionID ? all[sessionID] : undefined) ?? EMPTY,
+  );
+}
+
 export function usePaging(store: OcStore, sessionID: string | null): Paging {
   return useSelector(
     store.session.paging,

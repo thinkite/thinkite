@@ -1,0 +1,76 @@
+/* Pierre Words' own styles on shadcn's colors. */
+[data-markdown="root"] {
+  --pele-font: var(--font-sans);
+  --pele-bg: var(--background);
+  --pele-fg: var(--foreground);
+  --pele-surface: var(--background);
+  --pele-border: var(--border);
+  --pele-line: var(--muted-foreground);
+
+  font-size: var(--text-sm);
+}
+[data-markdown="root"] :where(p, ul, ol, table, [data-markdown="code-block"]) {
+  margin-block: 0.9em;
+}
+[data-markdown="root"] :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--text-base);
+  font-weight: 500;
+  letter-spacing: normal;
+}
+[data-markdown="root"] strong {
+  font-weight: 500;
+}
+[data-markdown="root"] li:has(> input) {
+  list-style: none;
+  margin-inline-start: -1.5em;
+}
+
+[data-markdown="root"] :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  padding-inline: 0 1.5em;
+  text-align: start;
+}
+[data-markdown="th"] {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+[data-markdown="code"] {
+  font-family: var(--font-mono);
+  background: var(--muted);
+}
+[data-markdown="code-block"] {
+  border-color: var(--border);
+  border-radius: var(--radius-xl);
+}
+[data-markdown="code-header"] {
+  border: 0;
+  padding-bottom: 0;
+  font-family: var(--font-sans);
+  color: var(--muted-foreground);
+}
+[data-markdown="code-header"] button:hover {
+  color: var(--foreground);
+}
+[data-markdown="code-block"] pre {
+  font-family: var(--font-mono);
+}
+.dark [data-markdown="code-lines"] span {
+  color: var(--hls-dark) !important;
+}
+/* HTML an agent writes mostly expects a white page, also in the dark. */
+[data-markdown="code-block"] iframe {
+  display: block;
+  margin-top: 0.6rem;
+  background: white;
+  color-scheme: light;
+  width: 100%;
+  height: 6rem;
+}
+.dark [data-markdown="root"] input {
+  color-scheme: dark;
+}
+[data-markdown="root"] li > input {
+  margin-inline-end: 0.35em;
+}

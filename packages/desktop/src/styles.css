@@ -1,16 +1,139 @@
-/* Official Astryx + Tailwind v4 recipe (from @astryxdesign/core/tailwind-theme.css):
-   the @layer statement pins the cascade so Tailwind's preflight (base) sits
-   BELOW Astryx component styles — importing "tailwindcss" wholesale after
-   astryx.css would let preflight flatten buttons/inputs. */
-@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+/* A copy of `shadcn/tailwind.css` (shadcn 4.24.1, MIT): the keyframes and
+   variants its components use. The package itself is a command-line tool. */
+@import "./shadcn.css";
+@import "@fontsource-variable/inter";
 
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/preflight.css" layer(base);
-@import "@astryxdesign/core/reset.css";
-@import "@astryxdesign/core/astryx.css";
-@import "@astryxdesign/theme-neutral/theme.css";
-@import "@astryxdesign/core/tailwind-theme.css";
-@import "tailwindcss/utilities.css" layer(utilities);
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* One weight throughout: `font-medium` and `font-semibold` are 400 too. */
+  --font-weight-medium: 400;
+  --font-weight-semibold: 400;
+  --font-heading: var(--font-sans);
+  /* Inter has no Chinese; the system"s font covers it. */
+  --font-sans: "Inter Variable", "PingFang SC", sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
 
 /* Pierre reads --diffs-font-family across its shadow boundary; match the
    terminal (Menlo 13px in TerminalPane). */
@@ -26,29 +149,6 @@
 html,
 body {
   overscroll-behavior: none;
-}
-
-/* The chat reading column, sized like DeepSeek Harness's: 64% of the pane,
-   kept between 680px and 920px, with 32px of side padding. Transcript rows,
-   the thinking footer and the bottom scrim all share it (the width must live
-   inside virtualized rows, so it repeats per surface; this utility keeps the
-   value in one place). */
-@utility chat-col {
-  margin-inline: auto;
-  width: 100%;
-  min-width: 0;
-  max-width: clamp(680px, 64%, 920px);
-  padding-inline: 2rem;
-}
-
-/* The composer card: the same column with half the padding, so the card is
-   32px wider than the text above it. */
-@utility composer-col {
-  margin-inline: auto;
-  width: 100%;
-  min-width: 0;
-  max-width: clamp(680px, 64%, 920px);
-  padding-inline: 1rem;
 }
 
 /* Scrollbars, after DeepSeek Harness's (ui-theme scrollbar.css): a thin
@@ -85,20 +185,6 @@ body {
   background: transparent;
 }
 
-/* The band the composer floats in over the transcript's bottom
-   (TranscriptPanel), after DeepSeek Harness's composer seat: the transcript
-   fades out under a fixed 36px band at its top, solid below, so a taller
-   draft only widens the solid part. It stops short of the scrollbar, which
-   runs to the bottom of the pane. */
-@utility composer-seat {
-  padding-top: 36px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0px,
-    var(--color-background-surface) 36px
-  );
-}
-
 /* Window dragging in the Electron shell (lib/desktop-shell), after
    DeepSeek Harness's base.css: a chrome row marks itself
    `data-window-drag`, and the controls inside it, and anything that floats
@@ -114,10 +200,18 @@ html[data-desktop-shell] [data-window-drag] {
   -webkit-app-region: drag;
 }
 
-/* While a menu, popover or dialog is open, the drag rows stand down: a
-   press on a drag row never reaches the page, so it couldn't light-dismiss
-   what is open (the title bar's "…" menu stayed up). */
-html[data-desktop-shell]:has(:popover-open, dialog[open]) [data-window-drag] {
+/* While a menu or dialog is open, the drag rows stand down: a press on a
+   drag row never reaches the page, so it couldn't dismiss what is open. */
+html[data-desktop-shell]:has(
+    [data-base-ui-portal]
+      :is(
+        [role="menu"],
+        [role="listbox"],
+        [role="dialog"],
+        [role="alertdialog"]
+      )
+  )
+  [data-window-drag] {
   -webkit-app-region: no-drag;
 }
 
@@ -215,7 +309,7 @@ html[data-desktop-shell]
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--color-background-muted);
+  background: var(--muted);
   user-select: none;
 }
 .browser-stage-canvas {
@@ -255,7 +349,7 @@ html[data-desktop-shell]
   justify-content: center;
   align-items: flex-start;
   padding-top: 48px;
-  background: var(--color-overlay);
+  background: rgb(0 0 0 / 0.3);
 }
 .browser-dialog-layer[hidden],
 .browser-dialog-input[hidden],
@@ -270,15 +364,15 @@ html[data-desktop-shell]
   gap: 12px;
   width: min(440px, calc(100% - 48px));
   padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-container);
-  background: var(--color-background-popover);
-  box-shadow: var(--shadow-high);
-  color: var(--color-text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--popover);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground);
   font-size: 13px;
 }
 .browser-dialog-origin {
-  color: var(--color-text-secondary);
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 .browser-dialog-message {
@@ -291,15 +385,15 @@ html[data-desktop-shell]
 }
 .browser-dialog-input {
   padding: 6px 10px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-element);
-  background: var(--color-background-surface);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  background: var(--background);
   color: inherit;
   outline: none;
   user-select: text;
 }
 .browser-dialog-input:focus {
-  border-color: var(--color-accent);
+  border-color: var(--primary);
 }
 .browser-dialog-actions {
   display: flex;
@@ -309,20 +403,20 @@ html[data-desktop-shell]
 .browser-dialog-button {
   min-width: 64px;
   padding: 5px 12px;
-  border: 1px solid var(--color-border-control);
-  border-radius: var(--radius-element);
-  background: var(--color-background-surface);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  background: var(--background);
   color: inherit;
   cursor: pointer;
 }
 .browser-dialog-button:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
 .browser-dialog-primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .browser-select-backdrop {
   position: absolute;
@@ -334,18 +428,18 @@ html[data-desktop-shell]
   z-index: 8;
   overflow-y: auto;
   padding: 4px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-element);
-  background: var(--color-background-popover);
-  box-shadow: var(--shadow-med);
-  color: var(--color-text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--popover);
+  box-shadow: var(--shadow-md);
+  color: var(--foreground);
   font-size: 13px;
   outline: none;
 }
 .browser-select-option {
   position: relative;
   padding: 5px 12px 5px 26px;
-  border-radius: var(--radius-inner);
+  border-radius: var(--radius-md);
   white-space: nowrap;
   cursor: default;
 }
@@ -355,21 +449,21 @@ html[data-desktop-shell]
   left: 9px;
 }
 .browser-select-option.is-current {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .browser-select-option.is-disabled {
-  color: var(--color-text-disabled);
+  color: var(--muted-foreground);
 }
 /* A disabled placeholder is often the selected option: mark it, but not
    as something to choose. */
 .browser-select-option.is-current.is-disabled {
-  background: var(--color-background-muted);
-  color: var(--color-text-disabled);
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 .browser-select-group {
   padding: 6px 10px 2px;
-  color: var(--color-text-secondary);
+  color: var(--muted-foreground);
   font-size: 11px;
   font-weight: 600;
 }

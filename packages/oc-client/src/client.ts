@@ -110,6 +110,10 @@ export interface PromptMention {
 }
 
 /** What a prompt or a command carries besides its text. */
+/** When a message sent during a turn is read: "steer" after the step at
+ *  hand, "queue" once the turn is over. */
+export type Delivery = "steer" | "queue";
+
 export interface PromptParts {
   files?: readonly PromptFile[];
   /** Subagents named with @. */
@@ -183,8 +187,18 @@ export interface OcClient {
   prompt(
     sessionID: string,
     text: string,
-    opts?: { id?: string } & PromptParts,
+    opts?: { id?: string; delivery?: Delivery } & PromptParts,
   ): Promise<SessionInboxUser>;
+  /** The messages sent but not in the conversation yet, in order. */
+  listInbox(sessionID: string): Promise<SessionInboxUser[]>;
+  /** Have a waiting message delivered another way than it was sent. */
+  redeliver(
+    sessionID: string,
+    messageID: string,
+    delivery: Delivery,
+  ): Promise<void>;
+  /** Take back a waiting message. */
+  withdraw(sessionID: string, messageID: string): Promise<void>;
   /** Run a command the service defines (`/review …`); `text` is its arguments. */
   command(
     sessionID: string,
@@ -525,8 +539,22 @@ export function createOcClient(options: OcClientOptions): OcClient {
         sessionID,
         text,
         ...(opts.id !== undefined ? { id: opts.id } : {}),
+        ...(opts.delivery !== undefined ? { delivery: opts.delivery } : {}),
         ...nonEmptyParts(opts),
       });
+    },
+
+    async listInbox(sessionID) {
+      const items = await raw.session.inbox.list({ sessionID });
+      return items.filter((item) => item.type === "user");
+    },
+
+    async redeliver(sessionID, inboxID, delivery) {
+      await raw.session.inbox.update({ sessionID, inboxID, delivery });
+    },
+
+    async withdraw(sessionID, inboxID) {
+      await raw.session.inbox.cancel({ sessionID, inboxID });
     },
 
     async command(sessionID, name, text, parts = {}) {

@@ -1,89 +1,258 @@
-import { Badge } from "@astryxdesign/core/Badge";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
-import { useState } from "react";
-import { ocClient } from "../../lib/oc";
-import { extensionKeys } from "../../lib/query";
-import { Note, Row, Section, useLoad } from "./parts";
+import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { CheckIcon, CopyIcon, TerminalIcon } from "lucide-react";
+import { type ReactNode, useState } from "react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { handDraft, NEW_CHAT, textDraft } from "@/lib/drafts";
+import { ocClient } from "@/lib/oc";
+import { settingsOpen } from "@/lib/prefs";
+import { projectName, useCurrentProject } from "@/lib/projects";
+import { extensionKeys } from "@/lib/query";
+import { Group, Note, Row, Section } from "./parts";
 
-// Settings › Extensions: the server's MCP servers and skills, one tab each,
-// read-only. It has no plugins.
+// The MCP servers and skills of the project at hand and those of every
+// project. They are kept in files, so this only shows them; to change them
+// one asks the agent.
 
-function McpServers() {
-  const mcp = useLoad(extensionKeys.mcp, () =>
-    ocClient.raw.mcp.list().then((r) => r.data),
-  );
+const at = (directory: string | null) =>
+  directory === null ? {} : { location: { directory } };
+
+type McpServer = Awaited<
+  ReturnType<typeof ocClient.raw.mcp.list>
+>["data"][number];
+
+interface Lists<T> {
+  /** Of the project alone. */
+  project: T[];
+  everywhere: T[];
+}
+
+/** The project's list holds everything; what is in every project is known
+ *  from the list without one. */
+async function readLists<T>(
+  directory: string | null,
+  read: (directory: string | null) => Promise<T[]>,
+  idOf: (item: T) => string,
+): Promise<Lists<T>> {
+  const everywhere = await read(null);
+  if (directory === null) return { project: [], everywhere };
+  const all = await read(directory);
+  const known = new Set(everywhere.map(idOf));
+  return {
+    project: all.filter((item) => !known.has(idOf(item))),
+    everywhere: all.filter((item) => known.has(idOf(item))),
+  };
+}
+
+function useLists<T>(
+  key: readonly string[],
+  directory: string | null,
+  read: (directory: string | null) => Promise<T[]>,
+  idOf: (item: T) => string,
+) {
+  return useQuery({
+    queryKey: [...key, directory],
+    queryFn: () => readLists(directory, read, idOf),
+  });
+}
+
+function CopyCommand({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false);
   return (
-    <Section title="MCP servers">
-      {mcp.error ? (
-        <Note text={mcp.error} />
-      ) : mcp.data === null ? (
-        <Note text="Loading…" />
-      ) : mcp.data.length === 0 ? (
-        <Note text="No MCP servers" />
-      ) : (
-        mcp.data.map((s) => (
-          <Row key={s.name} title={s.name}>
-            <Badge label={s.status.status} />
-          </Row>
-        ))
-      )}
-    </Section>
+    <InputGroup>
+      <InputGroupAddon>
+        <TerminalIcon />
+      </InputGroupAddon>
+      <InputGroupInput readOnly aria-label="Command" value={command} />
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton
+          size="icon-xs"
+          aria-label="Copy command"
+          onClick={() => {
+            void navigator.clipboard.writeText(command);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }
 
-function Skills() {
-  const skills = useLoad(extensionKeys.skills, () =>
-    ocClient.raw.skill.list().then((r) => r.data),
-  );
+const BADGES = {
+  pending: (
+    <Badge variant="outline">
+      <Spinner /> Connecting
+    </Badge>
+  ),
+  connected: <Badge variant="secondary">Connected</Badge>,
+  disabled: <Badge variant="outline">Disabled</Badge>,
+  failed: <Badge variant="destructive">Failed</Badge>,
+  needs_auth: <Badge variant="outline">Needs sign-in</Badge>,
+} satisfies Record<McpServer["status"]["status"], ReactNode>;
+
+function McpRow({ name, title = name, status }: McpServer) {
   return (
-    <Section title="Skills">
-      {skills.error ? (
-        <Note text={skills.error} />
-      ) : skills.data === null ? (
-        <Note text="Loading…" />
-      ) : skills.data.length === 0 ? (
-        <Note text="No skills" />
-      ) : (
-        skills.data.map((s) => (
-          <Row key={s.id} title={s.name} description={s.description} />
-        ))
-      )}
-    </Section>
+    <Row
+      title={
+        // The name is what its settings go by.
+        title.toLowerCase() === name.toLowerCase() ? (
+          title
+        ) : (
+          <>
+            {title} <span className="text-muted-foreground">{name}</span>
+          </>
+        )
+      }
+      description={status.status === "failed" ? status.error : undefined}
+      footer={
+        status.status === "needs_auth" && (
+          <CopyCommand command={`thinkite mcp auth ${name}`} />
+        )
+      }
+    >
+      {BADGES[status.status]}
+    </Row>
   );
 }
 
-const TABS = [
-  { value: "mcp", label: "MCP", Panel: McpServers },
-  { value: "skills", label: "Skills", Panel: Skills },
-] as const;
-
-export function Extensions() {
-  const [tab, setTab] = useState<string>("mcp");
-  const current = TABS.find((t) => t.value === tab) ?? TABS[0];
+/** Each list that is not empty, under its title. */
+function Groups<T>({
+  lists,
+  error,
+  directory,
+  children,
+}: {
+  lists: Lists<T> | undefined;
+  error: Error | null;
+  directory: string | null;
+  children: (items: T[], title: string) => ReactNode;
+}) {
+  if (lists === undefined)
+    return (
+      <Section>
+        <Note>{error ? error.message : "Loading…"}</Note>
+      </Section>
+    );
   return (
     <>
-      <div className="mb-4">
-        <TabList
-          aria-label="Extensions"
-          role="tablist"
-          size="sm"
-          hasDivider
-          value={current.value}
-          onChange={setTab}
-        >
-          {TABS.map((t) => (
-            <Tab
-              key={t.value}
-              value={t.value}
-              label={t.label}
-              panelId={`extensions-${t.value}`}
-            />
-          ))}
-        </TabList>
-      </div>
-      <div id={`extensions-${current.value}`} role="tabpanel">
-        <current.Panel />
-      </div>
+      {directory !== null &&
+        lists.project.length > 0 &&
+        children(lists.project, `Only in ${projectName(directory)}`)}
+      {lists.everywhere.length > 0 &&
+        children(lists.everywhere, "In all projects")}
     </>
+  );
+}
+
+function AskAgent({ title, example }: { title: string; example: string }) {
+  const navigate = useNavigate();
+  return (
+    <Section>
+      <Row title={title} description={`Ask the agent, such as “${example}”`}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            settingsOpen.set(false);
+            handDraft(NEW_CHAT, textDraft(example));
+            void navigate({ to: "/" });
+          }}
+        >
+          Ask
+        </Button>
+      </Row>
+    </Section>
+  );
+}
+
+function McpServers({ directory }: { directory: string | null }) {
+  const { data, error } = useLists(
+    extensionKeys.mcp,
+    directory,
+    (dir) => ocClient.raw.mcp.list(at(dir)).then((r) => r.data),
+    (server) => server.name,
+  );
+  return (
+    <Groups lists={data} error={error} directory={directory}>
+      {(servers, title) => (
+        <Section key={title} title={title}>
+          {servers.map((server) => (
+            <McpRow key={server.name} {...server} />
+          ))}
+        </Section>
+      )}
+    </Groups>
+  );
+}
+
+function Skills({ directory }: { directory: string | null }) {
+  const { data, error } = useLists(
+    extensionKeys.skills,
+    directory,
+    (dir) => ocClient.raw.skill.list(at(dir)).then((r) => r.data),
+    (skill) => skill.path,
+  );
+  return (
+    <Groups lists={data} error={error} directory={directory}>
+      {(skills, title) => (
+        <Group key={title} title={title}>
+          <Accordion>
+            {skills.map(({ id, name, description, path }) => (
+              <AccordionItem key={id} value={id}>
+                <AccordionTrigger>{name}</AccordionTrigger>
+                <AccordionContent className="text-muted-foreground">
+                  <p>{description}</p>
+                  <p className="wrap-anywhere">{path}</p>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </Group>
+      )}
+    </Groups>
+  );
+}
+
+export function Extensions() {
+  const directory = useCurrentProject();
+  return (
+    <Tabs defaultValue="mcp" className="gap-5">
+      <TabsList>
+        <TabsTrigger value="mcp">MCP</TabsTrigger>
+        <TabsTrigger value="skills">Skills</TabsTrigger>
+      </TabsList>
+      <TabsContent value="mcp" className="flex flex-col gap-5">
+        <McpServers directory={directory} />
+        <AskAgent
+          title="Add an MCP server"
+          example="Add the Notion MCP server"
+        />
+      </TabsContent>
+      <TabsContent value="skills" className="flex flex-col gap-5">
+        <Skills directory={directory} />
+        <AskAgent
+          title="Add a skill"
+          example="Make a skill that writes our release notes"
+        />
+      </TabsContent>
+    </Tabs>
   );
 }

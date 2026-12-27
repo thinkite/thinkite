@@ -20,6 +20,8 @@ export interface Prefs {
   sidebar: {
     /** Hidden entirely; the window's top row then offers to bring it back. */
     collapsed: boolean;
+    /** In pixels. */
+    width: number;
   };
   infoPanel: {
     /** The session panel's cards shown as their one-line summary. */
@@ -32,7 +34,7 @@ const DEFAULTS: Prefs = {
   welcomed: false,
   appearance: { mode: "system" },
   models: { hidden: [], shown: [] },
-  sidebar: { collapsed: false },
+  sidebar: { collapsed: false, width: 256 },
   infoPanel: { closed: ["context"] },
 };
 
@@ -72,12 +74,21 @@ export const addKeyOpen = createAtom(false);
 /** Whether the settings dialog is open (⌘, or the sidebar's gear). */
 export const settingsOpen = createAtom(false);
 
-/** The settings page shown; null for the first. */
-export const settingsPage = createAtom<string | null>(null);
+export type SettingsPage =
+  | "general"
+  | "models"
+  | "extensions"
+  | "account"
+  | "about";
 
-/** Open settings, on `page` when given (the sidebar's service notice opens
- *  Server). */
-export function openSettings(page?: string): void {
+/** The settings page shown. */
+export const settingsPage = createAtom<SettingsPage>("general");
+
+/** Whether the dialog that finds a chat is open (⌘K). */
+export const searchOpen = createAtom(false);
+
+/** Open settings, on `page` when given. */
+export function openSettings(page?: SettingsPage): void {
   if (page !== undefined) settingsPage.set(page);
   settingsOpen.set(true);
 }

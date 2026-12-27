@@ -1,100 +1,127 @@
-import { Heading } from "@astryxdesign/core/Heading";
-import { Text } from "@astryxdesign/core/Text";
-import { useQuery } from "@tanstack/react-query";
-import { type ReactNode, useEffect, useRef } from "react";
+import { ArrowUpRightIcon, ChevronRightIcon } from "lucide-react";
+import { type ComponentProps, type ReactNode, useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { cn } from "@/lib/utils";
 
-// The pieces every settings page is made of.
-
-/** A read from the service and its error, cached under `queryKey`
- *  (lib/query): a page opened again shows the last data while it reads
- *  again. */
-export function useLoad<T>(
-  queryKey: readonly unknown[],
-  load: () => Promise<T>,
-): {
-  data: T | null;
-  error: string | null;
-} {
-  const { data, error } = useQuery({ queryKey, queryFn: load });
-  return { data: data ?? null, error: error ? error.message : null };
-}
-
-/**
- * For the field to type in first, next to its `hasAutoFocus`: that works when
- * the dialog opens, but in a later step the new header takes the focus.
- */
-export function useFirstField() {
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => field.current?.focus(), []);
-  return field;
-}
-
-export function PageTitle({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="mb-5 flex flex-col gap-1">
-      <Heading level={4}>{title}</Heading>
-      <Text size="sm" color="secondary">
-        {description}
-      </Text>
-    </div>
-  );
-}
-
-export function Section({
+/** What some settings have in common, where a page has several of these. */
+export function Group({
   title,
   children,
 }: {
-  title: string;
+  title?: string | undefined;
   children: ReactNode;
 }) {
   return (
-    <section className="mb-6 flex flex-col gap-1">
-      <Text size="sm" weight="medium" color="secondary">
-        {title}
-      </Text>
-      <div className="flex flex-col divide-y divide-[var(--color-border)] rounded-lg border border-[var(--color-border)]">
-        {children}
-      </div>
+    <section className="flex flex-col gap-2">
+      {title && <h3 className="px-3.5 text-muted-foreground">{title}</h3>}
+      {children}
     </section>
+  );
+}
+
+/** Rows in a frame. */
+export function Section({ title, children }: ComponentProps<typeof Group>) {
+  return (
+    <Group title={title}>
+      <ItemGroup className="gap-0! overflow-hidden rounded-2xl border">
+        {children}
+      </ItemGroup>
+    </Group>
   );
 }
 
 export function Row({
   title,
   description,
+  icon,
   children,
+  footer,
+  onClick,
+  href,
 }: {
   title: ReactNode;
   description?: ReactNode;
+  icon?: ReactNode;
+  /** The control at the end. */
   children?: ReactNode;
+  /** A line of its own below. */
+  footer?: ReactNode;
+  /** The whole row leads on. */
+  onClick?: () => void;
+  /** The whole row is a link, which opens in the browser. */
+  href?: string;
 }) {
   return (
-    <div className="flex min-h-12 items-center gap-4 px-4 py-2.5">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Text size="sm">{title}</Text>
-        {description ? (
-          <Text size="sm" color="secondary" maxLines={1}>
-            {description}
-          </Text>
-        ) : null}
-      </div>
-      {children}
+    <div role="listitem" className="not-last:border-b">
+      <Item
+        size="sm"
+        render={
+          href ? (
+            <a href={href} target="_blank" rel="noreferrer" />
+          ) : onClick ? (
+            <button type="button" onClick={onClick} />
+          ) : undefined
+        }
+        // The rows touch: square, with the focus ring inside.
+        className={cn(
+          "rounded-none focus-visible:ring-inset",
+          onClick && "text-left hover:bg-muted",
+        )}
+      >
+        {icon && <ItemMedia variant="icon">{icon}</ItemMedia>}
+        <ItemContent>
+          <ItemTitle>{title}</ItemTitle>
+          {description && (
+            // An error can be long, and all of it counts.
+            <ItemDescription className="line-clamp-none wrap-break-word">
+              {description}
+            </ItemDescription>
+          )}
+        </ItemContent>
+        {(children || onClick || href) && (
+          <ItemActions>
+            {children}
+            {onClick && <ChevronRightIcon className="size-4" />}
+            {href && <ArrowUpRightIcon className="size-4" />}
+          </ItemActions>
+        )}
+        {footer && <ItemFooter>{footer}</ItemFooter>}
+      </Item>
     </div>
   );
 }
 
-export function Note({ text }: { text: string }) {
+/** A row with nothing but a remark. */
+export const Note = ({ children }: { children: ReactNode }) => (
+  <Row title={<span className="text-muted-foreground">{children}</span>} />
+);
+
+/** A button that asks first. */
+export function ConfirmButton({
+  confirm,
+  ...props
+}: ComponentProps<typeof Button> & {
+  confirm: Omit<ComponentProps<typeof ConfirmDialog>, "open" | "onOpenChange">;
+}) {
+  const [open, setOpen] = useState(false);
   return (
-    <div className="px-4 py-3">
-      <Text size="sm" color="secondary">
-        {text}
-      </Text>
-    </div>
+    <>
+      <Button size="sm" onClick={() => setOpen(true)} {...props} />
+      <ConfirmDialog open={open} onOpenChange={setOpen} {...confirm} />
+    </>
   );
 }
+
+export const messageOf = (err: unknown) =>
+  err instanceof Error ? err.message : String(err);

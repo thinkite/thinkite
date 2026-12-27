@@ -17,7 +17,7 @@ import {
   tag,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { variantLabel } from "@thinkite/oc-client";
+import { variantLabel, displayName } from "@thinkite/oc-client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { PlatformColor } from "react-native";
 import {
@@ -26,7 +26,6 @@ import {
   useContextUsage,
   useModelChoice,
 } from "@/hooks/use-model-choice";
-import { displayName } from "@/lib/model-catalog";
 
 /**
  * The composer's model picker, first level: what the composer runs on, as

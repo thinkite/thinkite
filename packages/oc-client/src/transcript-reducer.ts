@@ -18,6 +18,7 @@
  */
 
 import type {
+  SessionInboxUser,
   SessionMessageAssistant,
   SessionMessageAssistantReasoning,
   SessionMessageAssistantText,
@@ -181,6 +182,40 @@ function activeAssistantIndex(rows: TranscriptRows): number {
   return -1;
 }
 
+/** A sent message as the transcript shows it. */
+export function userRow(
+  id: string,
+  payload: SessionInboxUser["payload"],
+  created: number,
+): SessionMessageInfo {
+  const { text, files, agents, skills, metadata } = payload;
+  return {
+    id,
+    type: "user",
+    text,
+    ...(files !== undefined ? { files } : {}),
+    ...(agents !== undefined ? { agents } : {}),
+    ...(skills !== undefined ? { skills } : {}),
+    ...(metadata !== undefined ? { metadata } : {}),
+    time: { created },
+  };
+}
+
+/** Moves a row to the end, as sent `created`. */
+export function moveToEnd(
+  rows: TranscriptRows,
+  id: string,
+  created: number,
+): TranscriptRows {
+  const index = indexOf(rows, id);
+  const existing = index < 0 ? undefined : rows[index];
+  if (existing?.type !== "user" && existing?.type !== "synthetic") return rows;
+  const copy = rows.slice();
+  copy.splice(index, 1);
+  copy.push({ ...existing, time: { ...existing.time, created } });
+  return copy;
+}
+
 /**
  * Fold one bus event into the rows. Returns the same array when the event
  * is not for this reducer or changes nothing. Events addressed to another
@@ -193,26 +228,8 @@ export function applyTranscriptEvent(
   switch (event.type) {
     case "session.inbox.enqueued": {
       const { item, inboxID } = event.data;
-      if (item.type === "user") {
-        return upsert(rows, {
-          id: inboxID,
-          type: "user",
-          text: item.payload.text,
-          ...(item.payload.files !== undefined
-            ? { files: item.payload.files }
-            : {}),
-          ...(item.payload.agents !== undefined
-            ? { agents: item.payload.agents }
-            : {}),
-          ...(item.payload.skills !== undefined
-            ? { skills: item.payload.skills }
-            : {}),
-          ...(item.payload.metadata !== undefined
-            ? { metadata: item.payload.metadata }
-            : {}),
-          time: { created: event.created },
-        });
-      }
+      if (item.type === "user")
+        return upsert(rows, userRow(inboxID, item.payload, event.created));
       if (item.type === "synthetic") {
         return upsert(rows, {
           id: inboxID,
@@ -226,23 +243,10 @@ export function applyTranscriptEvent(
       }
       return rows;
     }
-    case "session.inbox.delivered": {
+    case "session.inbox.delivered":
       // Delivery moves the input to the tail with its delivery time — a
       // queued prompt lands where the turn actually consumed it.
-      const index = indexOf(rows, event.data.inboxID);
-      const existing = index < 0 ? undefined : rows[index];
-      if (existing === undefined) return rows;
-      if (existing.type !== "user" && existing.type !== "synthetic")
-        return rows;
-      const moved = {
-        ...existing,
-        time: { ...existing.time, created: event.created },
-      };
-      const copy = rows.slice();
-      copy.splice(index, 1);
-      copy.push(moved);
-      return copy;
-    }
+      return moveToEnd(rows, event.data.inboxID, event.created);
     case "session.inbox.cancelled": {
       const index = indexOf(rows, event.data.inboxID);
       if (index < 0) return rows;

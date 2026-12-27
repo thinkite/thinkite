@@ -1,0 +1,258 @@
+import { Menu } from "@base-ui/react/menu";
+import { useSelector } from "@tanstack/react-store";
+import {
+  formatModelRef,
+  type ModelInfo,
+  variantLabel,
+  displayName,
+  newestOfFamilies,
+  providerRank,
+  refOf,
+} from "@thinkite/oc-client";
+import { useSessions } from "@thinkite/oc-client/react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { SearchMenuContent } from "@/components/SearchMenu";
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { InputGroupButton } from "@/components/ui/input-group";
+import { findModel, isVisible, useModels } from "@/lib/models";
+import { ocStore } from "@/lib/oc";
+import { prefs } from "@/lib/prefs";
+
+/** No variant: the model's own setting. */
+export const DEFAULT_VARIANT = "default";
+
+const RECENT_MAX = 3;
+/** A list this short needs no scrolling, so no "recently used" either. */
+const RECENT_NEEDS = 8;
+
+/** The models of the latest chats, latest first. */
+function useRecentModels(): string[] {
+  const sessions = useSessions(ocStore);
+  return useMemo(() => {
+    const refs = new Set<string>();
+    for (const { model } of sessions) {
+      if (refs.size === RECENT_MAX) break;
+      if (model) refs.add(formatModelRef(model.providerID, model.id));
+    }
+    return [...refs];
+  }, [sessions]);
+}
+
+/** ⌘⇧D takes the next effort. */
+function useVariantShortcut(
+  model: ModelInfo | undefined,
+  variant: string,
+  onPick: (variant: string) => void,
+) {
+  const latest = useRef({ model, variant, onPick });
+  useLayoutEffect(() => {
+    latest.current = { model, variant, onPick };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.metaKey || !e.shiftKey || e.key.toLowerCase() !== "d") return;
+      const { model, variant, onPick } = latest.current;
+      if (model === undefined || model.variants.length === 0) return;
+      const ids = [DEFAULT_VARIANT, ...model.variants.map((v) => v.id)];
+      e.preventDefault();
+      onPick(ids[(ids.indexOf(variant) + 1) % ids.length] as string);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
+/**
+ * The model a message goes to, and how hard it thinks: a searchable menu of
+ * the models the user's providers offer, each with its efforts beside it. An
+ * effort picks its model too.
+ */
+export function ModelPicker({
+  value,
+  variant,
+  onChange,
+}: {
+  /** A `providerID/modelID` ref; null while nobody knows. */
+  value: string | null;
+  variant: string;
+  onChange: (ref: string, variant: string) => void;
+}) {
+  const models = useModels();
+  const visibility = useSelector(prefs, (p) => p.models);
+  const used = useRecentModels();
+  // As it was when the menu opened: a pick must not move the rows while it
+  // closes.
+  const [recent, setRecent] = useState(used);
+  const [query, setQuery] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+  const current = findModel(models, value);
+  const currentVariant = current?.variants.some((v) => v.id === variant)
+    ? variant
+    : DEFAULT_VARIANT;
+  useVariantShortcut(current, currentVariant, (next) => {
+    if (value !== null) onChange(value, next);
+  });
+
+  const groups = useMemo(() => {
+    if (models === null) return [];
+    const latest = newestOfFamilies(models.models);
+    const byProvider = new Map<string, ModelInfo[]>();
+    for (const m of models.models) {
+      // The current model always shows, hidden or not.
+      if (refOf(m) !== value && !isVisible(m, latest, visibility)) continue;
+      byProvider.set(m.providerID, [
+        ...(byProvider.get(m.providerID) ?? []),
+        m,
+      ]);
+    }
+    const nameOf = (id: string) => models.providers.get(id) ?? id;
+    return [...byProvider]
+      .sort(
+        ([a], [b]) =>
+          providerRank(a) - providerRank(b) ||
+          nameOf(a).localeCompare(nameOf(b)),
+      )
+      .map(([id, all]) => ({
+        id,
+        name: nameOf(id),
+        models: all.sort((a, b) =>
+          displayName(a).localeCompare(displayName(b)),
+        ),
+      }));
+  }, [models, value, visibility]);
+  const shown = groups.flatMap((g) => g.models);
+
+  if (models === null || (value !== null && models.models.length === 0))
+    return (
+      <InputGroupButton size="sm" variant="outline" disabled>
+        Reading models…
+      </InputGroupButton>
+    );
+
+  const row = (m: ModelInfo) => (
+    <ModelRow
+      key={refOf(m)}
+      model={m}
+      variant={refOf(m) === value ? currentVariant : null}
+      onPick={(next) => onChange(refOf(m), next)}
+    />
+  );
+  const name = current ? displayName(current) : "Choose model";
+  const effort = variantLabel(currentVariant);
+  // Not while searching: the same model would show twice.
+  const showRecent = query.trim() === "" && shown.length > RECENT_NEEDS;
+
+  return (
+    <Menu.FilterProvider
+      autoHighlight
+      value={query}
+      onValueChange={(next) => {
+        setQuery(next);
+        list.current?.scrollTo(0, 0);
+      }}
+    >
+      <DropdownMenu
+        onOpenChange={(open) => {
+          if (open) setRecent(used);
+        }}
+      >
+        <DropdownMenuTrigger
+          aria-label={`Model: ${name}, effort: ${effort}`}
+          render={
+            <InputGroupButton
+              size="sm"
+              variant="outline"
+              className="min-w-0 shrink"
+            />
+          }
+        >
+          <span className="truncate">{name}</span>
+          {current && current.variants.length > 0 && (
+            <span className="text-muted-foreground">{effort}</span>
+          )}
+          <ChevronDownIcon />
+        </DropdownMenuTrigger>
+        <SearchMenuContent label="Search models" align="start" className="w-64">
+          <Menu.Empty className="flex h-72 min-h-0 items-center justify-center text-sm text-muted-foreground empty:hidden">
+            No models found
+          </Menu.Empty>
+          {/* Of one height: the menu opens upwards, so with fewer results
+              the search field would move. */}
+          <Menu.List
+            ref={list}
+            className="h-72 min-h-0 scroll-py-1 overflow-y-auto overscroll-contain p-1 outline-none not-has-[>:not([hidden])]:h-0 not-has-[>:not([hidden])]:p-0"
+          >
+            {showRecent && (
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Recently used</DropdownMenuLabel>
+                {recent.flatMap((ref) =>
+                  shown.filter((m) => refOf(m) === ref).map(row),
+                )}
+              </DropdownMenuGroup>
+            )}
+            {groups.map((g) => (
+              <DropdownMenuGroup key={g.id}>
+                <DropdownMenuLabel>{g.name}</DropdownMenuLabel>
+                {g.models.map(row)}
+              </DropdownMenuGroup>
+            ))}
+          </Menu.List>
+        </SearchMenuContent>
+      </DropdownMenu>
+    </Menu.FilterProvider>
+  );
+}
+
+function ModelRow({
+  model,
+  variant,
+  onPick,
+}: {
+  model: ModelInfo;
+  /** The effort in use; null for another model than the current one. */
+  variant: string | null;
+  onPick: (variant: string) => void;
+}) {
+  const name = displayName(model);
+  const label = (
+    <>
+      <span className="flex-1 truncate">{name}</span>
+      {variant !== null && <CheckIcon aria-label="Current model" />}
+    </>
+  );
+  if (model.variants.length === 0)
+    return (
+      <DropdownMenuItem label={name} onClick={() => onPick(DEFAULT_VARIANT)}>
+        {label}
+      </DropdownMenuItem>
+    );
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger label={name}>{label}</DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-32">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Effort</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={variant} onValueChange={onPick}>
+            {[DEFAULT_VARIANT, ...model.variants.map((v) => v.id)].map((id) => (
+              <DropdownMenuRadioItem key={id} value={id} closeOnClick>
+                {variantLabel(id)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
