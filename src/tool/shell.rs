@@ -1,5 +1,6 @@
 //! Runs a command for the model.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -17,7 +18,7 @@ use crate::session::message::{Content, Problem};
 use crate::shell::ending::{Ending, capture, capture_up_to};
 use crate::shell::parse::{Place, Script, parse};
 use crate::shell::scan::Opaque;
-use crate::shell::{Info, Start, Status};
+use crate::shell::{Info, Running, Start, Status};
 
 const TIMEOUT: Duration = Duration::from_secs(2 * 60);
 const MAX_TIMEOUT: Duration = Duration::from_secs(10 * 60);
@@ -65,46 +66,13 @@ impl Tool for Shell {
             }
             approved = approve(call, &command, &folder) => approved?,
         }
-        match folder.path.metadata() {
-            Ok(info) if info.is_dir() => {}
-            Ok(_) => {
-                let text = format!("Working directory is not a directory: {}", folder.path.display());
-                return Err(Problem::new("unknown", text).into());
-            }
-            Err(_) => {
-                let text = format!("Working directory does not exist: {}", folder.path.display());
-                return Err(Problem::new("unknown", text).into());
-            }
-        }
+        check_folder(&folder)?;
         let session = turn.log.session.to_string();
-        let mut env: Vec<_> = [("AGENT", "1"), ("THINKITE", "1"), ("THINKITE_SESSION_ID", &session)]
-            .map(|(name, value)| (name.to_owned(), value.to_owned()))
-            .to_vec();
-        if std::env::var_os("AI_AGENT").is_none_or(|agent| agent.is_empty()) {
-            env.push(("AI_AGENT".to_owned(), "thinkite".to_owned()));
-        }
         let background = background == Some(true);
         let limit = timeout.filter(|timeout| *timeout > 0).map(Duration::from_millis);
-        let mut metadata = fields(json!({"sessionID": session, "callID": call.id}));
-        if background {
-            metadata.insert("background".to_owned(), true.into());
-        }
-        let running = engine
-            .shells
-            .start(Start {
-                command: command.clone(),
-                cwd: folder.path,
-                shell: turn.shell(),
-                room: turn.room(),
-                folder: engine.paths.data.join("shell").join(&turn.project.id),
-                location: turn.log.location.clone(),
-                metadata,
-                base: engine.environment(&session),
-                env,
-                // Of a command that is waited for, only the wait is limited.
-                limit: limit.filter(|_| background || call.in_script),
-            })
-            .map_err(|_| Failure::new(format!("Unable to execute command: {command}")))?;
+        // Of a command that is waited for, only the wait is limited.
+        let running =
+            launch(call, command.clone(), folder.path, background, limit.filter(|_| background || call.in_script))?;
         let info = running.info();
         call.progress(fields(json!({"shellID": info.id}))).await?;
         let here = &turn.log.location;
@@ -152,6 +120,51 @@ impl Tool for Shell {
             [Some(ending.text().to_owned()), ending.notice].into_iter().flatten().map(Content::text).collect();
         Ok(Output { content, metadata, after: vec![told], ..Output::default() })
     }
+}
+
+pub(super) fn check_folder(folder: &Target) -> Result<(), Failure> {
+    let wrong = match folder.path.metadata() {
+        Ok(info) if info.is_dir() => return Ok(()),
+        Ok(_) => "is not a directory",
+        Err(_) => "does not exist",
+    };
+    let text = format!("Working directory {wrong}: {}", folder.path.display());
+    Err(Problem::new("unknown", text).into())
+}
+
+/// Starts a command for the session. `limit` is the time after which it is stopped.
+pub(super) fn launch(
+    call: &Call<'_>,
+    command: String,
+    cwd: PathBuf,
+    background: bool,
+    limit: Option<Duration>,
+) -> Result<Running, Failure> {
+    let (turn, engine) = (call.turn, &call.turn.engine);
+    let session = &*turn.log.session;
+    let mut env: Vec<_> = [("AGENT", "1"), ("THINKITE", "1"), ("THINKITE_SESSION_ID", session)]
+        .map(|(name, value)| (name.to_owned(), value.to_owned()))
+        .to_vec();
+    if std::env::var_os("AI_AGENT").is_none_or(|agent| agent.is_empty()) {
+        env.push(("AI_AGENT".to_owned(), "thinkite".to_owned()));
+    }
+    let mut metadata = fields(json!({"sessionID": session, "callID": call.id}));
+    if background {
+        metadata.insert("background".to_owned(), true.into());
+    }
+    let start = Start {
+        command: command.clone(),
+        cwd,
+        shell: turn.shell(),
+        room: turn.room(),
+        folder: engine.paths.data.join("shell").join(&turn.project.id),
+        location: turn.log.location.clone(),
+        metadata,
+        base: engine.environment(session),
+        env,
+        limit,
+    };
+    engine.shells.start(start).map_err(|_| Failure::new(format!("Unable to execute command: {command}")))
 }
 
 /// What the model hears about a command that goes on without it.
@@ -222,7 +235,7 @@ async fn ended(command: &str, info: &Info, limit: Option<Duration>) -> Result<Ou
 }
 
 /// Asks for the folders outside the project first, then for every command in the script.
-async fn approve(call: &Call<'_>, command: &str, folder: &Target) -> Result<(), Failure> {
+pub(super) async fn approve(call: &Call<'_>, command: &str, folder: &Target) -> Result<(), Failure> {
     let turn = call.turn;
     let shell = turn.shell();
     let place = Place { shell: &shell, folder: &folder.path, home: &turn.engine.paths.home };

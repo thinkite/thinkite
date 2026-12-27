@@ -4,6 +4,14 @@ import path from "node:path"
 import { sleep } from "../lib/server"
 import { edit, fates, last, models, PNG, type Probe, seen, settings, sh } from "./help"
 
+/** The tools as opencode has them. `server` is only ours, and with it `shell` does not speak of dev servers. */
+const shared = (tools: any[]): any[] => {
+  const rest = tools.filter((x) => (x.function ?? x).name !== "server")
+  return rest.length === tools.length ? tools : JSON.parse(
+    JSON.stringify(rest).replaceAll("(useful for long-running builds)", "(useful for dev servers and long-running builds)"),
+  )
+}
+
 export const probes: Record<string, Probe> = {
   "rules of the shell (sh)": {
     config: () => ({
@@ -86,8 +94,8 @@ export const probes: Record<string, Probe> = {
               .slice(0, 5),
             system.slice(0, 60),
           ],
-          defs: Bun.hash(JSON.stringify(tools)).toString(36).slice(0, 5),
-          names: tools.map((x: any) => x.function.name).join(),
+          defs: Bun.hash(JSON.stringify(shared(tools))).toString(36).slice(0, 5),
+          names: shared(tools).map((x: any) => x.function.name).join(),
           rest: Object.keys(rest).join(),
           max_tokens: rest.max_tokens,
           verbosity: rest.verbosity ?? rest.text,
@@ -430,7 +438,7 @@ export const probes: Record<string, Probe> = {
         const { input, tools, instructions, prompt_cache_key, ...rest } = b
         out[id] = {
           ...rest,
-          tools: tools?.map((x: any) => `${x.type}:${x.name}`),
+          tools: tools && shared(tools).map((x: any) => `${x.type}:${x.name}`),
           input: input?.map((i: any) => i.role),
           freeform: tools?.filter((x: any) => x.type === "custom").map((x: any) =>
             x.format?.type + ":" + x.format?.syntax

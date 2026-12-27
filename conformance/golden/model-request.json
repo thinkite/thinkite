@@ -308,6 +308,38 @@
       {
        "type": "function",
        "function": {
+        "name": "server",
+        "description": "Run a web page or API server, which the user can then open on this computer and their phone; no tunnel or network address is needed. Use this instead of shell for every such server. Leave out `command` to share one that already runs. Databases and other internal services belong in shell.",
+        "parameters": {
+         "type": "object",
+         "properties": {
+          "command": {
+           "type": "string",
+           "description": "Starts it in the background"
+          },
+          "workdir": {
+           "type": "string"
+          },
+          "name": {
+           "type": "string",
+           "description": "Short label, e.g. web"
+          },
+          "port": {
+           "type": "integer"
+          }
+         },
+         "required": [
+          "name",
+          "port"
+         ],
+         "additionalProperties": false
+        },
+        "strict": false
+       }
+      },
+      {
+       "type": "function",
+       "function": {
         "name": "shell",
         "description": "Execute a shell command and return its output. Commands run on macOS using sh. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the THINKITE_SESSION_ID environment variable.",
         "parameters": {
@@ -328,7 +360,7 @@
           },
           "background": {
            "type": "boolean",
-           "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+           "description": "Run the command in the background and return immediately (useful for long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
           }
          },
          "required": [
@@ -797,6 +829,7 @@
         "grep",
         "question",
         "read",
+        "server",
         "shell",
         "skill",
         "subagent",

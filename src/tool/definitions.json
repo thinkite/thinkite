@@ -209,6 +209,34 @@
     }
   },
   {
+    "name": "server",
+    "description": "Run a web page or API server, which the user can then open on this computer and their phone; no tunnel or network address is needed. Use this instead of shell for every such server. Leave out `command` to share one that already runs. Databases and other internal services belong in shell.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Short label, e.g. web"
+        },
+        "port": {
+          "type": "integer"
+        },
+        "command": {
+          "type": "string",
+          "description": "Starts it in the background"
+        },
+        "workdir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "port"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "shell",
     "description": "Execute a shell command and return its output. Commands run on ${OS} using ${SHELL}. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the THINKITE_SESSION_ID environment variable.",
     "parameters": {

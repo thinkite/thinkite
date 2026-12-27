@@ -44,6 +44,7 @@ use crate::error::{Error, Result, crash};
 use crate::event::Bus;
 use crate::form::Forms;
 use crate::git::Repository;
+use crate::hosting::Hosting;
 use crate::id;
 use crate::job::{self, Jobs, Work};
 use crate::lock::Locks;
@@ -103,6 +104,8 @@ pub struct Engine {
     pub models: Arc<Models>,
     pub search: Search,
     pub terminals: Terminals,
+    /// What the agent shows to the user.
+    pub hosting: Arc<Hosting>,
     /// Tool servers.
     pub servers: Arc<Servers>,
     /// Fetches pages. It does not follow redirects by itself.
@@ -210,6 +213,7 @@ impl Engine {
         let terminals = Terminals::new(bus.clone());
         let engine = Arc::new(Self {
             terminals,
+            hosting: Hosting::new(bus.clone()),
             servers,
             forms,
             permissions: Permissions::new(db.clone(), bus.clone()),
@@ -657,11 +661,19 @@ impl Engine {
         }));
         tools.sort_by(|a, b| (a.name == "execute", &a.name).cmp(&(b.name == "execute", &b.name)));
         tools.retain(|tool| match tool.name.as_str() {
+            "server" => self.hosting.is_open(),
             "websearch" => turn.can_search,
             "patch" => model.patches,
             "edit" | "write" => !model.patches,
             _ => true,
         });
+        if tools.iter().any(|tool| tool.name == "server")
+            && let Some(shell) = tools.iter_mut().find(|tool| tool.name == "shell")
+            && let Some(Value::String(about)) = shell.parameters.pointer_mut("/properties/background/description")
+        {
+            // There is a tool of its own for those.
+            *about = about.replace("dev servers and ", "");
+        }
         let Some(tool) = tools.iter_mut().find(|tool| tool.name == "subagent") else { return tools };
         let mut agents: Vec<_> = agent::all(&turn.entries, &self.paths.home).into_values().collect();
         agents.retain(|agent| {

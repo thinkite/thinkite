@@ -208,6 +208,16 @@ pub async fn remove_shell(State(app): super::State, Here(location): Here, Item(i
     StatusCode::NO_CONTENT
 }
 
+/// The servers the agent shows to the user, in every folder.
+pub async fn hosted(State(app): super::State) -> Json<Value> {
+    Json(json!({"data": app.engine.hosting.list().await}))
+}
+
+pub async fn end_hosted(State(app): super::State, Item(id): Item) -> StatusCode {
+    app.engine.hosting.end(&id);
+    StatusCode::NO_CONTENT
+}
+
 #[derive(Deserialize)]
 pub struct Jobs {
     #[serde(rename = "sessionID")]

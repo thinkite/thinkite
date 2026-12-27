@@ -1495,6 +1495,7 @@
         "grep",
         "question",
         "read",
+        "server",
         "shell",
         "skill",
         "subagent",

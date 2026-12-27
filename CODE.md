@@ -17,6 +17,7 @@
 | `main.rs`, `paths.rs` | start and stop, folders |
 | `service.rs`, `claim.rs` | tells clients where the server is, and stops it; sees to it that a database has one server |
 | `errand.rs` | `thinkite run` |
+| `hosting.rs` | the web pages and APIs that the agent shows to the user, which it names with the tool `server` |
 | `http/` | login, other web sites, one thin function per endpoint |
 | `input.rs` | reads bodies and queries into structs and says what does not fit and where |
 | `config/` | finds, reads, watches and edits settings files |
