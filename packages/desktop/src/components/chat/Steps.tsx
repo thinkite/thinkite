@@ -1,4 +1,9 @@
-import { toolDiffs, toolImages, toolOutput } from "@thinkite/oc-client";
+import {
+  toolDiffs,
+  toolImages,
+  toolOutput,
+  toolSummary,
+} from "@thinkite/oc-client";
 import { useMessages, usePaging } from "@thinkite/oc-client/react";
 import {
   BotIcon,
@@ -11,11 +16,6 @@ import {
   WrenchIcon,
 } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useMemo } from "react";
-import {
-  CodeBlock,
-  CodeBlockContent,
-  CodeBlockLine,
-} from "@/components/ui/code-block";
 import { Spinner } from "@/components/ui/spinner";
 import {
   Trace,
@@ -28,6 +28,7 @@ import {
   TraceTitle,
 } from "@/components/ui/trace";
 import { ocStore } from "@/lib/oc";
+import { Diff, FileText, Output, Script } from "./Code";
 import { ImagePreview } from "./ImagePreview";
 import { Markdown } from "./Markdown";
 import {
@@ -44,42 +45,6 @@ import {
   toolLine,
 } from "./transcript-rows";
 
-function Output({ children }: { children: string }) {
-  return (
-    <CodeBlock size="sm">
-      <CodeBlockContent wrap className="max-h-64">
-        {children}
-      </CodeBlockContent>
-    </CodeBlock>
-  );
-}
-
-const LINE_VARIANT = { "+": "added", "-": "removed" } as const;
-
-/** A patch without its file header, which the line above names. */
-function Diff({ patch }: { patch: string }) {
-  const lines = patch.replace(/\n$/, "").split("\n");
-  const first = lines.findIndex((l) => l.startsWith("@@"));
-  return (
-    <CodeBlock size="sm">
-      <CodeBlockContent className="max-h-96">
-        {lines.slice(first + 1).map((line, i) =>
-          line.startsWith("@@") ? (
-            <CodeBlockLine key={i}>⋯</CodeBlockLine>
-          ) : (
-            <CodeBlockLine
-              key={i}
-              variant={LINE_VARIANT[line[0] as keyof typeof LINE_VARIANT]}
-            >
-              {line.slice(1)}
-            </CodeBlockLine>
-          ),
-        )}
-      </CodeBlockContent>
-    </CodeBlock>
-  );
-}
-
 const ICONS = {
   file: FileTextIcon,
   search: SearchIcon,
@@ -95,13 +60,14 @@ const ICONS = {
 function detailOf(tool: ToolPart): ReactNode[] {
   const out: ReactNode[] = [];
   const code = tool.name === "execute" ? executeCode(tool) : "";
-  if (code !== "") out.push(<Output key="code">{code}</Output>);
+  if (code !== "") out.push(<Script key="code" code={code} />);
   if (tool.state.status === "error") {
     out.push(<Output key="error">{tool.state.error.message}</Output>);
     return out;
   }
   const diffs = toolDiffs(tool);
-  for (const d of diffs) out.push(<Diff key={d.file} patch={d.patch} />);
+  for (const d of diffs)
+    out.push(<Diff key={d.file} patch={d.patch} file={d.file} />);
   if (diffs.length > 0) return out;
   const images = toolImages(tool);
   images.forEach((image, i) => {
@@ -120,7 +86,11 @@ function detailOf(tool: ToolPart): ReactNode[] {
   // Reading a picture only says it was read.
   const output =
     images.length > 0 && tool.name === "read" ? "" : toolOutput(tool);
-  if (output !== "") out.push(<Output key="output">{output}</Output>);
+  if (output !== "" && tool.name === "read")
+    out.push(
+      <FileText key="output" output={output} file={toolSummary(tool)} />,
+    );
+  else if (output !== "") out.push(<Output key="output">{output}</Output>);
   return out;
 }
 
