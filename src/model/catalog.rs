@@ -23,11 +23,9 @@ use crate::session::Model;
 /// Families that write titles well for little money.
 const SMALL: [&str; 4] = ["gpt-luna", "gemini-flash-lite", "gemini-flash", "claude-haiku"];
 
-const OPENROUTER: &str = "openrouter";
-
 /// Who knows models best: those who make them, and then those who have many. Most relays use the names of the latter.
 const EXPERTS: [&str; 9] =
-    ["openai", "anthropic", "google", "xai", "mistral", "deepseek", OPENROUTER, "opencode-go", "opencode"];
+    ["openai", "anthropic", "google", "xai", "mistral", "deepseek", "openrouter", "opencode-go", "opencode"];
 /// Other names for providers, as they come before the name of a model.
 const OTHER_NAMES: [(&str, &str); 5] = [
     ("bedrock", "amazon-bedrock"),
@@ -226,20 +224,12 @@ impl Catalog {
 
     /// The addresses that have to be asked for their models.
     pub(super) fn places(&self) -> Vec<Place> {
-        let mut ids = vec![OPENROUTER];
-        for (id, wanted) in &self.wanted {
-            if wanted.discovery.is_some() && !ids.contains(&id.as_str()) {
-                ids.push(id);
-            }
-        }
+        let ids: HashSet<_> = self.wanted.iter().map(|(id, _)| id.as_str()).collect();
         ids.into_iter().filter_map(|id| self.place(id)).collect()
     }
 
-    fn discovery(&self, id: &str) -> Option<&Discovery> {
-        self.wanted(id).filter_map(|wanted| wanted.discovery.as_ref()).last()
-    }
-
     fn place(&self, id: &str) -> Option<Place> {
+        let discovery = self.wanted(id).filter_map(|wanted| wanted.discovery.as_ref()).last()?;
         let connection = self.connection(id);
         let mut provider = self.original(id, connection.as_ref()).unwrap_or_default();
         for wanted in self.wanted(id) {
@@ -252,15 +242,13 @@ impl Catalog {
             _ => provider.overlay.setting("apiKey").map(str::to_owned),
         };
         let base = provider.overlay.setting("baseURL")?.trim_end_matches('/');
-        let url = match self.discovery(id) {
-            Some(Discovery { path: Some(path) }) => {
+        let url = match &discovery.path {
+            Some(path) => {
                 let base = reqwest::Url::parse(base).ok()?;
                 // The key is for this address and no other.
                 base.join(path).ok().filter(|url| url.origin() == base.origin())?.into()
             }
-            Some(_) => Api::of(&provider.package).list(base),
-            // Without an account OpenRouter has nothing special to say.
-            None => key.as_ref().map(|_| format!("{base}/models/user?output_modalities=all"))?,
+            None => Api::of(&provider.package).list(base),
         };
         let headers = provider.overlay.headers.unwrap_or_default();
         Some(Place { provider: id.to_owned(), url, api: Api::of(&provider.package), key, headers })
@@ -336,14 +324,6 @@ impl Catalog {
             self.apply(wanted, &mut provider, &mut models);
         }
         models.retain(|_, model| model.is_chat());
-        if self.discovery(id).is_none()
-            && let Some(allowed) = self.listed.get(id)
-        {
-            // Not every account may use every model. Those that the user has described stay.
-            let allowed: HashSet<_> = allowed.iter().map(|found| found.id.as_str()).collect();
-            let is_named = |model: &str| self.wanted(id).any(|wanted| wanted.models.contains_key(model));
-            models.retain(|id, model| allowed.contains(model.name_there()) || is_named(id));
-        }
         for model in models.values_mut() {
             cloud::explain_cache(model);
             inherit(&provider, model);

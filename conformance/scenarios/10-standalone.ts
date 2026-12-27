@@ -178,18 +178,4 @@ export default [
       await t.step("remove it", async () => { await t.server.fetch("DELETE", own); await shown(); t.note("file", fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8").includes("custom-relay")) })
     } finally { relay.stop(true) }
   }),
-  scenario("only the models an OpenRouter account can use", async (t) => {
-    const asked: string[] = []
-    const router = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(request) {
-      const url = new URL(request.url), key = request.headers.get("authorization"); asked.push(`${url.pathname}${url.search} ${key}`)
-      return key === "Bearer sk-made-up" ? Response.json({ data: [{ id: "deepseek/deepseek-v4-pro" }, { id: "not/in-the-catalog" }] }) : new Response("", { status: 401 })
-    } })
-    const shown = async () => { const models = (await t.quiet("GET", t.at("/api/model"))).filter((m: any) => m.providerID === "openrouter").map((m: any) => m.id); t.note("models", models.length > 9 ? "all" : models); t.note("asked", asked.splice(0)) }
-    const key = async (key: string) => { await t.server.fetch("POST", "/api/integration/openrouter/connect/key", { key }); await shown() }
-    try {
-      await t.step("no account", async () => { fs.writeFileSync(path.join(t.server.home, "config/opencode.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8")), providers: { ...JSON.parse(fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8")).providers, openrouter: { settings: { baseURL: `http://127.0.0.1:${router.port}/api/v1` }, models: { "openai/gpt-5.6-luna": {} } } } })); await Bun.sleep(1500); await shown() })
-      await t.step("a wrong key", () => key("wrong"))
-      await t.step("an account", () => key("sk-made-up"))
-    } finally { router.stop(true) }
-  }),
 ]

@@ -1,5 +1,4 @@
-//! The models that an address lists. The settings may say that a provider has those models, and OpenRouter lists what an
-//! account can use.
+//! The models that addresses list. The settings may say that a provider has those models.
 
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
