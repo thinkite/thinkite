@@ -22,8 +22,15 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
-import { sendCode, signIn, signInOpen } from "@/lib/account";
+import {
+  type AccountStatus,
+  accountKeys,
+  sendCode,
+  signIn,
+  signInOpen,
+} from "@/lib/account";
 import { openSettings } from "@/lib/prefs";
+import { queryClient } from "@/lib/query";
 import { messageOf } from "./parts";
 
 // Signing in: an email address, then the six-digit code sent to it. An
@@ -253,7 +260,19 @@ export function SignInDialog() {
       // lose this step.
       disablePointerDismissal
     >
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent
+        className="sm:max-w-sm"
+        // The button that opened it is gone once signed in, and the focus
+        // would go behind Settings. It goes to Settings itself.
+        finalFocus={() => {
+          const status = queryClient.getQueryData<AccountStatus>(
+            accountKeys.status,
+          );
+          if (!status?.user) return true;
+          document.getElementById("settings")?.focus();
+          return false;
+        }}
+      >
         <Steps />
       </DialogContent>
     </Dialog>

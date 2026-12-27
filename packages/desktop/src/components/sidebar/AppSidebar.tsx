@@ -43,7 +43,8 @@ import { installUpdate, readyVersion, useUpdate } from "@/lib/update";
 import { ChatRow, type ChatStatus } from "./ChatRow";
 import { ServerStatus } from "./ServerStatus";
 
-/** Shows its shortcut beside the row on hover. */
+/** Shows its shortcut beside the row on hover only: the focus also comes
+ *  back to the row by itself, when a dialog closes. */
 function KeyHint({
   label,
   keys,
@@ -54,7 +55,11 @@ function KeyHint({
   children: ReactElement;
 }) {
   return (
-    <Tooltip>
+    <Tooltip
+      onOpenChange={(_, details) => {
+        if (details.reason === "trigger-focus") details.cancel();
+      }}
+    >
       <TooltipTrigger render={children} />
       <TooltipContent side="right">
         {label} <Kbd>{keys}</Kbd>
@@ -135,8 +140,12 @@ export function AppSidebar() {
 
   return (
     // The panel around it holds its width (__root); in a narrow window it is
-    // a drawer.
-    <Sidebar collapsible={isMobile ? "offcanvas" : "none"} className="w-full">
+    // a drawer. As high as the window, so that only the list scrolls and
+    // Settings stays at the bottom.
+    <Sidebar
+      collapsible={isMobile ? "offcanvas" : "none"}
+      className="h-svh w-full"
+    >
       {/* The window's top row, where the traffic lights are. */}
       {isDesktopShell && <div className="h-12 shrink-0" data-window-drag />}
       <SidebarHeader className={isDesktopShell ? "pt-0" : undefined}>

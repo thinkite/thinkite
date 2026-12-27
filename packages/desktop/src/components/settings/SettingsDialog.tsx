@@ -169,7 +169,10 @@ export function SettingsDialog() {
   const open = useSelector(settingsOpen);
   return (
     <Dialog open={open} onOpenChange={(next) => settingsOpen.set(next)}>
-      <DialogContent className="flex h-[min(620px,calc(100svh-2rem))] gap-0 overflow-hidden p-0 sm:max-w-220">
+      <DialogContent
+        id="settings"
+        className="flex h-[min(620px,calc(100svh-2rem))] gap-0 overflow-hidden p-0 sm:max-w-220"
+      >
         <Pages />
       </DialogContent>
     </Dialog>
