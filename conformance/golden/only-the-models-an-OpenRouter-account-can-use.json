@@ -1,0 +1,173 @@
+{
+ "steps": [
+  {
+   "step": "no account",
+   "calls": [
+    {
+     "do": "note: models",
+     "status": 0,
+     "got": "all"
+    },
+    {
+     "do": "note: asked",
+     "status": 0,
+     "got": []
+    }
+   ],
+   "events": {},
+   "model": []
+  },
+  {
+   "step": "a wrong key",
+   "calls": [
+    {
+     "do": "note: models",
+     "status": 0,
+     "got": "all"
+    },
+    {
+     "do": "note: asked",
+     "status": 0,
+     "got": [
+      "/api/v1/models/user?output_modalities=all Bearer wrong"
+     ]
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "openrouter",
+       "credentialID": "cred#1"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "openrouter",
+       "credentialID": "cred#1"
+      }
+     }
+    ]
+   },
+   "model": []
+  },
+  {
+   "step": "an account",
+   "calls": [
+    {
+     "do": "note: models",
+     "status": 0,
+     "got": [
+      "openai/gpt-5.6-luna",
+      "deepseek/deepseek-v4-pro"
+     ]
+    },
+    {
+     "do": "note: asked",
+     "status": 0,
+     "got": [
+      "/api/v1/models/user?output_modalities=all Bearer sk-made-up"
+     ]
+    }
+   ],
+   "events": {
+    "server": [
+     {
+      "created": "<time>",
+      "type": "credential.switched",
+      "data": {
+       "integrationID": "openrouter",
+       "credentialID": "cred#2"
+      }
+     },
+     {
+      "created": "<time>",
+      "type": "credential.updated",
+      "data": {
+       "integrationID": "openrouter",
+       "credentialID": "cred#2"
+      }
+     }
+    ]
+   },
+   "model": []
+  }
+ ],
+ "database": {
+  "credential": [
+   {
+    "id": "cred#2",
+    "integration_id": "openrouter",
+    "label": "OpenRouter 2",
+    "value": {
+     "type": "key",
+     "key": "sk-made-up"
+    },
+    "connector_id": null,
+    "method_id": null,
+    "active": 1,
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   },
+   {
+    "id": "cred#1",
+    "integration_id": "openrouter",
+    "label": "OpenRouter",
+    "value": {
+     "type": "key",
+     "key": "wrong"
+    },
+    "connector_id": null,
+    "method_id": null,
+    "active": 0,
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "event_sequence": [
+   {
+    "aggregate_id": "sha#1",
+    "seq": 0,
+    "owner_id": null
+   }
+  ],
+  "kv": [
+   {
+    "key": "project.icon.discovery_version",
+    "value": "2",
+    "time_created": "<time>",
+    "time_updated": "<time>"
+   }
+  ],
+  "project": [
+   {
+    "id": "sha#1",
+    "worktree": "<root>/project",
+    "vcs": "git",
+    "name": null,
+    "icon_url": null,
+    "icon_url_override": null,
+    "icon_color": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "time_initialized": null,
+    "time_active": "<time>",
+    "time_archived": null,
+    "sandboxes": [],
+    "commands": null
+   }
+  ],
+  "worktree": [
+   {
+    "project_id": "sha#1",
+    "directory": "<root>/project",
+    "strategy": null,
+    "time_created": "<time>"
+   }
+  ]
+ }
+}

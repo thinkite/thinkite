@@ -8,18 +8,34 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use super::info::{self, Activation, CacheCost, Cost, Fields, Overlay, Provider, Tier, Variant, merge};
+use super::info::{self, Activation, CacheCost, Capabilities, Cost, Fields, Overlay, Provider, Tier, Variant, merge};
+use super::lists::{Api, Found, Listed, Place};
 use super::shelf::{Models, Shelf};
 use super::variants::{self, Reasoning};
 use super::workspace::{OPENCODE, Offer};
 use super::{Chosen, Missing, cloud, package};
 use crate::account::method::{self, Method};
+use crate::account::store::Secret;
 use crate::account::{Accounts, Connection, Integration};
 use crate::config::Entry;
 use crate::session::Model;
 
 /// Families that write titles well for little money.
 const SMALL: [&str; 4] = ["gpt-luna", "gemini-flash-lite", "gemini-flash", "claude-haiku"];
+
+const OPENROUTER: &str = "openrouter";
+
+/// Who knows models best: those who make them, and then those who have many. Most relays use the names of the latter.
+const EXPERTS: [&str; 9] =
+    ["openai", "anthropic", "google", "xai", "mistral", "deepseek", OPENROUTER, "opencode-go", "opencode"];
+/// Other names for providers, as they come before the name of a model.
+const OTHER_NAMES: [(&str, &str); 5] = [
+    ("bedrock", "amazon-bedrock"),
+    ("fireworks", "fireworks-ai"),
+    ("gemini", "google"),
+    ("opencode-zen", "opencode"),
+    ("vertex", "google-vertex"),
+];
 
 /// These settings are about the provider and not its models.
 const PROVIDERS_OWN: [&str; 5] = ["timeout", "headerTimeout", "chunkTimeout", "transport", "tls"];
@@ -36,7 +52,16 @@ pub struct Wanted {
     compatibility: Option<Fields>,
     #[serde(flatten)]
     overlay: Overlay,
+    /// It has the models that its address lists.
+    discovery: Option<Discovery>,
     models: IndexMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+struct Discovery {
+    /// Where the list is, if not at the usual place.
+    path: Option<String>,
 }
 
 /// What they say about a model.
@@ -115,6 +140,8 @@ pub struct Catalog {
     home: PathBuf,
     ready: Mutex<HashMap<String, Option<Arc<Ready>>>>,
     pub(super) picky: Picky,
+    /// What the addresses of `places` list.
+    pub(super) listed: Listed,
 }
 
 /// Models that have refused thoughts with an empty signature.
@@ -143,7 +170,18 @@ impl Catalog {
                 default = Some(Model { id, provider, variant: choice.variant.clone() });
             }
         }
-        Self { shelf, accounts, offer, wanted, default, recent, home, ready: Mutex::default(), picky: Picky::default() }
+        Self {
+            shelf,
+            accounts,
+            offer,
+            wanted,
+            default,
+            recent,
+            home,
+            ready: Mutex::default(),
+            picky: Picky::default(),
+            listed: Listed::default(),
+        }
     }
 
     fn wanted(&self, id: &str) -> impl Iterator<Item = &Wanted> {
@@ -184,6 +222,48 @@ impl Catalog {
         let named = self.wanted(id).filter_map(|wanted| wanted.name.clone()).filter(|name| !name.is_empty()).last();
         let name = named.or_else(|| head.map(|head| head.name.clone())).unwrap_or_else(|| id.to_owned());
         Some(Integration { id: id.to_owned(), name, metadata: None, methods })
+    }
+
+    /// The addresses that have to be asked for their models.
+    pub(super) fn places(&self) -> Vec<Place> {
+        let mut ids = vec![OPENROUTER];
+        for (id, wanted) in &self.wanted {
+            if wanted.discovery.is_some() && !ids.contains(&id.as_str()) {
+                ids.push(id);
+            }
+        }
+        ids.into_iter().filter_map(|id| self.place(id)).collect()
+    }
+
+    fn discovery(&self, id: &str) -> Option<&Discovery> {
+        self.wanted(id).filter_map(|wanted| wanted.discovery.as_ref()).last()
+    }
+
+    fn place(&self, id: &str) -> Option<Place> {
+        let connection = self.connection(id);
+        let mut provider = self.original(id, connection.as_ref()).unwrap_or_default();
+        for wanted in self.wanted(id) {
+            provider.overlay.add(&wanted.overlay);
+            provider.package = wanted.package.clone().unwrap_or(provider.package);
+        }
+        fill_address(&mut provider.overlay);
+        let key = match connection.and_then(|connection| connection.secret()) {
+            Some(Secret::Key { key, .. }) => Some(key),
+            _ => provider.overlay.setting("apiKey").map(str::to_owned),
+        };
+        let base = provider.overlay.setting("baseURL")?.trim_end_matches('/');
+        let url = match self.discovery(id) {
+            Some(Discovery { path: Some(path) }) => {
+                let base = reqwest::Url::parse(base).ok()?;
+                // The key is for this address and no other.
+                base.join(path).ok().filter(|url| url.origin() == base.origin())?.into()
+            }
+            Some(_) => Api::of(&provider.package).list(base),
+            // Without an account OpenRouter has nothing special to say.
+            None => key.as_ref().map(|_| format!("{base}/models/user?output_modalities=all"))?,
+        };
+        let headers = provider.overlay.headers.unwrap_or_default();
+        Some(Place { provider: id.to_owned(), url, api: Api::of(&provider.package), key, headers })
     }
 
     /// The account of `provider` that is in use.
@@ -256,6 +336,14 @@ impl Catalog {
             self.apply(wanted, &mut provider, &mut models);
         }
         models.retain(|_, model| model.is_chat());
+        if self.discovery(id).is_none()
+            && let Some(allowed) = self.listed.get(id)
+        {
+            // Not every account may use every model. Those that the user has described stay.
+            let allowed: HashSet<_> = allowed.iter().map(|found| found.id.as_str()).collect();
+            let is_named = |model: &str| self.wanted(id).any(|wanted| wanted.models.contains_key(model));
+            models.retain(|id, model| allowed.contains(model.name_there()) || is_named(id));
+        }
         for model in models.values_mut() {
             cloud::explain_cache(model);
             inherit(&provider, model);
@@ -297,6 +385,11 @@ impl Catalog {
             let settings = models.values_mut().filter_map(|model| model.overlay.settings.as_mut());
             settings.for_each(|settings| drop(settings.shift_remove("baseURL")));
         }
+        if wanted.discovery.is_some() {
+            for found in self.listed.get(&provider.id).iter().flat_map(|found| found.iter()) {
+                models.entry(found.id.clone()).or_insert_with(|| self.found(found, provider));
+            }
+        }
         for (id, value) in &wanted.models {
             let change = match WantedModel::deserialize(value) {
                 Ok(change) => change,
@@ -313,7 +406,11 @@ impl Catalog {
             let model = match models.get(id).filter(|_| !changed) {
                 Some(model) => model.clone(),
                 None => {
-                    let mut model = base.clone().unwrap_or_else(|| info::Model::new(&provider.id, id));
+                    let mut model = base.clone().unwrap_or_else(|| {
+                        let own = self.shelf.head(&provider.id).is_none() && source.is_none();
+                        let described = || self.described(change.model.as_deref().unwrap_or(id), provider);
+                        own.then(described).flatten().unwrap_or_else(|| info::Model::new(&provider.id, id))
+                    });
                     (model.id, model.provider) = (id.clone(), provider.id.clone());
                     if wanted.package.is_some() {
                         model.package = None;
@@ -326,6 +423,43 @@ impl Catalog {
             };
             models.insert(id.clone(), change.apply(model, base.as_ref(), provider));
         }
+    }
+
+    /// A model that an address lists, with what others know about it where the list says nothing.
+    fn found(&self, found: &Found, provider: &Provider) -> info::Model {
+        let mut model = self.described(&found.id, provider).unwrap_or_else(|| {
+            let mut model = info::Model::new(&provider.id, &found.id);
+            // One that cannot see must never get an image.
+            model.capabilities.input = vec!["text".to_owned()];
+            model
+        });
+        model.name = found.name.clone().unwrap_or(model.name);
+        model.capabilities.input = found.input.clone().unwrap_or(model.capabilities.input);
+        model.limit.context = found.context.unwrap_or(model.limit.context);
+        model.limit.output = found.output.unwrap_or(model.limit.output);
+        model
+    }
+
+    /// A model of an address that models.dev does not know, the way it is elsewhere.
+    fn described(&self, id: &str, provider: &Provider) -> Option<info::Model> {
+        let (prefix, bare) = id.split_once('/').map_or((None, id), |(prefix, bare)| (Some(prefix), bare));
+        let own = prefix.map(|prefix| {
+            OTHER_NAMES.iter().find(|(other, _)| *other == prefix).map_or(prefix, |(_, provider)| *provider)
+        });
+        let mut places = own.into_iter().chain(EXPERTS).flat_map(|by| [(by, id), (by, bare)]);
+        let known = places.find_map(|(by, id)| self.shelf.models(by).get(id).cloned())?;
+
+        let mut model = info::Model::new(&provider.id, id);
+        (model.name, model.family, model.time, model.status) = (known.name, known.family, known.time, known.status);
+        // The price may be another one.
+        model.limit = known.limit;
+        model.capabilities = Capabilities { freeform: None, ..known.capabilities };
+        model.capabilities.output = vec!["text".to_owned()];
+        if Api::of(&provider.package) == Api::ChatCompletions {
+            model.capabilities.input.retain(|kind| ["text", "image"].contains(&kind.as_str()));
+        }
+        model.variants = variants::of(&model, &provider.package, &Reasoning::like(&known.variants));
+        Some(model)
     }
 
     /// All models one can use, the newest first.

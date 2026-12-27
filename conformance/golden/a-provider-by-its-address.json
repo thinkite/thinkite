@@ -69,6 +69,14 @@
      "got": {
       "models": []
      }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      404,
+      null
+     ]
     }
    ],
    "events": {},
@@ -98,17 +106,41 @@
       "keys": 1,
       "models": [
        [
+        "deepseek/deepseek-v4-pro",
+        "DeepSeek V4 Pro",
+        1048576,
+        "text",
+        "none,low,high,max"
+       ],
+       [
         "small/one",
         "Small One",
-        64000
+        64000,
+        "text",
+        ""
        ],
        [
         "two",
         "Two",
-        200000
+        200000,
+        "text",
+        ""
        ]
       ]
      }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "Relay",
+       "api": "chat-completions",
+       "url": "<relay>/v1",
+       "models": []
+      }
+     ]
     }
    ],
    "events": {
@@ -484,16 +516,36 @@
       "models": [
        [
         "two",
-        "Two",
-        200000
+        "two",
+        200000,
+        "text,image",
+        "low,medium,high,xhigh,max"
        ],
        [
         "unlisted",
         "unlisted",
-        200000
+        200000,
+        "text,image",
+        "low,medium,high,xhigh,max"
        ]
       ]
      }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "My relay",
+       "api": "messages",
+       "url": "<relay>/anthropic/v1",
+       "models": [
+        "two",
+        "unlisted"
+       ]
+      }
+     ]
     }
    ],
    "events": {},
@@ -525,10 +577,25 @@
        [
         "writer",
         "Writer",
-        32000
+        32000,
+        "text",
+        ""
        ]
       ]
      }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "Like Google",
+       "api": "generate-content",
+       "url": "<relay>/v1beta",
+       "models": []
+      }
+     ]
     }
    ],
    "events": {},
@@ -538,7 +605,7 @@
    "step": "an address without a list",
    "calls": [
     {
-     "do": "note: {\"name\":\"Bare\",\"api\":\"responses\",\"url\":\"<relay>/bare\",\"models\":[\"x\"]}",
+     "do": "note: {\"name\":\"Bare\",\"api\":\"responses\",\"url\":\"<relay>/bare\",\"models\":[\"x\",\"gpt-5.6-luna\"]}",
      "status": 0,
      "got": [
       204,
@@ -558,12 +625,37 @@
       "keys": 1,
       "models": [
        [
+        "gpt-5.6-luna",
+        "GPT-5.6 Luna",
+        400000,
+        "text,image,pdf",
+        "none,low,medium,high,xhigh,max"
+       ],
+       [
         "x",
         "x",
-        200000
+        200000,
+        "text,image",
+        "low,medium,high"
        ]
       ]
      }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      200,
+      {
+       "name": "Bare",
+       "api": "responses",
+       "url": "<relay>/bare",
+       "models": [
+        "x",
+        "gpt-5.6-luna"
+       ]
+      }
+     ]
     }
    ],
    "events": {},
@@ -578,6 +670,14 @@
      "got": {
       "models": []
      }
+    },
+    {
+     "do": "note: saved",
+     "status": 0,
+     "got": [
+      404,
+      null
+     ]
     },
     {
      "do": "note: file",

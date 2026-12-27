@@ -7,6 +7,7 @@ pub mod custom;
 pub mod failure;
 mod feed;
 pub mod info;
+mod lists;
 mod package;
 mod shelf;
 mod source;

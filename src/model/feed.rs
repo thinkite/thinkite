@@ -12,6 +12,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Catalog;
 use super::catalog::Picky;
+use super::lists::Lists;
 use super::shelf::Shelf;
 use super::workspace::Workspace;
 use crate::account::store::Store;
@@ -36,6 +37,7 @@ pub struct Models {
     bus: Bus,
     pub accounts: Arc<Store>,
     workspace: Workspace,
+    lists: Lists,
     pub client: reqwest::Client,
     picky: Picky,
 }
@@ -47,7 +49,8 @@ impl Models {
         let stored = std::fs::read(&file).ok().and_then(|packed| Shelf::unpack(packed).ok());
         let shelf = RwLock::new(Arc::new(stored.unwrap_or_else(Shelf::bundled)));
         let workspace = Workspace::new(accounts.clone(), client.clone());
-        Self { shelf, file, home: paths.home.clone(), db, bus, accounts, workspace, client, picky: Picky::default() }
+        let (home, lists, picky) = (paths.home.clone(), Lists::new(client.clone()), Picky::default());
+        Self { shelf, file, home, db, bus, accounts, workspace, lists, client, picky }
     }
 
     /// What can be used with these settings.
@@ -63,17 +66,32 @@ impl Models {
         let shelf = self.shelf.read().unwrap().clone();
         let mut catalog = Catalog::new(entries, shelf, self.accounts.all(), offer, recent, self.home.clone());
         catalog.picky = self.picky.clone();
+        catalog.listed = self.lists.at(catalog.places()).await;
         Ok(catalog)
     }
 
-    /// Notices when the workspace of the user gets or loses models.
-    pub async fn follow_workspace(self: Arc<Self>, stop: CancellationToken) {
-        while let Some(is_new) = stop.run_until_cancelled(self.workspace.renew()).await {
-            if is_new {
-                for kind in ["provider.updated", "model.updated"] {
-                    self.bus.publish(Event::new(kind, json!({})));
-                }
+    /// Notices when the workspace of the user or an address gets or loses models.
+    pub async fn follow_providers(self: Arc<Self>, stop: CancellationToken) {
+        let workspace = async {
+            loop {
+                self.announce(self.workspace.renew().await);
             }
+        };
+        let lists = async {
+            loop {
+                self.announce(self.lists.renew().await);
+            }
+        };
+        tokio::select! {
+            () = stop.cancelled() => {}
+            () = workspace => {}
+            () = lists => {}
+        }
+    }
+
+    fn announce(&self, is_new: bool) {
+        for kind in ["provider.updated", "model.updated"].into_iter().filter(|_| is_new) {
+            self.bus.publish(Event::new(kind, json!({})));
         }
     }
 

@@ -153,7 +153,7 @@ export default [
       if (url.pathname.startsWith("/bare")) return new Response("", { status: 404 })
       if (!key?.endsWith("sk-made-up")) return new Response("", { status: 401 })
       if (url.pathname === "/v1beta/models") return Response.json({ models: [{ name: "models/writer", displayName: "Writer", inputTokenLimit: 32000, supportedGenerationMethods: ["generateContent"] }, { name: "models/numbers", supportedGenerationMethods: ["embedContent"] }] })
-      if (url.pathname.endsWith("/models")) return Response.json({ data: [{ id: "small/one", name: "Small One", context_length: 64000 }, { id: "two", display_name: "Two" }, { nothing: 1 }] })
+      if (url.pathname.endsWith("/models")) return Response.json({ data: [{ id: "small/one", name: "Small One", context_length: 64000 }, { id: "two", display_name: "Two" }, { id: "deepseek/deepseek-v4-pro" }, { id: "numbers", type: "embedding" }, { nothing: 1 }] })
       return fetch(t.model.url + url.pathname.replace("/v1", ""), { method: "POST", headers: { "content-type": "application/json" }, body: await request.text() })
     } })
     const at = `http://127.0.0.1:${relay.port}`, own = "/api/experimental/provider/custom-relay"
@@ -162,7 +162,8 @@ export default [
       const provider = (await t.quiet("GET", t.at("/api/provider"))).find((p: any) => p.id === "custom-relay")
       const integration = (await t.quiet("GET", t.at("/api/integration"))).find((i: any) => i.id === "custom-relay")
       const models = (await t.quiet("GET", t.at("/api/model"))).filter((m: any) => m.providerID === "custom-relay")
-      t.note("shown", { name: provider?.name, package: provider?.package, address: provider?.settings?.baseURL.replace(at, "<relay>"), keys: integration?.connections.length, models: models.map((m: any) => [m.id, m.name, m.limit.context]) })
+      t.note("shown", { name: provider?.name, package: provider?.package, address: provider?.settings?.baseURL.replace(at, "<relay>"), keys: integration?.connections.length, models: models.map((m: any) => [m.id, m.name, m.limit.context, m.capabilities.input.join(), m.variants.map((v: any) => v.id).join()]) })
+      const saved = await t.server.fetch("GET", own); t.note("saved", JSON.parse(JSON.stringify([saved.status, saved.status === 200 ? saved.body : null]).replaceAll(at, "<relay>")))
     }
     try {
       await t.step("mistakes", async () => {
@@ -173,8 +174,22 @@ export default [
       await t.step("talk", async () => { asked.length = 0; const s = (await t.server.fetch("POST", "/api/session", { title: "Talk", location: { directory: t.server.project }, model: { providerID: "custom-relay", id: "small/one" } })).body.data; await t.server.fetch("POST", `/api/session/${s.id}/prompt`, { text: "hello relay" }); await t.idle(s.id); t.note("asked", [...new Set(asked)]) })
       await t.step("change it and keep the key", async () => { await save({ name: "My relay", api: "messages", url: `${at}/anthropic`, models: ["two", "unlisted"] }); await shown() })
       await t.step("one that speaks like Google", async () => { await save({ name: "Like Google", api: "generate-content", url: `${at}/v1beta` }); await shown() })
-      await t.step("an address without a list", async () => { await save({ name: "Bare", api: "responses", url: `${at}/bare`, models: ["x"] }); await shown() })
+      await t.step("an address without a list", async () => { await save({ name: "Bare", api: "responses", url: `${at}/bare`, models: ["x", "gpt-5.6-luna"] }); await shown() })
       await t.step("remove it", async () => { await t.server.fetch("DELETE", own); await shown(); t.note("file", fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8").includes("custom-relay")) })
     } finally { relay.stop(true) }
+  }),
+  scenario("only the models an OpenRouter account can use", async (t) => {
+    const asked: string[] = []
+    const router = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch(request) {
+      const url = new URL(request.url), key = request.headers.get("authorization"); asked.push(`${url.pathname}${url.search} ${key}`)
+      return key === "Bearer sk-made-up" ? Response.json({ data: [{ id: "deepseek/deepseek-v4-pro" }, { id: "not/in-the-catalog" }] }) : new Response("", { status: 401 })
+    } })
+    const shown = async () => { const models = (await t.quiet("GET", t.at("/api/model"))).filter((m: any) => m.providerID === "openrouter").map((m: any) => m.id); t.note("models", models.length > 9 ? "all" : models); t.note("asked", asked.splice(0)) }
+    const key = async (key: string) => { await t.server.fetch("POST", "/api/integration/openrouter/connect/key", { key }); await shown() }
+    try {
+      await t.step("no account", async () => { fs.writeFileSync(path.join(t.server.home, "config/opencode.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8")), providers: { ...JSON.parse(fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8")).providers, openrouter: { settings: { baseURL: `http://127.0.0.1:${router.port}/api/v1` }, models: { "openai/gpt-5.6-luna": {} } } } })); await Bun.sleep(1500); await shown() })
+      await t.step("a wrong key", () => key("wrong"))
+      await t.step("an account", () => key("sk-made-up"))
+    } finally { router.stop(true) }
   }),
 ]

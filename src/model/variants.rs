@@ -64,6 +64,14 @@ impl Reasoning {
         Self { supported: true, usual_levels: true, ..Self::default() }
     }
 
+    /// For a model that has these variants at another provider.
+    pub fn like(variants: &[Variant]) -> Self {
+        let levels = variants.iter().map(|variant| variant.id.clone()).filter(|id| id != "thinking");
+        let levels: Vec<_> = levels.collect();
+        let effort = levels.iter().any(|level| level != "none").then_some(levels);
+        Self { supported: !variants.is_empty(), toggle: effort.is_none(), effort, ..Self::default() }
+    }
+
     /// The variant that is the same as saying nothing.
     pub fn usual<'a>(&self, variants: &'a [Variant]) -> Option<&'a str> {
         let id = match self.default.as_ref().filter(|_| self.supported)? {

@@ -12,7 +12,7 @@ use super::place::at;
 use crate::account::method::Method;
 use crate::account::store::Secret;
 use crate::account::{Integration, in_order};
-use crate::config::Patch;
+use crate::config::{Entry, Patch};
 use crate::error::{Error, Result};
 use crate::form::Answer;
 use crate::model::Catalog;
@@ -67,6 +67,16 @@ pub async fn save_provider(
         Integration::forget(&models.accounts, &id, Some(&account)).await?;
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// What was saved for a provider, except its key.
+pub async fn saved_provider(State(app): super::State, Here(location): Here, Item(id): Item) -> Result<Json<Custom>> {
+    let entries = app.config.entries(&location.directory).await?;
+    let mut saved = entries.iter().rev().filter_map(|entry| match entry {
+        Entry::Document { info, .. } => Custom::read(info.providers.as_ref()?.get(&id)?),
+        Entry::Directory { .. } => None,
+    });
+    saved.next().map(Json).ok_or(Error::ProviderNotFound(id))
 }
 
 pub async fn remove_provider(State(app): super::State, Item(id): Item) -> Result<StatusCode> {
