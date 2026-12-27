@@ -92,6 +92,16 @@ impl Config {
         Ok(())
     }
 
+    /// Switches a tool server on or off in `file`, the settings file that has it.
+    pub fn switch_server(&self, file: &Path, name: &str, is_on: bool) -> Result<()> {
+        {
+            let _alone = self.editing.lock().unwrap();
+            edit::switch(file, name, is_on)?;
+        }
+        self.refresh();
+        Ok(())
+    }
+
     /// Reads again what changed since the last time, and tells about it.
     fn refresh(&self) {
         let mut folders = self.folders.lock().unwrap();

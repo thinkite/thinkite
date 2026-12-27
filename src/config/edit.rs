@@ -61,21 +61,45 @@ fn model_name<'de, D: Deserializer<'de>>(input: D) -> Result<String, D::Error> {
 pub fn apply(folder: &Path, patch: &Patch) -> Result<()> {
     let existing = NAMES.iter().rev().map(|name| folder.join(name)).find(|file| file.is_file());
     let file = existing.unwrap_or_else(|| folder.join("thinkite.jsonc"));
-    let text = if file.exists() { fs::read_to_string(&file)? } else { "{}\n".to_owned() };
-    let mut text = edit(&text, patch).with_context(|| format!("cannot change {}", file.display()))?;
+    fs::create_dir_all(folder)?;
+    change(&file, |root| edit(root, patch))
+}
+
+/// Switches a tool server on or off in the file that has it.
+pub fn switch(file: &Path, server: &str, is_on: bool) -> Result<()> {
+    change(file, |root| switch_in(root, server, is_on))
+}
+
+fn change(file: &Path, edit: impl FnOnce(&CstObject) -> Result<()>) -> Result<()> {
+    let text = if file.exists() { fs::read_to_string(file)? } else { "{}\n".to_owned() };
+    let mut text = changed(&text, edit).with_context(|| format!("cannot change {}", file.display()))?;
     if !text.ends_with('\n') {
         text.push('\n');
     }
-    fs::create_dir_all(folder)?;
     Ok(fs::write(file, text)?)
 }
 
-fn edit(text: &str, patch: &Patch) -> Result<String> {
+fn changed(text: &str, edit: impl FnOnce(&CstObject) -> Result<()>) -> Result<String> {
     let file = CstRootNode::parse(text, &SYNTAX)?;
-    let root = file.object_value_or_create().context("the file does not hold an object")?;
+    edit(&file.object_value_or_create().context("the file does not hold an object")?)?;
+    Ok(file.to_string())
+}
+
+fn switch_in(root: &CstObject, server: &str, is_on: bool) -> Result<()> {
+    let servers = root.object_value("mcp").and_then(|mcp| mcp.object_value("servers"));
+    let server = servers.and_then(|servers| servers.object_value(server)).context("the server is not in it")?;
+    if is_on {
+        remove(&server, "disabled");
+    } else {
+        set(&server, "disabled", true.into());
+    }
+    Ok(())
+}
+
+fn edit(root: &CstObject, patch: &Patch) -> Result<()> {
     match &patch.shell {
-        Some(Some(shell)) => set(&root, "shell", shell.as_str().into()),
-        Some(None) => remove(&root, "shell"),
+        Some(Some(shell)) => set(root, "shell", shell.as_str().into()),
+        Some(None) => remove(root, "shell"),
         None => {}
     }
     for (name, agent) in &patch.agents {
@@ -83,7 +107,7 @@ fn edit(text: &str, patch: &Patch) -> Result<String> {
             Some(Some(model)) => {
                 set(&root.object_value_or_set("agents").object_value_or_set(name), "model", model.0.as_str().into());
             }
-            Some(None) => remove_agent_model(&root, name),
+            Some(None) => remove_agent_model(root, name),
             None => {}
         }
     }
@@ -94,7 +118,7 @@ fn edit(text: &str, patch: &Patch) -> Result<String> {
                 let Some(providers) = root.object_value("providers") else { continue };
                 remove(&providers, id);
                 if providers.properties().is_empty() {
-                    remove(&root, "providers");
+                    remove(root, "providers");
                 }
             }
         }
@@ -108,7 +132,7 @@ fn edit(text: &str, patch: &Patch) -> Result<String> {
         }
         None => {}
     }
-    Ok(file.to_string())
+    Ok(())
 }
 
 /// Also removes what is empty afterwards.
@@ -161,20 +185,44 @@ mod tests {
     use serde_json::json;
 
     fn after(text: &str, patch: serde_json::Value) -> String {
-        edit(text, &serde_json::from_value(patch).unwrap()).unwrap()
+        with(text, &serde_json::from_value(patch).unwrap())
+    }
+
+    fn with(text: &str, patch: &Patch) -> String {
+        changed(text, |root| edit(root, patch)).unwrap()
     }
 
     #[test]
     fn keeps_comments_and_removes_what_is_empty() {
         let text = "{\n  // keep me\n  \"username\": \"you\"\n}\n";
-        let with = after(text, json!({"agents": {"build": {"model": "a/b"}}}));
-        assert!(with.contains("// keep me") && with.contains("\"model\": \"a/b\""), "{with}");
-        assert_eq!(after(&with, json!({"agents": {"build": {"model": null}}})), text);
+        let new = after(text, json!({"agents": {"build": {"model": "a/b"}}}));
+        assert!(new.contains("// keep me") && new.contains("\"model\": \"a/b\""), "{new}");
+        assert_eq!(after(&new, json!({"agents": {"build": {"model": null}}})), text);
 
         let provider = |value| Patch::provider("mine", value);
-        let with = edit(text, &provider(Some(json!({"name": "Mine", "models": {"a/b": {"limit": {"context": 8}}}}))));
-        let with = with.unwrap();
-        assert!(with.contains("// keep me") && with.contains("\"context\": 8"), "{with}");
-        assert_eq!(edit(&with, &provider(None)).unwrap(), text);
+        let new = with(text, &provider(Some(json!({"name": "Mine", "models": {"a/b": {"limit": {"context": 8}}}}))));
+        assert!(new.contains("// keep me") && new.contains("\"context\": 8"), "{new}");
+        assert_eq!(with(&new, &provider(None)), text);
+    }
+
+    #[test]
+    fn switches_a_server() {
+        let text = r#"{
+  "mcp": {
+    "servers": {
+      // keep me
+      "docs": {
+        "type": "remote",
+        "url": "https://a.com/{env:KEY}" // and me
+      },
+      "files": { "type": "local", "command": ["files"] }
+    }
+  }
+}
+"#;
+        let off = changed(text, |root| switch_in(root, "docs", false)).unwrap();
+        assert_eq!(off, text.replace("\" // and me", "\", // and me\n        \"disabled\": true"));
+        assert_eq!(changed(&off, |root| switch_in(root, "docs", true)).unwrap(), text);
+        assert!(changed(text, |root| switch_in(root, "nobody", false)).is_err());
     }
 }

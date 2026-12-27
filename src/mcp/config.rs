@@ -1,6 +1,7 @@
 //! The tool servers in the settings.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::Duration;
 
 use indexmap::IndexMap;
@@ -198,6 +199,17 @@ pub fn servers(entries: &[Entry]) -> IndexMap<String, Server> {
         (name, Server { timeout: server.timeout.or(usual), ..server }.with_known_quirks())
     };
     servers.into_iter().map(complete).collect()
+}
+
+/// The settings file that has the server which counts, or `None` in it for one that was given directly.
+pub fn file_of<'a>(entries: &'a [Entry], name: &str) -> Option<Option<&'a Path>> {
+    entries.iter().rev().find_map(|entry| match entry {
+        Entry::Document { path, info } => {
+            let server = info.mcp.as_ref()?.get("servers")?.get(name)?;
+            Server::deserialize(server).is_ok().then_some(path.as_deref())
+        }
+        Entry::Directory { .. } => None,
+    })
 }
 
 /// Hosted servers with a script tool of their own offer their plain tools at this address. Nothing if the address in

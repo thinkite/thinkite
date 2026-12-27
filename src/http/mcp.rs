@@ -7,11 +7,11 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::input::{Here, Item, Query};
+use super::input::{self, Here, Item, Query};
 use super::place::at;
 use super::sites::may_connect;
-use crate::error::Result;
-use crate::mcp::attend;
+use crate::error::{Error, Result};
+use crate::mcp::{attend, config};
 
 /// The longest message of a client, in bytes.
 const MAX_MESSAGE: usize = 16 * 1024 * 1024;
@@ -33,6 +33,31 @@ pub async fn connect(State(app): super::State, Here(location): Here, Item(name):
 
 pub async fn disconnect(State(app): super::State, Here(location): Here, Item(name): Item) -> Result<StatusCode> {
     app.engine.servers.at(&location).await?.disconnect(&name).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct Switch {
+    disabled: bool,
+}
+
+/// Switches a server on or off for good, in the settings file that has it.
+pub async fn switch(
+    State(app): super::State,
+    Here(location): Here,
+    Item(name): Item,
+    input::Json(Switch { disabled }): input::Json<Switch>,
+) -> Result<StatusCode> {
+    let entries = app.config.entries(&location.directory).await?;
+    let file = config::file_of(&entries, &name).ok_or_else(|| Error::ToolServerNotFound(name.clone()))?;
+    let file = file.ok_or_else(|| Error::Invalid {
+        message: format!("{name} comes from THINKITE_CONFIG_CONTENT and can only be switched there."),
+        kind: None,
+        field: None,
+    })?;
+    app.config.switch_server(file, &name, !disabled)?;
+    // The answer comes when the new settings are in effect.
+    app.engine.servers.at(&location).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

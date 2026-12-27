@@ -179,6 +179,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/integration/{item}/connect/oauth/{attempt}/complete", post(account::complete_oauth))
         .route("/api/mcp", get(mcp::list))
         .route("/api/mcp/resource", get(mcp::resources))
+        .route("/api/experimental/mcp/{item}", patch(mcp::switch))
         .route("/api/experimental/mcp/{item}/connect", post(mcp::connect))
         .route("/api/experimental/mcp/{item}/disconnect", post(mcp::disconnect))
         .route("/api/experimental/client-mcp", get(mcp::client))

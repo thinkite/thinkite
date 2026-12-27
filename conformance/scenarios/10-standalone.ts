@@ -144,6 +144,33 @@ export default [
     return { mcp: { servers: { local: { type: "local", command }, spare: { type: "local", command, disabled: true }, broken: { type: "local", command: ["false"], disabled: true } } } }
   }),
 
+  scenario("switch a tool server for good", async (t) => {
+    const own = "/api/experimental/mcp", global = path.join(t.server.home, "config/thinkite.jsonc"), text = () => fs.readFileSync(global, "utf8")
+    const servers = (file: string) => JSON.parse(fs.readFileSync(file, "utf8")).mcp.servers
+    const show = async () => {
+      const status = async (at: string) => {
+        let all: [string, string][] = []
+        await t.server.until("no server to be connecting", async () => (all = (await t.quiet("GET", at)).map((s: any) => [s.name, s.status.status])).every(([, status]) => status !== "pending"))
+        return all
+      }
+      const off = (file: string) => Object.entries<any>(servers(file)).map(([name, server]) => [name, server.disabled ?? null])
+      t.note("shown", { here: await status(t.at("/api/mcp")), elsewhere: await status(t.at("/api/mcp", t.server.root)), global: off(global), project: off(t.file("thinkite.json")) })
+    }
+    const turn = (name: string, disabled: boolean) => t.call("PATCH", t.at(`${own}/${name}`), { disabled })
+    // The project has a server of its own, and one that hides that of the user.
+    const server = { type: "local", command: [process.execPath, path.join(import.meta.dir, "../fixtures/mcp-command.ts")] }
+    fs.writeFileSync(global, JSON.stringify({ mcp: { servers: { shared: server, both: server } } }))
+    fs.writeFileSync(t.file("thinkite.json"), JSON.stringify({ mcp: { servers: { mine: server, both: server } } }))
+    await t.step("all on", show)
+    await t.step("one of the user, off everywhere", async () => { await turn("shared", true); await show() })
+    await t.step("one of the project", async () => { await turn("mine", true); await show() })
+    await t.step("one in both counts where it is used", async () => { await turn("both", true); await show() })
+    await t.step("off already", async () => { const before = text(); await turn("shared", true); t.note("same file", before === text()) })
+    await t.step("still off after a restart", async () => { await t.server.kill("SIGTERM"); await t.server.start(); await show() })
+    await t.step("on again", async () => { await turn("shared", false); await turn("mine", false); await turn("both", false); await show() })
+    await t.step("not possible", async () => { await turn("nobody", true); await t.call("PATCH", t.at(`${own}/shared`), {}) })
+  }),
+
   scenario("a provider by its address", async (t) => {
     const asked: string[] = []
     // Has a list of models behind a key, and passes on what is said to the model.
