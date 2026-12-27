@@ -43,38 +43,42 @@ pub struct Custom {
     models: Vec<String>,
 }
 
-/// What the address says about one of its models. Only the ID is certain.
-#[derive(Debug, Deserialize)]
-struct Listed {
-    id: String,
-    #[serde(alias = "display_name", alias = "displayName")]
-    name: Option<Value>,
-    #[serde(alias = "context_window", alias = "max_model_len", alias = "max_input_tokens", alias = "inputTokenLimit")]
-    context_length: Option<Value>,
-}
+/// Some addresses say what a model is for. These are not for talking.
+const OTHER_KINDS: [&str; 11] = [
+    "decision",
+    "embedding",
+    "embeddings",
+    "evaluation",
+    "extraction",
+    "image",
+    "realtime",
+    "reranking",
+    "speech",
+    "transcription",
+    "video",
+];
 
-/// Google calls the ID a name, and also lists models that do not write text.
-fn like_the_others(mut model: Value) -> Option<Value> {
-    let writes =
-        model["supportedGenerationMethods"].as_array().is_none_or(|ways| ways.contains(&json!("generateContent")));
-    let id = model["name"].as_str()?.trim_start_matches("models/").to_owned();
-    let fields = model.as_object_mut().filter(|_| writes)?;
-    fields.remove("name");
-    fields.insert("id".to_owned(), id.into());
-    Some(model)
-}
-
-impl Listed {
-    fn settings(&self) -> Value {
-        let mut model = json!({});
-        if let Some(name) = self.name.as_ref().and_then(Value::as_str).filter(|name| !name.is_empty()) {
-            model["name"] = name.into();
-        }
-        if let Some(size) = self.context_length.as_ref().and_then(Value::as_u64).filter(|size| *size > 0) {
-            model["limit"] = json!({"context": size});
-        }
-        model
+/// A model that the address lists, and its settings here. Only the ID is certain, and everybody has other names for the
+/// rest. Nothing if one cannot talk to it.
+fn listed(model: &Value) -> Option<(String, Value)> {
+    // Google calls the ID a name.
+    let id = model["id"].as_str().or_else(|| model["name"].as_str()?.strip_prefix("models/"))?;
+    let ways = model["supportedGenerationMethods"].as_array();
+    let writes = ways.is_none_or(|ways| ways.contains(&json!("generateContent")));
+    if !writes || model["type"].as_str().is_some_and(|kind| OTHER_KINDS.contains(&kind)) {
+        return None;
     }
+    let mut settings = json!({});
+    let mut names = ["name", "display_name", "displayName"].iter().filter_map(|key| model[key].as_str());
+    if let Some(name) = names.find(|name| !name.is_empty() && !name.starts_with("models/")) {
+        settings["name"] = name.into();
+    }
+    let sizes = ["context_length", "context_window", "max_model_len", "max_input_tokens", "inputTokenLimit"];
+    let mut sizes = sizes.iter().map(|key| &model[key]).chain([&model["limit"]["context"]]).filter_map(Value::as_u64);
+    if let Some(size) = sizes.find(|size| *size > 0) {
+        settings["limit"] = json!({"context": size});
+    }
+    Some((id.to_owned(), settings))
 }
 
 impl Custom {
@@ -99,15 +103,16 @@ impl Custom {
         let base = self.base()?;
         let listed = self.list(client, &base, key).await?;
         let named: Vec<_> = self.models.iter().map(|id| id.trim()).filter(|id| !id.is_empty()).collect();
-        let models: IndexMap<&str, Value> = match (&listed, named.is_empty()) {
-            (Ok(listed), true) => listed.iter().map(|model| (model.id.as_str(), model.settings())).collect(),
+        let models: IndexMap<String, Value> = match (listed, named.is_empty()) {
+            (Ok(listed), true) => listed,
             (Err(problem), true) => {
                 let message = format!("{problem} Enter the IDs of its models.");
                 return Err(Error::Field { message, field: "models" });
             }
             (listed, false) => {
-                let known = |id: &str| listed.as_ref().ok()?.iter().find(|model| model.id == id);
-                named.into_iter().map(|id| (id, known(id).map_or_else(|| json!({}), Listed::settings))).collect()
+                let mut known = listed.unwrap_or_default();
+                let mut settings = |id: &str| known.swap_remove(id).unwrap_or_else(|| json!({}));
+                named.into_iter().map(|id| (id.to_owned(), settings(id))).collect()
             }
         };
         Ok(json!({
@@ -124,7 +129,7 @@ impl Custom {
         client: &reqwest::Client,
         base: &str,
         key: Option<&str>,
-    ) -> Result<std::result::Result<Vec<Listed>, String>> {
+    ) -> Result<std::result::Result<IndexMap<String, Value>, String>> {
         let place = format!("{base}/models");
         let request = match self.api {
             Api::Messages => client.get(format!("{place}?limit=1000")).header("anthropic-version", "2023-06-01"),
@@ -149,18 +154,9 @@ impl Custom {
             status if !status.is_success() => return Ok(Err(format!("{place} answered with {}.", status.as_u16()))),
             _ => {}
         }
-        let listed = async {
-            let mut body: Value = answer.json().await?;
-            let models = match self.api {
-                Api::GenerateContent => serde_json::from_value::<Vec<Value>>(body["models"].take())?
-                    .into_iter()
-                    .filter_map(like_the_others)
-                    .collect(),
-                _ => serde_json::from_value::<Vec<Value>>(body["data"].take())?,
-            };
-            anyhow::Ok(models.iter().filter_map(|model| Listed::deserialize(model).ok()).collect::<Vec<_>>())
-        };
-        let listed = listed.await.unwrap_or_default();
+        let body: Value = answer.json().await.unwrap_or_default();
+        let models = if matches!(self.api, Api::GenerateContent) { &body["models"] } else { &body["data"] };
+        let listed: IndexMap<_, _> = models.as_array().into_iter().flatten().filter_map(listed).collect();
         Ok(if listed.is_empty() { Err(format!("{place} lists no models.")) } else { Ok(listed) })
     }
 }
@@ -188,6 +184,32 @@ mod tests {
         }
         for url in ["", "a.b/v1", "file:///etc"] {
             assert_eq!(base("messages", url), None, "{url}");
+        }
+    }
+
+    #[test]
+    fn reads_what_different_addresses_say_about_a_model() {
+        for (model, expected) in [
+            (json!({"id": "a"}), Some(("a", json!({})))),
+            (
+                json!({"id": "a/b", "name": "B", "display_name": "Bee", "context_length": 9, "context_window": 8}),
+                Some(("a/b", json!({"name": "B", "limit": {"context": 9}}))),
+            ),
+            (
+                json!({"id": "go", "type": "chat", "limit": {"context": 7}}),
+                Some(("go", json!({"limit": {"context": 7}}))),
+            ),
+            (json!({"id": "claude", "type": "model", "context_window": 0}), Some(("claude", json!({})))),
+            (
+                json!({"name": "models/gemini", "displayName": "Gemini", "inputTokenLimit": 6}),
+                Some(("gemini", json!({"name": "Gemini", "limit": {"context": 6}}))),
+            ),
+            (json!({"name": "models/numbers", "supportedGenerationMethods": ["embedContent"]}), None),
+            (json!({"id": "numbers", "type": "embedding"}), None),
+            (json!({"nothing": 1}), None),
+        ] {
+            let expected = expected.map(|(id, settings)| (id.to_owned(), settings));
+            assert_eq!(listed(&model), expected, "{model}");
         }
     }
 }
