@@ -97,7 +97,7 @@ impl Files {
         };
         self.hidden.iter().for_each(|folder| add(&mut entries, folder));
         let above = self.switches.content.as_ref().and_then(|text| {
-            let place = self.here.join("OC_SLIM_CONFIG_CONTENT");
+            let place = self.here.join("THINKITE_CONFIG_CONTENT");
             settings(&self.fill_in(text, &place, &mut vec![]), &place)
         });
         let above = above.map(|info| Entry::Document { path: None, info });

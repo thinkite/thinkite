@@ -1,5 +1,5 @@
-// Checks `oc-slim run`, which has no server and so no place in the other tests.
-//   bun conformance/errand.ts target/debug/oc-slim [part of a name]
+// Checks `thinkite run`, which has no server and so no place in the other tests.
+//   bun conformance/errand.ts target/debug/thinkite [part of a name]
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
@@ -32,7 +32,7 @@ class Place {
     const dirs = Object.fromEntries(["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [`XDG_${name}_HOME`, path.join(this.root, `xdg-${name}`)]))
     return Bun.spawn([path.resolve(program!), "run", ...args], {
       cwd: this.project,
-      env: { PATH, HOME: this.root, TMPDIR: os.tmpdir(), ...dirs, OC_SLIM_CONFIG_DIR: path.join(this.root, "config"), OC_SLIM_DISABLE_MODELS_FETCH: "1" },
+      env: { PATH, HOME: this.root, TMPDIR: os.tmpdir(), ...dirs, THINKITE_CONFIG_DIR: path.join(this.root, "config"), THINKITE_DISABLE_MODELS_FETCH: "1" },
       stdin: new Blob([input]), stdout: "pipe", stderr: "pipe",
     })
   }

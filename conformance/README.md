@@ -7,8 +7,8 @@ a separate process, answer its model requests with a fake model, and use only it
 
 ```sh
 cargo build
-bun conformance/run.ts --server "$PWD/target/debug/oc-slim serve --port {port}" --prefix OC_SLIM
-bun conformance/run.ts --server "…" --prefix OC_SLIM --only "text reply,permission"
+bun conformance/run.ts --server "$PWD/target/debug/thinkite serve --port {port}" --prefix THINKITE
+bun conformance/run.ts --server "…" --prefix THINKITE --only "text reply,permission"
 ```
 
 `--server` is the command that starts the server. `{port}` is replaced. `--prefix` names its environment variables
@@ -37,8 +37,8 @@ two places that name the same message still have to name the same message.
 ## Compare with the released opencode
 
 ```sh
-bun conformance/official.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
-bun conformance/official.ts "…" OC_SLIM "a part of a name"
+bun conformance/official.ts "$PWD/target/debug/thinkite serve --port {port}" THINKITE
+bun conformance/official.ts "…" THINKITE "a part of a name"
 ```
 
 The recording above comes from a trimmed copy, and from one made-up model and a new database. `official/` asks what those cannot
@@ -50,41 +50,41 @@ again, with opencode 2.6.7 installed (it runs in folders of its own):
 bun conformance/official.ts --record
 ```
 
-## Where oc-slim differs on purpose
+## Where thinkite differs on purpose
 
 What `execute` tells the model, pictures only being shown when a script asks for them with `image()`, and one system prompt for
-every model are oc-slim's own.
-The recordings therefore come from oc-slim where the two differ. That is the name in the system prompt and of some tools, the missing
+every model are thinkite's own.
+The recordings therefore come from thinkite where the two differ. That is the name in the system prompt and of some tools, the missing
 skills `opencode` and `report`, and what the model hears after a restart. The scenarios `model request`, `what tools give a script`,
 `a script finds its tools` and `what the model hears of a script` differ in more. To record one anew:
 
 ```sh
-bun conformance/run.ts --server "…" --prefix OC_SLIM --only "model request" --record
-bun conformance/official.ts "…" OC_SLIM "tools and prompts by model" --on-purpose
+bun conformance/run.ts --server "…" --prefix THINKITE --only "model request" --record
+bun conformance/official.ts "…" THINKITE "tools and prompts by model" --on-purpose
 ```
 
-## `oc-slim run`
+## `thinkite run`
 
 ```sh
-bun conformance/errand.ts target/debug/oc-slim
+bun conformance/errand.ts target/debug/thinkite
 ```
 
 It has no server, so it has tests of its own: what is printed, permissions, work in the background, going on with a session,
 and being stopped.
 
-## `oc-slim serve` and `oc-slim stop`
+## `thinkite serve` and `thinkite stop`
 
 ```sh
-bun conformance/service.ts target/debug/oc-slim
+bun conformance/service.ts target/debug/thinkite
 ```
 
 What clients on the same computer rely on: the entry that says where the server is, one server for each database, going on after a crash,
-and `oc-slim run` beside a server.
+and `thinkite run` beside a server.
 
 ## Terminals
 
 ```sh
-bun conformance/terminal.ts target/debug/oc-slim
+bun conformance/terminal.ts target/debug/thinkite
 ```
 
 They have an interface of their own: coming back, several clients, editors, what is left when one closes, and tickets.
@@ -92,8 +92,8 @@ They have an interface of their own: coming back, several clients, editors, what
 ## Random order
 
 ```sh
-bun conformance/random.ts --server "…" --prefix OC_SLIM --seeds 1-30
-bun conformance/random.ts --server "…" --prefix OC_SLIM --seeds 101-115 --crash
+bun conformance/random.ts --server "…" --prefix THINKITE --seeds 1-30
+bun conformance/random.ts --server "…" --prefix THINKITE --seeds 101-115 --crash
 ```
 
 Clicks at random in several sessions, sometimes at the same moment and sometimes with a crash in between, and then checks
@@ -102,7 +102,7 @@ nine rules, such as "a withdrawn message never reaches the model". A seed repeat
 ## At the same moment
 
 ```sh
-bun conformance/races.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
+bun conformance/races.ts "$PWD/target/debug/thinkite serve --port {port}" THINKITE
 ```
 
 Deletes sessions while they work and get messages, and kills the server at random moments. Afterwards nothing may be left
@@ -112,9 +112,9 @@ over or open.
 
 ```sh
 cargo build --features pauses --target-dir target/pauses
-bun conformance/order.ts "$PWD/target/pauses/debug/oc-slim serve --port {port}" OC_SLIM
-bun conformance/random.ts --server "env PAUSE_SEED={seed} $PWD/target/pauses/debug/oc-slim serve --port {port}" \
-    --prefix OC_SLIM --seeds 1-30
+bun conformance/order.ts "$PWD/target/pauses/debug/thinkite serve --port {port}" THINKITE
+bun conformance/random.ts --server "env PAUSE_SEED={seed} $PWD/target/pauses/debug/thinkite serve --port {port}" \
+    --prefix THINKITE --seeds 1-30
 ```
 
 Some mistakes only show if a message or a stop comes in at the worst moment. With the feature `pauses` the server can be held at
@@ -149,7 +149,7 @@ it adds up the memory of the server and everything it has started. `--long` has 
 The numbers in the README are from December 2026, five runs each (three with `--long`), on 2 cores of an x64 server.
 
 ```bash
-python3 conformance/memory.py --sessions 1,5,10 oc-slim=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
+python3 conformance/memory.py --sessions 1,5,10 thinkite=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
 ```
 
 `bun conformance/install.ts` tests `install.sh` with a download from this computer.

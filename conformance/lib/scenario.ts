@@ -33,7 +33,7 @@ export class Context {
   private readonly sent = new Map<string, string[]>()
   private readonly tools = new Map<string, string>()
   constructor(readonly server: Server) {
-    this.names = new Names([[process.env.PATH!, "<path>"], [/\/tmp\/(opencode|oc-slim)\b/g, "/tmp/<app>"], [/\/home\/(data|cache|state)\/(opencode|oc-slim)\b/g, "/home/$1/<app>"], [server.root, "<root>"], [encodeURIComponent(server.root), "<root>"], [server.root.replace(/^\/private/, ""), "<root>"], [process.execPath, "<bun>"]])
+    this.names = new Names([[process.env.PATH!, "<path>"], [/\/tmp\/(opencode|thinkite)\b/g, "/tmp/<app>"], [/\/home\/(data|cache|state)\/(opencode|thinkite)\b/g, "/home/$1/<app>"], [server.root, "<root>"], [encodeURIComponent(server.root), "<root>"], [server.root.replace(/^\/private/, ""), "<root>"], [process.execPath, "<bun>"]])
   }
   get project() {
     return this.server.project

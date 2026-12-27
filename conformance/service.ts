@@ -1,21 +1,21 @@
-// What clients on the same computer rely on: `oc-slim serve` and `oc-slim stop`, and `oc-slim run` beside a server.
-//   bun conformance/service.ts target/debug/oc-slim
+// What clients on the same computer rely on: `thinkite serve` and `thinkite stop`, and `thinkite run` beside a server.
+//   bun conformance/service.ts target/debug/thinkite
 import { Database } from "bun:sqlite"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Model } from "./lib/model"
 
-const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/oc-slim`)
+const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/thinkite`)
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "service-"))), project = `${home}/project`, model = new Model()
-const entry = `${home}/state/oc-slim/service.json`, database = `${home}/data/oc-slim/oc-slim.db`
+const entry = `${home}/state/thinkite/service.json`, database = `${home}/data/thinkite/thinkite.db`
 fs.mkdirSync(project); fs.mkdirSync(`${home}/config/thinkite`, { recursive: true })
 fs.writeFileSync(`${home}/config/thinkite/thinkite.json`, JSON.stringify({
   model: "fake/fake",
   providers: { fake: { package: "aisdk:@ai-sdk/openai-compatible", settings: { baseURL: model.url, apiKey: "x" }, models: { fake: { capabilities: { tools: true }, limit: { context: 100000, output: 8000 } } } } },
 }))
 const dirs = Object.fromEntries(["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [`XDG_${name}_HOME`, `${home}/${name.toLowerCase()}`]))
-const env = { PATH: process.env.PATH!, HOME: home, SHELL: "/bin/sh", TMPDIR: os.tmpdir(), ...dirs, OC_SLIM_DISABLE_MODELS_FETCH: "1" }
+const env = { PATH: process.env.PATH!, HOME: home, SHELL: "/bin/sh", TMPDIR: os.tmpdir(), ...dirs, THINKITE_DISABLE_MODELS_FETCH: "1" }
 
 let failed = 0
 const check = (what: string, good: unknown, more: unknown = "") => { if (!good) failed++; console.log(good ? "ok  " : "FAIL", what, good ? "" : JSON.stringify(more)?.slice(0, 900)) }
@@ -52,8 +52,8 @@ try {
   check("the entry names the version", (await ask("GET", "/api/info")).version === known().version && known().version)
   const second = await call(["serve", "--port", "0"])
   check("a second server for the same database is refused", second.code === 1 && second.said.includes("already works with") && known().pid === server.pid, second)
-  const other = spawn(["serve", "--port", "0"], { OC_SLIM_DB: `${home}/other/a.db`, XDG_STATE_HOME: `${home}/other/state` })
-  await until("a server for another database", () => fs.existsSync(`${home}/other/state/oc-slim/service.json`)); check("one for another database is not", other.exitCode === null)
+  const other = spawn(["serve", "--port", "0"], { THINKITE_DB: `${home}/other/a.db`, XDG_STATE_HOME: `${home}/other/state` })
+  await until("a server for another database", () => fs.existsSync(`${home}/other/state/thinkite/service.json`)); check("one for another database is not", other.exitCode === null)
   other.kill(); await other.exited
 
   const stopped = await call(["stop"])
@@ -87,7 +87,7 @@ try {
   stranger.kill()
 
   const foreign = `${home}/opencode.db`; { const db = new Database(foreign); db.run("CREATE TABLE migration (id TEXT)"); db.close() }
-  const bytes = fs.readFileSync(foreign), theirs = await call(["serve", "--port", "0"], { OC_SLIM_DB: foreign })
+  const bytes = fs.readFileSync(foreign), theirs = await call(["serve", "--port", "0"], { THINKITE_DB: foreign })
   check("a database of opencode is refused and not touched", theirs.code === 1 && theirs.said.includes("database of opencode") && bytes.equals(fs.readFileSync(foreign)), theirs)
   { const db = new Database(database); db.run("PRAGMA user_version = 9"); db.close() }
   const newer = await call(["serve", "--port", "0"])

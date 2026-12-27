@@ -1,4 +1,4 @@
-//! Who works with a database. There is one server at a time. `oc-slim run` may work beside it, but not on the same session.
+//! Who works with a database. There is one server at a time. `thinkite run` may work beside it, but not on the same session.
 //! The system gives a lock back however its program ends.
 
 use std::fs::{File, TryLockError};
@@ -28,7 +28,7 @@ pub fn serve(database: &Path) -> Result<Claim> {
     match lock.try_lock() {
         Ok(()) => Ok(Claim { _lock: lock }),
         Err(TryLockError::WouldBlock) => {
-            bail!("another oc-slim already works with {}. `oc-slim stop` ends it", database.display())
+            bail!("another thinkite already works with {}. `thinkite stop` ends it", database.display())
         }
         Err(TryLockError::Error(error)) => Err(error.into()),
     }

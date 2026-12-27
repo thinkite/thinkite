@@ -99,7 +99,7 @@ struct Serve {
 #[tokio::main]
 async fn main() -> Result<()> {
     let task = Task::parse();
-    let level = EnvFilter::try_from_env("OC_SLIM_LOG").unwrap_or_else(|_| EnvFilter::new("warn"));
+    let level = EnvFilter::try_from_env("THINKITE_LOG").unwrap_or_else(|_| EnvFilter::new("warn"));
     tracing_subscriber::fmt().with_env_filter(level).with_writer(std::io::stderr).init();
     // Fails only if there is one already. The SDK uses the same.
     #[allow(deprecated)]
@@ -109,11 +109,11 @@ async fn main() -> Result<()> {
         Task::Serve(serve) => serve,
         Task::Stop => {
             let is_stopped = service::stop(&Paths::from_env()?.registration, &client().no_proxy().build()?).await?;
-            println!("oc-slim {}", if is_stopped { "has stopped" } else { "is not running" });
+            println!("thinkite {}", if is_stopped { "has stopped" } else { "is not running" });
             return Ok(());
         }
         Task::Run { rest } => {
-            let errand = errand::Errand::parse_from(["oc-slim run".to_owned()].into_iter().chain(rest));
+            let errand = errand::Errand::parse_from(["thinkite run".to_owned()].into_iter().chain(rest));
             let code = errand::run(errand).await.unwrap_or_else(|error| {
                 eprintln!("Error: {error:#}");
                 1
@@ -153,7 +153,7 @@ async fn main() -> Result<()> {
 
     let nobody_runs = claim::resume(&paths.database)?;
     if nobody_runs.is_none() {
-        tracing::warn!("`oc-slim run` is at work, so what was cut off waits for the next start");
+        tracing::warn!("`thinkite run` is at work, so what was cut off waits for the next start");
     }
     engine.begin(nobody_runs.is_some()).await.context("cannot continue the last work")?;
     drop(nobody_runs);

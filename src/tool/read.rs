@@ -504,7 +504,7 @@ mod tests {
     use super::*;
 
     fn text(content: &str, offset: Option<i64>, limit: usize) -> String {
-        let path = std::env::temp_dir().join(crate::id::ascending("oc-slim-test"));
+        let path = std::env::temp_dir().join(crate::id::ascending("thinkite-test"));
         std::fs::write(&path, content).unwrap();
         let target = Target { name: "f".to_owned(), path: path.clone(), outside: None };
         let read = file(&target, "f", offset, limit, true);

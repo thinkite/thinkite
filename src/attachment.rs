@@ -317,7 +317,7 @@ mod tests {
 
     #[tokio::test]
     async fn addresses() {
-        let folder = std::env::temp_dir().join(crate::id::ascending("oc-slim-attach"));
+        let folder = std::env::temp_dir().join(crate::id::ascending("thinkite-attach"));
         fs::create_dir_all(folder.join("sub")).unwrap();
         fs::write(folder.join("a b.txt"), "one\ntwo\nthree\nfour").unwrap();
         let uri = |rest: &str| format!("{}{rest}", Url::from_file_path(folder.join("a b.txt")).unwrap());

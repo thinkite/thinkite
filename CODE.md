@@ -1,4 +1,4 @@
-# How oc-slim is built
+# How Thinkite's server is built
 
 ## How it was made
 
@@ -16,7 +16,7 @@
 |---|---|
 | `main.rs`, `paths.rs` | start and stop, folders |
 | `service.rs`, `claim.rs` | tells clients where the server is, and stops it; sees to it that a database has one server |
-| `errand.rs` | `oc-slim run` |
+| `errand.rs` | `thinkite run` |
 | `http/` | login, other web sites, one thin function per endpoint |
 | `input.rs` | reads bodies and queries into structs and says what does not fit and where |
 | `config/` | finds, reads, watches and edits settings files |
@@ -56,8 +56,8 @@ never hear of something that is not stored.
 ## One server for a database
 
 The server locks a file beside the database for as long as it lives (`claim.rs`). Then it writes its address, version and password to
-`~/.local/state/oc-slim/service.json`, where clients and `oc-slim stop` look (`service.rs`). The entry goes last.
-`oc-slim run` has another lock, which many can hold. If somebody does while a server starts, the server does not go on with work that was cut
+`~/.local/state/thinkite/service.json`, where clients and `thinkite stop` look (`service.rs`). The entry goes last.
+`thinkite run` has another lock, which many can hold. If somebody does while a server starts, the server does not go on with work that was cut
 off, because it cannot tell it from the work of that run.
 
 `bun conformance/service.ts` tests all of this in folders of its own.
@@ -65,16 +65,16 @@ off, because it cannot tell it from the work of that run.
 ## Compare with the reference
 
 ```bash
-cargo build && bun conformance/run.ts --prefix OC_SLIM --server "$PWD/target/debug/oc-slim serve --port {port}"
+cargo build && bun conformance/run.ts --prefix THINKITE --server "$PWD/target/debug/thinkite serve --port {port}"
 ```
 
 All 94 scenarios give the same result. So do all 73 comparisons with the released opencode:
 
 ```bash
-bun conformance/official.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
+bun conformance/official.ts "$PWD/target/debug/thinkite serve --port {port}" THINKITE
 ```
 
-Tests give the server folders of its own with the `XDG_*` variables, `OC_SLIM_CONFIG_DIR` and `OC_SLIM_DB`. The user name is `opencode`.
+Tests give the server folders of its own with the `XDG_*` variables, `THINKITE_CONFIG_DIR` and `THINKITE_DB`. The user name is `opencode`.
 
 `conformance/random.ts` and `conformance/races.ts` click at random and at the same moment, also with crashes in between. `conformance/order.ts` holds the server at the worst moment, to see what happens then.
 
@@ -86,9 +86,9 @@ Lines of the server without tests, comments and blank lines:
 |---|---|---|
 | opencode 2.6.7 | 143,000 | 32,000 |
 | The trimmed copy it was recorded with | 116,000 | 32,000 |
-| oc-slim | 30,000 | the official Rust one, as a crate |
+| thinkite | 30,000 | the official Rust one, as a crate |
 
-This does not say that Rust takes less code. oc-slim does less: it has no plugins, no logins in the browser, and not everything that
+This does not say that Rust takes less code. thinkite does less: it has no plugins, no logins in the browser, and not everything that
 opencode does for single providers. The trimmed copy lost only what was easy to take out, and still has code that never runs. Both use
 other libraries that are not counted. Counted for opencode: `core`, `server`, `protocol`, `schema`, `codemode`, `util` and `plugin`.
 

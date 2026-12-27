@@ -1,15 +1,15 @@
-# oc-slim
+# Thinkite's server
 
 **A small agent server in Rust: the server of [opencode](https://opencode.ai), rewritten, with about a seventh of the memory.**
 
 It has the HTTP interface, tools and behaviour of opencode's server, but settings, accounts and sessions of its own. It has no interface to
-look at: other programs talk to it, and `oc-slim run` gives it one task on the command line.
+look at: other programs talk to it, and `thinkite run` gives it one task on the command line.
 
 **It is not complete.** Everyday work is there: sessions, tools, permissions, subagents, skills, tool servers (MCP). Plugins, logins with
 a subscription, automations and some more are missing. See [what to know](#what-to-know) and
 [what is different](#different-from-opencode-on-purpose).
 
-| | oc‑slim | opencode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.11.7 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.11.0 |
+| | Thinkite | opencode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.11.7 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.11.0 |
 |---|---|---|---|---|---|
 | 1 session, short tasks | **39 MB** | 294 MB | 68 MB | 91 MB | 91 MB |
 | 5 sessions, short tasks | **44 MB** | 352 MB | 74 MB | 92 MB | 298 MB |
@@ -19,9 +19,9 @@ a subscription, automations and some more are missing. See [what to know](#what-
 | the same, 30 seconds later | **58 MB** | 330 MB | 70 MB | 92 MB | 363 MB |
 | Start | **0.05 s** | 0.91 s | 0.08 s | 0.08 s | 0.66 s |
 
-Memory of the servers (oc-slim 0.1.0), without an interface, on Linux x64 with 2 cores (medians). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
+Memory of the servers (this one is 0.1.0), without an interface, on Linux x64 with 2 cores (medians). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
 or thirty with files to read. With a real model (DeepSeek V4.1 Flash, one run each) it was 43 MB, and 322 MB for opencode. Part of the
-difference is that [oc-slim does less](#different-from-opencode-on-purpose). Try it yourself: [`conformance/memory.py`](conformance).
+difference is that [thinkite does less](#different-from-opencode-on-purpose). Try it yourself: [`conformance/memory.py`](conformance).
 
 ## Before you start
 
@@ -47,22 +47,22 @@ this repository does the same.
 
 | Command | What it does |
 |---|---|
-| `oc-slim serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
-| `oc-slim stop` | stops it, however it was started |
-| `oc-slim run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
+| `thinkite serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
+| `thinkite stop` | stops it, however it was started |
+| `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
 
-There is one server for a database. While it runs, `~/.local/state/oc-slim/service.json` says where it listens, which version it is,
+There is one server for a database. While it runs, `~/.local/state/thinkite/service.json` says where it listens, which version it is,
 and what its password is; only you can read that file. The user name is `opencode`. The password is a new one each time, and is
-printed at the start, unless `OC_SLIM_SERVER_PASSWORD` is set.
+printed at the start, unless `THINKITE_SERVER_PASSWORD` is set.
 
-With `oc-slim run`, nobody is there to answer, so whatever needs permission is refused. `--auto` allows it instead, except what your
+With `thinkite run`, nobody is there to answer, so whatever needs permission is refused. `--auto` allows it instead, except what your
 settings deny. It works beside a server, but not on a session that the server is working on. If one is at work while a server starts,
 the server leaves what was cut off to its next start.
 
 Settings are in `~/.config/thinkite/thinkite.json`, in the format of opencode 2, and in the `.thinkite` folders and
 `thinkite.json` files of a project. Files with the names of opencode are not read. The agent knows how to change them
 ([`src/skill/thinkite.md`](src/skill/thinkite.md)). Sessions and accounts are in
-`~/.local/share/oc-slim/oc-slim.db`.
+`~/.local/share/thinkite/thinkite.db`.
 
 ## What to know
 
@@ -73,17 +73,17 @@ Settings are in `~/.config/thinkite/thinkite.json`, in the format of opencode 2,
 - Tools that are missing: making pictures and videos, `classify`, automations, starting or moving a session from within a session,
   and worktrees. The skill for the browser is missing too.
 
-These variables work like those of opencode that begin with `OPENCODE_`: `OC_SLIM_CONFIG`,
+These variables work like those of opencode that begin with `OPENCODE_`: `THINKITE_CONFIG`,
 `_CONFIG_CONTENT`, `_DISABLE_PROJECT_CONFIG`, `_DISABLE_CLAUDE_CODE`, `_DISABLE_CLAUDE_CODE_PROMPT`, `_DISABLE_CLAUDE_CODE_SKILLS`,
 and `_FLAGS`, of which only `project_overlay` does something. The others:
 
 | Variable | Meaning |
 |---|---|
-| `OC_SLIM_CONFIG_DIR` | another folder for the settings |
-| `OC_SLIM_DB` | another database |
-| `OC_SLIM_SERVER_PASSWORD` | the password of the server |
-| `OC_SLIM_LOG` | what to log, for example `debug` |
-| `OC_SLIM_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
+| `THINKITE_CONFIG_DIR` | another folder for the settings |
+| `THINKITE_DB` | another database |
+| `THINKITE_SERVER_PASSWORD` | the password of the server |
+| `THINKITE_LOG` | what to log, for example `debug` |
+| `THINKITE_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
 
 ## How it is compared with opencode
 

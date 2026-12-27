@@ -232,7 +232,7 @@ mod tests {
             let servers = wanted.pointer("/mcp/servers").and_then(Value::as_object).map_or(0, |all| all.len());
             assert_eq!(crate::mcp::config::servers(&[document]).len(), servers);
         }
-        let folder = env::temp_dir().join(crate::id::ascending("oc-slim-agents"));
+        let folder = env::temp_dir().join(crate::id::ascending("thinkite-agents"));
         fs::create_dir_all(folder.join("agents")).unwrap();
         fs::write(folder.join("agents/reviewer.md"), blocks("markdown")[2]).unwrap();
         let agents = crate::agent::file::all(&folder);
@@ -242,7 +242,7 @@ mod tests {
 
     #[test]
     fn skills_in_a_folder() {
-        let root = std::env::temp_dir().join(crate::id::ascending("oc-slim-skills"));
+        let root = std::env::temp_dir().join(crate::id::ascending("thinkite-skills"));
         for (file, text) in [
             ("single.md", "Text"),
             ("deep/er/SKILL.md", "---\nname: Deeper\ndisable-model-invocation: yes\n---\n\nDig.\n"),

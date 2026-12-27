@@ -1,14 +1,14 @@
 // Terminals beside a session, as a client over HTTP and WebSocket sees them.
-//   bun conformance/terminal.ts target/debug/oc-slim
+//   bun conformance/terminal.ts target/debug/thinkite
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/oc-slim`)
+const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/thinkite`)
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "terminal-"))), project = `${home}/project`
 fs.mkdirSync(`${project}/sub`, { recursive: true })
 const dirs = Object.fromEntries(["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [`XDG_${name}_HOME`, `${home}/${name.toLowerCase()}`]))
-const env = { PATH: process.env.PATH!, HOME: home, SHELL: "/bin/bash", TMPDIR: os.tmpdir(), ...dirs, OC_SLIM_DISABLE_MODELS_FETCH: "1", OC_SLIM_SERVER_PASSWORD: "secret" }
+const env = { PATH: process.env.PATH!, HOME: home, SHELL: "/bin/bash", TMPDIR: os.tmpdir(), ...dirs, THINKITE_DISABLE_MODELS_FETCH: "1", THINKITE_SERVER_PASSWORD: "secret" }
 const headers = { authorization: `Basic ${btoa("opencode:secret")}`, "content-type": "application/json" }
 const PTY = "/api/experimental/persistent-pty", LEFT = "\x1b[?1049l"
 

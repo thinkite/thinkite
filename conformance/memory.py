@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Memory and start of oc-slim and other agents while they do the same work. Linux only, nothing but Python needed.
+"""Memory and start of thinkite and other agents while they do the same work. Linux only, nothing but Python needed.
 
-    python3 conformance/memory.py [--repeats 5] [--sessions 1,5,10] [--long] oc-slim=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
+    python3 conformance/memory.py [--repeats 5] [--sessions 1,5,10] [--long] thinkite=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
 
 One server of each kind works on several sessions at the same time, without an interface. pi has no server and gets a process
 for each session. Every session has the five turns that jcode measures itself with (scripts/bench_workload_pss.py there):
@@ -248,7 +248,7 @@ class Server:
 
 
 class Opencode(Server):
-    """opencode and oc-slim, which have the same interface."""
+    """opencode and thinkite, which have the same interface."""
 
     prefix, command = "OPENCODE", ["serve"]
 
@@ -297,8 +297,8 @@ class Opencode(Server):
         eventually(lambda: session not in self.ask("GET", "/api/session/active")["data"], "an answer", pause=0.2)
 
 
-class OcSlim(Opencode):
-    prefix, command = "OC_SLIM", ["serve"]
+class Thinkite(Opencode):
+    prefix, command = "THINKITE", ["serve"]
 
 
 class Jcode(Server):
@@ -456,7 +456,7 @@ class Pi(Server):
         self.until(session, lambda record: record["type"] == "agent_settled")
 
 
-KINDS = {"oc-slim": OcSlim, "opencode": Opencode, "jcode": Jcode, "crush": Crush, "pi": Pi}
+KINDS = {"thinkite": Thinkite, "opencode": Opencode, "jcode": Jcode, "crush": Crush, "pi": Pi}
 
 
 def sample(kind, binary, count, model):

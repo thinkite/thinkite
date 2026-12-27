@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn patterns() {
-        let folder = std::env::temp_dir().join(crate::id::ascending("oc-slim-guides"));
+        let folder = std::env::temp_dir().join(crate::id::ascending("thinkite-guides"));
         for file in ["a.md", "b.txt", "docs/c.md", "docs/deep/d.md", "docs/.hidden.md"] {
             std::fs::create_dir_all(folder.join(file).parent().unwrap()).unwrap();
             std::fs::write(folder.join(file), "").unwrap();

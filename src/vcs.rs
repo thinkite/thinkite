@@ -412,7 +412,7 @@ impl Checkout<'_> {
         if files.is_empty() {
             return Ok(Changes::default());
         }
-        let folder = std::env::temp_dir().join(crate::id::ascending("oc-slim-index"));
+        let folder = std::env::temp_dir().join(crate::id::ascending("thinkite-index"));
         tokio::fs::create_dir(&folder).await?;
         let (index, list) = (folder.join("index"), folder.join("list"));
         let compared = async {

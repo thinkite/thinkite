@@ -1,4 +1,4 @@
-//! `oc-slim run`: one task for the agent, without a server. It ends once nothing is left to do,
+//! `thinkite run`: one task for the agent, without a server. It ends once nothing is left to do,
 //! commands in the background and subagents included. Nobody can be asked anything meanwhile.
 
 use std::collections::HashMap;
@@ -44,7 +44,7 @@ const NO_PERMISSION: &str = "This non-interactive run cannot ask the user for pe
 
 /// Give the agent one task in this folder and print what it does.
 ///
-/// Settings, accounts and sessions are those of oc-slim, not of opencode.
+/// Settings, accounts and sessions are those of thinkite, not of opencode.
 #[derive(Parser)]
 pub struct Errand {
     /// The task. Without it, the task is read from the standard input.
