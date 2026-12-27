@@ -164,14 +164,14 @@
      }
     },
     {
-     "do": "note: shell {\"command\":\"echo $AGENT $OPENCODE $AI_AGENT\"}",
+     "do": "note: shell {\"command\":\"echo $AGENT $THINKITE $AI_AGENT\"}",
      "status": 0,
      "got": {
       "status": "completed",
       "content": [
        {
         "type": "text",
-        "text": "1 1 opencode\n"
+        "text": "1 1 thinkite\n"
        }
       ],
       "metadata": {

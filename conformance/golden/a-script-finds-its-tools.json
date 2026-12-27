@@ -77,10 +77,9 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/skill-guidance": "sha256#2",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5"
+        "core/date": "sha256#2",
+        "core/environment": "sha256#3",
+        "core/temp-dir": "sha256#4"
        }
       },
       "durable": {
@@ -231,7 +230,7 @@
        "content": [
         {
          "type": "text",
-         "text": "[[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+         "text": "[[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
         }
        ],
        "metadata": {
@@ -410,7 +409,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#3",
        "ordinal": 0,
-       "delta": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+       "delta": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
       }
      },
      {
@@ -423,7 +422,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#3",
        "ordinal": 0,
-       "text": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+       "text": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -567,7 +566,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t0n0",
-         "content": "[[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+         "content": "[[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
         }
        ]
       }
@@ -1031,7 +1030,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+         "content": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
         },
         {
          "role": "user",
@@ -1272,7 +1271,7 @@
        "content": [
         {
          "type": "text",
-         "text": "tools.my_shapes.____(): Promise<unknown> // 搜索聊天记录 and more\ntools.my_shapes.createIssue({\n  /** @minLength 1 @maxLength 80 */\n  title: string,\n  /** @format date */\n  \"due-date\"?: string | null,\n  kind?: \"bug\",\n  /** @deprecated */\n  old?: string,\n  owner: {\n    name: string,\n    boss?: unknown,\n  },\n  either?: string | number,\n  both?: {\n      a?: string,\n    } & ({\n      b?: string | null,\n    }),\n  /** Each value: How often. @integer @multipleOf 2 */\n  labels?: {\n    [key: string]: number,\n  },\n  anything?: unknown,\n  /** @minItems 1 @maxItems 3 */\n  many?: Array<unknown>,\n  nothing?: never,\n}): Promise<unknown> // Create an issue in the tracker */ really\ntools.my_shapes[\"delete-issue\"]({\n  id: number,\n}): Promise<unknown> // Delete an issue\ntools.my_shapes.echo({\n  value?: unknown,\n}): Promise<unknown> // Gives back what it got\ntools.my_shapes.empty(): Promise<unknown> // \ntools.my_shapes.fails(): Promise<unknown> // Fails with data\ntools.my_shapes.json(): Promise<unknown> // JSON as text\ntools.my_shapes.list_user_groups({\n  /**\n   * The user.\n   *\n   * By ID or name\n   * @pattern ^\\w+$\n   */\n  user: string,\n}): Promise<unknown> // List groups a user is in\ntools.my_shapes.list_users({\n  /** How many. @default 20 @integer @minimum 1 @maximum 100 */\n  limit?: number,\n  order?: \"asc\" | \"desc\",\n  /**\n   * @uniqueItems true\n   * Each item: @minLength 2\n   */\n  tags?: Array<string>,\n}): Promise<{\n  users: Array<{\n      id: string,\n      admin?: boolean,\n    }>,\n}> // List the users.\nWith every field.\ntools.my_shapes.picture(): Promise<unknown> // A picture\ntools.my_shapes.plain(): Promise<unknown> // Plain text\ntools.my_shapes.slow({\n  ms?: number,\n}): Promise<unknown> // Takes a moment\ntools.opencode.list_mcp_resources({\n  /** MCP server name as configured. Omit to list every server. */\n  server?: string,\n}): Promise<{\n  resources: Array<{\n      server: string,\n      name: string,\n      uri: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n  templates: Array<{\n      server: string,\n      name: string,\n      uriTemplate: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n}> // List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.\ntools.opencode.read_mcp_resource({\n  /** The server field of the discovered resource. */\n  server: string,\n  /** Exact resource URI from discovery, an expanded uriTemplate, or the user. */\n  uri: string,\n}): Promise<{\n  server: string,\n  uri: string,\n  contents: Array<{\n        type: \"text\",\n        uri: string,\n        text: string,\n        mimeType?: string,\n        _meta?: {},\n      } | {\n        type: \"blob\",\n        uri: string,\n        blob: string,\n        mimeType?: string,\n        _meta?: {},\n      }>,\n}> // Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly."
+         "text": "tools.my_shapes.____(): Promise<unknown> // 搜索聊天记录 and more\ntools.my_shapes.createIssue({\n  /** @minLength 1 @maxLength 80 */\n  title: string,\n  /** @format date */\n  \"due-date\"?: string | null,\n  kind?: \"bug\",\n  /** @deprecated */\n  old?: string,\n  owner: {\n    name: string,\n    boss?: unknown,\n  },\n  either?: string | number,\n  both?: {\n      a?: string,\n    } & ({\n      b?: string | null,\n    }),\n  /** Each value: How often. @integer @multipleOf 2 */\n  labels?: {\n    [key: string]: number,\n  },\n  anything?: unknown,\n  /** @minItems 1 @maxItems 3 */\n  many?: Array<unknown>,\n  nothing?: never,\n}): Promise<unknown> // Create an issue in the tracker */ really\ntools.my_shapes[\"delete-issue\"]({\n  id: number,\n}): Promise<unknown> // Delete an issue\ntools.my_shapes.echo({\n  value?: unknown,\n}): Promise<unknown> // Gives back what it got\ntools.my_shapes.empty(): Promise<unknown> // \ntools.my_shapes.fails(): Promise<unknown> // Fails with data\ntools.my_shapes.json(): Promise<unknown> // JSON as text\ntools.my_shapes.list_user_groups({\n  /**\n   * The user.\n   *\n   * By ID or name\n   * @pattern ^\\w+$\n   */\n  user: string,\n}): Promise<unknown> // List groups a user is in\ntools.my_shapes.list_users({\n  /** How many. @default 20 @integer @minimum 1 @maximum 100 */\n  limit?: number,\n  order?: \"asc\" | \"desc\",\n  /**\n   * @uniqueItems true\n   * Each item: @minLength 2\n   */\n  tags?: Array<string>,\n}): Promise<{\n  users: Array<{\n      id: string,\n      admin?: boolean,\n    }>,\n}> // List the users.\nWith every field.\ntools.my_shapes.picture(): Promise<unknown> // A picture\ntools.my_shapes.plain(): Promise<unknown> // Plain text\ntools.my_shapes.slow({\n  ms?: number,\n}): Promise<unknown> // Takes a moment\ntools.thinkite.list_mcp_resources({\n  /** MCP server name as configured. Omit to list every server. */\n  server?: string,\n}): Promise<{\n  resources: Array<{\n      server: string,\n      name: string,\n      uri: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n  templates: Array<{\n      server: string,\n      name: string,\n      uriTemplate: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n}> // List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.\ntools.thinkite.read_mcp_resource({\n  /** The server field of the discovered resource. */\n  server: string,\n  /** Exact resource URI from discovery, an expanded uriTemplate, or the user. */\n  uri: string,\n}): Promise<{\n  server: string,\n  uri: string,\n  contents: Array<{\n        type: \"text\",\n        uri: string,\n        text: string,\n        mimeType?: string,\n        _meta?: {},\n      } | {\n        type: \"blob\",\n        uri: string,\n        blob: string,\n        mimeType?: string,\n        _meta?: {},\n      }>,\n}> // Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly."
         }
        ],
        "metadata": {
@@ -1546,7 +1545,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t4n0",
-         "content": "tools.my_shapes.____(): Promise<unknown> // 搜索聊天记录 and more\ntools.my_shapes.createIssue({\n  /** @minLength 1 @maxLength 80 */\n  title: string,\n  /** @format date */\n  \"due-date\"?: string | null,\n  kind?: \"bug\",\n  /** @deprecated */\n  old?: string,\n  owner: {\n    name: string,\n    boss?: unknown,\n  },\n  either?: string | number,\n  both?: {\n      a?: string,\n    } & ({\n      b?: string | null,\n    }),\n  /** Each value: How often. @integer @multipleOf 2 */\n  labels?: {\n    [key: string]: number,\n  },\n  anything?: unknown,\n  /** @minItems 1 @maxItems 3 */\n  many?: Array<unknown>,\n  nothing?: never,\n}): Promise<unknown> // Create an issue in the tracker */ really\ntools.my_shapes[\"delete-issue\"]({\n  id: number,\n}): Promise<unknown> // Delete an issue\ntools.my_shapes.echo({\n  value?: unknown,\n}): Promise<unknown> // Gives back what it got\ntools.my_shapes.empty(): Promise<unknown> // \ntools.my_shapes.fails(): Promise<unknown> // Fails with data\ntools.my_shapes.json(): Promise<unknown> // JSON as text\ntools.my_shapes.list_user_groups({\n  /**\n   * The user.\n   *\n   * By ID or name\n   * @pattern ^\\w+$\n   */\n  user: string,\n}): Promise<unknown> // List groups a user is in\ntools.my_shapes.list_users({\n  /** How many. @default 20 @integer @minimum 1 @maximum 100 */\n  limit?: number,\n  order?: \"asc\" | \"desc\",\n  /**\n   * @uniqueItems true\n   * Each item: @minLength 2\n   */\n  tags?: Array<string>,\n}): Promise<{\n  users: Array<{\n      id: string,\n      admin?: boolean,\n    }>,\n}> // List the users.\nWith every field.\ntools.my_shapes.picture(): Promise<unknown> // A picture\ntools.my_shapes.plain(): Promise<unknown> // Plain text\ntools.my_shapes.slow({\n  ms?: number,\n}): Promise<unknown> // Takes a moment\ntools.opencode.list_mcp_resources({\n  /** MCP server name as configured. Omit to list every server. */\n  server?: string,\n}): Promise<{\n  resources: Array<{\n      server: string,\n      name: string,\n      uri: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n  templates: Array<{\n      server: string,\n      name: string,\n      uriTemplate: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n}> // List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.\ntools.opencode.read_mcp_resource({\n  /** The server field of the discovered resource. */\n  server: string,\n  /** Exact resource URI from discovery, an expanded uriTemplate, or the user. */\n  uri: string,\n}): Promise<{\n  server: string,\n  uri: string,\n  contents: Array<{\n        type: \"text\",\n        uri: string,\n        text: string,\n        mimeType?: string,\n        _meta?: {},\n      } | {\n        type: \"blob\",\n        uri: string,\n        blob: string,\n        mimeType?: string,\n        _meta?: {},\n      }>,\n}> // Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly."
+         "content": "tools.my_shapes.____(): Promise<unknown> // 搜索聊天记录 and more\ntools.my_shapes.createIssue({\n  /** @minLength 1 @maxLength 80 */\n  title: string,\n  /** @format date */\n  \"due-date\"?: string | null,\n  kind?: \"bug\",\n  /** @deprecated */\n  old?: string,\n  owner: {\n    name: string,\n    boss?: unknown,\n  },\n  either?: string | number,\n  both?: {\n      a?: string,\n    } & ({\n      b?: string | null,\n    }),\n  /** Each value: How often. @integer @multipleOf 2 */\n  labels?: {\n    [key: string]: number,\n  },\n  anything?: unknown,\n  /** @minItems 1 @maxItems 3 */\n  many?: Array<unknown>,\n  nothing?: never,\n}): Promise<unknown> // Create an issue in the tracker */ really\ntools.my_shapes[\"delete-issue\"]({\n  id: number,\n}): Promise<unknown> // Delete an issue\ntools.my_shapes.echo({\n  value?: unknown,\n}): Promise<unknown> // Gives back what it got\ntools.my_shapes.empty(): Promise<unknown> // \ntools.my_shapes.fails(): Promise<unknown> // Fails with data\ntools.my_shapes.json(): Promise<unknown> // JSON as text\ntools.my_shapes.list_user_groups({\n  /**\n   * The user.\n   *\n   * By ID or name\n   * @pattern ^\\w+$\n   */\n  user: string,\n}): Promise<unknown> // List groups a user is in\ntools.my_shapes.list_users({\n  /** How many. @default 20 @integer @minimum 1 @maximum 100 */\n  limit?: number,\n  order?: \"asc\" | \"desc\",\n  /**\n   * @uniqueItems true\n   * Each item: @minLength 2\n   */\n  tags?: Array<string>,\n}): Promise<{\n  users: Array<{\n      id: string,\n      admin?: boolean,\n    }>,\n}> // List the users.\nWith every field.\ntools.my_shapes.picture(): Promise<unknown> // A picture\ntools.my_shapes.plain(): Promise<unknown> // Plain text\ntools.my_shapes.slow({\n  ms?: number,\n}): Promise<unknown> // Takes a moment\ntools.thinkite.list_mcp_resources({\n  /** MCP server name as configured. Omit to list every server. */\n  server?: string,\n}): Promise<{\n  resources: Array<{\n      server: string,\n      name: string,\n      uri: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n  templates: Array<{\n      server: string,\n      name: string,\n      uriTemplate: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n}> // List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.\ntools.thinkite.read_mcp_resource({\n  /** The server field of the discovered resource. */\n  server: string,\n  /** Exact resource URI from discovery, an expanded uriTemplate, or the user. */\n  uri: string,\n}): Promise<{\n  server: string,\n  uri: string,\n  contents: Array<{\n        type: \"text\",\n        uri: string,\n        text: string,\n        mimeType?: string,\n        _meta?: {},\n      } | {\n        type: \"blob\",\n        uri: string,\n        blob: string,\n        mimeType?: string,\n        _meta?: {},\n      }>,\n}> // Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly."
         }
        ]
       }
@@ -1758,7 +1757,7 @@
        "content": [
         {
          "type": "text",
-         "text": "[[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+         "text": "[[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
         }
        ],
        "metadata": {
@@ -1926,7 +1925,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#12",
        "ordinal": 0,
-       "delta": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+       "delta": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
       }
      },
      {
@@ -1939,7 +1938,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#12",
        "ordinal": 0,
-       "text": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+       "text": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -2063,7 +2062,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t6n0",
-         "content": "[[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+         "content": "[[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
         }
        ]
       }
@@ -2548,7 +2547,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+         "content": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
         },
         {
          "role": "user",
@@ -3751,12 +3750,13 @@
        "content": [
         {
          "type": "text",
-         "text": "[[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
+         "text": "Error: Unknown tool namespace 'opencode'.\n    at <program>:1:59"
         }
        ],
        "metadata": {
         "toolCalls": [],
-        "truncated": false
+        "truncated": false,
+        "error": true
        },
        "executed": false
       },
@@ -3880,7 +3880,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#24",
        "ordinal": 0,
-       "delta": "Tool said: [[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
+       "delta": "Tool said: Error: Unknown tool namespace 'opencode'."
       }
      },
      {
@@ -3893,7 +3893,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#24",
        "ordinal": 0,
-       "text": "Tool said: [[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
+       "text": "Tool said: Error: Unknown tool namespace 'opencode'."
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -4017,7 +4017,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t14n0",
-         "content": "[[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
+         "content": "Error: Unknown tool namespace 'opencode'.\n    at <program>:1:59"
         }
        ]
       }
@@ -4466,7 +4466,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: [[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
+         "content": "Tool said: Error: Unknown tool namespace 'opencode'."
         },
         {
          "role": "user",
@@ -7027,7 +7027,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO execute {\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+      "text": "DO execute {\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
      },
      "status": 200,
      "got": {
@@ -7039,7 +7039,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO execute {\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+        "text": "DO execute {\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
        },
        "delivery": "steer"
       }
@@ -7060,7 +7060,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO execute {\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+         "text": "DO execute {\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
         },
         "delivery": "steer"
        }
@@ -7167,7 +7167,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#44",
        "id": "call_t28n0",
-       "text": "{\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+       "text": "{\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -7186,7 +7186,7 @@
        "assistantMessageID": "msg#44",
        "id": "call_t28n0",
        "input": {
-        "code": "return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \"my shapes\", uri: \"note://one\" })]"
+        "code": "return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \"my shapes\", uri: \"note://one\" })]"
        },
        "executed": false
       },
@@ -7231,11 +7231,11 @@
        "metadata": {
         "toolCalls": [
          {
-          "tool": "opencode.list_mcp_resources",
+          "tool": "thinkite.list_mcp_resources",
           "status": "completed"
          },
          {
-          "tool": "opencode.read_mcp_resource",
+          "tool": "thinkite.read_mcp_resource",
           "status": "completed",
           "input": {
            "server": "my shapes",
@@ -7479,7 +7479,7 @@
         },
         {
          "role": "user",
-         "content": "DO execute {\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+         "content": "DO execute {\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
         }
        ]
       },
@@ -7496,7 +7496,7 @@
            "type": "function",
            "function": {
             "name": "execute",
-            "arguments": "{\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+            "arguments": "{\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
            }
           }
          ]
@@ -7518,7 +7518,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO execute {\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+      "text": "DO execute {\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
      },
      "status": 200,
      "got": {
@@ -7530,7 +7530,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO execute {\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+        "text": "DO execute {\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
        },
        "delivery": "steer"
       }
@@ -7551,7 +7551,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO execute {\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+         "text": "DO execute {\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
         },
         "delivery": "steer"
        }
@@ -7658,7 +7658,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#47",
        "id": "call_t30n0",
-       "text": "{\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+       "text": "{\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -7677,7 +7677,7 @@
        "assistantMessageID": "msg#47",
        "id": "call_t30n0",
        "input": {
-        "code": "return await tools.opencode.read_mcp_resource({ server: \"nobody\", uri: \"note://one\" })"
+        "code": "return await tools.thinkite.read_mcp_resource({ server: \"nobody\", uri: \"note://one\" })"
        },
        "executed": false
       },
@@ -7722,7 +7722,7 @@
        "metadata": {
         "toolCalls": [
          {
-          "tool": "opencode.read_mcp_resource",
+          "tool": "thinkite.read_mcp_resource",
           "status": "error",
           "input": {
            "server": "nobody",
@@ -7967,7 +7967,7 @@
         },
         {
          "role": "user",
-         "content": "DO execute {\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+         "content": "DO execute {\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
         }
        ]
       },
@@ -7984,7 +7984,7 @@
            "type": "function",
            "function": {
             "name": "execute",
-            "arguments": "{\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+            "arguments": "{\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
            }
           }
          ]
@@ -8495,31 +8495,16 @@
   ],
   "instruction_blob": [
    {
-    "hash": "sha256#5",
+    "hash": "sha256#4",
     "value": "\"<root>/tmp/<app>\""
    },
    {
-    "hash": "sha256#4",
+    "hash": "sha256#3",
     "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
    },
    {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
     "hash": "sha256#2",
-    "value": [
-     {
-      "id": "opencode",
-      "name": "OpenCode",
-      "description": "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."
-     },
-     {
-      "id": "report",
-      "name": "Report",
-      "description": "Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."
-     }
-    ]
+    "value": "\"<time>\""
    },
    {
     "hash": "sha256#1",
@@ -8536,9 +8521,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "opencode"
+        "thinkite"
        ],
-       "text": "- opencode // Tools for reading MCP resources."
+       "text": "- thinkite // Tools for reading MCP resources."
       }
      ]
     }
@@ -8551,17 +8536,15 @@
     "through_seq": 3,
     "initial_values": {
      "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
+     "core/date": "sha256#2",
+     "core/environment": "sha256#3",
+     "core/temp-dir": "sha256#4"
     },
     "current_values": {
      "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
+     "core/date": "sha256#2",
+     "core/environment": "sha256#3",
+     "core/temp-dir": "sha256#4"
     }
    }
   ],
@@ -10327,7 +10310,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO execute {\"code\":\"return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+     "text": "DO execute {\"code\":\"return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
     }
    },
    {
@@ -10341,7 +10324,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO execute {\"code\":\"return await tools.opencode.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
+     "text": "DO execute {\"code\":\"return await tools.thinkite.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"
     }
    },
    {
@@ -10496,6 +10479,19 @@
     }
    },
    {
+    "message_id": "msg#24",
+    "session_id": "ses#1",
+    "ordinal": 0,
+    "type": "text",
+    "call_id": null,
+    "time_created": "<time>",
+    "time_updated": "<time>",
+    "data": {
+     "type": "text",
+     "text": "Tool said: Error: Unknown tool namespace 'opencode'."
+    }
+   },
+   {
     "message_id": "msg#12",
     "session_id": "ses#1",
     "ordinal": 0,
@@ -10505,7 +10501,7 @@
     "time_updated": "<time>",
     "data": {
      "type": "text",
-     "text": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+     "text": "Tool said: [[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
     }
    },
    {
@@ -10519,19 +10515,6 @@
     "data": {
      "type": "text",
      "text": "Tool said: [[\"Error\",\"Invalid input for tool 'search': SchemaError(Expected object)\"],[\"Error\",\"Invalid input for"
-    }
-   },
-   {
-    "message_id": "msg#24",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: [[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
     }
    },
    {
@@ -10557,7 +10540,7 @@
     "time_updated": "<time>",
     "data": {
      "type": "text",
-     "text": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+     "text": "Tool said: [[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
     }
    },
    {
@@ -10677,7 +10660,7 @@
       "content": [
        {
         "type": "text",
-        "text": "[[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.opencode.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.opencode.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
+        "text": "[[\"users\",[\"tools.my_shapes.list_users\",\"tools.my_shapes.list_user_groups\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"list group\",[\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.thinkite.list_mcp_resources\"],0,null],[\"delete issues\",[\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.createIssue\"],0,null],[\"term\",[],0,null],[\"tracker\",[\"tools.my_shapes.createIssue\"],0,null],[\"搜索\",[\"tools.my_shapes.____\"],0,null],[\"\",[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\",\"tools.my_shapes.echo\",\"tools.my_shapes.empty\",\"tools.my_shapes.fails\",\"tools.my_shapes.json\",\"tools.my_shapes.list_user_groups\",\"tools.my_shapes.list_users\",\"tools.my_shapes.picture\"],4,{\"offset\":10}]]"
        }
       ],
       "metadata": {
@@ -10841,12 +10824,13 @@
       "content": [
        {
         "type": "text",
-        "text": "[[\"opencode\",\"my_shapes\"],[\"createIssue\",\"delete-issue\",\"echo\",\"empty\",\"fails\",\"json\",\"list_user_groups\",\"list_users\",\"picture\",\"plain\",\"slow\",\"____\"],[\"list_mcp_resources\",\"read_mcp_resource\"],\"function\",\"function\",\"function\"]"
+        "text": "Error: Unknown tool namespace 'opencode'.\n    at <program>:1:59"
        }
       ],
       "metadata": {
        "toolCalls": [],
-       "truncated": false
+       "truncated": false,
+       "error": true
       }
      }
     }
@@ -11216,7 +11200,7 @@
      "state": {
       "status": "completed",
       "input": {
-       "code": "return [await tools.opencode.list_mcp_resources({}), await tools.opencode.read_mcp_resource({ server: \"my shapes\", uri: \"note://one\" })]"
+       "code": "return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: \"my shapes\", uri: \"note://one\" })]"
       },
       "content": [
        {
@@ -11227,11 +11211,11 @@
       "metadata": {
        "toolCalls": [
         {
-         "tool": "opencode.list_mcp_resources",
+         "tool": "thinkite.list_mcp_resources",
          "status": "completed"
         },
         {
-         "tool": "opencode.read_mcp_resource",
+         "tool": "thinkite.read_mcp_resource",
          "status": "completed",
          "input": {
           "server": "my shapes",
@@ -11316,7 +11300,7 @@
      "state": {
       "status": "completed",
       "input": {
-       "code": "return await tools.opencode.read_mcp_resource({ server: \"nobody\", uri: \"note://one\" })"
+       "code": "return await tools.thinkite.read_mcp_resource({ server: \"nobody\", uri: \"note://one\" })"
       },
       "content": [
        {
@@ -11327,7 +11311,7 @@
       "metadata": {
        "toolCalls": [
         {
-         "tool": "opencode.read_mcp_resource",
+         "tool": "thinkite.read_mcp_resource",
          "status": "error",
          "input": {
           "server": "nobody",
@@ -11404,7 +11388,7 @@
       "content": [
        {
         "type": "text",
-        "text": "tools.my_shapes.____(): Promise<unknown> // 搜索聊天记录 and more\ntools.my_shapes.createIssue({\n  /** @minLength 1 @maxLength 80 */\n  title: string,\n  /** @format date */\n  \"due-date\"?: string | null,\n  kind?: \"bug\",\n  /** @deprecated */\n  old?: string,\n  owner: {\n    name: string,\n    boss?: unknown,\n  },\n  either?: string | number,\n  both?: {\n      a?: string,\n    } & ({\n      b?: string | null,\n    }),\n  /** Each value: How often. @integer @multipleOf 2 */\n  labels?: {\n    [key: string]: number,\n  },\n  anything?: unknown,\n  /** @minItems 1 @maxItems 3 */\n  many?: Array<unknown>,\n  nothing?: never,\n}): Promise<unknown> // Create an issue in the tracker */ really\ntools.my_shapes[\"delete-issue\"]({\n  id: number,\n}): Promise<unknown> // Delete an issue\ntools.my_shapes.echo({\n  value?: unknown,\n}): Promise<unknown> // Gives back what it got\ntools.my_shapes.empty(): Promise<unknown> // \ntools.my_shapes.fails(): Promise<unknown> // Fails with data\ntools.my_shapes.json(): Promise<unknown> // JSON as text\ntools.my_shapes.list_user_groups({\n  /**\n   * The user.\n   *\n   * By ID or name\n   * @pattern ^\\w+$\n   */\n  user: string,\n}): Promise<unknown> // List groups a user is in\ntools.my_shapes.list_users({\n  /** How many. @default 20 @integer @minimum 1 @maximum 100 */\n  limit?: number,\n  order?: \"asc\" | \"desc\",\n  /**\n   * @uniqueItems true\n   * Each item: @minLength 2\n   */\n  tags?: Array<string>,\n}): Promise<{\n  users: Array<{\n      id: string,\n      admin?: boolean,\n    }>,\n}> // List the users.\nWith every field.\ntools.my_shapes.picture(): Promise<unknown> // A picture\ntools.my_shapes.plain(): Promise<unknown> // Plain text\ntools.my_shapes.slow({\n  ms?: number,\n}): Promise<unknown> // Takes a moment\ntools.opencode.list_mcp_resources({\n  /** MCP server name as configured. Omit to list every server. */\n  server?: string,\n}): Promise<{\n  resources: Array<{\n      server: string,\n      name: string,\n      uri: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n  templates: Array<{\n      server: string,\n      name: string,\n      uriTemplate: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n}> // List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.\ntools.opencode.read_mcp_resource({\n  /** The server field of the discovered resource. */\n  server: string,\n  /** Exact resource URI from discovery, an expanded uriTemplate, or the user. */\n  uri: string,\n}): Promise<{\n  server: string,\n  uri: string,\n  contents: Array<{\n        type: \"text\",\n        uri: string,\n        text: string,\n        mimeType?: string,\n        _meta?: {},\n      } | {\n        type: \"blob\",\n        uri: string,\n        blob: string,\n        mimeType?: string,\n        _meta?: {},\n      }>,\n}> // Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly."
+        "text": "tools.my_shapes.____(): Promise<unknown> // 搜索聊天记录 and more\ntools.my_shapes.createIssue({\n  /** @minLength 1 @maxLength 80 */\n  title: string,\n  /** @format date */\n  \"due-date\"?: string | null,\n  kind?: \"bug\",\n  /** @deprecated */\n  old?: string,\n  owner: {\n    name: string,\n    boss?: unknown,\n  },\n  either?: string | number,\n  both?: {\n      a?: string,\n    } & ({\n      b?: string | null,\n    }),\n  /** Each value: How often. @integer @multipleOf 2 */\n  labels?: {\n    [key: string]: number,\n  },\n  anything?: unknown,\n  /** @minItems 1 @maxItems 3 */\n  many?: Array<unknown>,\n  nothing?: never,\n}): Promise<unknown> // Create an issue in the tracker */ really\ntools.my_shapes[\"delete-issue\"]({\n  id: number,\n}): Promise<unknown> // Delete an issue\ntools.my_shapes.echo({\n  value?: unknown,\n}): Promise<unknown> // Gives back what it got\ntools.my_shapes.empty(): Promise<unknown> // \ntools.my_shapes.fails(): Promise<unknown> // Fails with data\ntools.my_shapes.json(): Promise<unknown> // JSON as text\ntools.my_shapes.list_user_groups({\n  /**\n   * The user.\n   *\n   * By ID or name\n   * @pattern ^\\w+$\n   */\n  user: string,\n}): Promise<unknown> // List groups a user is in\ntools.my_shapes.list_users({\n  /** How many. @default 20 @integer @minimum 1 @maximum 100 */\n  limit?: number,\n  order?: \"asc\" | \"desc\",\n  /**\n   * @uniqueItems true\n   * Each item: @minLength 2\n   */\n  tags?: Array<string>,\n}): Promise<{\n  users: Array<{\n      id: string,\n      admin?: boolean,\n    }>,\n}> // List the users.\nWith every field.\ntools.my_shapes.picture(): Promise<unknown> // A picture\ntools.my_shapes.plain(): Promise<unknown> // Plain text\ntools.my_shapes.slow({\n  ms?: number,\n}): Promise<unknown> // Takes a moment\ntools.thinkite.list_mcp_resources({\n  /** MCP server name as configured. Omit to list every server. */\n  server?: string,\n}): Promise<{\n  resources: Array<{\n      server: string,\n      name: string,\n      uri: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n  templates: Array<{\n      server: string,\n      name: string,\n      uriTemplate: string,\n      description?: string,\n      mimeType?: string,\n    }>,\n}> // List documents, records, and other data exposed by MCP servers. Use this when the user refers to something that is not a local file, such as a URI with a custom scheme, then load a match with read_mcp_resource. Each entry names the server to read it from. Templates are resources addressed by a parameter such as a record ID; fill in the uriTemplate placeholders before reading.\ntools.thinkite.read_mcp_resource({\n  /** The server field of the discovered resource. */\n  server: string,\n  /** Exact resource URI from discovery, an expanded uriTemplate, or the user. */\n  uri: string,\n}): Promise<{\n  server: string,\n  uri: string,\n  contents: Array<{\n        type: \"text\",\n        uri: string,\n        text: string,\n        mimeType?: string,\n        _meta?: {},\n      } | {\n        type: \"blob\",\n        uri: string,\n        blob: string,\n        mimeType?: string,\n        _meta?: {},\n      }>,\n}> // Read one MCP resource by server and URI. Not for local files. Always return the full contents rather than slicing or filtering them; oversized output is truncated automatically and the full content is saved to a file you can read. Images and PDFs are shown to you directly."
        }
       ],
       "metadata": {
@@ -11448,7 +11432,7 @@
       "content": [
        {
         "type": "text",
-        "text": "[[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.opencode.list_mcp_resources\",\"tools.opencode.read_mcp_resource\"],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
+        "text": "[[[\"tools.my_shapes.____\",\"tools.my_shapes.createIssue\",\"tools.my_shapes[\\\"delete-issue\\\"]\"],11,{\"offset\":3}],[[\"tools.thinkite.list_mcp_resources\",\"tools.thinkite.read_mcp_resource\"],0,null],[[],0,null],[[\"tools.my_shapes.list_users\"],1,{\"offset\":1}],[[],0,null]]"
        }
       ],
       "metadata": {

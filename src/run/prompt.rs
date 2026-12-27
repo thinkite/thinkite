@@ -18,5 +18,5 @@ pub fn base(tools: &[Definition]) -> String {
     let advice = [("shell", SHELL), ("write", WRITE), ("edit", EDIT)];
     let useful = advice.iter().filter(|(name, _)| tools.iter().any(|tool| tool.name == *name));
     let useful: Vec<_> = useful.map(|(_, advice)| *advice).collect();
-    USUAL.replacen("${OPENCODE_TOOL_GUIDANCE}", &useful.join("\n"), 1).trim_end().to_owned()
+    USUAL.replacen("${TOOL_GUIDANCE}", &useful.join("\n"), 1).trim_end().to_owned()
 }

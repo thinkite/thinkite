@@ -7,7 +7,7 @@ use crate::account::Connection;
 use crate::account::method::{self, variable};
 use crate::account::store::Secret;
 
-const REFERER: [(&str, &str); 2] = [("HTTP-Referer", "https://opencode.ai/"), ("X-Title", "opencode")];
+const REFERER: [(&str, &str); 2] = [("HTTP-Referer", "https://thinkite.dev/"), ("X-Title", "Thinkite")];
 
 /// These take a key that tells which requests belong together, though they do not say so.
 const TAKE_CACHE_KEY: [&str; 12] = [
@@ -129,10 +129,10 @@ fn sign(provider: &mut Provider) {
     let extra: &[(&str, &str)] = match (provider.package.as_str(), base) {
         ("@opencode/ai/providers/openrouter", _)
         | (COMPATIBLE, "https://api.kilo.ai/api/gateway" | "https://zenmux.ai/api/v1") => &[],
-        (COMPATIBLE, "https://integrate.api.nvidia.com/v1") => &[("X-BILLING-INVOKE-ORIGIN", "OpenCode")],
-        (COMPATIBLE, "https://api.llmgateway.io/v1") => &[("X-Source", "opencode")],
+        (COMPATIBLE, "https://integrate.api.nvidia.com/v1") => &[("X-BILLING-INVOKE-ORIGIN", "Thinkite")],
+        (COMPATIBLE, "https://api.llmgateway.io/v1") => &[("X-Source", "thinkite")],
         ("@opencode/ai/providers/cerebras", _) => {
-            let headers = [("X-Cerebras-3rd-Party-Integration".to_owned(), "opencode".to_owned())];
+            let headers = [("X-Cerebras-3rd-Party-Integration".to_owned(), "thinkite".to_owned())];
             provider.overlay.headers = Some(headers.into());
             return;
         }

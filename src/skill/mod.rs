@@ -1,7 +1,7 @@
 //! Skills: instructions for a certain kind of task that the model only reads when it needs them.
 
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::{env, fs};
 
 use globset::Glob;
 use ignore::WalkBuilder;
@@ -20,14 +20,6 @@ const MAX_DEPTH: usize = 6;
 const MAX_FILES: usize = 10;
 const IGNORED: [&str; 5] = ["node_modules", ".git", ".venv", "venv", "__pycache__"];
 
-const ABOUT_OPENCODE: &str = "Use this skill for any question about OpenCode itself, including how OpenCode works, \
-    using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using \
-    the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode \
-    agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the \
-    CLI, TUI, desktop app, and web app.";
-const ABOUT_REPORT: &str = "Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, \
-    add user-specific reproduction context, and publish the issue with GitHub CLI.";
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Skill {
     pub id: String,
@@ -35,8 +27,7 @@ pub struct Skill {
     pub description: Option<String>,
     /// `false` if only the user can bring it up.
     autoinvoke: Option<bool>,
-    /// Nothing for those that come with the server.
-    file: Option<PathBuf>,
+    file: PathBuf,
     text: String,
 }
 
@@ -51,23 +42,11 @@ struct Head {
 
 /// All skills that count in a folder. Of two with the same ID the later one wins.
 pub fn all(entries: &[Entry], paths: &Paths, here: &Path) -> IndexMap<String, Skill> {
-    let own = |id: &str, name: &str, description: &str, text: String| Skill {
-        id: id.to_owned(),
-        name: name.to_owned(),
-        description: Some(description.to_owned()),
-        autoinvoke: None,
-        file: None,
-        text,
-    };
     let found = folders(entries, paths, here).into_iter().flat_map(|folder| {
         let read = |file: PathBuf| read(&folder, file);
         files(&folder).into_iter().filter_map(read).collect::<Vec<_>>()
     });
-    let built_in = [
-        own("opencode", "OpenCode", ABOUT_OPENCODE, include_str!("opencode.md").to_owned()),
-        own("report", "Report", ABOUT_REPORT, report(paths)),
-    ];
-    built_in.into_iter().chain(found).map(|skill| (skill.id.clone(), skill)).collect()
+    found.map(|skill| (skill.id.clone(), skill)).collect()
 }
 
 /// Where to look, least important first.
@@ -145,7 +124,7 @@ fn read(folder: &Path, file: PathBuf) -> Option<Skill> {
         description: head.description,
         autoinvoke: autoinvoke.or(disabled.filter(|disabled| *disabled).map(|_| false)),
         text: text.to_owned(),
-        file: Some(file),
+        file,
     })
 }
 
@@ -158,34 +137,6 @@ fn yes_or_no(value: &Value) -> Option<bool> {
     }
 }
 
-fn report(paths: &Paths) -> String {
-    let info = nix::sys::utsname::uname().ok();
-    let of = |field: fn(&nix::sys::utsname::UtsName) -> &std::ffi::OsStr| {
-        info.as_ref().map_or_else(String::new, |info| field(info).to_string_lossy().into_owned())
-    };
-    let variable = |name: &str| env::var(name).ok().map(|value| format!("{name}={value}"));
-    let terminal: Vec<_> = ["TERM_PROGRAM", "TERM", "COLORTERM"].into_iter().filter_map(variable).collect();
-    let terminal = match terminal.is_empty() {
-        true => "Unavailable: terminal environment variables are not set".to_owned(),
-        false => terminal.join(", "),
-    };
-    let shell = env::var("SHELL").unwrap_or_else(|_| "Unavailable: shell environment variable is not set".to_owned());
-    format!(
-        "{}\n\n## Runtime Diagnostics Snapshot\n\nThese values were captured when the built-in report skill was \
-         registered. Verify them before publishing.\n\n- opencode version: {}\n- install/channel: {}\n- OS: {} {} \
-         ({} {})\n- Terminal: {terminal}\n- Shell: {shell}\n- Active plugins: None found in config\n- Log \
-         directory: {}",
-        include_str!("report.md"),
-        env!("CARGO_PKG_VERSION"),
-        crate::paths::APP,
-        of(nix::sys::utsname::UtsName::sysname),
-        of(nix::sys::utsname::UtsName::release),
-        env::consts::OS,
-        env::consts::ARCH,
-        paths.data.join("log").display(),
-    )
-}
-
 impl Skill {
     /// Whether the model may find it by itself.
     pub fn is_offered(&self) -> bool {
@@ -194,19 +145,15 @@ impl Skill {
 
     /// The folder that relative paths in the skill refer to.
     pub fn folder(&self) -> String {
-        match self.file.as_deref().and_then(Path::parent) {
-            Some(folder) => folder.to_string_lossy().into_owned(),
-            None => format!("skill://{}", self.id),
-        }
+        self.file.parent().unwrap_or(Path::new("/")).to_string_lossy().into_owned()
     }
 
     /// The skill the way clients see it.
     pub fn shown(&self) -> Value {
-        let path = self.file.as_ref().map(|file| file.to_string_lossy().into_owned());
         let mut shown = json!({
             "id": self.id,
             "name": self.name,
-            "path": path.unwrap_or_else(|| format!("{}/{FILE}", self.folder())),
+            "path": self.file.to_string_lossy(),
             "content": self.text,
         });
         if let Some(description) = &self.description {
@@ -233,8 +180,7 @@ impl Skill {
 
     /// Some of the other files in the folder of the skill.
     fn files(&self) -> Vec<PathBuf> {
-        let Some(file) = self.file.as_ref().filter(|file| file.ends_with(FILE)) else { return vec![] };
-        let Some(folder) = file.parent() else { return vec![] };
+        let Some(folder) = self.file.parent().filter(|_| self.file.ends_with(FILE)) else { return vec![] };
         let ignored = Glob::new(&format!("{{{}}}", IGNORED.join(","))).map(|glob| glob.compile_matcher()).ok();
         let kept =
             move |entry: &ignore::DirEntry| !ignored.as_ref().is_some_and(|names| names.is_match(entry.file_name()));
@@ -253,7 +199,7 @@ mod tests {
 
     #[test]
     fn skills_in_a_folder() {
-        let root = env::temp_dir().join(crate::id::ascending("oc-slim-skills"));
+        let root = std::env::temp_dir().join(crate::id::ascending("oc-slim-skills"));
         for (file, text) in [
             ("single.md", "Text"),
             ("deep/er/SKILL.md", "---\nname: Deeper\ndisable-model-invocation: yes\n---\n\nDig.\n"),

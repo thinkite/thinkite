@@ -457,30 +457,15 @@
    },
    {
     "hash": "sha256#4",
-    "value": [
-     {
-      "id": "opencode",
-      "name": "OpenCode",
-      "description": "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."
-     },
-     {
-      "id": "report",
-      "name": "Report",
-      "description": "Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#5",
     "value": {
      "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
      "blocks": [
       {
        "_tag": "namespace",
        "path": [
-        "opencode"
+        "thinkite"
        ],
-       "text": "- opencode // Tools for reading MCP resources."
+       "text": "- thinkite // Tools for reading MCP resources."
       }
      ]
     }
@@ -492,15 +477,13 @@
     "epoch_start": 3,
     "through_seq": 3,
     "initial_values": {
-     "core/codemode": "sha256#5",
-     "core/skill-guidance": "sha256#4",
+     "core/codemode": "sha256#4",
      "core/date": "sha256#3",
      "core/environment": "sha256#2",
      "core/temp-dir": "sha256#1"
     },
     "current_values": {
-     "core/codemode": "sha256#5",
-     "core/skill-guidance": "sha256#4",
+     "core/codemode": "sha256#4",
      "core/date": "sha256#3",
      "core/environment": "sha256#2",
      "core/temp-dir": "sha256#1"
@@ -511,15 +494,13 @@
     "epoch_start": 3,
     "through_seq": 3,
     "initial_values": {
-     "core/codemode": "sha256#5",
-     "core/skill-guidance": "sha256#4",
+     "core/codemode": "sha256#4",
      "core/date": "sha256#3",
      "core/environment": "sha256#2",
      "core/temp-dir": "sha256#1"
     },
     "current_values": {
-     "core/codemode": "sha256#5",
-     "core/skill-guidance": "sha256#4",
+     "core/codemode": "sha256#4",
      "core/date": "sha256#3",
      "core/environment": "sha256#2",
      "core/temp-dir": "sha256#1"

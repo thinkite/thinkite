@@ -329,50 +329,50 @@
   "fake/fake": {
    "tools": "edit,write",
    "system": [
-    "15zdh",
-    "You are an AI agent running in OpenCode, a coding agent harn"
+    "axsxm",
+    "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "3v90e",
+   "defs": "9k6rv",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
   "fake/gpt-5.1": {
    "tools": "patch",
    "system": [
-    "nqcsh",
-    "You are an AI agent running in OpenCode, a coding agent harn"
+    "fejt0",
+    "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "1cjfm",
+   "defs": "22xtf",
    "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
   "fake/claude-sonnet-4-5": {
    "tools": "edit,write",
    "system": [
-    "18rej",
-    "You are an AI agent running in OpenCode, a coding agent harn"
+    "1ingl",
+    "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "3v90e",
+   "defs": "9k6rv",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
   "fake/kimi-k2": {
    "tools": "edit,write",
    "system": [
-    "3fygb",
-    "You are an AI agent running in OpenCode, a coding agent harn"
+    "38bkf",
+    "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "3v90e",
+   "defs": "9k6rv",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
   "openai/gpt-5.1": {
    "tools": "patch",
    "system": [
-    "2maqx",
-    "You are an AI agent running in OpenCode, a coding agent harn"
+    "2b9y6",
+    "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "1cjfm",
+   "defs": "22xtf",
    "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
    "rest": "model,stream,stream_options,store"
   }
@@ -1472,8 +1472,6 @@
    "mine:reads"
   ],
   "skills": [
-   "opencode",
-   "report",
    "talk"
   ],
   "claude": true
@@ -1488,10 +1486,7 @@
    "summary:",
    "plan:Read-only ag"
   ],
-  "skills": [
-   "opencode",
-   "report"
-  ],
+  "skills": [],
   "claude": false
  },
  "claude off": {
@@ -1505,10 +1500,7 @@
    "plan:Read-only ag",
    "mine:reads"
   ],
-  "skills": [
-   "opencode",
-   "report"
-  ],
+  "skills": [],
   "claude": false
  },
  "claude skills off, prompt off": {
@@ -1522,10 +1514,7 @@
    "plan:Read-only ag",
    "mine:reads"
   ],
-  "skills": [
-   "opencode",
-   "report"
-  ],
+  "skills": [],
   "claude": true
  },
  "file and content": {
@@ -1542,8 +1531,6 @@
    "fromtext:t"
   ],
   "skills": [
-   "opencode",
-   "report",
    "talk"
   ],
   "claude": true,

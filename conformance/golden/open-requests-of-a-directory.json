@@ -221,10 +221,9 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/skill-guidance": "sha256#2",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5"
+        "core/date": "sha256#2",
+        "core/environment": "sha256#3",
+        "core/temp-dir": "sha256#4"
        }
       },
       "durable": {
@@ -710,10 +709,9 @@
        "sessionID": "ses#2",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/skill-guidance": "sha256#2",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5"
+        "core/date": "sha256#2",
+        "core/environment": "sha256#3",
+        "core/temp-dir": "sha256#4"
        }
       },
       "durable": {
@@ -1139,31 +1137,16 @@
   ],
   "instruction_blob": [
    {
-    "hash": "sha256#5",
+    "hash": "sha256#4",
     "value": "\"<root>/tmp/<app>\""
    },
    {
-    "hash": "sha256#4",
+    "hash": "sha256#3",
     "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
    },
    {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
     "hash": "sha256#2",
-    "value": [
-     {
-      "id": "opencode",
-      "name": "OpenCode",
-      "description": "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."
-     },
-     {
-      "id": "report",
-      "name": "Report",
-      "description": "Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."
-     }
-    ]
+    "value": "\"<time>\""
    },
    {
     "hash": "sha256#1",
@@ -1173,9 +1156,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "opencode"
+        "thinkite"
        ],
-       "text": "- opencode // Tools for reading MCP resources."
+       "text": "- thinkite // Tools for reading MCP resources."
       }
      ]
     }
@@ -1188,17 +1171,15 @@
     "through_seq": 3,
     "initial_values": {
      "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
+     "core/date": "sha256#2",
+     "core/environment": "sha256#3",
+     "core/temp-dir": "sha256#4"
     },
     "current_values": {
      "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
+     "core/date": "sha256#2",
+     "core/environment": "sha256#3",
+     "core/temp-dir": "sha256#4"
     }
    },
    {
@@ -1207,17 +1188,15 @@
     "through_seq": 3,
     "initial_values": {
      "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
+     "core/date": "sha256#2",
+     "core/environment": "sha256#3",
+     "core/temp-dir": "sha256#4"
     },
     "current_values": {
      "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
+     "core/date": "sha256#2",
+     "core/environment": "sha256#3",
+     "core/temp-dir": "sha256#4"
     }
    }
   ],

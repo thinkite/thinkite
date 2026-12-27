@@ -140,10 +140,9 @@
        "delta": {
         "core/codemode": "sha256#1",
         "core/mcp-guidance": "sha256#2",
-        "core/skill-guidance": "sha256#3",
-        "core/date": "sha256#4",
-        "core/environment": "sha256#5",
-        "core/temp-dir": "sha256#6"
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5"
        }
       },
       "durable": {
@@ -4304,7 +4303,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO opencode_list_mcp_resources {}"
+      "text": "DO thinkite_list_mcp_resources {}"
      },
      "status": 200,
      "got": {
@@ -4316,7 +4315,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO opencode_list_mcp_resources {}"
+        "text": "DO thinkite_list_mcp_resources {}"
        },
        "delivery": "steer"
       }
@@ -4337,7 +4336,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO opencode_list_mcp_resources {}"
+         "text": "DO thinkite_list_mcp_resources {}"
         },
         "delivery": "steer"
        }
@@ -4426,7 +4425,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#26",
        "id": "call_t16n0",
-       "name": "opencode_list_mcp_resources"
+       "name": "thinkite_list_mcp_resources"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -4500,7 +4499,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<tool-repair>\nopencode_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.opencode.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
+         "text": "<tool-repair>\nthinkite_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.thinkite.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
         },
         {
          "type": "text",
@@ -4744,7 +4743,7 @@
         },
         {
          "role": "user",
-         "content": "DO opencode_list_mcp_resources {}"
+         "content": "DO thinkite_list_mcp_resources {}"
         }
        ]
       },
@@ -4760,7 +4759,7 @@
            "id": "call_t16n0",
            "type": "function",
            "function": {
-            "name": "opencode_list_mcp_resources",
+            "name": "thinkite_list_mcp_resources",
             "arguments": "{}"
            }
           }
@@ -4769,7 +4768,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t16n0",
-         "content": "<tool-repair>\nopencode_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.opencode.list_mcp_resources(input). Call it there next time.\n</tool-repair>\n{\"resources\":[{\"server\":\"gear\",\"name\":\"one\",\"uri\":\"note://one\",\"description\":\"The first\",\"mimeType\":\"text/plain\"},{\"server\":\"gear\",\"name\":\"two\",\"uri\":\"note://two\"}],\"templates\":[{\"server\":\"gear\",\"name\":\"any\",\"uriTemplate\":\"note://{name}\"}]}"
+         "content": "<tool-repair>\nthinkite_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.thinkite.list_mcp_resources(input). Call it there next time.\n</tool-repair>\n{\"resources\":[{\"server\":\"gear\",\"name\":\"one\",\"uri\":\"note://one\",\"description\":\"The first\",\"mimeType\":\"text/plain\"},{\"server\":\"gear\",\"name\":\"two\",\"uri\":\"note://two\"}],\"templates\":[{\"server\":\"gear\",\"name\":\"any\",\"uriTemplate\":\"note://{name}\"}]}"
         }
        ]
       }
@@ -4783,7 +4782,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+      "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
      },
      "status": 200,
      "got": {
@@ -4795,7 +4794,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+        "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
        },
        "delivery": "steer"
       }
@@ -4816,7 +4815,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+         "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
         },
         "delivery": "steer"
        }
@@ -4905,7 +4904,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#29",
        "id": "call_t18n0",
-       "name": "opencode_read_mcp_resource"
+       "name": "thinkite_read_mcp_resource"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -4982,7 +4981,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<tool-repair>\nopencode_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.opencode.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
+         "text": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
         },
         {
          "type": "text",
@@ -5226,7 +5225,7 @@
         },
         {
          "role": "user",
-         "content": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+         "content": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
         }
        ]
       },
@@ -5242,7 +5241,7 @@
            "id": "call_t18n0",
            "type": "function",
            "function": {
-            "name": "opencode_read_mcp_resource",
+            "name": "thinkite_read_mcp_resource",
             "arguments": "{\"server\":\"gear\",\"uri\":\"note://one\"}"
            }
           }
@@ -5251,7 +5250,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t18n0",
-         "content": "<tool-repair>\nopencode_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.opencode.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n{\"server\":\"gear\",\"uri\":\"note://one\",\"contents\":[{\"type\":\"text\",\"uri\":\"note://one\",\"text\":\"the note\",\"mimeType\":\"text/plain\"}]}"
+         "content": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n{\"server\":\"gear\",\"uri\":\"note://one\",\"contents\":[{\"type\":\"text\",\"uri\":\"note://one\",\"text\":\"the note\",\"mimeType\":\"text/plain\"}]}"
         }
        ]
       }
@@ -5265,7 +5264,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+      "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
      },
      "status": 200,
      "got": {
@@ -5277,7 +5276,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+        "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
        },
        "delivery": "steer"
       }
@@ -5298,7 +5297,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+         "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
         },
         "delivery": "steer"
        }
@@ -5387,7 +5386,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#32",
        "id": "call_t20n0",
-       "name": "opencode_read_mcp_resource"
+       "name": "thinkite_read_mcp_resource"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -5463,7 +5462,7 @@
        "id": "call_t20n0",
        "error": {
         "type": "unknown",
-        "message": "<tool-repair>\nopencode_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.opencode.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
+        "message": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
        },
        "executed": false
       },
@@ -5587,7 +5586,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#33",
        "ordinal": 0,
-       "delta": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nopencode_read_mcp_resource is a Code Mode tool, so this ran"
+       "delta": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
       }
      },
      {
@@ -5600,7 +5599,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#33",
        "ordinal": 0,
-       "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nopencode_read_mcp_resource is a Code Mode tool, so this ran"
+       "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -5699,7 +5698,7 @@
         },
         {
          "role": "user",
-         "content": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+         "content": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
         }
        ]
       },
@@ -5715,7 +5714,7 @@
            "id": "call_t20n0",
            "type": "function",
            "function": {
-            "name": "opencode_read_mcp_resource",
+            "name": "thinkite_read_mcp_resource",
             "arguments": "{\"server\":\"gear\",\"uri\":\"note://none\"}"
            }
           }
@@ -5724,7 +5723,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t20n0",
-         "content": "{\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nopencode_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.opencode.read_mcp_resource(input). Call it there next time.\\n</tool-repair>\\n\\nno such thing\"},\"content\":[]}"
+         "content": "{\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\\n</tool-repair>\\n\\nno such thing\"},\"content\":[]}"
         }
        ]
       }
@@ -5996,7 +5995,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nopencode_read_mcp_resource is a Code Mode tool, so this ran"
+         "content": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
         },
         {
          "role": "user",
@@ -8519,31 +8518,16 @@
   ],
   "instruction_blob": [
    {
-    "hash": "sha256#6",
+    "hash": "sha256#5",
     "value": "\"<root>/tmp/<app>\""
    },
    {
-    "hash": "sha256#5",
+    "hash": "sha256#4",
     "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
    },
    {
-    "hash": "sha256#4",
-    "value": "\"<time>\""
-   },
-   {
     "hash": "sha256#3",
-    "value": [
-     {
-      "id": "opencode",
-      "name": "OpenCode",
-      "description": "Use this skill for any question about OpenCode itself, including how OpenCode works, using or configuring it, migrating from V1 to V2, troubleshooting it, developing plugins or integrations, using the OpenCode SDK, clients, server, or API, and contributing to the OpenCode codebase. Also use it for OpenCode agents, commands, skills, tools, permissions, MCP servers, providers, models, themes, keybinds, formatters, the CLI, TUI, desktop app, and web app."
-     },
-     {
-      "id": "report",
-      "name": "Report",
-      "description": "Use when the user wants to report an opencode issue or bug. Collect standard diagnostics, add user-specific reproduction context, and publish the issue with GitHub CLI."
-     }
-    ]
+    "value": "\"<time>\""
    },
    {
     "hash": "sha256#2",
@@ -8563,9 +8547,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "opencode"
+        "thinkite"
        ],
-       "text": "- opencode // Tools for reading MCP resources."
+       "text": "- thinkite // Tools for reading MCP resources."
       }
      ]
     }
@@ -8579,18 +8563,16 @@
     "initial_values": {
      "core/codemode": "sha256#1",
      "core/mcp-guidance": "sha256#2",
-     "core/skill-guidance": "sha256#3",
-     "core/date": "sha256#4",
-     "core/environment": "sha256#5",
-     "core/temp-dir": "sha256#6"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5"
     },
     "current_values": {
      "core/codemode": "sha256#1",
      "core/mcp-guidance": "sha256#2",
-     "core/skill-guidance": "sha256#3",
-     "core/date": "sha256#4",
-     "core/environment": "sha256#5",
-     "core/temp-dir": "sha256#6"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5"
     }
    }
   ],
@@ -10218,7 +10200,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO opencode_list_mcp_resources {}"
+     "text": "DO thinkite_list_mcp_resources {}"
     }
    },
    {
@@ -10232,7 +10214,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+     "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
     }
    },
    {
@@ -10246,7 +10228,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO opencode_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+     "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
     }
    },
    {
@@ -10572,7 +10554,7 @@
     "time_updated": "<time>",
     "data": {
      "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nopencode_read_mcp_resource is a Code Mode tool, so this ran"
+     "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
     }
    },
    {
@@ -10785,7 +10767,7 @@
     "data": {
      "type": "tool",
      "id": "call_t16n0",
-     "name": "opencode_list_mcp_resources",
+     "name": "thinkite_list_mcp_resources",
      "executed": false,
      "state": {
       "status": "completed",
@@ -10793,7 +10775,7 @@
       "content": [
        {
         "type": "text",
-        "text": "<tool-repair>\nopencode_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.opencode.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
+        "text": "<tool-repair>\nthinkite_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.thinkite.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
        },
        {
         "type": "text",
@@ -10822,7 +10804,7 @@
     "data": {
      "type": "tool",
      "id": "call_t18n0",
-     "name": "opencode_read_mcp_resource",
+     "name": "thinkite_read_mcp_resource",
      "executed": false,
      "state": {
       "status": "completed",
@@ -10833,7 +10815,7 @@
       "content": [
        {
         "type": "text",
-        "text": "<tool-repair>\nopencode_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.opencode.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
+        "text": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
        },
        {
         "type": "text",
@@ -10862,7 +10844,7 @@
     "data": {
      "type": "tool",
      "id": "call_t20n0",
-     "name": "opencode_read_mcp_resource",
+     "name": "thinkite_read_mcp_resource",
      "executed": false,
      "state": {
       "status": "error",
@@ -10872,7 +10854,7 @@
       },
       "error": {
        "type": "unknown",
-       "message": "<tool-repair>\nopencode_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.opencode.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
+       "message": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
       }
      },
      "time": {

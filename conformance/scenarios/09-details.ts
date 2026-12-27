@@ -93,7 +93,7 @@ export default [
     t.begin()
     for (const args of [
       { command: "true" }, { command: "exit 3" }, { command: "echo out; echo err >&2; exit 4" }, { command: "pwd", workdir: "sub" }, { command: "pwd", workdir: "gone" }, { command: "pwd", workdir: "a.txt" }, { command: "kill -TERM $$" },
-      { command: "seq 1 5000" }, { command: "i=0; while [ $i -lt 3000 ]; do printf 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; i=$((i+1)); done" }, { command: "echo $AGENT $OPENCODE $AI_AGENT" }, { command: "cat" }, { command: "printf 'no newline'" },
+      { command: "seq 1 5000" }, { command: "i=0; while [ $i -lt 3000 ]; do printf 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; i=$((i+1)); done" }, { command: "echo $AGENT $THINKITE $AI_AGENT" }, { command: "cat" }, { command: "printf 'no newline'" },
     ]) await tell(t, id, "shell", args)
     t.end("shell", false)
   }, allow, false),

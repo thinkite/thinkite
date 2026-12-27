@@ -77,11 +77,11 @@ impl Tool for Shell {
             }
         }
         let session = turn.log.session.to_string();
-        let mut env: Vec<_> = [("AGENT", "1"), ("OPENCODE", "1"), ("OPENCODE_SESSION_ID", &session)]
+        let mut env: Vec<_> = [("AGENT", "1"), ("THINKITE", "1"), ("THINKITE_SESSION_ID", &session)]
             .map(|(name, value)| (name.to_owned(), value.to_owned()))
             .to_vec();
         if std::env::var_os("AI_AGENT").is_none_or(|agent| agent.is_empty()) {
-            env.push(("AI_AGENT".to_owned(), "opencode".to_owned()));
+            env.push(("AI_AGENT".to_owned(), "thinkite".to_owned()));
         }
         let background = background == Some(true);
         let limit = timeout.filter(|timeout| *timeout > 0).map(Duration::from_millis);

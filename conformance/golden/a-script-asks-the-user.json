@@ -85,10 +85,9 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/skill-guidance": "sha256#2",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5"
+        "core/date": "sha256#2",
+        "core/environment": "sha256#3",
+        "core/temp-dir": "sha256#4"
        }
       },
       "durable": {
@@ -4726,10 +4725,9 @@
        "sessionID": "ses#2",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/skill-guidance": "sha256#2",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5"
+        "core/date": "sha256#2",
+        "core/environment": "sha256#3",
+        "core/temp-dir": "sha256#4"
        }
       },
       "durable": {

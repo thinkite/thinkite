@@ -54,8 +54,9 @@ bun conformance/official.ts --record
 
 What `execute` tells the model, pictures only being shown when a script asks for them with `image()`, and one system prompt for
 every model are oc-slim's own.
-These recordings therefore come from oc-slim: `killed with work in the background`, `model request`, `what tools give a script`, `a script finds its tools` and
-`what the model hears of a script` in `golden/`, and `tools and prompts by model` in `official/answers.json`. To record them anew:
+The recordings therefore come from oc-slim where the two differ. That is the name in the system prompt and of some tools, the missing
+skills `opencode` and `report`, and what the model hears after a restart. The scenarios `model request`, `what tools give a script`,
+`a script finds its tools` and `what the model hears of a script` differ in more. To record one anew:
 
 ```sh
 bun conformance/run.ts --server "…" --prefix OC_SLIM --only "model request" --record

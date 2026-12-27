@@ -210,7 +210,7 @@
   },
   {
     "name": "shell",
-    "description": "Execute a shell command and return its output. Commands run on ${OS} using ${SHELL}. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+    "description": "Execute a shell command and return its output. Commands run on ${OS} using ${SHELL}. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the THINKITE_SESSION_ID environment variable.",
     "parameters": {
       "type": "object",
       "properties": {

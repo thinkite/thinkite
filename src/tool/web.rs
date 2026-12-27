@@ -275,7 +275,7 @@ impl WebSearch {
             option("choose", "Choose another provider".to_owned()),
             option("disable", "Disable web search".to_owned()),
         ];
-        let question = "Allow OpenCode to search the web for up-to-date information?";
+        let question = "Allow Thinkite to search the web for up-to-date information?";
         let choice = match ask("Web Search", "choice", question, options).await?.as_str() {
             "disable" => Choice::Off,
             "choose" => {
@@ -340,10 +340,7 @@ fn shown(hit: &Hit) -> String {
 fn explain(problem: websearch::Problem, query: &str) -> Failure {
     let (provider, why) = match problem {
         websearch::Problem::Undecided | websearch::Problem::Unknown(_) => {
-            return Failure::new(
-                "No web search provider is configured. Connect a provider or set a search API key \
-                 (https://opencode.ai/docs/websearch).",
-            );
+            return Failure::new("No web search provider is configured. Connect a provider or set a search API key.");
         }
         websearch::Problem::Off => {
             return Failure::new("Web search is disabled. Set websearch.provider or choose a provider to enable it.");
