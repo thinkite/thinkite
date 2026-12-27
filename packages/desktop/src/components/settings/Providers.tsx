@@ -44,12 +44,12 @@ function ProviderRow({
     <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">
       <ProviderIcon id={id} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-x-2">
           <Text size="sm">{name}</Text>
           {badges}
         </span>
         {about ? (
-          <Text size="sm" color="secondary">
+          <Text size="sm" color="secondary" maxLines={1}>
             {about}
           </Text>
         ) : null}

@@ -16,6 +16,7 @@ import { formatModelRef, type ModelInfo } from "@thinkite/oc-client";
 import { useConnectionStatus } from "@thinkite/oc-client/react";
 import {
   BoxIcon,
+  CpuIcon,
   InfoIcon,
   PaintbrushIcon,
   PuzzleIcon,
@@ -350,7 +351,7 @@ const PAGES: {
     id: "providers",
     label: "Providers",
     description: "Enter API keys to use models from these providers",
-    icon: ServerIcon,
+    icon: CpuIcon,
     Page: Providers,
   },
   {
