@@ -1,0 +1,130 @@
+// A computer for the end-to-end tests: Thinkite's real server with folders of
+// its own, reachable on this machine only. And a device that dials it. Not
+// used outside tests.
+
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Endpoint, EndpointAddr, EndpointId } from "@number0/iroh";
+import {
+  type DaemonFrame,
+  decodeWireFrameLength,
+  decodeWireFramePayload,
+  encodeWireFrame,
+  IROH_RPC_ALPN,
+  PROTOCOL_VERSION,
+  WIRE_FRAME_HEADER_BYTES,
+} from "@thinkite/protocol";
+import {
+  createRemoteControl,
+  type RemoteControl,
+} from "../../../daemon/src/remote-control.ts";
+
+/** The server's program, as in development. */
+export const SERVER = process.env.THINKITE_SERVER;
+
+export interface TestComputer {
+  publicKey: string;
+  remoteControl: RemoteControl;
+  /** Where devices reach it, once remote control is on. */
+  address(): EndpointAddr;
+  stop(): Promise<void>;
+}
+
+/** It trusts the account service with this key only. */
+export async function startComputer(serviceKey: string): Promise<TestComputer> {
+  if (!SERVER) throw new Error("THINKITE_SERVER not set");
+  const home = mkdtempSync(join(tmpdir(), "computer-"));
+  const password = randomBytes(16).toString("hex");
+  const child = spawn(SERVER, ["serve", "--port", "0"], {
+    cwd: home,
+    env: {
+      PATH: process.env.PATH,
+      HOME: home,
+      ...Object.fromEntries(
+        ["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [
+          `XDG_${name}_HOME`,
+          join(home, name),
+        ]),
+      ),
+      THINKITE_SERVER_PASSWORD: password,
+      THINKITE_ACCOUNT_KEYS: serviceKey,
+      THINKITE_REMOTE_LOCAL: "1",
+      THINKITE_DISABLE_MODELS_FETCH: "1",
+      THINKITE_LOG: "warn,thinkite=info",
+      NO_COLOR: "1",
+    },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  let said = "";
+  const stop = async () => {
+    const exited = new Promise((resolve) => child.once("exit", resolve));
+    if (child.exitCode === null && child.kill()) await exited;
+    rmSync(home, { recursive: true, force: true });
+  };
+  const baseUrl = await new Promise<string>((resolve, reject) => {
+    const hear = (part: Buffer) => {
+      said += part;
+      const url = said.match(/listening on (http\S+)/)?.[1];
+      if (url) resolve(url);
+    };
+    child.stdout.on("data", hear);
+    child.stderr.on("data", hear);
+    child.once("error", reject);
+    child.once("exit", () => reject(new Error(`the server ended: ${said}`)));
+  });
+  const remoteControl = createRemoteControl(async () => ({
+    baseUrl,
+    username: "opencode",
+    password,
+    version: "",
+  }));
+  const { publicKey } = await remoteControl.status();
+  return {
+    publicKey,
+    remoteControl,
+    address() {
+      const port = [
+        ...said.matchAll(/can connect sockets=\[0\.0\.0\.0:(\d+)/g),
+      ].at(-1)?.[1];
+      if (!port) throw new Error("not listening");
+      const id = EndpointId.fromBytes(
+        Array.from(Buffer.from(publicKey, "base64url")),
+      );
+      return new EndpointAddr(id, null, [`127.0.0.1:${port}`]);
+    },
+    stop,
+  };
+}
+
+export async function makeDevice() {
+  const builder = Endpoint.builder();
+  builder.applyMinimal();
+  builder.secretKey(Array.from(randomBytes(32)));
+  const endpoint = await builder.bind();
+  return {
+    publicKey: Buffer.from(endpoint.id().toBytes()).toString("base64url"),
+    close: () => endpoint.close(),
+    /** Says hello with the credential. The reply is `server_info` if the
+     *  device is let in, an `error` if not. */
+    async hello(to: EndpointAddr, credential: string): Promise<DaemonFrame> {
+      const conn = await endpoint.connect(
+        to,
+        Array.from(Buffer.from(IROH_RPC_ALPN)),
+      );
+      const { send, recv } = await conn.openBi();
+      const frame = JSON.stringify({
+        type: "hello",
+        protocolVersion: PROTOCOL_VERSION,
+        credential,
+      });
+      await send.writeAll(Array.from(encodeWireFrame(frame)));
+      const header = await recv.readExact(WIRE_FRAME_HEADER_BYTES);
+      const length = decodeWireFrameLength(Uint8Array.from(header));
+      const body = Uint8Array.from(await recv.readExact(length));
+      return JSON.parse(decodeWireFramePayload(body)) as DaemonFrame;
+    },
+  };
+}

@@ -1,0 +1,209 @@
+import { randomBytes } from "node:crypto";
+import type { IssuedCredential } from "@thinkite/protocol";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+} from "vite-plus/test";
+import { createSigner } from "./signing.ts";
+import {
+  makeDevice as bindDevice,
+  SERVER,
+  startComputer,
+  type TestComputer,
+} from "./testing/computer.ts";
+import {
+  makeTestService,
+  TEST_DATABASE_URL,
+  type TestService,
+} from "./testing/service.ts";
+
+/**
+ * The service and Thinkite's server together, nothing stubbed between them:
+ * a real sign-in, a computer that lists itself with its real key, a
+ * credential issued over HTTP, and a real iroh handshake (offline) into a
+ * server that trusts only this service. `THINKITE_SERVER` names its program.
+ */
+
+const cleanups: Array<() => Promise<void> | void> = [];
+afterEach(async () => {
+  for (const fn of cleanups.splice(0).reverse()) {
+    try {
+      await fn();
+    } catch {
+      // teardown best-effort
+    }
+  }
+});
+
+describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
+  "account service + server",
+  () => {
+    let service: TestService;
+    beforeAll(async () => {
+      service = await makeTestService();
+    });
+    afterAll(() => service?.close());
+
+    async function makeHost(key = service.signer.publicKey) {
+      const host = await startComputer(key);
+      cleanups.push(host.stop);
+      return host;
+    }
+
+    async function makeDevice() {
+      const device = await bindDevice();
+      cleanups.push(device.close);
+      return device;
+    }
+
+    /** What the desktop does when the user switches remote control on. */
+    async function switchOn(
+      host: TestComputer,
+      account: { token: string; userId: string },
+    ) {
+      const res = await service.request(`/v1/computers/${host.publicKey}`, {
+        method: "PUT",
+        token: account.token,
+        body: {
+          name: "Test Mac",
+          kind: "laptop",
+          ...(await host.remoteControl.signRegistration(account.userId)),
+        },
+      });
+      expect(res.status).toBe(200);
+      await host.remoteControl.enable(account.userId);
+    }
+
+    const askCredential = (token: string, host: string, client: string) =>
+      service.request("/v1/credentials", { token, body: { host, client } });
+
+    it("a signed-in device reaches the account's computer", async () => {
+      const account = await service.signIn("owner@e2e.example");
+      const host = await makeHost();
+      await switchOn(host, account);
+
+      const phone = await makeDevice();
+      const res = await askCredential(
+        account.token,
+        host.publicKey,
+        phone.publicKey,
+      );
+      expect(res.status).toBe(200);
+      const { credential } = (await res.json()) as IssuedCredential;
+
+      const reply = await phone.hello(host.address(), credential);
+      expect(reply.type).toBe("server_info");
+    });
+
+    it("a credential is useless from any other device", async () => {
+      const account = await service.signIn("copied@e2e.example");
+      const host = await makeHost();
+      await switchOn(host, account);
+
+      const phone = await makeDevice();
+      const thief = await makeDevice();
+      const res = await askCredential(
+        account.token,
+        host.publicKey,
+        phone.publicKey,
+      );
+      const { credential } = (await res.json()) as IssuedCredential;
+
+      const reply = await thief.hello(host.address(), credential);
+      expect(reply).toMatchObject({
+        type: "error",
+        code: "unauthenticated",
+        reason: "wrong_client",
+      });
+    });
+
+    it("another account gets no credential for the computer", async () => {
+      const owner = await service.signIn("mine@e2e.example");
+      const other = await service.signIn("not-mine@e2e.example");
+      const host = await makeHost();
+      await switchOn(host, owner);
+
+      const phone = await makeDevice();
+      const res = await askCredential(
+        other.token,
+        host.publicKey,
+        phone.publicKey,
+      );
+      expect(res.status).toBe(404);
+    });
+
+    it("an account the computer was once listed under is refused by the host", async () => {
+      // Two accounts have listed the same computer (one of them used it
+      // earlier); it is signed in to `current` now. The service issues
+      // `earlier` a credential, because the entry exists. The host is what
+      // refuses it.
+      const earlier = await service.signIn("earlier@e2e.example");
+      const current = await service.signIn("current@e2e.example");
+      const host = await makeHost();
+      await switchOn(host, earlier);
+      await switchOn(host, current);
+      expect((await host.remoteControl.status()).ownerID).toBe(current.userId);
+
+      const phone = await makeDevice();
+      const res = await askCredential(
+        earlier.token,
+        host.publicKey,
+        phone.publicKey,
+      );
+      expect(res.status).toBe(200);
+      const { credential } = (await res.json()) as IssuedCredential;
+
+      const reply = await phone.hello(host.address(), credential);
+      expect(reply).toMatchObject({
+        type: "error",
+        code: "unauthenticated",
+        reason: "wrong_owner",
+      });
+    });
+
+    it("removing the computer from the phone cuts off new credentials", async () => {
+      const account = await service.signIn("remover@e2e.example");
+      const host = await makeHost();
+      await switchOn(host, account);
+      const phone = await makeDevice();
+      const key = host.publicKey;
+
+      expect(
+        (await askCredential(account.token, key, phone.publicKey)).status,
+      ).toBe(200);
+      const removed = await service.request(`/v1/computers/${key}`, {
+        method: "DELETE",
+        token: account.token,
+      });
+      expect(removed.status).toBe(204);
+      expect(
+        (await askCredential(account.token, key, phone.publicKey)).status,
+      ).toBe(404);
+    });
+
+    it("a host that trusts a different service key refuses the credential", async () => {
+      const account = await service.signIn("wrong-root@e2e.example");
+      const other = createSigner(randomBytes(32).toString("base64url"));
+      const host = await makeHost(other.publicKey);
+      await switchOn(host, account);
+      const phone = await makeDevice();
+      const res = await askCredential(
+        account.token,
+        host.publicKey,
+        phone.publicKey,
+      );
+      const { credential } = (await res.json()) as IssuedCredential;
+
+      const reply = await phone.hello(host.address(), credential);
+      expect(reply).toMatchObject({
+        type: "error",
+        code: "unauthenticated",
+        reason: "bad_signature",
+      });
+    });
+  },
+);

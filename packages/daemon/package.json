@@ -3,18 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Thinkite daemon: admits the owner's signed-in devices and carries them to the user's opencode service over iroh",
+  "description": "Thinkite's app side of the server: finds or starts it, and gives its sessions the app's tools",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "bin": {
-    "thinkite-daemon": "./dist/bin/thinkite.js",
-    "sidecode": "./dist/bin/thinkite.js"
-  },
-  "files": [
-    "dist",
-    "scripts/*.plist"
-  ],
   "engines": {
     "node": ">=24"
   },
@@ -22,17 +14,13 @@
     "darwin"
   ],
   "scripts": {
-    "dev": "vpx --watch --conditions=source src/bin/thinkite.ts up",
-    "build": "tsc -b tsconfig.json && chmod +x ./dist/bin/thinkite.js",
+    "build": "tsc -b tsconfig.json",
     "typecheck": "tsc -b tsconfig.json",
-    "start": "node ./dist/bin/thinkite.js",
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {
-    "@number0/iroh": "^1.2.0",
     "@opencode/client": "2.5.0",
-    "@thinkite/protocol": "workspace:*",
-    "valibot": "1.5.0"
+    "@thinkite/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

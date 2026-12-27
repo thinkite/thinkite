@@ -5,7 +5,7 @@
 // process; the window only sees what `status()` says (src/lib/account.ts)
 // and never holds the session token.
 //
-// Two places know whether remote control is on. The daemon does the
+// Two places know whether remote control is on. The server does the
 // listening and is what actually lets devices in; the service's list of
 // computers is what a phone shows. The rule that ties them: this computer
 // is in the account's list exactly while remote control is on for that
@@ -21,7 +21,7 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import type { Daemon } from "@thinkite/daemon";
+import type { RemoteControl } from "@thinkite/daemon";
 import {
   type AccountApiError,
   type ComputerKind,
@@ -41,7 +41,7 @@ export type AccountErrorCode =
   | "too_many_computers"
   /** The session ended: signed out from another device, or expired. */
   | "signed_out"
-  /** Remote control cannot run in this process. */
+  /** The server on this computer did not answer. */
   | "unavailable"
   /** The service did not answer, or answered with a fault of its own. */
   | "unreachable";
@@ -57,7 +57,7 @@ export class AccountError extends Error {
 export interface AccountStatus {
   user: { email: string } | null;
   remoteControl: {
-    /** Whether it can be switched on in this process at all. */
+    /** Whether the server answers, which it does unless it won't start. */
     available: boolean;
     enabled: boolean;
     /** False while enabled: the listener did not start. */
@@ -73,18 +73,13 @@ export interface Vault {
   open(sealed: string): Promise<string>;
 }
 
-export type AccountHost = Pick<
-  Daemon,
-  "publicKey" | "signRegistration" | "remoteControl"
->;
-
 export interface AccountOptions {
   /** $THINKITE_HOME, where the session is kept. */
   home: string;
   /** Origin of the account service. */
   serviceUrl: string;
-  /** Null when another process runs the daemon. */
-  host: AccountHost | null;
+  /** Remote control on this computer. */
+  host: RemoteControl;
   vault: Vault;
   appVersion: string;
   computerName: () => Promise<string>;
@@ -126,7 +121,7 @@ interface AccountFile {
 export type Account = ReturnType<typeof createAccount>;
 
 export function createAccount(options: AccountOptions) {
-  const { home, host, vault } = options;
+  const { home, vault } = options;
   const request = options.fetch ?? fetch;
   const log = options.log ?? (() => {});
   const path = join(home, FILE_NAME);
@@ -135,6 +130,23 @@ export function createAccount(options: AccountOptions) {
   let unlist = new Set<string>();
   let notice: AccountStatus["notice"] = null;
   let timer: NodeJS.Timeout | null = null;
+
+  /** The server, whose failures all mean the same to the user. */
+  const onHost = async <T>(ask: Promise<T>): Promise<T> => {
+    try {
+      return await ask;
+    } catch (err) {
+      log(String(err));
+      throw new AccountError("unavailable");
+    }
+  };
+  const host = {
+    status: () => onHost(options.host.status()),
+    enable: (userId: string) => onHost(options.host.enable(userId)),
+    disable: () => onHost(options.host.disable()),
+    signRegistration: (userId: string) =>
+      onHost(options.host.signRegistration(userId)),
+  };
 
   // ---- the file
 
@@ -250,7 +262,8 @@ export function createAccount(options: AccountOptions) {
         session = null;
         notice = "signed_out_elsewhere";
         save();
-        await host?.remoteControl.disable();
+        // If this fails, `start()` does it.
+        await host.disable().catch(() => undefined);
       }
       throw new AccountError("signed_out");
     }
@@ -269,9 +282,10 @@ export function createAccount(options: AccountOptions) {
   // ---- this computer in the account's list
 
   const removeFromList = async (signal?: AbortSignal) => {
-    if (host === null || session === null) return;
+    if (session === null) return;
     const { userId } = session;
-    await callSignedIn(`/v1/computers/${host.publicKey}`, {
+    const { publicKey } = await host.status();
+    await callSignedIn(`/v1/computers/${publicKey}`, {
       method: "DELETE",
       signal,
     });
@@ -279,19 +293,9 @@ export function createAccount(options: AccountOptions) {
     save();
   };
 
-  /** Start listening. A listener that fails to start is not an error to
-   *  the caller: remote control is on, and `status()` says it isn't up. */
-  const listen = async (userId: string) => {
-    try {
-      await host?.remoteControl.enable(userId);
-    } catch (err) {
-      log(`remote control did not start: ${err}`);
-    }
-  };
-
   /** Bring this computer in line with the account's list (see the top). */
   const reconcile = async (signal?: AbortSignal) => {
-    if (host === null || session === null) return;
+    if (session === null) return;
     const { userId } = session;
     if (unlist.has(userId)) {
       await removeFromList(signal);
@@ -301,13 +305,12 @@ export function createAccount(options: AccountOptions) {
     const { computers } = (await res.json()) as ComputerList;
     // Aborted after the answer arrived: the user's step decides now.
     if (signal?.aborted) return;
-    const listed = computers.some((c) => c.publicKey === host.publicKey);
-    const status = host.remoteControl.status();
-    if (listed) {
-      if (status.available && !status.listening) await listen(userId);
-    } else if (status.enabled) {
+    const { publicKey, ownerID, listening } = await host.status();
+    if (computers.some((c) => c.publicKey === publicKey)) {
+      if (!listening) await host.enable(userId);
+    } else if (ownerID !== null) {
       notice = "removed_elsewhere";
-      await host.remoteControl.disable();
+      await host.disable();
     }
   };
 
@@ -327,7 +330,7 @@ export function createAccount(options: AccountOptions) {
   const endSession = async () => {
     const ended = session;
     // Locally first: nobody gets in from here on, whatever the network does.
-    await host?.remoteControl.disable();
+    await host.disable();
     if (ended === null) return;
     if (unlist.has(ended.userId)) {
       await removeFromList().catch(() => undefined);
@@ -356,11 +359,14 @@ export function createAccount(options: AccountOptions) {
       await serialize(async () => {
         await load();
         markLoaded();
-        // Remote control resumes with the daemon; it may only stay on for
+        // Remote control goes on with the server; it may only stay on for
         // the account that is signed in.
-        const owner = host?.remoteControl.status().ownerId ?? null;
-        if (session === null || (owner !== null && owner !== session.userId)) {
-          await host?.remoteControl.disable();
+        try {
+          const { ownerID } = await host.status();
+          if (ownerID !== null && ownerID !== session?.userId)
+            await host.disable();
+        } catch (err) {
+          log(`remote control: ${err}`);
         }
       });
       timer = setInterval(() => void sync(), SYNC_INTERVAL_MS);
@@ -376,14 +382,14 @@ export function createAccount(options: AccountOptions) {
     /** Check the account's list now rather than at the next interval. */
     sync,
 
-    status(): AccountStatus {
-      const rc = host?.remoteControl.status();
+    async status(): Promise<AccountStatus> {
+      const remote = await host.status().catch(() => null);
       return {
         user: session && { email: session.email },
         remoteControl: {
-          available: rc?.available ?? false,
-          enabled: rc?.enabled ?? false,
-          listening: rc?.listening ?? false,
+          available: remote !== null,
+          enabled: remote !== null && remote.ownerID !== null,
+          listening: remote !== null && remote.listening,
         },
         notice,
       };
@@ -433,16 +439,14 @@ export function createAccount(options: AccountOptions) {
 
     setRemoteControl: (on: boolean) =>
       userStep(async () => {
-        if (host === null || !host.remoteControl.status().available) {
-          throw new AccountError("unavailable");
-        }
+        const { publicKey } = await host.status();
         if (session === null) throw new AccountError("signed_out");
         const { userId } = session;
         notice = null;
         // Until the service confirms, assume the list may hold this
         // computer: an answer lost on the way must not leave it listed
         // with the switch off.
-        if (!on) await host.remoteControl.disable();
+        if (!on) await host.disable();
         unlist.add(userId);
         save();
         if (!on) {
@@ -450,17 +454,17 @@ export function createAccount(options: AccountOptions) {
           await removeFromList().catch((err) => log(`not unlisted: ${err}`));
           return;
         }
-        await callSignedIn(`/v1/computers/${host.publicKey}`, {
+        await callSignedIn(`/v1/computers/${publicKey}`, {
           method: "PUT",
           body: {
             name: (await options.computerName()).slice(0, 100),
             kind: await options.computerKind(),
-            ...host.signRegistration(userId),
+            ...(await host.signRegistration(userId)),
           } satisfies RegisterComputerRequest,
         });
         unlist.delete(userId);
         save();
-        await listen(userId);
+        await host.enable(userId);
       }),
 
     async devices(): Promise<DeviceList> {

@@ -7,12 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import {
-  type Account,
-  type AccountHost,
-  type AccountOptions,
-  createAccount,
-} from "./account.ts";
+import { type Account, type AccountOptions, createAccount } from "./account.ts";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -64,26 +59,27 @@ function makeService() {
 }
 
 function makeHost() {
-  let ownerId: string | null = null;
-  const host: AccountHost = {
-    publicKey: KEY,
-    signRegistration: () => ({ issuedAt: 0, signature: "" }),
-    remoteControl: {
-      status: () => ({
-        available: true,
-        enabled: ownerId !== null,
-        ownerId,
-        listening: ownerId !== null,
-      }),
-      enable: async (id) => {
-        ownerId = id;
-      },
-      disable: async () => {
-        ownerId = null;
-      },
+  let ownerID: string | null = null;
+  let up = true;
+  const status = async () => {
+    if (!up) throw new Error("no server");
+    return { publicKey: KEY, ownerID, listening: ownerID !== null };
+  };
+  return {
+    status,
+    signRegistration: async () => ({ issuedAt: 0, signature: "" }),
+    enable: async (id: string) => {
+      ownerID = id;
+      return status();
+    },
+    disable: async () => {
+      ownerID = null;
+      return status();
+    },
+    goAway: () => {
+      up = false;
     },
   };
-  return host;
 }
 
 function makeHome() {
@@ -110,7 +106,8 @@ function make(over: Partial<AccountOptions> = {}): Account {
   return account;
 }
 
-const enabled = (account: Account) => account.status().remoteControl.enabled;
+const enabled = async (account: Account) =>
+  (await account.status()).remoteControl.enabled;
 
 describe("the stored sign-in", () => {
   it("survives a restart, with the token sealed", async () => {
@@ -124,7 +121,7 @@ describe("the stored sign-in", () => {
 
     const next = make({ home, fetch: service.fetch });
     await next.start();
-    expect(next.status().user).toEqual({ email: "a@x.test" });
+    expect((await next.status()).user).toEqual({ email: "a@x.test" });
   });
 
   it("counts as signed out when it cannot be opened, and lets nobody in", async () => {
@@ -135,7 +132,7 @@ describe("the stored sign-in", () => {
       "a@x.test",
       "123456",
     );
-    await host.remoteControl.enable("id-a@x.test"); // as the daemon resumes it
+    await host.enable("id-a@x.test"); // as the server resumes it
 
     const next = make({
       home,
@@ -149,7 +146,7 @@ describe("the stored sign-in", () => {
       },
     });
     await next.start();
-    expect(next.status()).toMatchObject({
+    expect(await next.status()).toMatchObject({
       user: null,
       remoteControl: { enabled: false },
     });
@@ -162,7 +159,7 @@ describe("the stored sign-in", () => {
     await account.signIn("a@x.test", "123456");
     service.online = false;
     await account.signOut();
-    expect(account.status().user).toBeNull();
+    expect((await account.status()).user).toBeNull();
     expect(existsSync(join(home, "account.json"))).toBe(false);
   });
 });
@@ -176,7 +173,7 @@ describe("remote control", () => {
     await expect(account.setRemoteControl(true)).rejects.toMatchObject({
       code: "unreachable",
     });
-    expect(enabled(account)).toBe(false);
+    expect(await enabled(account)).toBe(false);
   });
 
   it("does not come on later when only the answer was lost", async () => {
@@ -188,7 +185,7 @@ describe("remote control", () => {
     await expect(account.setRemoteControl(true)).rejects.toThrow();
     service.online = true;
     await account.sync();
-    expect(enabled(account)).toBe(false);
+    expect(await enabled(account)).toBe(false);
     expect(service.computers.size).toBe(0);
   });
 
@@ -201,13 +198,13 @@ describe("remote control", () => {
     await account.setRemoteControl(true);
     service.online = false;
     await account.setRemoteControl(false);
-    expect(enabled(account)).toBe(false);
+    expect(await enabled(account)).toBe(false);
     expect(service.computers.size).toBe(1);
 
     service.online = true;
     const next = make({ home, host, fetch: service.fetch });
     await next.start();
-    expect(enabled(next)).toBe(false);
+    expect(await enabled(next)).toBe(false);
     expect(service.computers.size).toBe(0);
   });
 
@@ -218,8 +215,8 @@ describe("remote control", () => {
     await account.setRemoteControl(true);
     service.online = false;
     await account.sync();
-    expect(enabled(account)).toBe(true);
-    expect(account.status().notice).toBeNull();
+    expect(await enabled(account)).toBe(true);
+    expect((await account.status()).notice).toBeNull();
   });
 
   it("does not wait for a slow check to switch off", async () => {
@@ -247,15 +244,18 @@ describe("remote control", () => {
     await checking;
     await account.setRemoteControl(false);
     await check;
-    expect(enabled(account)).toBe(false);
+    expect(await enabled(account)).toBe(false);
   });
 
-  it("is unavailable when another process runs the daemon", async () => {
+  it("is unavailable while the server does not answer", async () => {
     const service = makeService();
-    const account = make({ host: null, fetch: service.fetch });
+    const host = makeHost();
+    const account = make({ host, fetch: service.fetch });
     await account.signIn("a@x.test", "123456");
+    host.goAway();
     await expect(account.setRemoteControl(true)).rejects.toMatchObject({
       code: "unavailable",
     });
+    expect((await account.status()).remoteControl.available).toBe(false);
   });
 });

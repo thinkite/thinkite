@@ -1,139 +1,61 @@
-// Remote control: the switch that decides whether this host listens for
-// signed-in devices at all, and for which account.
-//
-// Off by default. While on, one IrohPeerServer runs for the owner; it is
-// the only thing that accepts remote connections, so stopping it is what
-// turns remote control off. One server per owner — a change of owner
-// stops the old server (dropping the previous owner's devices) before
-// the new one starts.
+// Remote control: whether the user's other devices reach this computer. The
+// server does all of it; here is only what the app asks it for.
 
-import type { IrohPeerServer } from "./iroh-peer-server.ts";
-import {
-  clearRemoteControlState,
-  loadRemoteControlState,
-  saveRemoteControlState,
-} from "./remote-control-state.ts";
+import type { RegisterComputerRequest } from "@thinkite/protocol";
+import { authorization } from "./opencode/client.ts";
+import type { ResolveOpencode } from "./opencode/service.ts";
 
 export interface RemoteControlStatus {
-  /** It can be turned on at all: false without an account service key,
-   *  when no device could ever be let in. */
-  available: boolean;
-  /** Remote control is on: `ownerId`'s devices may connect. */
-  enabled: boolean;
-  /** The account it is on for; null while off. */
-  ownerId: string | null;
-  /** The iroh listener is up. False while enabled means it failed to
-   *  start — devices cannot connect until a later `enable` succeeds. */
+  /** What the account service lists this computer under, and devices dial. */
+  publicKey: string;
+  /** The account whose devices are let in; null while it is off. */
+  ownerID: string | null;
+  /** False while it is on: it did not start. */
   listening: boolean;
 }
 
-export interface RemoteControl {
-  status(): RemoteControlStatus;
-  /**
-   * Turn remote control on for an account and remember it across
-   * restarts. From then on a device gets in only with a credential the
-   * account service issued to that account for this host. Enabling for a
-   * different account drops the previous owner's devices first. Rejects
-   * when the listener cannot start; remote control stays on and the next
-   * start retries.
-   */
-  enable(ownerId: string): Promise<void>;
-  /** Turn remote control off: stop listening, drop every remote
-   *  connection at once, forget the owner. Call it on sign-out. */
-  disable(): Promise<void>;
-}
+export type RegistrationProof = Pick<
+  RegisterComputerRequest,
+  "issuedAt" | "signature"
+>;
 
-export interface RemoteControlOptions {
-  /** $THINKITE_HOME, where the on/off state is kept. */
-  home: string;
-  /** False when no account service key is configured: nothing could
-   *  ever be admitted, so turning remote control on is refused. */
-  canVerify: boolean;
-  /** Build (not start) the server that admits `ownerId`'s devices. */
-  createServer: (ownerId: string) => IrohPeerServer;
-}
-
-export interface RemoteControlHandle extends RemoteControl {
-  /** Turn remote control back on if it was on at the last shutdown.
-   *  Resolves once the listener is up, or immediately when it was off. */
-  resume(): Promise<void>;
-  /** Stop listening for this run only; the state on disk is kept, so the
-   *  next start resumes. */
-  shutdown(): Promise<void>;
-  /** The running server, for counters; null while not listening. */
-  server(): IrohPeerServer | null;
-}
+export type RemoteControl = ReturnType<typeof createRemoteControl>;
 
 export function createRemoteControl(
-  options: RemoteControlOptions,
-): RemoteControlHandle {
-  const { home } = options;
-  let current: { ownerId: string; server: IrohPeerServer | null } | null = null;
-
-  // Transitions run one at a time, in call order.
-  let tail: Promise<void> = Promise.resolve();
-  const serialize = (step: () => Promise<void>): Promise<void> => {
-    const run = tail.then(step);
-    tail = run.catch(() => undefined);
-    return run;
-  };
-
-  const stopListening = async () => {
-    const server = current?.server;
-    current = null;
-    await server?.stop();
-  };
-
-  const listenFor = async (ownerId: string) => {
-    const server = options.createServer(ownerId);
-    current = { ownerId, server: null };
-    try {
-      await server.start();
-    } catch (err) {
-      await server.stop().catch(() => undefined);
-      throw err;
-    }
-    current.server = server;
-  };
-
-  const enable = (ownerId: string) =>
-    serialize(async () => {
-      if (ownerId === "") throw new Error("remote control needs an owner");
-      if (!options.canVerify) {
-        throw new Error(
-          "remote control is unavailable: no account service key is configured",
-        );
-      }
-      if (current?.ownerId === ownerId && current.server) return;
-      await stopListening();
-      // Persist before listening: the previous owner is gone from disk
-      // before the new one can be reached, and a failed start is retried
-      // at the next launch instead of silently forgotten.
-      saveRemoteControlState(home, { ownerId });
-      await listenFor(ownerId);
-    });
+  resolve: ResolveOpencode,
+  fetchImpl: typeof fetch = fetch,
+) {
+  async function ask<T>(
+    method: string,
+    userID?: string,
+    path = "",
+  ): Promise<T> {
+    const conn = await resolve();
+    const res = await fetchImpl(
+      new URL(`/api/experimental/remote${path}`, conn.baseUrl),
+      {
+        method,
+        headers: {
+          authorization: authorization(conn),
+          "content-type": "application/json",
+        },
+        ...(userID !== undefined && { body: JSON.stringify({ userID }) }),
+        signal: AbortSignal.timeout(20_000),
+      },
+    );
+    if (!res.ok)
+      throw new Error(`remote control: ${res.status} ${await res.text()}`);
+    return (await res.json()) as T;
+  }
 
   return {
-    status: () => ({
-      available: options.canVerify,
-      enabled: current !== null,
-      ownerId: current?.ownerId ?? null,
-      listening: current?.server != null,
-    }),
-    enable,
-    disable: () =>
-      serialize(async () => {
-        clearRemoteControlState(home);
-        await stopListening();
-      }),
-    // Resuming before anyone has re-checked the sign-in admits nobody
-    // new: a device still needs a credential the service issued to this
-    // owner for this host.
-    resume: async () => {
-      const saved = loadRemoteControlState(home);
-      if (saved !== null) await enable(saved.ownerId);
-    },
-    shutdown: () => serialize(stopListening),
-    server: () => current?.server ?? null,
+    status: () => ask<RemoteControlStatus>("GET"),
+    /** Lets in the devices of this account, and nobody else's. */
+    enable: (userID: string) => ask<RemoteControlStatus>("PUT", userID),
+    /** Everybody is out once this settles. */
+    disable: () => ask<RemoteControlStatus>("DELETE"),
+    /** Proves to the account service that this computer holds its key. */
+    signRegistration: (userID: string) =>
+      ask<RegistrationProof>("POST", userID, "/registration"),
   };
 }

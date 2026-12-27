@@ -19,12 +19,7 @@ import { hostname } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import {
-  type Daemon,
-  readActiveDaemonLock,
-  resolveThinkiteHome,
-  start as startDaemon,
-} from "@thinkite/daemon";
+import { resolveThinkiteHome, start as startDaemon } from "@thinkite/daemon";
 import {
   app,
   BrowserWindow,
@@ -89,18 +84,13 @@ const BASE = `http://127.0.0.1:${PORT}`;
 // absence (dev:static, packaged) means serve the built dist ourselves.
 const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 
-// ─── In-process daemon: this process IS the Thinkite daemon ────────────────
-// Same identity, same ~/.thinkite home, same iroh endpoint the iOS app
-// connects to. `start()` only writes the liveness lock, so check it first:
-// if another daemon owns the home (`thinkite-daemon up`), the GUI keeps working
-// without one (it can't reach the server then) rather than publishing a twin
-// identity to discovery.
+// ─── The server, and what this process gives it ─────────────────────────────
+// Thinkite's server does the work and outlives the app: sessions, and the
+// user's other devices when remote control is on. The daemon finds it or
+// starts it, and offers its sessions the browser tools.
 //
 // The daemon is external in the main bundle, resolved from node_modules at
-// runtime — a daemon rebuild needs no desktop re-bundle. Packaged builds
-// revisit this in S3 (bundle + stage @number0/iroh, the electrobun
-// recipe carried over).
-let daemon: Daemon | null = null;
+// runtime — a daemon rebuild needs no desktop re-bundle.
 // The agent's side of the browser panel: tools on the same tabs, handed to
 // the daemon here and joined to the relay once the server below exists.
 const agentBrowser = new AgentBrowser({
@@ -116,30 +106,17 @@ const agentBrowser = new AgentBrowser({
   showActionsMs: process.env.THINKITE_BROWSER_CURSOR === "0" ? 0 : 400,
   log: (message) => console.log(`[browser] ${message}`),
 });
-{
-  const home = resolveThinkiteHome(); // ensures the dir exists
-  const lock = readActiveDaemonLock(home);
-  if (lock) {
-    console.warn(
-      `[desktop] another daemon owns ${home} (pid ${lock.pid}) — starting GUI without in-process daemon`,
-    );
-  } else {
-    daemon = await startDaemon({
-      tools: browserTools(agentBrowser),
-      // A dev build names it in THINKITE_SERVER.
-      ...(app.isPackaged && {
-        server: join(process.resourcesPath, "thinkite"),
-      }),
-    });
-    console.log(
-      `[desktop] daemon up — fingerprint ${daemon.fingerprint}, remote control ${daemon.remoteControl.status().enabled ? "on" : "off"}`,
-    );
-    // Opening the app starts the server; the window's first reads wait on it.
-    daemon.opencode().catch((e: unknown) => {
-      console.warn(`[desktop] the server didn't start: ${e}`);
-    });
-  }
-}
+const daemon = startDaemon({
+  tools: browserTools(agentBrowser),
+  // A dev build names it in THINKITE_SERVER.
+  ...(app.isPackaged && {
+    server: join(process.resourcesPath, "thinkite"),
+  }),
+});
+// Opening the app starts the server; the window's first reads wait on it.
+daemon.opencode().catch((e: unknown) => {
+  console.warn(`[desktop] the server didn't start: ${e}`);
+});
 
 // ─── Account: sign-in and the remote control switch (server/account.ts) ────
 // The session token is sealed with a key in the login keychain. A dev build
@@ -152,7 +129,7 @@ const account = createAccount({
   serviceUrl:
     process.env.THINKITE_ACCOUNT_URL ??
     (app.isPackaged ? "https://account.thinkite.dev" : "http://localhost:8787"),
-  host: daemon,
+  host: daemon.remoteControl,
   vault: {
     seal: async (text) =>
       (await safeStorage.encryptStringAsync(text)).toString("base64"),
@@ -322,32 +299,10 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify(getUpdateInfo()));
       return;
     }
-    // Pushes "changed" for one folder's repository (the daemon's git
-    // watcher), so the renderer reads opencode's counts again mid-turn and
-    // after a reset or stash outside the app (lib/git-events).
-    if (url.pathname === "/api/git/events") {
-      const directory = url.searchParams.get("directory");
-      if (daemon === null || directory === null || !isAbsolute(directory)) {
-        res.writeHead(400, { "content-type": "text/plain" });
-        res.end("directory required");
-        return;
-      }
-      res.writeHead(200, {
-        "content-type": "text/event-stream",
-        "cache-control": "no-cache",
-      });
-      res.write(": watching\n\n");
-      const stop = daemon.watchGit(directory, () => {
-        res.write("data: changed\n\n");
-      });
-      req.on("close", stop);
-      return;
-    }
     // Where the server is, which the page talks to itself (src/lib/server.ts).
     // Asking starts it if it doesn't run.
     if (url.pathname === "/api/server") {
       try {
-        if (daemon === null) throw new Error("another daemon is running");
         const { baseUrl, password } = await daemon.opencode();
         res.writeHead(200, {
           "content-type": "application/json",
@@ -593,16 +548,13 @@ app.on("window-all-closed", () => {});
 app.on("activate", openMain);
 
 // One shutdown path for every exit trigger (tray Quit, Cmd+Q, SIGINT/
-// SIGTERM): intercept quit once, drain the daemon (iroh peers, git
-// watchers), then exit HARD.
+// SIGTERM): intercept quit once, let go of the server and the browser, then
+// exit HARD. The server goes on without us.
 //
 // app.exit(0), NOT a second app.quit(): the polite second pass (close
 // windows → will-quit) was observed to wedge INDEFINITELY after ^C under
-// vite-plugin-electron dev — the daemon drained, then the process sat
-// there ignoring further signals. After the drain there is nothing left
-// worth being polite about (renderer holds no unsaved state; PTY shells
-// die with the process by design), and S1's exit(0) path never wedged
-// once. The 5s race guards a hung daemon.stop().
+// vite-plugin-electron dev. There is nothing left worth being polite about:
+// the renderer holds no unsaved state.
 let isQuitting = false;
 app.on("before-quit", (event) => {
   if (isQuitting) return;
@@ -611,11 +563,8 @@ app.on("before-quit", (event) => {
   account.stop();
   void agentBrowser.close();
   browser.close();
-  const stop = daemon ? daemon.stop() : Promise.resolve();
-  void Promise.race([
-    stop.catch((e) => console.error("[desktop] daemon stop failed:", e)),
-    new Promise((r) => setTimeout(r, 5000)),
-  ]).then(() => app.exit(0));
+  daemon.stop();
+  app.exit(0);
 });
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.on(sig, () => app.quit());

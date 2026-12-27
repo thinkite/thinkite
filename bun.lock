@@ -29,6 +29,7 @@
       },
       "devDependencies": {
         "@neon/config": "^1.19.0",
+        "@number0/iroh": "^1.2.0",
         "@thinkite/daemon": "workspace:*",
         "@types/node": "catalog:",
         "@types/pg": "^8.11.0",
@@ -103,15 +104,9 @@
     "packages/daemon": {
       "name": "@thinkite/daemon",
       "version": "0.0.0",
-      "bin": {
-        "thinkite-daemon": "./dist/bin/thinkite.js",
-        "sidecode": "./dist/bin/thinkite.js",
-      },
       "dependencies": {
-        "@number0/iroh": "^1.2.0",
         "@opencode/client": "2.5.0",
         "@thinkite/protocol": "workspace:*",
-        "valibot": "1.5.0",
       },
       "devDependencies": {
         "@types/node": "catalog:",
