@@ -31,36 +31,31 @@ type Api = CustomProvider["api"];
 const APIS: readonly {
   value: Api;
   label: string;
-  suffix: string;
   example: string;
 }[] = [
   {
     value: "chat-completions",
     label: "OpenAI Chat Completions",
-    suffix: "openai-compatible",
     example: "http://localhost:11434/v1",
   },
   {
     value: "responses",
     label: "OpenAI Responses",
-    suffix: "openai-compatible/responses",
     example: "https://api.example.com/v1",
   },
   {
     value: "messages",
     label: "Anthropic Messages",
-    suffix: "anthropic-compatible",
     example: "https://api.example.com/anthropic",
   },
   {
     value: "generate-content",
     label: "Google Gemini",
-    suffix: "google",
     example: "https://api.example.com/v1beta",
   },
 ];
 
-type Saved = Required<Omit<CustomProvider, "key">>;
+type Saved = Omit<CustomProvider, "key">;
 
 const EMPTY: Saved = {
   name: "Compatible endpoint",
@@ -68,24 +63,6 @@ const EMPTY: Saved = {
   url: "",
   models: [],
 };
-
-/** What is saved for the provider now. */
-async function savedOf(id: string): Promise<Saved> {
-  const [providers, models] = await Promise.all([
-    ocClient.listProviders(),
-    ocClient.listModels(),
-  ]);
-  const provider = providers.find((p) => p.id === id);
-  if (provider === undefined) throw new Error("This provider is gone.");
-  return {
-    name: provider.name,
-    api:
-      APIS.find((a) => provider.package.endsWith(`/${a.suffix}`))?.value ??
-      EMPTY.api,
-    url: String(provider.settings?.baseURL ?? ""),
-    models: models.filter((m) => m.providerID === id).map((m) => m.id),
-  };
-}
 
 interface FormProps {
   /** The provider to change, null for a new one. */
@@ -99,7 +76,9 @@ export function CustomProviderForm(props: FormProps) {
   const { data, error } = useLoad(
     [...catalogKeys.all, "custom", integration?.id ?? null],
     () =>
-      integration === null ? Promise.resolve(EMPTY) : savedOf(integration.id),
+      integration === null
+        ? Promise.resolve(EMPTY)
+        : ocClient.customProvider(integration.id),
   );
   // The fields start from what is saved, so they wait for it.
   if (integration !== null && data === null)
@@ -137,7 +116,7 @@ function Fields({
   const [url, setUrl] = useState(saved.url);
   const [key, setKey] = useState("");
   const [models, setModels] = useState(saved.models.join("\n"));
-  const [asksModels, setAsksModels] = useState(integration !== null);
+  const [asksModels, setAsksModels] = useState(saved.models.length > 0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -231,11 +210,7 @@ function Fields({
               {asksModels ? (
                 <TextArea
                   label="Models"
-                  placeholder={
-                    integration === null
-                      ? "One ID per line"
-                      : "Leave blank to read the list again"
-                  }
+                  placeholder="One ID per line"
                   hasSpellCheck={false}
                   rows={3}
                   value={models}

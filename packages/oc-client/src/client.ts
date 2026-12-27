@@ -259,6 +259,8 @@ export interface OcClient {
    *  Thinkite's own server has this. */
   saveCustomProvider(id: string, provider: CustomProvider): Promise<void>;
   removeCustomProvider(id: string): Promise<void>;
+  /** What was saved for one added by its address, without its key. */
+  customProvider(id: string): Promise<Omit<CustomProvider, "key">>;
   /** Use credentials found outside opencode (an AWS profile, gcloud). */
   connectExternal(
     integrationID: string,
@@ -309,8 +311,9 @@ export interface CustomProvider {
   url: string;
   /** Left out: the stored key stays. */
   key?: string;
-  /** Model IDs; left out or empty: all that the address lists. */
-  models?: string[];
+  /** Model IDs; empty: all that the address lists, which the service reads
+   *  again now and then. */
+  models: string[];
 }
 
 export class CustomProviderError extends Error {
@@ -377,7 +380,7 @@ export function createOcClient(options: OcClientOptions): OcClient {
         ...(provider !== undefined ? { body: JSON.stringify(provider) } : {}),
       },
     );
-    if (reply.ok) return;
+    if (reply.ok) return reply;
     const problem = (await reply.json().catch(() => null)) as {
       message?: string;
       field?: string;
@@ -433,9 +436,18 @@ export function createOcClient(options: OcClientOptions): OcClient {
       });
     },
 
-    saveCustomProvider: (id, provider) => customProvider("PUT", id, provider),
+    async saveCustomProvider(id, provider) {
+      await customProvider("PUT", id, provider);
+    },
 
-    removeCustomProvider: (id) => customProvider("DELETE", id),
+    async removeCustomProvider(id) {
+      await customProvider("DELETE", id);
+    },
+
+    async customProvider(id) {
+      const reply = await customProvider("GET", id);
+      return (await reply.json()) as Omit<CustomProvider, "key">;
+    },
 
     async connectExternal(integrationID, methodID, answer) {
       await raw.integration.connect.external({
