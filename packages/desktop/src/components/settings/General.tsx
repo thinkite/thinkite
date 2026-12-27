@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
@@ -10,9 +10,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ocClient } from "@/lib/oc";
 import { prefs, updatePrefs } from "@/lib/prefs";
+import { queryClient } from "@/lib/query";
 import { messageOf, Row, Section } from "./parts";
 
 type Mode = ReturnType<typeof prefs.get>["appearance"]["mode"];
@@ -113,11 +115,44 @@ function Shell() {
   );
 }
 
+const readKeepRunning = (path: string, init?: RequestInit) =>
+  fetch(path, init).then((res) => res.json() as Promise<boolean>);
+
+/** The app's own process acts on it when it quits (server/quit.ts). */
+function KeepRunning() {
+  const queryKey = ["keep-running"];
+  const { data } = useQuery({
+    queryKey,
+    queryFn: () => readKeepRunning("/api/keep-running"),
+  });
+  const { mutate, variables } = useMutation({
+    mutationFn: (on: boolean) =>
+      readKeepRunning(`/api/keep-running?on=${on}`, { method: "POST" }),
+    onSuccess: (on) => queryClient.setQueryData(queryKey, on),
+  });
+  const isOn = variables ?? data;
+  return (
+    <Row
+      title="Keep running in the background"
+      description="Chats go on after you quit Thinkite, and your phone can still reach them"
+    >
+      {isOn !== undefined && (
+        <Switch
+          aria-label="Keep running in the background"
+          checked={isOn}
+          onCheckedChange={(on) => mutate(on)}
+        />
+      )}
+    </Row>
+  );
+}
+
 export function General() {
   return (
     <Section>
       <Appearance />
       <Shell />
+      <KeepRunning />
     </Section>
   );
 }

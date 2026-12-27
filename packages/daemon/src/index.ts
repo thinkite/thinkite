@@ -8,6 +8,7 @@ import { createOpencodeDiscovery, isTooNew } from "./opencode/registry.ts";
 import {
   createServerStarter,
   type ResolveOpencode,
+  stopServer,
 } from "./opencode/service.ts";
 import { createRemoteControl, type RemoteControl } from "./remote-control.ts";
 
@@ -35,6 +36,8 @@ export type {
 export interface Daemon {
   /** Leaves the server running. */
   stop(): void;
+  /** Ends the server too, and all that it is doing. */
+  stopWithServer(): Promise<void>;
   /**
    * Address + Basic credentials of the user's server, for the desktop's page,
    * which talks to it directly. It is started if it doesn't run
@@ -64,12 +67,14 @@ export function start(options: DaemonOptions = {}): Daemon {
           : `[thinkite] server ${next.version} pid ${next.pid} at ${next.baseUrl}`,
       ),
   });
-  const startServer = createServerStarter(
-    process.env.THINKITE_SERVER || options.server,
-  );
+  const program = process.env.THINKITE_SERVER || options.server;
+  const startServer = createServerStarter(program);
   // Once per run even if a server is there: it may be older than ours.
   let started = false;
+  let isOver = false;
   const opencode: ResolveOpencode = async () => {
+    // The page asks as soon as the server is gone.
+    if (isOver) throw new Error("Thinkite is quitting");
     let found = started ? await discovery.resolve() : null;
     if (found === null) {
       await startServer();
@@ -104,12 +109,18 @@ export function start(options: DaemonOptions = {}): Daemon {
     following.signal,
   );
 
+  const stop = () => {
+    isOver = true;
+    following.abort();
+    tools.stop();
+  };
   return {
     opencode,
     remoteControl: createRemoteControl(opencode),
-    stop() {
-      following.abort();
-      tools.stop();
+    stop,
+    async stopWithServer() {
+      stop();
+      await stopServer(program);
     },
   };
 }

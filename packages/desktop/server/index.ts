@@ -27,6 +27,7 @@ import {
   Menu,
   nativeImage,
   nativeTheme,
+  powerMonitor,
   powerSaveBlocker,
   safeStorage,
   shell,
@@ -38,6 +39,7 @@ import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
 import { computerKind } from "./computer-kind";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
+import { keepsRunning, mayQuit, setKeepRunning } from "./quit";
 import { createRequestGuard } from "./request-guard";
 import {
   checkForUpdates,
@@ -227,6 +229,13 @@ const server = createServer(async (req, res) => {
         nativeTheme.themeSource = mode;
       res.writeHead(204);
       res.end();
+      return;
+    }
+    if (url.pathname === "/api/keep-running") {
+      if (req.method === "POST")
+        setKeepRunning(url.searchParams.get("on") === "true");
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(keepsRunning()));
       return;
     }
     if (url.pathname === "/api/pick-directory") {
@@ -562,35 +571,58 @@ app.on("window-all-closed", () => {});
 app.on("activate", openMain);
 
 // One shutdown path for every exit trigger (tray Quit, Cmd+Q, SIGINT/
-// SIGTERM): intercept quit once, let go of the server and the browser, then
-// exit HARD. The server goes on without us.
+// SIGTERM): let go of the browser and the server, then exit HARD. The server
+// goes on without us, unless the user quit by hand and wants it to end
+// (server/quit.ts).
 //
 // app.exit(0), NOT a second app.quit(): the polite second pass (close
 // windows → will-quit) was observed to wedge INDEFINITELY after ^C under
 // vite-plugin-electron dev. There is nothing left worth being polite about:
 // the renderer holds no unsaved state.
 let isQuitting = false;
+let isLoggingOut = false;
 app.on("before-quit", (event) => {
-  if (isQuitting) return;
   event.preventDefault();
+  if (isQuitting) return;
   isQuitting = true;
+  // The new version takes the server over, and a logout waits for no answer.
+  if (isLoggingOut || getUpdateState().status === "installing") leave();
+  else void quitByHand();
+});
+async function quitByHand(): Promise<void> {
+  if (!(await mayQuit())) {
+    isQuitting = false;
+    return;
+  }
+  if (!keepsRunning()) {
+    mainWin?.hide();
+    await daemon.stopWithServer().catch((e: unknown) => {
+      console.warn("[desktop] the server didn't stop:", e);
+    });
+  }
+  leave();
+}
+function leave(): void {
   account.stop();
   void agentBrowser.close();
   browser.close();
   daemon.stop();
   app.exit(0);
-});
-for (const sig of ["SIGINT", "SIGTERM"] as const) {
-  process.on(sig, () => app.quit());
 }
-
 // NOT `await app.whenReady()`: with an ESM entry Electron delays `ready`
 // until the module's top-level evaluation (including every await above)
 // finishes — a top-level await on whenReady is therefore a DEADLOCK (the
 // daemon and server booted, no window ever appeared). The .then() lets
 // evaluation complete; ready fires right after.
 void app.whenReady().then(() => {
+  // Not earlier: Electron would put its own handlers over these, which quit
+  // like the user does.
+  for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, leave);
   setupTray();
+  // A logout as well, before the apps are asked to quit.
+  powerMonitor.on("shutdown", () => {
+    isLoggingOut = true;
+  });
   // Here and not with the daemon: safeStorage needs the app ready.
   void account.start().catch((e: unknown) => {
     console.error("[desktop] account:", e);

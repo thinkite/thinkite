@@ -126,3 +126,9 @@ export function createServerStarter(program: string | undefined) {
     return inflight;
   };
 }
+
+/** `program stop`: ends the user's server, whoever started it. */
+export async function stopServer(program: string | undefined): Promise<void> {
+  if (!program) return;
+  await promisify(execFile)(program, ["stop"], { timeout: 10_000 });
+}
