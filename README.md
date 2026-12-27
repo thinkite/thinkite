@@ -103,6 +103,9 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 - Settings managed by a company (system folder, macOS profiles, Windows policies) are not read.
 - Of an OpenCode workspace, only its models are used, and not its instructions, skills, tool servers or web search. If it has
   policies, its models are left out too, because they are not enforced here.
+- A provider with `discovery` in its settings gets the models its address lists, read from any of the usual formats, but prices are
+  not taken from the list, and `litellm` is read like `openai`. What the list leaves out comes from models.dev, where more providers
+  are looked at than in opencode.
 - A session's folder given as a relative path is taken as is; opencode fails with status 500.
 - Event feeds are not compressed.
 - Pictures and other attachments always stay in the message; opencode can keep them in files of their own. A conversation that names

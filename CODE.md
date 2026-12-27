@@ -32,7 +32,7 @@
 | `skill/`, `command.rs`, `markdown.rs` | skills and commands from the user's folders |
 | `job.rs`, `lock.rs` | what runs in the background; locks by name |
 | `pause.rs` | places where tests can hold the server; not in releases |
-| `model/` | the model catalog: `catalog.bin` is what models.dev offered when it was packed, `feed.rs` fetches newer ones, `workspace.rs` asks OpenCode what its key opens (such as OpenCode Go), `package.rs` opens a provider with the SDK |
+| `model/` | the model catalog: `catalog.bin` is what models.dev offered when it was packed, `feed.rs` fetches newer ones, `workspace.rs` asks OpenCode what its key opens (such as OpenCode Go), `lists.rs` asks addresses for their models, `custom.rs` adds a provider by its address, `package.rs` opens a provider with the SDK |
 | `account/` | API keys and logins, and which methods a provider has |
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
