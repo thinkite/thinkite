@@ -82,7 +82,6 @@ and `_FLAGS`, of which only `project_overlay` does something. The others:
 | `OC_SLIM_SERVER_PASSWORD` | the password of the server |
 | `OC_SLIM_LOG` | what to log, for example `debug` |
 | `OC_SLIM_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
-| `OC_SLIM_PTY_BIN` | another `opencode-pty` than the one that comes along |
 
 ## How it is compared with opencode
 
@@ -116,7 +115,9 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 - Models that the Rust SDK cannot reach are left out of the list.
 - Skills are not fetched from web addresses, and there are no references to other repositories.
 - Tool servers: one connection for each folder instead of a shared one; no MCP Apps, Skills or Events.
-- Terminals: `get`, `read`, `shutdown` and `handoff` are missing. They end together with this server.
+- Terminals are part of this program instead of `opencode-pty`, and have an interface of their own, described at the top of
+  `src/http/terminal.rs`. Whoever opens one gets a picture of it and then its output; the last one to come can type. They end together
+  with this server.
 - The picture that a tool returned goes to Chat Completions models without its name (version 0.1.1 of the SDK).
 - PDF files that need a password are sent as they are.
 - Code Mode is the one that released versions of opencode have. What is behind its experimental switches is missing:
@@ -131,8 +132,6 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 
 - The prompts, the texts of tools and skills, and the database schema come from [opencode](https://github.com/anomalyco/opencode),
   whose interface and behaviour this program follows. MIT license, see `LICENSE-opencode`.
-- `pty/`: `opencode-pty` 0.6.1 for macOS and Linux (arm64 and x64), as published on npm in `@opencode/pty-*`, only
-  compressed. MIT license, see `pty/LICENSE`. It is unpacked to `~/.local/share/oc-slim/bin` when the first terminal opens.
 - `src/model/catalog.bin`: the models of models.dev. To pack it again:
   `CATALOG=<snapshot.txt of opencode> cargo test pack_catalog -- --ignored`
 

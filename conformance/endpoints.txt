@@ -13,16 +13,9 @@ GET /api/experimental/job
 POST /api/experimental/job/:id/cancel
 POST /api/experimental/mcp/:server/connect
 POST /api/experimental/mcp/:server/disconnect
-DELETE /api/experimental/persistent-pty/:ptyID
-PUT /api/experimental/persistent-pty/:ptyID
-GET /api/experimental/persistent-pty/:ptyID/connect
-POST /api/experimental/persistent-pty/:ptyID/connect-token
-GET /api/experimental/persistent-pty/:ptyID/snapshot
 GET /api/experimental/session/:sessionID/instructions/entries
 DELETE /api/experimental/session/:sessionID/instructions/entries/:key
 PUT /api/experimental/session/:sessionID/instructions/entries/:key
-GET /api/experimental/session/:sessionID/terminal
-POST /api/experimental/session/:sessionID/terminal
 POST /api/experimental/session/:sessionID/wait
 GET /api/form
 GET /api/fs/find

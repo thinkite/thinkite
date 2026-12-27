@@ -32,7 +32,7 @@ every step the recording in `golden/` holds four things:
 IDs, times, paths and ports are replaced (`ses#1`, `<time>`, `<root>`). IDs are numbered in order of appearance, so
 two places that name the same message still have to name the same message.
 
-`endpoints.txt` lists the 104 endpoints; a full run reports any that no scenario calls.
+`endpoints.txt` lists the 97 endpoints that are compared; a full run reports any that no scenario calls.
 
 ## Compare with the released opencode
 
@@ -80,6 +80,14 @@ bun conformance/service.ts target/debug/oc-slim
 What clients on the same computer rely on: the entry that says where the server is, one server for each database, going on after a crash,
 and `oc-slim run` beside a server.
 
+## Terminals
+
+```sh
+bun conformance/terminal.ts target/debug/oc-slim
+```
+
+They have an interface of their own: coming back, several clients, editors, what is left when one closes, and tickets.
+
 ## Random order
 
 ```sh
@@ -119,7 +127,6 @@ repeats where it dawdles, not what else the system does. Releases are built with
 - "Read this list again" events (`provider.updated` and the like): their number depends on timing. Steps that need one ask for it.
 - How a reply is cut into pieces, and how often a tool reports progress.
 - The order of two tool calls that run at the same time.
-- The encoded screen of a terminal (`checkpoint`): only that there is one. Its text and cursor are compared.
 - Real accounts, real models, real web searches, and Windows. On Linux, only what `memory.py` does.
 
 ## Behaviour of the original that is recorded as it is

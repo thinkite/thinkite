@@ -48,6 +48,7 @@ opencode-ai = { version = "0.1.1", default-features = false, features = [
 percent-encoding = "2.3"
 petname = "3.2"
 psychoscript = "0.10.3"
+pty-process = { version = "0.5.4", features = ["async"] }
 rand = "0.10"
 regex = "1.13"
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "gzip", "stream", "json"] }
@@ -79,6 +80,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1.26"
 url = "2.5"
+vt100 = "0.18.1"
 uuid = { version = "1", features = ["serde", "v4"] }
 walkdir = "2.5"
 

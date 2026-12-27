@@ -27,7 +27,6 @@ export class Names {
       // The order of what stands in a login address does not matter.
       .replace(/(\/authorize\?)(\S+)/g, (_, start, query) => start + query.split("&").sort().join("&"))
       .replace(/(?<![0-9A-Za-z])([a-z]+)_[0-9a-f]{12}[0-9A-Za-z]{14}(?![0-9A-Za-z])/g, (id, kind) => this.name(kind, id))
-      .replace(/\bpty_persistent_\d{6,}\b/g, (id) => this.name("pty", id))
       .replace(/\bmcp_[0-9a-f]{16}\b/g, (id) => this.name("mcp", id))
       .replace(/\b(code_challenge|state)=[\w-]+/g, "$1=<random>")
       .replace(/(wallTimeSeconds\\*"?: ?)[\d.]+/g, "$1<seconds>")

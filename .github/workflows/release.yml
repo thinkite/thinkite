@@ -39,7 +39,6 @@ jobs:
             name="oc-slim-${system%%=*}.tar.gz" pack="pack/${system%%=*}"
             mkdir -p out "$pack"
             cp "target/${system#*=}/release/oc-slim" LICENSE LICENSE-opencode "$pack"
-            cp pty/LICENSE "$pack/LICENSE-opencode-pty"
             file "$pack/oc-slim"
             tar -czf "out/$name" -C "$pack" .
             (cd out && shasum -a 256 "$name" > "$name.sha256")

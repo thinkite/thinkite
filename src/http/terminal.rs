@@ -1,9 +1,10 @@
-//! Terminals beside a session. A client watches one over a WebSocket: text frames tell what happens, all others are
-//! output. What it sends is typed into the terminal.
+//! Terminals beside a session. A client watches one over a WebSocket. Binary frames are output, and what was typed in the
+//! other direction. Text frames are JSON: the server tells `{"type":"state","size":{"cols","rows"},"controls"}` and
+//! `{"type":"exited","exitCode"}`, and the client the size of its window, `{"cols","rows"}`.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use axum::Json;
@@ -11,19 +12,15 @@ use axum::extract::ws::{CloseFrame, Message, WebSocket, close_code};
 use axum::extract::{Request, State, WebSocketUpgrade};
 use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::{IntoResponse, Response};
-use base64::Engine;
-use base64::prelude::BASE64_STANDARD;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
 use super::App;
-use super::input::{self, Here, Id, Terminal};
+use super::input::{self, Id, Terminal};
 use super::sites::may_connect;
 use crate::error::{Error, Result};
-use crate::input::given;
-use crate::terminal::daemon::Role;
-use crate::terminal::{Attached, New, News, Size, Wish};
+use crate::terminal::{New, Next, Size, Watch};
 
 const TICKET_HEADER: &str = "x-opencode-ticket";
 /// How long a ticket can be used.
@@ -31,6 +28,8 @@ const VALID: Duration = Duration::from_secs(60);
 /// Proxies hang up when nothing is said for long.
 const QUIET: Duration = Duration::from_secs(20);
 const UNAVAILABLE: u16 = 4404;
+/// If nobody says how large the window is.
+const USUAL: Size = Size { cols: 80, rows: 24 };
 
 /// Lets a browser open one terminal once. It cannot send a password along with a WebSocket.
 #[derive(Default)]
@@ -56,92 +55,49 @@ impl Tickets {
 pub fn has_ticket(request: &Request) -> bool {
     let terminal = request.uri().path().strip_prefix("/api/experimental/persistent-pty/");
     let opens = terminal.and_then(|path| path.strip_suffix("/connect")).is_some_and(|id| !id.contains('/'));
-    opens && request.method() == Method::GET && Wanted::read(request.uri().query()).get("ticket").is_some()
+    opens && request.method() == Method::GET && ticket_of(request).is_some()
 }
 
-/// The query of the address. A field counts if it is there once and not empty.
-struct Wanted(Vec<(String, String)>);
-
-impl Wanted {
-    fn read(query: Option<&str>) -> Self {
-        Self(url::form_urlencoded::parse(query.unwrap_or_default().as_bytes()).into_owned().collect())
-    }
-
-    fn get(&self, key: &str) -> Option<&str> {
-        let mut found = self.0.iter().filter(|(name, _)| name == key).map(|(_, value)| value.as_str());
-        let value = found.next().filter(|value| !value.is_empty())?;
-        found.next().is_none().then_some(value)
-    }
+/// The ticket in the address, if there is one and it is not empty.
+fn ticket_of(request: &Request) -> Option<String> {
+    let query = request.uri().query().unwrap_or_default();
+    let mut tickets = url::form_urlencoded::parse(query.as_bytes()).filter(|(name, _)| name == "ticket");
+    tickets.next().map(|(_, ticket)| ticket.into_owned()).filter(|ticket| !ticket.is_empty())
 }
 
 pub async fn list(State(app): super::State, Id(session): Id) -> Result<Json<Value>> {
-    Ok(Json(json!({"data": app.engine.terminals.list(&session).await?})))
+    Ok(Json(json!({"data": app.engine.terminals.list(&session)})))
 }
 
 #[derive(Deserialize)]
 #[serde(rename = "object")]
 pub struct Create {
+    /// The shell of the user, if there is none.
     command: Option<String>,
+    #[serde(default)]
     args: Vec<String>,
-    cwd: Option<String>,
-    title: String,
-    env: BTreeMap<String, String>,
+    /// Seen from the folder of the session.
+    #[serde(default)]
+    cwd: String,
     size: Option<Size>,
 }
 
 pub async fn create(
     State(app): super::State,
     Id(session): Id,
-    Here(here): Here,
     input::Json(create): input::Json<Create>,
 ) -> Result<Json<Value>> {
-    let command = match create.command {
-        Some(command) => command,
+    let folder = app.sessions.get(&session).await?.location.directory;
+    let (command, args) = match create.command {
+        Some(command) => (command, create.args),
         None => {
-            let location = app.sessions.get(&session).await.map_or(here, |session| session.location);
-            let entries = app.config.entries(&location.directory).await?;
-            crate::run::shell_of(&entries).to_string_lossy().into_owned()
+            let shell = crate::run::shell_of(&app.config.entries(&folder).await?);
+            (shell.to_string_lossy().into_owned(), vec!["-l".to_owned()])
         }
     };
-    let new = New {
-        command,
-        args: create.args,
-        cwd: Path::new("/").join(create.cwd.unwrap_or_default()).to_string_lossy().into_owned(),
-        title: create.title,
-        env: create.env,
-        size: create.size,
-    };
-    Ok(Json(json!({"data": app.engine.terminals.create(&session, new).await?})))
-}
-
-#[derive(Deserialize)]
-#[serde(rename = "object")]
-pub struct Update {
-    #[serde(rename = "attachmentID")]
-    attachment: Option<String>,
-    size: Option<Size>,
-    #[serde(default, deserialize_with = "given")]
-    title: Option<Option<String>>,
-}
-
-pub async fn update(
-    State(app): super::State,
-    Terminal(id): Terminal,
-    input::Json(update): input::Json<Update>,
-) -> Result<Json<Value>> {
-    let terminals = &app.engine.terminals;
-    if let Some(size) = update.size {
-        terminals.resize(&id, size, update.attachment).await?;
-    }
-    let info = match update.title {
-        Some(title) => terminals.rename(&id, title).await?,
-        None => terminals.get(&id).await?,
-    };
-    Ok(Json(json!({"data": info})))
-}
-
-pub async fn snapshot(State(app): super::State, Terminal(id): Terminal) -> Result<Json<Value>> {
-    Ok(Json(json!({"data": app.engine.terminals.snapshot(&id).await?})))
+    let cwd = Path::new(&folder).join(create.cwd).to_string_lossy().into_owned();
+    let new = New { command, args, cwd, size: create.size.unwrap_or(USUAL) };
+    Ok(Json(json!({"data": app.engine.terminals.create(&session, new)?})))
 }
 
 pub async fn remove(State(app): super::State, Terminal(id): Terminal) -> Result<StatusCode> {
@@ -154,7 +110,7 @@ pub async fn ticket(State(app): super::State, Terminal(id): Terminal, headers: H
     if headers.get(TICKET_HEADER).is_none_or(|value| value != "1") || !may_connect(&headers) {
         return Err(Error::Forbidden("Invalid persistent PTY connect token request"));
     }
-    app.engine.terminals.get(&id).await?;
+    app.engine.terminals.check(&id)?;
     Ok(Json(json!({"data": {"ticket": app.tickets.issue(&id), "expires_in": VALID.as_secs()}})))
 }
 
@@ -164,107 +120,54 @@ pub async fn connect(
     upgrade: WebSocketUpgrade,
     request: Request,
 ) -> Response {
-    let wanted = Wanted::read(request.uri().query());
-    if !may_connect(request.headers()) || wanted.get("ticket").is_some_and(|ticket| !app.tickets.redeem(ticket, &id)) {
+    if !may_connect(request.headers()) || ticket_of(&request).is_some_and(|ticket| !app.tickets.redeem(&ticket, &id)) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    let Ok(cursor) = wanted.get("cursor").unwrap_or("0").parse() else {
-        return StatusCode::BAD_REQUEST.into_response();
-    };
-    let observes = wanted.get("role") == Some("observer");
-    let wish = Wish {
-        attachment: wanted.get("attachment_id").map_or_else(|| Uuid::new_v4().to_string(), str::to_owned),
-        cursor,
-        role: if observes { Role::Observer } else { Role::Controller },
-        takeover: wanted.get("takeover") == Some("true"),
-    };
-    let framed = wanted.get("input_protocol") == Some("1");
-    upgrade.on_upgrade(move |socket| watch(app, id, wish, framed, socket))
+    upgrade.on_upgrade(async move |mut socket| {
+        let mut close = CloseFrame { code: close_code::NORMAL, reason: "".into() };
+        match app.engine.terminals.watch(&id) {
+            // Fails only when the client is gone.
+            Ok(watch) => drop(follow(&app, watch, &mut socket).await),
+            Err(_) => close = CloseFrame { code: UNAVAILABLE, reason: "there is no such terminal".into() },
+        }
+        let _ = socket.send(Message::Close(Some(close))).await;
+    })
 }
 
-async fn watch(app: Arc<App>, id: String, wish: Wish, framed: bool, mut socket: WebSocket) {
-    let mut close = CloseFrame { code: close_code::NORMAL, reason: "".into() };
-    match app.engine.terminals.attach(&id, &wish).await {
-        // Fails only when the client is gone.
-        Ok(attached) => drop(follow(&app, &id, &wish, framed, attached, &mut socket).await),
-        Err(_) => close = CloseFrame { code: UNAVAILABLE, reason: "terminal unavailable".into() },
-    }
-    let _ = socket.send(Message::Close(Some(close))).await;
-}
-
-async fn follow(
-    app: &Arc<App>,
-    id: &str,
-    wish: &Wish,
-    framed: bool,
-    mut attached: Attached,
-    socket: &mut WebSocket,
-) -> Result<(), axum::Error> {
-    let text = |value: Value| Message::text(value.to_string());
-    let hello = json!({
-        "type": "attached",
-        "attachmentID": wish.attachment,
-        "inputProtocol": u8::from(framed),
-        "info": attached.info,
-        "role": attached.role,
-        "generation": attached.generation,
-        "replay": attached.replay,
-    });
-    socket.send(text(hello)).await?;
-    let past = BASE64_STANDARD.decode(&attached.past).unwrap_or_default();
-    if !past.is_empty() {
-        socket.send(Message::binary(past)).await?;
-    }
-    socket.send(text(json!({"type": "replay_complete", "endOffset": attached.end}))).await?;
-    let mut last = tokio::time::Instant::now();
+async fn follow(app: &App, mut watch: Watch, socket: &mut WebSocket) -> Result<(), axum::Error> {
+    let state = |state: crate::terminal::State| {
+        Message::text(json!({"type": "state", "size": state.size, "controls": state.controls}).to_string())
+    };
     loop {
         let message = tokio::select! {
-            news = attached.next() => match news {
-                Some(News::Output(bytes)) => Message::Binary(bytes),
-                Some(News::Told(told)) => text(told),
-                Some(News::Ended(told)) => {
-                    let (app, id) = (app.clone(), id.to_owned());
-                    // Somebody has seen it end, so it can go.
-                    tokio::spawn(async move { app.engine.terminals.remove(&id).await });
-                    return socket.send(text(told)).await;
+            next = watch.next() => match next {
+                Next::Picture(now, picture) => {
+                    socket.send(state(now)).await?;
+                    Message::Binary(picture)
                 }
-                None => return Ok(()),
+                Next::Output(output) => Message::Binary(output),
+                Next::State(now) => state(now),
+                Next::Ended(exit) => {
+                    return socket.send(Message::text(json!({"type": "exited", "exitCode": exit}).to_string())).await;
+                }
             },
             message = socket.recv() => {
                 match message.transpose()? {
-                    Some(Message::Text(text)) => typed(app, id, wish, framed, attached.info.size, text.as_bytes()).await,
-                    Some(Message::Binary(data)) => typed(app, id, wish, framed, attached.info.size, &data).await,
+                    Some(Message::Binary(typed)) => watch.write(typed),
+                    Some(Message::Text(size)) => {
+                        if let Ok(size) = serde_json::from_str(&size) {
+                            watch.resize(size);
+                        }
+                    }
                     Some(Message::Close(_)) | None => return Ok(()),
                     Some(_) => {}
                 }
                 continue;
             }
-            () = tokio::time::sleep_until(last + QUIET) => text(json!({"type": "keepalive"})),
+            () = tokio::time::sleep(QUIET) => Message::Ping(Default::default()),
             () = app.stop.cancelled() => return Ok(()),
         };
         socket.send(message).await?;
-        last = tokio::time::Instant::now();
-    }
-}
-
-/// Passes on what the client typed. In front of it may stand what it is and how large the window is: the first byte is
-/// 1 for input and 0 for the size alone, then come columns and rows.
-async fn typed(app: &App, id: &str, wish: &Wish, framed: bool, size: Size, data: &[u8]) {
-    let terminals = &app.engine.terminals;
-    let result = match data {
-        _ if !framed => terminals.input(id, &wish.attachment, size, data).await,
-        [kind @ (0 | 1), c1, c2, r1, r2, data @ ..] => {
-            let size = Size { cols: u16::from_be_bytes([*c1, *c2]), rows: u16::from_be_bytes([*r1, *r2]) };
-            match kind {
-                _ if size.cols == 0 || size.rows == 0 => return,
-                0 => terminals.control(id, &wish.attachment, size).await,
-                _ => terminals.input(id, &wish.attachment, size, data).await,
-            }
-        }
-        _ => return,
-    };
-    if let Err(error) = result {
-        tracing::debug!(id, %error, "input was lost");
     }
 }
 
@@ -279,11 +182,5 @@ mod tests {
         assert!(!tickets.redeem(&ticket, "b"));
         assert!(tickets.redeem(&ticket, "a"));
         assert!(!tickets.redeem(&ticket, "a"));
-    }
-
-    #[test]
-    fn fields_that_come_twice_do_not_count() {
-        let wanted = Wanted::read(Some("a=1&b=1&b=2&c="));
-        assert_eq!([wanted.get("a"), wanted.get("b"), wanted.get("c")], [Some("1"), None, None]);
     }
 }
