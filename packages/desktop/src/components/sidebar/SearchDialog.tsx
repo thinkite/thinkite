@@ -1,6 +1,8 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useSessions } from "@thinkite/oc-client/react";
+import { useState } from "react";
 import {
   Command,
   CommandDialog,
@@ -10,52 +12,81 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { ocStore } from "@/lib/oc";
+import { ocClient, ocStore } from "@/lib/oc";
 import { searchOpen } from "@/lib/prefs";
 import { UNTITLED } from "./use-chat-menu";
 
-/** Finds a chat by its title (⌘K); all of them, latest first, until then. */
+/** The chats of the list, which match at once, and the older ones the
+ *  service finds. */
+function useChats(query: string) {
+  const listed = useSessions(ocStore);
+  const { data, isFetching } = useQuery({
+    queryKey: ["find-chats", query],
+    queryFn: () => ocClient.listSessions({ search: query }),
+    enabled: query !== "",
+    // The last matches stay until the next ones are in.
+    placeholderData: keepPreviousData,
+    gcTime: 0,
+  });
+  const known = new Set(listed.map((s) => s.id));
+  const older =
+    query === "" ? [] : (data?.sessions ?? []).filter((s) => !known.has(s.id));
+  return { chats: [...listed, ...older], isFetching };
+}
+
+function Search() {
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const { chats, isFetching } = useChats(text.trim());
+  return (
+    <Command
+      // cmdk's own filter also finds letters with others in between.
+      filter={(_, query, title) =>
+        title?.[0]?.toLowerCase().includes(query.trim().toLowerCase()) ? 1 : 0
+      }
+    >
+      <CommandInput
+        placeholder="Search chats"
+        value={text}
+        onValueChange={setText}
+      />
+      <CommandList>
+        {!isFetching && <CommandEmpty>No chats found</CommandEmpty>}
+        <CommandGroup heading="Chats">
+          {chats.map(({ id, title }) => (
+            <CommandItem
+              key={id}
+              value={id}
+              keywords={[title || UNTITLED]}
+              onSelect={() => {
+                searchOpen.set(false);
+                void navigate({
+                  to: "/session/$sessionId",
+                  params: { sessionId: id },
+                });
+              }}
+            >
+              <span className="truncate">{title || UNTITLED}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  );
+}
+
+/** Finds a chat by its title (⌘K), among all of them; the latest ones are
+ *  there before anything is typed. */
 export function SearchDialog() {
   const open = useSelector(searchOpen);
-  const sessions = useSessions(ocStore);
-  const navigate = useNavigate();
-  const onOpenChange = (next: boolean) => searchOpen.set(next);
   return (
     <CommandDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => searchOpen.set(next)}
       title="Search"
       description="Search chats by title"
     >
-      <Command
-        // cmdk's own filter also finds letters with others in between.
-        filter={(_, query, title) =>
-          title?.[0]?.toLowerCase().includes(query.trim().toLowerCase()) ? 1 : 0
-        }
-      >
-        <CommandInput placeholder="Search chats" />
-        <CommandList>
-          <CommandEmpty>No chats found</CommandEmpty>
-          <CommandGroup heading="Chats">
-            {sessions.map(({ id, title }) => (
-              <CommandItem
-                key={id}
-                value={id}
-                keywords={[title || UNTITLED]}
-                onSelect={() => {
-                  onOpenChange(false);
-                  void navigate({
-                    to: "/session/$sessionId",
-                    params: { sessionId: id },
-                  });
-                }}
-              >
-                <span className="truncate">{title || UNTITLED}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
+      <Search />
     </CommandDialog>
   );
 }

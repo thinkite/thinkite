@@ -155,6 +155,8 @@ export interface OcClient {
   info(): Promise<ServerInfo>;
   listSessions(opts?: {
     directory?: string;
+    /** Only those with this in their title, in upper or lower case. */
+    search?: string;
     limit?: number;
     cursor?: string;
   }): Promise<OcSessionPage>;
@@ -393,6 +395,7 @@ export function createOcClient(options: OcClientOptions): OcClient {
     async listSessions(opts = {}) {
       const page = await raw.session.list({
         ...(opts.directory !== undefined ? { directory: opts.directory } : {}),
+        ...(opts.search !== undefined ? { search: opts.search } : {}),
         // Root sessions only: subagent sessions belong under their parent.
         parentID: null,
         // The service lists archived sessions too unless asked not to.
