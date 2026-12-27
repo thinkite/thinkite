@@ -2,7 +2,7 @@ import * as Device from "expo-device";
 import * as WebBrowser from "expo-web-browser";
 import { Alert, Linking } from "react-native";
 import { localPort, macPageNotice, phonePage } from "./mac-link";
-import { forwardState } from "./port-forward";
+import { forwardStateFor } from "./port-forward";
 
 /**
  * What a link in a message does when tapped. The agent shows the user a
@@ -17,7 +17,16 @@ export function openLink(url: string): void {
     else void Linking.openURL(url).catch(() => undefined);
     return;
   }
-  const { ports, listening, failed } = forwardState();
+  void openMacPage(url, port);
+}
+
+/** The last link tapped: the ones before no longer open anything. */
+let tapped = 0;
+
+async function openMacPage(url: string, port: number): Promise<void> {
+  const tap = ++tapped;
+  const { ports, listening, failed, known } = await forwardStateFor(port);
+  if (tap !== tapped) return;
   // The simulator shares the Mac's network: its localhost is the Mac's,
   // forwarder or not.
   const served =
@@ -27,6 +36,10 @@ export function openLink(url: string): void {
     void WebBrowser.openBrowserAsync(phonePage(url));
     return;
   }
-  const { title, message } = macPageNotice(port, ports, failed.get(port));
+  const { title, message } = macPageNotice(
+    port,
+    known ? ports : null,
+    failed.get(port),
+  );
   Alert.alert(title, message);
 }

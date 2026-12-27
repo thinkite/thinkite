@@ -10,6 +10,7 @@ import { base64UrlToBytes } from "./base64";
 import { useDaemonClient } from "./daemon-client-context";
 import { loadOrCreateIdentity } from "./identity";
 import { getEndpoint } from "./iroh-wire";
+import { settlePort } from "./port-wait";
 
 // The Mac's dev servers on the phone's own localhost . While the app
 // is in the foreground, the port of every server the agent shows to the user
@@ -46,9 +47,25 @@ function set(next: Partial<ForwardState>): void {
   for (const l of listeners) l();
 }
 
-/** The forwarding state now, for code outside React (opening a link). */
-export function forwardState(): ForwardState {
-  return state;
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/** Set by the PortForwarder while it is online. */
+let ask: (() => Promise<void>) | null = null;
+
+/** The forwarding state for a link to `port`, as fresh as it has to be.
+ *  `known` is false if the computer did not say whether a server is there. */
+export async function forwardStateFor(
+  port: number,
+): Promise<ForwardState & { known: boolean }> {
+  const known = await settlePort(port, {
+    now: () => state,
+    subscribe,
+    ask: () => ask?.() ?? Promise.reject(new Error("offline")),
+  });
+  return { ...state, known };
 }
 
 /** Forget the ports of the computer the app is leaving. */
@@ -57,13 +74,7 @@ export function clearForwardedPorts(): void {
 }
 
 export function useForwardState(): ForwardState {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => state,
-  );
+  return useSyncExternalStore(subscribe, () => state);
 }
 
 const toBuf = (bytes: Uint8Array): ArrayBuffer =>
@@ -161,6 +172,13 @@ export function PortForwarder(): null {
       }
       reconcile();
     };
+    const askAgain = async () => {
+      wanted = await client.getForwardPorts();
+      set({ ports: wanted });
+      reconcile();
+      await chain;
+    };
+    ask = askAgain;
     const unfollow = () => {
       const u = unsubscribe;
       unsubscribe = null;
@@ -181,6 +199,7 @@ export function PortForwarder(): null {
 
     return () => {
       alive = false;
+      if (ask === askAgain) ask = null;
       sub.remove();
       unfollow();
       reconcile();

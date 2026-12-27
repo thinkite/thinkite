@@ -29,12 +29,18 @@ export function phonePage(url: string): string {
 
 /** What tapping a link to the Mac's `port` tells the user when the phone
  *  cannot show it: no server of the agent's listens there, the port is
- *  taken on the phone, or the forwarder is not up (yet). */
+ *  taken on the phone, or the forwarder is not up (yet). `ports` is null
+ *  when the Mac did not say what it serves. */
 export function macPageNotice(
   port: number,
-  ports: readonly ForwardPort[],
+  ports: readonly ForwardPort[] | null,
   failure?: string,
 ): { title: string; message: string } {
+  if (ports === null)
+    return {
+      title: "Your Mac isn't connected yet",
+      message: "Thinkite is still connecting to it. Try again in a moment.",
+    };
   const server = ports.find((p) => p.port === port);
   if (server === undefined)
     return {
