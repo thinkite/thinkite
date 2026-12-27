@@ -154,7 +154,7 @@
         "class-variance-authority": "^0.7.1",
         "cmdk": "^1.1.1",
         "cn": "^0.5.2",
-        "electron": "^45.6.2",
+        "electron": "^45.8.2",
         "electron-builder": "27.0.0-alpha.11",
         "input-otp": "^1.5.0",
         "lucide-react": "^1.96.0",
@@ -1522,7 +1522,7 @@
 
     "ejs": ["ejs@3.1.10", "", { "dependencies": { "jake": "^10.8.5" }, "bin": { "ejs": "bin/cli.js" } }, "sha512-UeJmFfOrAQS8OJWPZ4qtgHyWExa088/MtK5UEyoJGFH67cDEXkZSviOiKRCZ4Xij0zxI3JECgYs3oKx+AizQBA=="],
 
-    "electron": ["electron@45.6.2", "", { "dependencies": { "@electron-internal/extract-zip": "^1.0.1", "@electron/get": "^5.0.0", "@types/node": "^24.9.0" }, "bin": { "electron": "cli.js", "install-electron": "install.js" } }, "sha512-n6NrlspY+su2gB3NlYQF7Vk1Mn0Je88eH9ccUyIaAxp2j5JwmFkzQn0Pmw6rPwJOD0tFpTQJps8E5fZv2bbuhA=="],
+    "electron": ["electron@45.8.2", "", { "dependencies": { "@electron-internal/extract-zip": "^1.0.1", "@electron/get": "^5.0.0", "@types/node": "^24.9.0" }, "bin": { "electron": "cli.js", "install-electron": "install.js" } }, "sha512-m8Nk0X0bvjDBzMiFaOAW55ZuL/Bd8E76RpWfKCLDnQSNck+pVjAVybLfSAd5ju6boPpZsetOKpTs/7/RND9mTQ=="],
 
     "electron-builder": ["electron-builder@27.0.0-alpha.11", "", { "dependencies": { "app-builder-lib": "27.0.0-alpha.11", "builder-util": "27.0.0-alpha.11", "builder-util-runtime": "10.0.0-alpha.10", "chalk": "^4.1.2", "ci-info": "^4.2.0", "dmg-builder": "27.0.0-alpha.11", "electron-publish": "27.0.0-alpha.11", "fs-extra": "^11.3.0", "simple-update-notifier": "2.0.0", "yargs": "^17.6.2" }, "bin": { "electron-builder": "./cli.js", "install-app-deps": "./install-app-deps.js" } }, "sha512-nxGVvC467at32ra9nzj2ZalX/d7/LUcuxEAMr8UiZz++nR3boFjCHcQzxzV+MpdnqOds7hehJI3ryfcxVE+CMw=="],
 

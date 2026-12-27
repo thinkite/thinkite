@@ -58,6 +58,14 @@ module.exports = {
   // strings (form-validation bubbles etc.) become English; text RENDERING is
   // unaffected (icudtl.dat + system fonts stay). Renderer content is ours.
   electronLanguages: ["en"],
+  // Written into the packaged Electron: no other program can use Thinkite,
+  // its name and its permissions, to run code of its own.
+  electronFuses: {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    onlyLoadAppFromAsar: true,
+  },
   mac: {
     category: "public.app-category.developer-tools",
     target: [
