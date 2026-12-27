@@ -56,8 +56,7 @@ import { Providers } from "./Providers";
 // opencode desktop's pages. Only pages that do something are here: the
 // color mode, connecting providers and managing their accounts, which
 // models the picker lists (client-side, like opencode desktop), the
-// server's terminal shell, and the service's plugins (installed and
-// removed here), MCP servers and skills.
+// server's terminal shell, and its MCP servers and skills.
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -199,20 +198,16 @@ function Server() {
     <>
       <Section title="Connection">
         <Row
-          title="Local service"
+          title="Thinkite server"
           description={
-            status === "ready"
-              ? "Found through opencode's service registry"
-              : "Not connected"
+            status === "ready" ? "Running on this Mac" : "Not connected"
           }
         >
           <StatusDot
             variant={status === "ready" ? "success" : "neutral"}
             label={status}
           />
-          {info.data ? (
-            <Text size="sm">{`opencode ${info.data.version}`}</Text>
-          ) : null}
+          {info.data ? <Text size="sm">{info.data.version}</Text> : null}
         </Row>
       </Section>
       <Section title="Preferences">
@@ -286,7 +281,7 @@ function About() {
         <Row title="Thinkite">
           <Text size="sm">{update?.version ?? "—"}</Text>
         </Row>
-        <Row title="opencode service">
+        <Row title="Thinkite server">
           <Text size="sm">{info.data?.version ?? "—"}</Text>
         </Row>
       </Section>
@@ -365,21 +360,21 @@ const PAGES: {
   {
     id: "extensions",
     label: "Extensions",
-    description: "Plugins, MCP servers and skills on the opencode service",
+    description: "MCP servers and skills the agent can use",
     icon: PuzzleIcon,
     Page: Extensions,
   },
   {
     id: "server",
     label: "Server",
-    description: "The opencode service Thinkite uses",
+    description: "The server that runs your sessions",
     icon: ServerIcon,
     Page: Server,
   },
   {
     id: "about",
     label: "About",
-    description: "Thinkite, a client for opencode",
+    description: "Versions and updates",
     icon: InfoIcon,
     Page: About,
   },

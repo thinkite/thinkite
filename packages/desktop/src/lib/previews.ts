@@ -77,7 +77,7 @@ export function serverState(e: PreviewEntry): string {
     case "process":
       return e.ended.exit === undefined ? "Exited" : `Exited (${e.ended.exit})`;
     case "unloaded":
-      return "Closed by opencode";
+      return "Closed";
     default:
       return "Killed";
   }

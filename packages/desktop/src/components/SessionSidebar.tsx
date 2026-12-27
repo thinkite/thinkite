@@ -8,7 +8,6 @@ import {
 } from "@astryxdesign/core/SideNav";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { isUnread, rootOf, type SessionInfo } from "@thinkite/oc-client";
@@ -28,9 +27,8 @@ import {
   SquarePenIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { ocClient, ocStore } from "../lib/oc";
+import { ocStore } from "../lib/oc";
 import { openSettings, updatePrefs } from "../lib/prefs";
-import { serviceInfoKey } from "../lib/query";
 import { UNREAD_SINCE } from "../lib/unread";
 import { installUpdate, readyVersion, useUpdate } from "../lib/update";
 import { AccountButton } from "./AccountButton";
@@ -76,36 +74,21 @@ function groupName(updatedAt: number, now: number): string {
   return "Older";
 }
 
-/** "opencode 2.1.2" once connected; what is wrong otherwise. */
-function useServiceStatus(): { ok: boolean; label: string } {
-  const status = useConnectionStatus(ocStore);
-  // Read on each (re)connect: a restarted service may be a newer one.
-  const { data: info } = useQuery({
-    queryKey: serviceInfoKey,
-    queryFn: () => ocClient.info(),
-    enabled: status === "ready",
-  });
-  const version = info?.version;
-  if (status === "ready")
-    return { ok: true, label: version ? `opencode ${version}` : "opencode" };
-  if (status === "error") return { ok: false, label: "No opencode service" };
-  return { ok: false, label: "Connecting…" };
-}
-
 /** The footer's notice while the service is down; nothing once it is up
  *  (Settings → Server shows it then). Opening the app and each prompt try
- *  to start it, so this means that failed (opencode isn't installed, say)
+ *  to start it, so this means that failed
  *  or the service stopped. */
 function ServiceNotice() {
-  const service = useServiceStatus();
-  if (service.ok) return null;
+  const status = useConnectionStatus(ocStore);
+  if (status === "ready") return null;
+  const label = status === "error" ? "Server not running" : "Connecting…";
   return (
     <Button
-      label={service.label}
+      label={label}
       variant="ghost"
       size="sm"
-      tooltip="Thinkite couldn't reach opencode. Open Settings → Server"
-      icon={<StatusDot variant="warning" label={service.label} />}
+      tooltip="Thinkite couldn't reach its server. Open Settings → Server"
+      icon={<StatusDot variant="warning" label={label} />}
       style={{ width: "100%", justifyContent: "flex-start" }}
       onClick={() => openSettings("server")}
     />

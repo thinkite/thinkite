@@ -33,10 +33,9 @@ const CATALOG_EVENTS = new Set([
   "credential.updated",
   "credential.switched",
 ]);
-// Settings › Extensions reads again when plugins load or unload (an
-// install rewrites opencode.json), MCP servers connect, or skills change.
+// Settings › Extensions reads again when MCP servers connect or skills
+// change.
 const EXTENSION_EVENTS = new Set([
-  "plugin.updated",
   "config.updated",
   "mcp.status.changed",
   "skill.updated",

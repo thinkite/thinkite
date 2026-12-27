@@ -221,7 +221,7 @@ async function serviceEnvironment(): Promise<NodeJS.ProcessEnv> {
 
 /** The opencode 2 binary and the environment to run it in. Throws when
  *  opencode is missing or is opencode 1. */
-export async function opencodeCommand(): Promise<{
+async function opencodeCommand(): Promise<{
   binary: string;
   env: Record<string, string>;
 }> {

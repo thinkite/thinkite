@@ -24,7 +24,6 @@ import {
   type PreviewSnapshot,
   readActiveDaemonLock,
   resolveThinkiteHome,
-  runPluginCommand,
   start as startDaemon,
   startsTask,
 } from "@thinkite/daemon";
@@ -307,24 +306,6 @@ const server = createServer(async (req, res) => {
       }
       return;
     }
-    // Settings › Extensions › Plugins: install or uninstall a plugin with
-    // the opencode CLI (the server has no route for either); the service
-    // reloads its plugins when the CLI rewrites opencode.json.
-    const plugin = /^\/api\/plugins\/(add|remove)$/.exec(url.pathname);
-    if (plugin && req.method === "POST") {
-      try {
-        await runPluginCommand(
-          plugin[1] as "add" | "remove",
-          url.searchParams.get("spec") ?? "",
-        );
-        res.writeHead(204);
-        res.end();
-      } catch (e) {
-        res.writeHead(400, { "content-type": "text/plain" });
-        res.end(e instanceof Error ? e.message : String(e));
-      }
-      return;
-    }
     // The window's update button and About page (src/lib/update.ts) read
     // the same state as the tray menu, and act through the same calls.
     if (url.pathname === "/api/update") {
@@ -413,7 +394,7 @@ const server = createServer(async (req, res) => {
       // that a request starting a task starts one first.
       if (daemon === null) {
         res.writeHead(503, { "content-type": "text/plain" });
-        res.end("daemon not running in this process — opencode unavailable");
+        res.end("daemon not running in this process — server unavailable");
         return;
       }
       let upstream: { baseUrl: string; username: string; password: string };
@@ -423,7 +404,7 @@ const server = createServer(async (req, res) => {
         });
       } catch (e) {
         res.writeHead(502, { "content-type": "text/plain" });
-        res.end(`opencode unavailable: ${e}`);
+        res.end(`server unavailable: ${e}`);
         return;
       }
       handleOcProxy(req, res, upstream);
