@@ -8,6 +8,7 @@ import { useSelector } from "@tanstack/react-store";
 import { useConnectionStatus, useWaiting } from "@thinkite/oc-client/react";
 import { PanelLeftOpenIcon, SquarePenIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
+import { FirstRun, useNeedsKey } from "../components/FirstRun";
 import { PierrePool } from "../components/PierrePool";
 import { SessionSidebar } from "../components/SessionSidebar";
 import { Settings } from "../components/settings/Settings";
@@ -38,6 +39,14 @@ export const Route = createRootRoute({
 function RootLayout() {
   const connecting = useFirstConnect();
   if (connecting) return <LoadingScreen />;
+  return <Connected />;
+}
+
+/** The app, or in its place the page that asks for an API key. */
+function Connected() {
+  const needsKey = useNeedsKey();
+  if (needsKey === undefined) return <LoadingScreen />;
+  if (needsKey) return <FirstRun />;
   return (
     <PierrePool>
       <RootChrome />

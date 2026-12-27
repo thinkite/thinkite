@@ -1,10 +1,9 @@
 import type { IntegrationInfo } from "@thinkite/oc-client";
 
 // What Settings › Providers shows, worked out from the service's integration
-// list. The page works like DeepSeek Harness's Models settings — pick a
-// provider, paste its API key — with opencode desktop's provider order
-// (`settings/providers/providers.tsx` at v2.1.2, MIT). Kept apart from the
-// view so it can be tested on plain data.
+// list. The page works like DeepSeek Harness's Models settings: pick a
+// provider, paste its API key. Kept apart from the view so it can be tested
+// on plain data.
 
 type Method = IntegrationInfo["methods"][number];
 export type KeyMethod = Extract<Method, { type: "key" }>;
@@ -12,18 +11,42 @@ type ExternalMethod = Extract<Method, { type: "external" }>;
 type Connection = IntegrationInfo["connections"][number];
 export type Account = Extract<Connection, { type: "credential" }>;
 
-/** opencode desktop's popular providers, in its order. */
-export const POPULAR = [
-  "opencode-go",
-  "opencode",
-  "anthropic",
-  "claude-agent",
-  "github-copilot",
-  "openai",
-  "google",
-  "openrouter",
-  "vercel",
-];
+/** The providers one can add, in the order they are listed. Kimi and GLM have
+ *  separate addresses, with separate keys, inside and outside China. */
+const OFFERED: Readonly<Record<string, { name?: string; keys: string }>> = {
+  anthropic: { keys: "https://platform.claude.com/settings/keys" },
+  openai: { keys: "https://platform.openai.com/api-keys" },
+  google: { keys: "https://aistudio.google.com/apikey" },
+  deepseek: { keys: "https://platform.deepseek.com/api_keys" },
+  moonshotai: {
+    name: "Kimi",
+    keys: "https://platform.kimi.ai/console/api-keys",
+  },
+  "moonshotai-cn": {
+    name: "Kimi (China)",
+    keys: "https://platform.kimi.com/console/api-keys",
+  },
+  zai: {
+    name: "GLM (Z.AI)",
+    keys: "https://z.ai/manage-apikey/apikey-list",
+  },
+  zhipuai: {
+    name: "GLM (Zhipu AI, China)",
+    keys: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
+  },
+  openrouter: { keys: "https://openrouter.ai/settings/keys" },
+  "opencode-go": { keys: "https://opencode.ai/auth" },
+};
+
+/** What the provider is called here: the name its users know it by. */
+export function nameOf(integration: IntegrationInfo): string {
+  return OFFERED[integration.id]?.name ?? integration.name;
+}
+
+/** The page where the provider hands out API keys, if we know it. */
+export function keysPage(integration: IntegrationInfo): string | null {
+  return OFFERED[integration.id]?.keys ?? null;
+}
 
 /** How the provider takes an API key: its own key method (some ask for an
  *  account name or URL beside the key), or a plain key when it lists none. */
@@ -51,11 +74,6 @@ export function externalMethod(
 /** What the service's latest check of the active login found wrong. */
 export function loginProblem(integration: IntegrationInfo): string | null {
   return integration.connections[0]?.status?.message ?? null;
-}
-
-/** Environment variables the service reads the provider's key from. */
-export function envNames(integration: IntegrationInfo): string[] {
-  return integration.methods.flatMap((m) => (m.type === "env" ? m.names : []));
 }
 
 /** The environment variable the service found the key in, if any. */
@@ -86,12 +104,7 @@ export function sourceLabel(integration: IntegrationInfo): string {
 }
 
 const byName = (a: IntegrationInfo, b: IntegrationInfo) =>
-  a.name.localeCompare(b.name);
-
-const popularRank = (id: string) => {
-  const index = POPULAR.indexOf(id);
-  return index < 0 ? POPULAR.length : index;
-};
+  nameOf(a).localeCompare(nameOf(b));
 
 /** Configured providers: OpenCode Go first, then by name. */
 export function connectedOf(
@@ -106,10 +119,9 @@ export function connectedOf(
     );
 }
 
-/** Providers that can still be added: the popular ones first in opencode's
- *  order, then the rest by name. */
+/** The offered providers that are not connected yet. */
 export function addableOf(all: readonly IntegrationInfo[]): IntegrationInfo[] {
-  return all
-    .filter((i) => !isConnected(i))
-    .sort((a, b) => popularRank(a.id) - popularRank(b.id) || byName(a, b));
+  return Object.keys(OFFERED).flatMap(
+    (id) => all.find((i) => i.id === id && !isConnected(i)) ?? [],
+  );
 }

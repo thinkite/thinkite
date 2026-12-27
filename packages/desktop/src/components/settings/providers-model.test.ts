@@ -5,10 +5,11 @@ import {
   addableOf,
   connectedOf,
   envDetected,
-  envNames,
+  keysPage,
   externalMethod,
   keyMethod,
   loginProblem,
+  nameOf,
   sourceLabel,
 } from "./providers-model";
 
@@ -44,7 +45,6 @@ describe("providers model", () => {
       methods: [{ type: "env", names: ["GITHUB_TOKEN"] }],
     });
     expect(keyMethod(envOnly)).toEqual({ type: "key" });
-    expect(envNames(envOnly)).toEqual(["GITHUB_TOKEN"]);
   });
 
   it("treats a provider with only an external login as keyless", () => {
@@ -94,9 +94,11 @@ describe("providers model", () => {
     expect(envDetected(integration("x", "X"))).toBeNull();
   });
 
-  it("lists configured providers Go first, and the rest popular first", () => {
+  it("lists every configured provider, Go first, and offers a chosen few", () => {
     const all = [
       integration("zai", "Z.AI"),
+      integration("302ai", "302.AI"),
+      integration("groq", "Groq", { connections: [key("cred_q", "Groq")] }),
       integration("anthropic", "Anthropic"),
       integration("deepseek", "DeepSeek", {
         connections: [key("cred_d", "DeepSeek")],
@@ -104,19 +106,23 @@ describe("providers model", () => {
       integration("opencode-go", "OpenCode Go", {
         connections: [key("cred_g", "Go")],
       }),
-      integration("302ai", "302.AI"),
-      integration("opencode", "OpenCode Console"),
     ];
     expect(connectedOf(all).map((i) => i.id)).toEqual([
       "opencode-go",
       "deepseek",
+      "groq",
     ]);
-    expect(addableOf(all).map((i) => i.id)).toEqual([
-      "opencode",
-      "anthropic",
-      "302ai",
-      "zai",
-    ]);
+    // Neither what is connected nor what Thinkite does not offer.
+    expect(addableOf(all).map((i) => i.id)).toEqual(["anthropic", "zai"]);
+  });
+
+  it("calls an offered provider by its common name and knows its key page", () => {
+    const kimi = integration("moonshotai", "Moonshot AI");
+    expect(nameOf(kimi)).toBe("Kimi");
+    expect(keysPage(kimi)).toContain("platform.kimi.ai");
+    const groq = integration("groq", "Groq");
+    expect(nameOf(groq)).toBe("Groq");
+    expect(keysPage(groq)).toBeNull();
   });
 
   it("names how a provider is connected and keeps the active account first", () => {

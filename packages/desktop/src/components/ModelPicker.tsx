@@ -4,7 +4,7 @@ import {
   type SelectorOptionData,
   type SelectorSection,
 } from "@astryxdesign/core/Selector";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import {
   formatModelRef,
@@ -45,25 +45,27 @@ export interface ModelList {
   providers: Map<string, string>;
 }
 
-/** The models the user's connected providers offer; null while loading.
- *  One read shared by every composer (lib/query), read again when the
- *  catalog changes; the last list stays on screen until the new one is in. */
+/** The models the user's connected providers offer. One read shared by every
+ *  composer (lib/query), read again when the catalog changes; the last list
+ *  stays on screen until the new one is in. */
+export const modelsQuery = queryOptions({
+  queryKey: catalogKeys.models,
+  queryFn: async (): Promise<ModelList> => {
+    const [providers, models] = await Promise.all([
+      ocClient.listProviders(),
+      ocClient.listModels(),
+    ]);
+    return {
+      providers: new Map(providers.map((p) => [p.id, p.name])),
+      models: models.filter((m) => m.enabled && m.status !== "deprecated"),
+    };
+  },
+  staleTime: Number.POSITIVE_INFINITY,
+});
+
+/** Those models; null while loading. */
 export function useModels(): ModelList | null {
-  const { data } = useQuery({
-    queryKey: catalogKeys.models,
-    queryFn: async (): Promise<ModelList> => {
-      const [providers, models] = await Promise.all([
-        ocClient.listProviders(),
-        ocClient.listModels(),
-      ]);
-      return {
-        providers: new Map(providers.map((p) => [p.id, p.name])),
-        models: models.filter((m) => m.enabled && m.status !== "deprecated"),
-      };
-    },
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  return data ?? null;
+  return useQuery(modelsQuery).data ?? null;
 }
 
 /**
