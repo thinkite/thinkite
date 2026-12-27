@@ -1,0 +1,104 @@
+name: Server
+
+# The Rust server, and what the apps ask of it. Apart from ci.yml, because it
+# takes minutes to build and most changes don't touch it.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "packages/server/**"
+      - "packages/daemon/**"
+      - "packages/account/**"
+      - "packages/desktop/server/account*"
+      - ".github/workflows/server.yml"
+  pull_request:
+    paths: *paths
+
+jobs:
+  server:
+    runs-on: macos-15 # what the app ships for
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/server/target
+          key: server-${{ hashFiles('packages/server/Cargo.lock', 'packages/server/rust-toolchain.toml') }}
+
+      - run: bun install --frozen-lockfile
+
+      - name: Check
+        working-directory: packages/server
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        working-directory: packages/server
+        run: cargo test --locked
+
+      # The same answers as before, recorded in conformance/golden.
+      - name: Compare with the recordings
+        working-directory: packages/server
+        run: |
+          cargo build --locked
+          bun conformance/run.ts --server "$PWD/target/debug/thinkite serve --port {port}" --prefix THINKITE
+
+  # Sign-in, the list of computers and devices, with the real account service
+  # and the real server.
+  account:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_USER: thinkite
+          POSTGRES_PASSWORD: thinkite
+          POSTGRES_DB: thinkite_account
+        ports: ["127.0.0.1:54319:5432"]
+        options: >-
+          --health-cmd "pg_isready -U thinkite -d thinkite_account"
+          --health-interval 1s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            packages/server/target
+          key: account-${{ hashFiles('packages/server/Cargo.lock', 'packages/server/rust-toolchain.toml') }}
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build the server
+        working-directory: packages/server
+        run: cargo build --locked
+
+      - name: Tests
+        env:
+          THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/debug/thinkite
+        run: |
+          bunx vp run -F '@thinkite/daemon...' build
+          bun run --cwd packages/account test:db

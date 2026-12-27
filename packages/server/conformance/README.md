@@ -177,5 +177,3 @@ The numbers in the README are from December 2026, five runs each (three with `--
 ```bash
 python3 conformance/memory.py --sessions 1,5,10 thinkite=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
 ```
-
-`bun conformance/install.ts` tests `install.sh` with a download from this computer.

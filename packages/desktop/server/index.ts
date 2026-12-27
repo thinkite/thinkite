@@ -111,10 +111,10 @@ const agentBrowser = new AgentBrowser({
 });
 const daemon = startDaemon({
   tools: browserTools(agentBrowser),
-  // A dev build names it in THINKITE_SERVER.
-  ...(app.isPackaged && {
-    server: join(process.resourcesPath, "thinkite"),
-  }),
+  // In development the one built in packages/server.
+  server: app.isPackaged
+    ? join(process.resourcesPath, "thinkite")
+    : join(app.getAppPath(), "../server/target/release/thinkite"),
 });
 // Opening the app starts the server; the window's first reads wait on it.
 daemon.opencode().catch((e: unknown) => {

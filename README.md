@@ -130,6 +130,7 @@ This is a bun monorepo:
 | `packages/app` | iOS app — Expo / React Native |
 | `packages/desktop` | Mac app — Electron + Vite + React; window, menu bar, terminals, sign-in, updates |
 | `packages/browser-extension` | Chrome / Edge extension (Manifest V3) — streams the tabs of the Thinkite tab group to the Mac app and carries input and the agent's commands back |
+| `packages/server` | The agent server of the next version, in Rust — replaces opencode; the Mac app brings it along |
 | `packages/daemon` | Runs inside the Mac app — the Mac's identity, iroh peer server, HTTP tunnel to opencode, git and folder RPC |
 | `packages/oc-client` | opencode 2 client, transcript reducers, and the TanStack Store data layer shared by both apps |
 | `packages/account` | Account service — email sign-in, the list of Macs, connect credentials (Hono, Better Auth, Postgres) |
@@ -143,6 +144,7 @@ This is a bun monorepo:
 ```bash
 # prerequisites: bun >= 1.3, Node >= 24 (vitest/tsc/eas run on node), opencode >= 2.1
 bun install
+bun run --cwd packages/desktop server   # the server, with Rust (rustup)
 
 bun run typecheck
 bun run test         # vitest (on node)

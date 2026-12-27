@@ -1,3 +1,6 @@
+const { existsSync } = require("node:fs");
+const { join } = require("node:path");
+
 // electron-builder config, harvested from the menubar app's electron-builder.cjs
 // with four desktop-specific inversions (marked DESKTOP below). CJS (.cjs) on
 // purpose: this package is type:module, so a plain .js would load as ESM.
@@ -10,11 +13,14 @@
 // Apple's notary. Same script, env decides.
 const notarize = Boolean(process.env.APPLE_API_KEY);
 
-// The server that comes with the app (server/index.ts starts it). It is a
-// program of its own with releases of its own, so whoever builds the app
-// says which one goes in.
-const server = process.env.THINKITE_SERVER;
-if (!server) throw new Error("THINKITE_SERVER has to name the server program");
+// The server that comes with the app (packages/server; server/index.ts
+// starts it). THINKITE_SERVER names another build of it.
+const server =
+  process.env.THINKITE_SERVER ??
+  join(__dirname, "../server/target/release/thinkite");
+if (!existsSync(server)) {
+  throw new Error(`${server} is not there: cargo build --release --locked`);
+}
 
 /** @type {import("electron-builder").Configuration} */
 module.exports = {
@@ -47,7 +53,10 @@ module.exports = {
       // never load at runtime (effect alone ships 20 MB of src/*.ts).
       "!**/node_modules/**/*.{ts,mts,cts,map}",
     ],
-    extraResources: [{ from: server, to: "thinkite" }],
+    extraResources: [
+      { from: server, to: "thinkite" },
+      { from: "../server/LICENSE-opencode", to: "LICENSE-opencode" },
+    ],
   },
   // Prebuilt N-API modules; don't rebuild native modules against Electron
   // (v27: `npmRebuild` moved into `nativeModules`).

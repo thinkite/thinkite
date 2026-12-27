@@ -10,6 +10,9 @@ const generated = [
   "packages/desktop/src/routeTree.gen.ts",
 ];
 
+// Rust, and tests of its own for bun.
+const server = "packages/server/**";
+
 export default defineConfig({
   test: {
     include: [
@@ -31,6 +34,7 @@ export default defineConfig({
     // breaks inline links in Astro templates onto their own lines.
     ignorePatterns: [
       ...generated,
+      server,
       "**/*.md",
       "**/*.astro",
       "packages/app/assets/**/*.icon",
@@ -39,7 +43,7 @@ export default defineConfig({
   },
 
   lint: {
-    ignorePatterns: [...generated],
+    ignorePatterns: [...generated, server],
     plugins: ["typescript", "unicorn", "oxc", "react"],
     categories: { correctness: "error" },
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],

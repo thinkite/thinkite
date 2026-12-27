@@ -34,14 +34,8 @@ difference is that [thinkite does less](#different-from-opencode-on-purpose). Tr
 
 ## Install
 
-The first release under this name is not out yet. Until then, build it with Rust: `cargo install --path . --locked` in a copy of this
-repository. From then on, for macOS or Linux:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/yyq1025/oc-slim/main/install.sh | sh
-```
-
-The script checks the download and puts the program into `~/.local/bin`.
+It is part of the Thinkite app for the Mac. To have it alone, on macOS or Linux, build it with Rust: `cargo install --path packages/server --locked` in
+a copy of this repository.
 
 ## Use
 

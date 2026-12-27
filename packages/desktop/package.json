@@ -14,10 +14,11 @@
     "dev": "vp dev",
     "dev:static": "vp build && electron .",
     "build": "vp build",
-    "package": "vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish never",
+    "server": "cd ../server && cargo build --release --locked",
+    "package": "bun run server && vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish never",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
-    "package:notarize": "set -a; . ./.env.local 2>/dev/null || true; set +a; vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish never",
-    "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish always"
+    "package:notarize": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run server && vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish never",
+    "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run server && vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish always"
   },
   "dependencies": {
     "@thinkite/daemon": "workspace:*",
