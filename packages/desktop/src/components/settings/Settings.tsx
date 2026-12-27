@@ -141,6 +141,10 @@ function Models() {
         <Section title="Models">
           <Note text="Loading…" />
         </Section>
+      ) : groups.length === 0 ? (
+        <Section title="Models">
+          <Note text="No models yet. Add an API key under Providers." />
+        </Section>
       ) : (
         groups.map(([provider, models]) => (
           <Section

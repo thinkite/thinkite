@@ -5,6 +5,8 @@ import { createAtom } from "@tanstack/store";
 // reads a pref re-renders when settings change it.
 
 export interface Prefs {
+  /** The first page is done with: a key was added, or the user skipped it. */
+  welcomed: boolean;
   appearance: {
     /** Color mode; "system" follows the OS. */
     mode: "system" | "light" | "dark";
@@ -27,6 +29,7 @@ export interface Prefs {
 
 const KEY = "thinkite:prefs";
 const DEFAULTS: Prefs = {
+  welcomed: false,
   appearance: { mode: "system" },
   models: { hidden: [], shown: [] },
   sidebar: { collapsed: false },
@@ -61,6 +64,10 @@ export function updatePrefs(update: (current: Prefs) => Prefs): void {
     // Private mode: the change still holds for this run.
   }
 }
+
+/** Whether the dialog that adds an API key is open: the composer opens it
+ *  while there is no model to send to. */
+export const addKeyOpen = createAtom(false);
 
 /** Whether the settings dialog is open (⌘, or the sidebar's gear). */
 export const settingsOpen = createAtom(false);

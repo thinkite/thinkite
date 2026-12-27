@@ -8,14 +8,16 @@ import { useSelector } from "@tanstack/react-store";
 import { useConnectionStatus, useWaiting } from "@thinkite/oc-client/react";
 import { PanelLeftOpenIcon, SquarePenIcon } from "lucide-react";
 import { type CSSProperties, useEffect, useState } from "react";
-import { FirstRun, useNeedsKey } from "../components/FirstRun";
+import { FirstRun } from "../components/FirstRun";
+import { useNeedsKey } from "../components/ModelPicker";
 import { PierrePool } from "../components/PierrePool";
 import { SessionSidebar } from "../components/SessionSidebar";
+import { ProviderDialog } from "../components/settings/ProviderDialog";
 import { Settings } from "../components/settings/Settings";
 import { SignInDialog } from "../components/SignInDialog";
 import { isDesktopShell } from "../lib/desktop-shell";
 import { ocStore } from "../lib/oc";
-import { prefs, settingsOpen, updatePrefs } from "../lib/prefs";
+import { addKeyOpen, prefs, settingsOpen, updatePrefs } from "../lib/prefs";
 import { readyVersion, useUpdate } from "../lib/update";
 
 export const Route = createRootRoute({
@@ -42,11 +44,16 @@ function RootLayout() {
   return <Connected />;
 }
 
-/** The app, or in its place the page that asks for an API key. */
+/** The app; the first time, and without a key, the page that asks for one. */
 function Connected() {
+  const welcomed = useSelector(prefs, (p) => p.welcomed);
   const needsKey = useNeedsKey();
-  if (needsKey === undefined) return <LoadingScreen />;
-  if (needsKey) return <FirstRun />;
+  // Whoever has a key once is not greeted again after deleting it.
+  useEffect(() => {
+    if (needsKey === false) updatePrefs((p) => ({ ...p, welcomed: true }));
+  }, [needsKey]);
+  if (!welcomed && needsKey === undefined) return <LoadingScreen />;
+  if (!welcomed && needsKey === true) return <FirstRun />;
   return (
     <PierrePool>
       <RootChrome />
@@ -181,6 +188,7 @@ function RootChrome() {
   // Collapsed means gone, not a rail: AppShell takes no sideNav, and the
   // top rows start after the seat (two 28px buttons and a gap).
   const collapsed = useSelector(prefs, (p) => p.sidebar.collapsed);
+  const addingKey = useSelector(addKeyOpen);
   const style = collapsed
     ? ({ "--leading-inset": `${SEAT_LEFT + 76}px` } as CSSProperties)
     : undefined;
@@ -201,6 +209,10 @@ function RootChrome() {
       <Settings />
       {/* After Settings, which opens it: the later dialog is on top. */}
       <SignInDialog />
+      <ProviderDialog
+        target={addingKey ? "add" : null}
+        onClose={() => addKeyOpen.set(false)}
+      />
       {collapsed && <LeadingSeat />}
     </AppShell>
   );

@@ -1,4 +1,6 @@
 import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import {
   Selector,
   type SelectorOptionData,
@@ -12,10 +14,12 @@ import {
   type ModelRef,
   variantLabel,
 } from "@thinkite/oc-client";
+import { KeyRoundIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { ocClient } from "../lib/oc";
-import { type Prefs, prefs } from "../lib/prefs";
+import { addKeyOpen, type Prefs, prefs } from "../lib/prefs";
 import { catalogKeys } from "../lib/query";
+import { connectedOf } from "./settings/providers-model";
 
 // The composer's model picker, after opencode desktop's
 // (`packages/app/src/providers/models/` at v2.1.2, MIT): a searchable list
@@ -66,6 +70,26 @@ export const modelsQuery = queryOptions({
 /** Those models; null while loading. */
 export function useModels(): ModelList | null {
   return useQuery(modelsQuery).data ?? null;
+}
+
+/**
+ * Whether there is nothing to send a message to: no provider is connected
+ * and no model came another way (settings, the environment). A connected
+ * provider is enough by itself, since its models may be missing only because
+ * the catalog could not be read, offline. Undefined while loading, null when
+ * the service cannot say.
+ */
+export function useNeedsKey(): boolean | null | undefined {
+  const models = useQuery(modelsQuery);
+  const providers = useQuery({
+    queryKey: catalogKeys.integrations,
+    queryFn: () => ocClient.listIntegrations(),
+  });
+  if (models.isPending || providers.isPending) return undefined;
+  if (models.data === undefined || providers.data === undefined) return null;
+  return (
+    models.data.models.length === 0 && connectedOf(providers.data).length === 0
+  );
 }
 
 /**
@@ -198,6 +222,16 @@ export function ModelPicker({
 }) {
   const list = useModels();
   const visibility = useSelector(prefs, (p) => p.models);
+  if (useNeedsKey() === true)
+    return (
+      <Button
+        label="Add API key"
+        variant="ghost"
+        size="sm"
+        icon={<Icon icon={KeyRoundIcon} size="sm" />}
+        onClick={() => addKeyOpen.set(true)}
+      />
+    );
   return (
     <Selector
       label="Model"

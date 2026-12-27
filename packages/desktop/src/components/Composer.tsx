@@ -34,6 +34,7 @@ import {
   useState,
 } from "react";
 import { ocClient } from "../lib/oc";
+import { addKeyOpen } from "../lib/prefs";
 import {
   type Attachment,
   buildParts,
@@ -44,6 +45,7 @@ import {
   parseSlash,
   plainText,
 } from "./composer-parts";
+import { useNeedsKey } from "./ModelPicker";
 
 // The message composer, after opencode desktop's (v2.1.2, MIT):
 // - @ suggests subagents and skills, then files and folders matching the
@@ -154,6 +156,7 @@ export function Composer({
   const mentions = useRef(new Map<string, Mention>());
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const needsKey = useNeedsKey() === true;
 
   // Read on every search, so the latest props win without new triggers.
   const live = useRef({ directory, builtins });
@@ -331,6 +334,12 @@ export function Composer({
     if (builtin !== undefined) {
       onChange("");
       builtin.run();
+      return;
+    }
+    if (needsKey) {
+      addKeyOpen.set(true);
+      // The input empties itself after this; the message waits for the key.
+      queueMicrotask(() => onChange(value));
       return;
     }
     const sent = attachments;
