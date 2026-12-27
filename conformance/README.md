@@ -50,6 +50,26 @@ again, with opencode 2.6.7 installed (it runs in folders of its own):
 bun conformance/official.ts --record
 ```
 
+## Where oc-slim differs on purpose
+
+What `execute` tells the model, and pictures only being shown when a script asks for them with `image()`, are oc-slim's own.
+These recordings therefore come from oc-slim: `model request`, `what tools give a script`, `a script finds its tools` and
+`what the model hears of a script` in `golden/`, and `tools and prompts by model` in `official/answers.json`. To record them anew:
+
+```sh
+bun conformance/run.ts --server "…" --prefix OC_SLIM --only "model request" --record
+bun conformance/official.ts "…" OC_SLIM "tools and prompts by model" --on-purpose
+```
+
+## `oc-slim run`
+
+```sh
+bun conformance/errand.ts target/debug/oc-slim
+```
+
+It has no server, so it has tests of its own: what is printed, permissions, work in the background, going on with a session,
+and being stopped.
+
 ## Random order
 
 ```sh

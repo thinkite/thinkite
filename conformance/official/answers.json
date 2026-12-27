@@ -438,7 +438,7 @@
     "15zdh",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
-   "defs": "1qyya",
+   "defs": "3v90e",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -448,7 +448,7 @@
     "owgxm",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
-   "defs": "1nvqt",
+   "defs": "1cjfm",
    "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -458,7 +458,7 @@
     "3vx1w",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
-   "defs": "1qyya",
+   "defs": "3v90e",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -468,7 +468,7 @@
     "9g83i",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
-   "defs": "1qyya",
+   "defs": "3v90e",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -478,7 +478,7 @@
     "29e8t",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
-   "defs": "1nvqt",
+   "defs": "1cjfm",
    "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
    "rest": "model,stream,stream_options,store"
   }

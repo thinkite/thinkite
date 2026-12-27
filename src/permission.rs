@@ -213,6 +213,11 @@ impl Permissions {
         pending.iter().map(|pending| &pending.request).filter(|request| request.session == session).cloned().collect()
     }
 
+    /// Everything that waits for an answer.
+    pub fn open(&self) -> Vec<Request> {
+        self.pending.lock().unwrap().iter().map(|pending| pending.request.clone()).collect()
+    }
+
     /// What waits for an answer in one folder.
     pub fn list_in(&self, location: &Location) -> Vec<Request> {
         let pending = self.pending.lock().unwrap();

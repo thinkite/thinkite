@@ -22,7 +22,8 @@ pub const EXPLANATION: &str = "nothing was started.\n\n\
     oc-slim takes the place of the server of opencode, and reads and writes your real opencode sessions.\n\
     This is an experiment, and there are risks. If you want it, say so:\n\n  \
     oc-slim --as-opencode         opens the interface of opencode\n  \
-    oc-slim serve --as-opencode   runs only the server";
+    oc-slim serve --as-opencode   runs only the server\n\n\
+    `oc-slim run` gives the agent one task, without opencode and away from your sessions there.";
 
 /// Said whenever the server starts.
 pub fn warn(paths: &Paths) {

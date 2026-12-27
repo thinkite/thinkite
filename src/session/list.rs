@@ -72,7 +72,7 @@ enum Direction {
 
 #[derive(Debug, Serialize)]
 pub struct Page {
-    data: Vec<Session>,
+    pub data: Vec<Session>,
     cursor: Around,
 }
 

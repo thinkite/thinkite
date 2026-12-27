@@ -1,6 +1,7 @@
 // Compares a server with what the official opencode 2.6.7 does where the trimmed copy behind `golden/` says nothing.
 //   bun conformance/official.ts "<command with {port}>" <prefix> [part of a name]
 //   bun conformance/official.ts --record [part of a name]     asks the installed opencode and writes the answers anew
+//   bun conformance/official.ts "<command>" <prefix> "<name>" --on-purpose     keeps the answer of oc-slim, where it is meant to differ
 import fs from "node:fs"
 import os from "node:os"
 import { probes as database } from "./official/database"
@@ -85,6 +86,12 @@ function differences(wanted: any, got: any, at = ""): string[] {
   return [...new Set([...Object.keys(wanted), ...Object.keys(got)])].flatMap((key) =>
     differences(wanted[key], got[key], `${at}.${key}`)
   )
+}
+if (args[3] === "--on-purpose") {
+  if (!only || names.some((name) => String(found[name]).startsWith("failed: "))) throw new Error("not that")
+  fs.writeFileSync(FILE, JSON.stringify({ ...known, ...found }, null, 1) + "\n")
+  console.log(`${names.length} answers of oc-slim kept`)
+  process.exit(0)
 }
 let wrong = 0
 for (const name of names) {

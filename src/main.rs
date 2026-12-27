@@ -4,6 +4,7 @@ mod attachment;
 mod command;
 mod config;
 mod db;
+mod errand;
 mod error;
 mod event;
 mod find;
@@ -95,6 +96,12 @@ enum Task {
     Serve(Serve),
     /// Stop the running oc-slim. Work that is cut off goes on with the next one, or in opencode.
     Stop,
+    /// Give the agent one task and print what it does, without a server and without opencode. `run --help` says more.
+    #[command(disable_help_flag = true)]
+    Run {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+        rest: Vec<String>,
+    },
 }
 
 #[derive(Args)]
@@ -121,13 +128,25 @@ async fn main() -> Result<()> {
     // Fails only if there is one already. The SDK uses the same.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let client = || reqwest::Client::builder().user_agent(run::USER_AGENT);
 
     let nearby = client().no_proxy().build()?;
     let options = match task {
         Some(Task::Stop) => return launch::stop(&nearby).await,
         Some(Task::Serve(serve)) if as_opencode || serve.own => serve,
         None if as_opencode => return launch::interface(force, &rest, &nearby).await,
+        // The one of opencode, with oc-slim behind it.
+        Some(Task::Run { mut rest }) if as_opencode => {
+            rest.insert(0, "run".to_owned());
+            return launch::interface(force, &rest, &nearby).await;
+        }
+        Some(Task::Run { rest }) => {
+            let errand = errand::Errand::parse_from(["oc-slim run".to_owned()].into_iter().chain(rest));
+            let code = errand::run(errand).await.unwrap_or_else(|error| {
+                eprintln!("Error: {error:#}");
+                1
+            });
+            std::process::exit(code)
+        }
         // Nobody should be surprised that it works with their real sessions.
         _ => bail!(launch::EXPLANATION),
     };
@@ -153,23 +172,8 @@ async fn main() -> Result<()> {
     let register = |file| Registration::new(file, identity.version(), &address, &password);
     let registration = as_opencode.then(|| register(&paths.registration)).transpose()?;
     let entry = as_opencode.then(|| register(&paths.entry)).transpose()?;
-    let bus = Bus::default();
-    let db = Database::open(&paths, identity, bus.clone()).await?;
-    let projects = Arc::new(Projects::new(db.clone()));
     let stop = CancellationToken::new();
-    let watcher = Watcher::new()?;
-    let config = Config::new(paths.clone(), projects.clone(), bus.clone(), watcher.clone())?;
-    let lists = Lists::new(paths.clone(), bus.clone(), config.clone(), watcher);
-    let sessions = Arc::new(Sessions::new(db.clone(), identity.version(), projects));
-    let accounts = Arc::new(Store::open(db.clone()).await?);
-    let search = Search::new(client().build()?, db.clone(), accounts.clone());
-    let models = Arc::new(Models::new(&paths, db.clone(), bus.clone(), accounts, client().build()?));
-    tokio::spawn(models.clone().follow_workspace(stop.clone()));
-    if setting("DISABLE_MODELS_FETCH").is_none() {
-        tokio::spawn(models.clone().follow(stop.clone()));
-    }
-    let engine =
-        run::Engine::new(db.clone(), bus.clone(), paths.clone(), config.clone(), sessions.clone(), models, search)?;
+    let Workshop { bus, db, config, lists, sessions, engine } = Workshop::open(&paths, identity, &stop).await?;
     let app = App {
         version: identity.version(),
         password,
@@ -232,4 +236,40 @@ async fn main() -> Result<()> {
     drop((registration, entry));
     // Does not wait for a thread that never comes back, such as one with a script that is stuck.
     std::process::exit(0)
+}
+
+fn client() -> reqwest::ClientBuilder {
+    reqwest::Client::builder().user_agent(run::USER_AGENT)
+}
+
+/// Everything the agent works with, whether or not there is a server around it.
+struct Workshop {
+    bus: Bus,
+    db: Database,
+    config: Arc<Config>,
+    lists: Arc<Lists>,
+    sessions: Arc<Sessions>,
+    engine: Arc<run::Engine>,
+}
+
+impl Workshop {
+    async fn open(paths: &Paths, identity: Identity, stop: &CancellationToken) -> Result<Self> {
+        let bus = Bus::default();
+        let db = Database::open(paths, identity, bus.clone()).await?;
+        let projects = Arc::new(Projects::new(db.clone()));
+        let watcher = Watcher::new()?;
+        let config = Config::new(paths.clone(), projects.clone(), bus.clone(), watcher.clone())?;
+        let lists = Lists::new(paths.clone(), bus.clone(), config.clone(), watcher);
+        let sessions = Arc::new(Sessions::new(db.clone(), identity.version(), projects));
+        let accounts = Arc::new(Store::open(db.clone()).await?);
+        let search = Search::new(client().build()?, db.clone(), accounts.clone());
+        let models = Arc::new(Models::new(paths, db.clone(), bus.clone(), accounts, client().build()?));
+        tokio::spawn(models.clone().follow_workspace(stop.clone()));
+        if setting("DISABLE_MODELS_FETCH").is_none() {
+            tokio::spawn(models.clone().follow(stop.clone()));
+        }
+        let engine =
+            run::Engine::new(db.clone(), bus.clone(), paths.clone(), config.clone(), sessions.clone(), models, search)?;
+        Ok(Self { bus, db, config, lists, sessions, engine })
+    }
 }

@@ -24,10 +24,10 @@ const KEPT: Duration = Duration::from_secs(10 * 60);
 #[skip_serializing_none]
 #[derive(Debug, Clone, Serialize)]
 pub struct Form {
-    id: String,
+    pub id: String,
     #[serde(rename = "sessionID")]
-    session: String,
-    title: String,
+    pub session: String,
+    pub title: String,
     metadata: Option<Map<String, Value>>,
     fields: Vec<Field>,
 }
