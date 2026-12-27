@@ -15,29 +15,31 @@ on:
   pull_request:
     paths: *paths
 
+# Linux, although the app ships for the Mac: the few lines that differ between
+# the two are chosen at run time, so both are compiled here, and these runners
+# are faster. The release is built on a Mac.
+env:
+  # What makes a build slow, and is of no use here.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+
 jobs:
-  server:
-    runs-on: macos-15 # what the app ships for
+  check:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version-file: package.json
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
       - uses: actions/cache@v4
-        with:
+        with: &cache
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             packages/server/target
-          key: server-${{ hashFiles('packages/server/Cargo.lock', 'packages/server/rust-toolchain.toml') }}
+          key: server-${{ github.job }}-${{ hashFiles('packages/server/Cargo.lock', 'packages/server/rust-toolchain.toml', '.github/workflows/server.yml') }}
 
-      - run: bun install --frozen-lockfile
+      - &fast
+        name: Don't optimise dependencies
+        run: printf '[profile.dev.package."*"]\nopt-level = 0\n' >> ~/.cargo/config.toml
 
       - name: Check
         working-directory: packages/server
@@ -49,16 +51,10 @@ jobs:
         working-directory: packages/server
         run: cargo test --locked
 
-      # The same answers as before, recorded in conformance/golden.
-      - name: Compare with the recordings
-        working-directory: packages/server
-        run: |
-          cargo build --locked
-          bun conformance/run.ts --server "$PWD/target/debug/thinkite serve --port {port}" --prefix THINKITE
-
-  # Sign-in, the list of computers and devices, with the real account service
-  # and the real server.
-  account:
+  # The server as a program: the same answers as before (recorded in
+  # conformance/golden), and sign-in, the list of computers and devices with
+  # the real account service.
+  behaviour:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -83,12 +79,9 @@ jobs:
           node-version: 24
 
       - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            packages/server/target
-          key: account-${{ hashFiles('packages/server/Cargo.lock', 'packages/server/rust-toolchain.toml') }}
+        with: *cache
+
+      - *fast
 
       - run: bun install --frozen-lockfile
 
@@ -96,7 +89,11 @@ jobs:
         working-directory: packages/server
         run: cargo build --locked
 
-      - name: Tests
+      - name: Compare with the recordings
+        working-directory: packages/server
+        run: bun conformance/run.ts --server "$PWD/target/debug/thinkite serve --port {port}" --prefix THINKITE
+
+      - name: Account tests
         env:
           THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/debug/thinkite
         run: |

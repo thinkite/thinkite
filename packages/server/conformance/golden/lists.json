@@ -9,7 +9,7 @@
      "got": {
       "version": "<version>",
       "pid": "<pid>",
-      "hostname": "YueqiandeMacBook-Air.local",
+      "hostname": "<computer>",
       "urls": [
        "http://<host>"
       ],

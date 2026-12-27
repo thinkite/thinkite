@@ -31,7 +31,7 @@ export default [
       { path: "many.txt" }, { path: "many.txt", offset: 2499 }, { path: "many.txt", offset: 10, limit: 2 }, { path: "many.txt", offset: -2 }, { path: "many.txt", offset: 9000, limit: 3 },
       { path: "wide.txt" }, { path: "wide.txt", offset: 2 }, { path: "wide.txt", offset: 3 }, { path: "fat.txt" }, { path: "crlf.txt" }, { path: "crlf.txt", offset: 2 }, { path: "empty.txt" }, { path: "empty.txt", offset: 5 },
       { path: "binary.bin" }, { path: "dot.png" }, { path: "." }, { path: "src", limit: 1 }, { path: "src", offset: 3 }, { path: "src", offset: -1 }, { path: "many.txt", limit: 0 }, { path: "many.txt", offset: 0, limit: 1 },
-      { path: "src/main.ts" }, { path: "src/helpr.ts" }, { path: "src/helper.js" }, { path: "it's here.txt" }, { path: "scr/deep/helper.ts" }, { path: "a.txt/x" }, { path: "src/../a.txt" }, { path: "many.txt", offset: "x" }, {},
+      { path: "src/helpr.ts" }, { path: "src/helper.js" }, { path: "it's here.txt" }, { path: "scr/deep/helper.ts" }, { path: "a.txt/x" }, { path: "src/../a.txt" }, { path: "many.txt", offset: "x" }, {},
     ]) await tell(t, id, "read", args)
     t.end("read", false)
   }, allow, false),

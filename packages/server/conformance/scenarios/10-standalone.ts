@@ -70,7 +70,7 @@ export default [
   scenario("a command of the user", async (t) => {
     const id = await t.session("shell"), url = `/api/session/${id}/shell`
     const over = (n: number) => t.server.until("the command to end", async () => (await t.messages(id)).filter((m) => m.type === "shell" && m.time.completed).length >= n)
-    await t.step("run one", async () => { await t.call("POST", url, { command: "echo mine; pwd; echo bad >&2; exit 3" }); await over(1) })
+    await t.step("run one", async () => { await t.call("POST", url, { command: "echo mine; basename $PWD; echo bad >&2; exit 3" }); await over(1) })
     await t.step("with its own ID, twice", async () => { await t.call("POST", url, { id: NOTHING, command: "echo named" }); await over(2); await t.call("POST", url, { id: NOTHING, command: "echo named" }); await t.quietEvents(500) })
     await t.step("the model is told", async () => { await t.say(id, "what did it say"); await t.idle(id) })
     await t.step("while the model answers", async () => {

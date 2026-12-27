@@ -6,7 +6,7 @@
     {
      "do": "POST /api/session/ses#1/shell",
      "send": {
-      "command": "echo mine; pwd; echo bad >&2; exit 3"
+      "command": "echo mine; basename $PWD; echo bad >&2; exit 3"
      },
      "status": 204,
      "got": ""
@@ -25,7 +25,7 @@
        "shell": {
         "id": "sh#1",
         "status": "running",
-        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "command": "echo mine; basename $PWD; echo bad >&2; exit 3",
         "cwd": "<root>/project",
         "shell": "/bin/sh",
         "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
@@ -56,7 +56,7 @@
        "shell": {
         "id": "sh#1",
         "status": "exited",
-        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "command": "echo mine; basename $PWD; echo bad >&2; exit 3",
         "cwd": "<root>/project",
         "shell": "/bin/sh",
         "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
@@ -72,9 +72,9 @@
         "exit": 3
        },
        "output": {
-        "output": "mine\n<root>/project\nbad\n",
-        "cursor": 93,
-        "size": 93,
+        "output": "mine\nproject\nbad\n",
+        "cursor": 17,
+        "size": 17,
         "truncated": false
        }
       },
@@ -91,13 +91,12 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#1",
        "sessionID": "ses#1",
+       "inboxID": "msg#1",
        "item": {
         "type": "synthetic",
-        "delivery": "steer",
         "payload": {
-         "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>",
+         "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; basename $PWD; echo bad >&2; exit 3\">\nmine\nproject\nbad\n\n\nExit code: 3\n</background-result>",
          "metadata": {
           "source": "shell",
           "shellID": "sh#1",
@@ -105,7 +104,8 @@
           "truncated": false,
           "exit": 3
          }
-        }
+        },
+        "delivery": "steer"
        }
       },
       "durable": {
@@ -126,7 +126,7 @@
        "info": {
         "id": "sh#1",
         "status": "running",
-        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "command": "echo mine; basename $PWD; echo bad >&2; exit 3",
         "cwd": "<root>/project",
         "shell": "/bin/sh",
         "file": "<root>/home/data/<app>/shell/sha#1/sh#1.out",
@@ -149,8 +149,8 @@
       },
       "data": {
        "id": "sh#1",
-       "exit": 3,
-       "status": "exited"
+       "status": "exited",
+       "exit": 3
       }
      }
     ]
@@ -262,11 +262,10 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#3",
        "sessionID": "ses#1",
+       "inboxID": "msg#3",
        "item": {
         "type": "synthetic",
-        "delivery": "steer",
         "payload": {
          "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>",
          "metadata": {
@@ -276,7 +275,8 @@
           "truncated": false,
           "exit": 0
          }
-        }
+        },
+        "delivery": "steer"
        }
       },
       "durable": {
@@ -345,8 +345,8 @@
       },
       "data": {
        "id": "sh#2",
-       "exit": 0,
-       "status": "exited"
+       "status": "exited",
+       "exit": 0
       }
      },
      {
@@ -357,8 +357,8 @@
       },
       "data": {
        "id": "sh#3",
-       "exit": 0,
-       "status": "exited"
+       "status": "exited",
+       "exit": 0
       }
      }
     ]
@@ -399,8 +399,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#4",
        "sessionID": "ses#1",
+       "inboxID": "msg#4",
        "item": {
         "type": "user",
         "payload": {
@@ -429,12 +429,12 @@
      },
      {
       "created": "<time>",
+      "type": "session.instructions.updated",
       "metadata": {
        "instructions": {
         "initial": true
        }
       },
-      "type": "session.instructions.updated",
       "location": {
        "directory": "<root>/project"
       },
@@ -442,10 +442,10 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
+        "core/skill-guidance": "sha256#2",
         "core/date": "sha256#3",
         "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5",
-        "core/skill-guidance": "sha256#2"
+        "core/temp-dir": "sha256#5"
        }
       },
       "durable": {
@@ -510,13 +510,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#5",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -617,6 +617,7 @@
        "assistantMessageID": "msg#5",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -626,7 +627,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -702,7 +702,7 @@
         },
         {
          "role": "user",
-         "content": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>"
+         "content": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; basename $PWD; echo bad >&2; exit 3\">\nmine\nproject\nbad\n\n\nExit code: 3\n</background-result>"
         },
         {
          "role": "user",
@@ -767,8 +767,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#6",
        "sessionID": "ses#1",
+       "inboxID": "msg#6",
        "item": {
         "type": "user",
         "payload": {
@@ -819,13 +819,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#7",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#7",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -958,11 +958,10 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#8",
        "sessionID": "ses#1",
+       "inboxID": "msg#8",
        "item": {
         "type": "synthetic",
-        "delivery": "steer",
         "payload": {
          "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#4\" state=\"completed\" command=\"echo meanwhile\">\nmeanwhile\n\n</background-result>",
          "metadata": {
@@ -972,7 +971,8 @@
           "truncated": false,
           "exit": 0
          }
-        }
+        },
+        "delivery": "steer"
        }
       },
       "durable": {
@@ -1085,8 +1085,8 @@
       },
       "data": {
        "id": "sh#4",
-       "exit": 0,
-       "status": "exited"
+       "status": "exited",
+       "exit": 0
       }
      }
     ]
@@ -1153,48 +1153,52 @@
       "data": [
        {
         "id": "msg#9",
-        "metadata": {
-         "background": true
-        },
         "time": {
          "created": "<time>",
          "completed": "<time>"
         },
-        "type": "shell",
+        "metadata": {
+         "background": true
+        },
         "shellID": "sh#1",
-        "command": "echo mine; pwd; echo bad >&2; exit 3",
+        "command": "echo mine; basename $PWD; echo bad >&2; exit 3",
         "status": "exited",
-        "exit": 3,
         "output": {
-         "output": "mine\n<root>/project\nbad\n",
-         "cursor": 93,
-         "size": 93,
+         "output": "mine\nproject\nbad\n",
+         "cursor": 17,
+         "size": 17,
          "truncated": false
-        }
+        },
+        "exit": 3,
+        "type": "shell"
        },
        {
         "id": "msg#2",
-        "metadata": {
-         "background": true
-        },
         "time": {
          "created": "<time>",
          "completed": "<time>"
         },
-        "type": "shell",
+        "metadata": {
+         "background": true
+        },
         "shellID": "sh#2",
         "command": "echo named",
         "status": "exited",
-        "exit": 0,
         "output": {
          "output": "named\n",
          "cursor": 6,
          "size": 6,
          "truncated": false
-        }
+        },
+        "exit": 0,
+        "type": "shell"
        },
        {
         "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; basename $PWD; echo bad >&2; exit 3\">\nmine\nproject\nbad\n\n\nExit code: 3\n</background-result>",
         "metadata": {
          "source": "shell",
          "shellID": "sh#1",
@@ -1202,14 +1206,14 @@
          "truncated": false,
          "exit": 3
         },
-        "time": {
-         "created": "<time>"
-        },
-        "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>",
         "type": "synthetic"
        },
        {
         "id": "msg#3",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>",
         "metadata": {
          "source": "shell",
          "shellID": "sh#2",
@@ -1217,10 +1221,6 @@
          "truncated": false,
          "exit": 0
         },
-        "time": {
-         "created": "<time>"
-        },
-        "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>",
         "type": "synthetic"
        },
        {
@@ -1239,7 +1239,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -1268,15 +1267,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#10",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#6",
@@ -1294,7 +1294,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -1316,36 +1315,37 @@
         "error": {
          "type": "aborted",
          "message": "Step interrupted"
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#11",
-        "metadata": {
-         "background": true
-        },
         "time": {
          "created": "<time>",
          "completed": "<time>"
         },
-        "type": "shell",
+        "metadata": {
+         "background": true
+        },
         "shellID": "sh#4",
         "command": "echo meanwhile",
         "status": "exited",
-        "exit": 0,
         "output": {
          "output": "meanwhile\n",
          "cursor": 10,
          "size": 10,
          "truncated": false
-        }
+        },
+        "exit": 0,
+        "type": "shell"
        },
        {
         "id": "msg#12",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "interrupted"
+        "outcome": "interrupted",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -1418,17 +1418,17 @@
     "through_seq": 9,
     "initial_values": {
      "core/codemode": "sha256#1",
+     "core/skill-guidance": "sha256#2",
      "core/date": "sha256#3",
      "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
+     "core/temp-dir": "sha256#5"
     },
     "current_values": {
      "core/codemode": "sha256#1",
+     "core/skill-guidance": "sha256#2",
      "core/date": "sha256#3",
      "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
+     "core/temp-dir": "sha256#5"
     }
    }
   ],
@@ -1589,23 +1589,23 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
-     "metadata": {
-      "background": true
-     },
      "time": {
       "created": "<time>",
       "completed": "<time>"
      },
+     "metadata": {
+      "background": true
+     },
      "shellID": "sh#1",
-     "command": "echo mine; pwd; echo bad >&2; exit 3",
+     "command": "echo mine; basename $PWD; echo bad >&2; exit 3",
      "status": "exited",
-     "exit": 3,
      "output": {
-      "output": "mine\n<root>/project\nbad\n",
-      "cursor": 93,
-      "size": 93,
+      "output": "mine\nproject\nbad\n",
+      "cursor": 17,
+      "size": 17,
       "truncated": false
-     }
+     },
+     "exit": 3
     }
    },
    {
@@ -1616,23 +1616,23 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
-     "metadata": {
-      "background": true
-     },
      "time": {
       "created": "<time>",
       "completed": "<time>"
      },
+     "metadata": {
+      "background": true
+     },
      "shellID": "sh#4",
      "command": "echo meanwhile",
      "status": "exited",
-     "exit": 0,
      "output": {
       "output": "meanwhile\n",
       "cursor": 10,
       "size": 10,
       "truncated": false
-     }
+     },
+     "exit": 0
     }
    },
    {
@@ -1643,23 +1643,23 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
-     "metadata": {
-      "background": true
-     },
      "time": {
       "created": "<time>",
       "completed": "<time>"
      },
+     "metadata": {
+      "background": true
+     },
      "shellID": "sh#2",
      "command": "echo named",
      "status": "exited",
-     "exit": 0,
      "output": {
       "output": "named\n",
       "cursor": 6,
       "size": 6,
       "truncated": false
-     }
+     },
+     "exit": 0
     }
    },
    {
@@ -1670,17 +1670,17 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; basename $PWD; echo bad >&2; exit 3\">\nmine\nproject\nbad\n\n\nExit code: 3\n</background-result>",
      "metadata": {
       "source": "shell",
       "shellID": "sh#1",
       "state": "completed",
       "truncated": false,
       "exit": 3
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#1\" state=\"completed\" command=\"echo mine; pwd; echo bad >&2; exit 3\">\nmine\n<root>/project\nbad\n\n\nExit code: 3\n</background-result>"
+     }
     }
    },
    {
@@ -1691,17 +1691,17 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>",
      "metadata": {
       "source": "shell",
       "shellID": "sh#2",
       "state": "completed",
       "truncated": false,
       "exit": 0
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "The following shell command was executed by the user:\n<background-result kind=\"shell\" id=\"sh#2\" state=\"completed\" command=\"echo named\">\nnamed\n\n</background-result>"
+     }
     }
    },
    {
