@@ -59,7 +59,8 @@ With `oc-slim run`, nobody is there to answer, so whatever needs permission is r
 settings deny. It works beside a server, but not on a session that the server is working on. If one is at work while a server starts,
 the server leaves what was cut off to its next start.
 
-Settings are in `~/.config/oc-slim`, in the format of opencode 2, and in the `.opencode` folders and `opencode.json` files of a project. Sessions and accounts are in
+Settings are in `~/.config/thinkite/thinkite.json`, in the format of opencode 2, and in the `.thinkite` folders and `thinkite.json` files of a project. Files
+with the names of opencode are not read. Sessions and accounts are in
 `~/.local/share/oc-slim/oc-slim.db`.
 
 ## What to know
@@ -96,8 +97,8 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 ## Different from opencode on purpose
 
 - The model is told that it runs in Thinkite, and so are commands (`THINKITE`, `THINKITE_SESSION_ID`, `THINKITE_TERMINAL`, `AI_AGENT`)
-  and providers that ask which program it is. Tools for the resources of tool servers are called `harness_…`. Settings keep the
-  names of opencode.
+  and providers that ask which program it is. Tools for the resources of tool servers are called `harness_…`. What the
+  settings are called inside of a file is as in opencode.
 - There are no skills about opencode itself (`opencode` and `report`).
 - Settings in the format of opencode 1 are not read, except `small_model`.
 - Settings managed by a company (system folder, macOS profiles, Windows policies) are not read.

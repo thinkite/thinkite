@@ -175,7 +175,7 @@ export default [
       await t.step("change it and keep the key", async () => { await save({ name: "My relay", api: "messages", url: `${at}/anthropic`, models: ["two", "unlisted"] }); await shown() })
       await t.step("one that speaks like Google", async () => { await save({ name: "Like Google", api: "generate-content", url: `${at}/v1beta` }); await shown() })
       await t.step("an address without a list", async () => { await save({ name: "Bare", api: "responses", url: `${at}/bare`, models: ["x", "gpt-5.6-luna"] }); await shown() })
-      await t.step("remove it", async () => { await t.server.fetch("DELETE", own); await shown(); t.note("file", fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8").includes("custom-relay")) })
+      await t.step("remove it", async () => { await t.server.fetch("DELETE", own); await shown(); t.note("file", fs.readFileSync(path.join(t.server.home, "config/thinkite.json"), "utf8").includes("custom-relay")) })
     } finally { relay.stop(true) }
   }),
 ]

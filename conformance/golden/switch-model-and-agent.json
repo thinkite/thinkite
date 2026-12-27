@@ -424,7 +424,7 @@
        "delta": {
         "core/agent": "sha256#1"
        },
-       "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
+       "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -574,7 +574,7 @@
        "id": "call_t2n0",
        "error": {
         "type": "tool.execution",
-        "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.opencode/plan"
+        "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"
        },
        "executed": false
       },
@@ -810,7 +810,7 @@
         },
         {
          "role": "user",
-         "content": "<system-update>\nYou are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.\n</system-update>"
+         "content": "<system-update>\nYou are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.\n</system-update>"
         },
         {
          "role": "user",
@@ -839,7 +839,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t2n0",
-         "content": "{\"error\":{\"type\":\"tool.execution\",\"message\":\"Cannot use write to modify files outside the Plan directory: <root>/home/.opencode/plan\"},\"content\":[]}"
+         "content": "{\"error\":{\"type\":\"tool.execution\",\"message\":\"Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan\"},\"content\":[]}"
         }
        ]
       }
@@ -1033,7 +1033,7 @@
          "created": "<time>"
         },
         "type": "system",
-        "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
+        "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
         "description": "Instructions updated: core/agent"
        },
        {
@@ -1073,7 +1073,7 @@
            },
            "error": {
             "type": "tool.execution",
-            "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.opencode/plan"
+            "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"
            }
           },
           "time": {
@@ -1691,9 +1691,9 @@
     "hash": "sha256#1",
     "value": {
      "id": "plan",
-     "active": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
+     "active": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
      "inactive": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
-     "changed": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
+     "changed": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
     }
    }
   ],
@@ -2110,7 +2110,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
+     "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
      "description": "Instructions updated: core/agent"
     }
    },
@@ -2283,7 +2283,7 @@
       },
       "error": {
        "type": "tool.execution",
-       "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.opencode/plan"
+       "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"
       }
      },
      "time": {

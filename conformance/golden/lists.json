@@ -356,7 +356,7 @@
          "body": {}
         },
         "instructions": {
-         "selected": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.opencode/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
+         "selected": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
          "unselected": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active."
         },
         "description": "Read-only agent for exploring the codebase and planning work before implementation.",
@@ -395,7 +395,7 @@
          },
          {
           "action": "edit",
-          "resource": "<root>/home/.opencode/plan/*",
+          "resource": "<root>/home/.thinkite/plan/*",
           "effect": "allow"
          },
          {
@@ -494,7 +494,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",

@@ -245,14 +245,14 @@
        "id": "quiet",
        "name": "Quiet",
        "autoinvoke": false,
-       "path": "<root>/project/.opencode/skills/quiet/SKILL.md",
+       "path": "<root>/project/.thinkite/skills/quiet/SKILL.md",
        "content": "Hush.\n"
       },
       {
        "id": "tidy",
        "name": "Tidy",
        "description": "Tidies",
-       "path": "<root>/project/.opencode/skills/tidy/SKILL.md",
+       "path": "<root>/project/.thinkite/skills/tidy/SKILL.md",
        "content": "Tidy up.\n"
       }
      ]

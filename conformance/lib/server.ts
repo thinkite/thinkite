@@ -57,6 +57,10 @@ export class Server {
   get base() {
     return `http://127.0.0.1:${this.port}`
   }
+  /** What its files with settings are called. */
+  get app() {
+    return this.target.prefix === "OPENCODE" ? "opencode" : "thinkite"
+  }
   readonly headers = { authorization: `Basic ${btoa(`opencode:${PASSWORD}`)}` }
 
   async start() {
@@ -75,7 +79,7 @@ export class Server {
   private async launch() {
     const model = { name: "Fake", capabilities: { tools: true }, limit: { context: 100000, output: 8000 } }
     fs.writeFileSync(
-      path.join(this.home, "config/opencode.json"),
+      path.join(this.home, `config/${this.app}.json`),
       JSON.stringify({
         model: "fake/fake",
         small_model: "fake/fake",

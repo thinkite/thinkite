@@ -261,12 +261,14 @@ class Opencode(Server):
         config = self.root / "config"
         config.mkdir()
         fake = {"name": "Fake", "capabilities": {"tools": True}, "limit": {"context": 200000, "output": 8000}}
-        (config / "opencode.json").write_text(json.dumps({
+        settings = json.dumps({
             "model": "fake/fake", "small_model": "fake/fake",
             "providers": {"fake": {"name": "Fake", "package": "aisdk:@ai-sdk/openai-compatible",
                                    "settings": {"baseURL": self.model + "/v1", "apiKey": "x"}, "models": {"fake": fake}}},
             "permissions": [{"action": "*", "resource": "*", "effect": "allow"}],
-        }))
+        })
+        for name in ("opencode", "thinkite"):
+            (config / f"{name}.json").write_text(settings)
         for kind in ("CONFIG", "DATA", "STATE", "CACHE"):
             self.env[f"XDG_{kind}_HOME"] = str(self.root / "home" / kind.lower())
         self.env |= {f"{self.prefix}_CONFIG_DIR": str(config), f"{self.prefix}_DB": str(self.root / "server.db"),

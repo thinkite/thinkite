@@ -6,7 +6,7 @@ import { sleep } from "../lib/server"
 export default [
   scenario("models of the user", async (t) => {
     await t.step("settings of providers and models", async () => {
-      const file = path.join(t.server.home, "config/opencode.json"), settings = JSON.parse(fs.readFileSync(file, "utf8"))
+      const file = path.join(t.server.home, "config/thinkite.json"), settings = JSON.parse(fs.readFileSync(file, "utf8"))
       Object.assign(settings.providers, {
         anthropic: { settings: { apiKey: "x", timeout: 5000 }, headers: { "X-Own": "1" }, models: {
           "claude-opus-5-6": { name: "My Opus", limit: { output: 4096 }, variants: [{ id: "own", body: { a: 1 } }, { id: "high", settings: { b: 2 } }], cost: { input: 1, output: 2 } },
@@ -29,13 +29,13 @@ export default [
   scenario("agents and skills from files", async (t) => {
     await t.step("files", async () => {
       const write = (name: string, text: string) => { fs.mkdirSync(path.dirname(t.file(name)), { recursive: true }); fs.writeFileSync(t.file(name), text) }
-      write(".opencode/agents/team/reader.md", "---\ndescription: Only reads\nmode: subagent\nmodel: fake/other\nvariant: high\ncolor: '#112233'\npermissions:\n  - { action: edit, resource: '~/x', effect: deny }\n---\n\nYou read.\n")
-      write(".opencode/agent/old.md", "---\nname: older\ntemperature: 0.2\nmaxSteps: 4\ntools:\n  write: false\n  webfetch: true\npermission:\n  bash:\n    '*': ask\n    git status: allow\n  task: deny\n---\nOld one.\n")
-      write(".opencode/modes/careful.md", "Take care.\n")
-      write(".opencode/agents/broken.md", "---\nmode: sometimes\n---\nBroken.\n")
-      write(".opencode/agents/build.md", "---\ndescription: My build\n---\nBuild well.\n")
-      write(".opencode/skills/tidy/SKILL.md", "---\nname: Tidy\ndescription: Tidies\n---\nTidy up.\n")
-      write(".opencode/skills/quiet/SKILL.md", "---\nname: Quiet\ndisable-model-invocation: true\n---\nHush.\n")
+      write(".thinkite/agents/team/reader.md", "---\ndescription: Only reads\nmode: subagent\nmodel: fake/other\nvariant: high\ncolor: '#112233'\npermissions:\n  - { action: edit, resource: '~/x', effect: deny }\n---\n\nYou read.\n")
+      write(".thinkite/agent/old.md", "---\nname: older\ntemperature: 0.2\nmaxSteps: 4\ntools:\n  write: false\n  webfetch: true\npermission:\n  bash:\n    '*': ask\n    git status: allow\n  task: deny\n---\nOld one.\n")
+      write(".thinkite/modes/careful.md", "Take care.\n")
+      write(".thinkite/agents/broken.md", "---\nmode: sometimes\n---\nBroken.\n")
+      write(".thinkite/agents/build.md", "---\ndescription: My build\n---\nBuild well.\n")
+      write(".thinkite/skills/tidy/SKILL.md", "---\nname: Tidy\ndescription: Tidies\n---\nTidy up.\n")
+      write(".thinkite/skills/quiet/SKILL.md", "---\nname: Quiet\ndisable-model-invocation: true\n---\nHush.\n")
       await t.server.until("the agents", async () => (await t.quiet("GET", t.at("/api/agent"))).some((a: any) => a.id === "careful"))
       await t.server.until("the skills", async () => (await t.quiet("GET", t.at("/api/skill"))).some((s: any) => s.id === "tidy"))
       const agents = await t.quiet("GET", t.at("/api/agent"))
@@ -71,12 +71,12 @@ export default [
   }),
 
   scenario("settings", async (t) => {
-    const file = () => t.note("file", JSON.parse(fs.readFileSync(path.join(t.server.home, "config/opencode.json"), "utf8")).shell ?? null)
+    const file = () => t.note("file", JSON.parse(fs.readFileSync(path.join(t.server.home, "config/thinkite.json"), "utf8")).shell ?? null)
     await t.step("change one", async () => { await t.call("PATCH", t.at("/api/experimental/config"), { shell: "/bin/zsh" }); file(); await t.call("GET", t.at("/api/config")) })
     await t.step("clear it", async () => { await t.call("PATCH", t.at("/api/experimental/config"), { shell: null }); file() })
     await t.step("a value that does not fit", async () => { await t.call("PATCH", t.at("/api/experimental/config"), { shell: 5 }); file() })
     await t.step("changed on disk", async () => {
-      const at = path.join(t.server.home, "config/opencode.json"), config = JSON.parse(fs.readFileSync(at, "utf8"))
+      const at = path.join(t.server.home, "config/thinkite.json"), config = JSON.parse(fs.readFileSync(at, "utf8"))
       const id = await t.session("reload")
       fs.writeFileSync(at, JSON.stringify({ ...config, permissions: [{ action: "shell", resource: "*", effect: "allow" }] }))
       await t.server.until("the new rules", async () => JSON.stringify(await t.quiet("GET", t.at("/api/config"))).includes('"effect":"allow"')); await t.quietEvents(500)
@@ -113,7 +113,7 @@ export default [
     const base = `http://127.0.0.1:${site.port}`
     try {
       const id = await t.session()
-      const file = path.join(t.server.home, "config/opencode.json"), settings = JSON.parse(fs.readFileSync(file, "utf8"))
+      const file = path.join(t.server.home, "config/thinkite.json"), settings = JSON.parse(fs.readFileSync(file, "utf8"))
       settings.permissions.push({ action: "webfetch", resource: "*/forbidden/*", effect: "deny" }, { action: "webfetch", resource: "*/plain", effect: "ask" })
       fs.writeFileSync(file, JSON.stringify(settings))
       await t.server.until("the rules", async () => JSON.stringify(await t.quiet("GET", t.at("/api/config"))).includes("forbidden"))
@@ -153,7 +153,7 @@ export default [
   scenario("lists that change", async (t) => {
     const write = (file: string, text: string) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text) }
     const own = (name: string) => path.join(t.server.home, "config", name)
-    const settings = (change: object) => write(own("opencode.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(own("opencode.json"), "utf8")), ...change }))
+    const settings = (change: object) => write(own("thinkite.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(own("thinkite.json"), "utf8")), ...change }))
     const show = async (kind: string) => t.note(`${kind}s`, (await t.quiet("GET", t.at(`/api/${kind}`))).map((x: any) => [x.id ?? x.name, x.description]))
     // A client hears of a change in a list that it has read.
     for (const kind of ["agent", "command", "skill"]) await show(kind)

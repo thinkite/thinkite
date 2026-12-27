@@ -15,8 +15,8 @@ use crate::paths::Paths;
 use crate::project::GLOBAL;
 use crate::switches::Switches;
 
-pub const NAMES: [&str; 2] = ["opencode.json", "opencode.jsonc"];
-const HIDDEN: &str = ".opencode";
+pub const NAMES: [&str; 2] = ["thinkite.json", "thinkite.jsonc"];
+const HIDDEN: &str = ".thinkite";
 
 /// JSON with comments and commas at the end, but nothing beyond that.
 pub const SYNTAX: ParseOptions = ParseOptions {
@@ -53,7 +53,7 @@ pub struct Files {
     here: PathBuf,
     /// Files next to the code, from the top folder down.
     direct: Vec<PathBuf>,
-    /// `.opencode` folders, from the top folder down.
+    /// `.thinkite` folders, from the top folder down.
     hidden: Vec<PathBuf>,
     /// The user's own folder for this project.
     own: Option<PathBuf>,
@@ -97,7 +97,7 @@ impl Files {
         };
         self.hidden.iter().for_each(|folder| add(&mut entries, folder));
         let above = self.switches.content.as_ref().and_then(|text| {
-            let place = self.here.join("OPENCODE_CONFIG_CONTENT");
+            let place = self.here.join("OC_SLIM_CONFIG_CONTENT");
             settings(&self.fill_in(text, &place, &mut vec![]), &place)
         });
         let above = above.map(|info| Entry::Document { path: None, info });

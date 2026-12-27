@@ -9,8 +9,8 @@ import { Model } from "./lib/model"
 const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/oc-slim`)
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "service-"))), project = `${home}/project`, model = new Model()
 const entry = `${home}/state/oc-slim/service.json`, database = `${home}/data/oc-slim/oc-slim.db`
-fs.mkdirSync(project); fs.mkdirSync(`${home}/config/oc-slim`, { recursive: true })
-fs.writeFileSync(`${home}/config/oc-slim/opencode.json`, JSON.stringify({
+fs.mkdirSync(project); fs.mkdirSync(`${home}/config/thinkite`, { recursive: true })
+fs.writeFileSync(`${home}/config/thinkite/thinkite.json`, JSON.stringify({
   model: "fake/fake",
   providers: { fake: { package: "aisdk:@ai-sdk/openai-compatible", settings: { baseURL: model.url, apiKey: "x" }, models: { fake: { capabilities: { tools: true }, limit: { context: 100000, output: 8000 } } } } },
 }))

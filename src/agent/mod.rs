@@ -109,7 +109,7 @@ fn secrets() -> [Rule; 3] {
 
 /// Where the plan agent may write.
 pub fn plans(home: &Path) -> PathBuf {
-    home.join(".opencode/plan")
+    home.join(".thinkite/plan")
 }
 
 /// All agents that come with the server, and how the settings change them.

@@ -22,7 +22,7 @@ class Place {
     fs.writeFileSync(path.join(this.project, "a.txt"), "one\ntwo\n")
     const fake = { name: "Fake", capabilities: { tools: true }, limit: { context: 100000, output: 8000 } }
     fs.mkdirSync(path.join(this.root, "config"))
-    fs.writeFileSync(path.join(this.root, "config/opencode.json"), JSON.stringify({
+    fs.writeFileSync(path.join(this.root, "config/thinkite.json"), JSON.stringify({
       model: "fake/fake",
       providers: { fake: { name: "Fake", package: "aisdk:@ai-sdk/openai-compatible", settings: { baseURL: this.model.url, apiKey: "x" }, models: { fake, other: fake } } },
       permissions: [{ action: "shell", resource: "*", effect: "ask" }],

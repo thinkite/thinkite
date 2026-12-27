@@ -33,6 +33,9 @@ function plain(server: Server, value: unknown) {
     text
       .replaceAll(server.root, "<root>")
       .replaceAll(server.root.replace(/^\/private/, ""), "<root>")
+      // Our files with settings have another name.
+      .replace(/\.thinkite\b/g, ".opencode")
+      .replace(/\bthinkite\.json/g, "opencode.json")
       .replace(/ses_[0-9a-zA-Z]{26}/g, "<session>")
       .replace(/127\.0\.0\.1:\d+/g, "<address>")
       // Each language has its own words for an error of the system.

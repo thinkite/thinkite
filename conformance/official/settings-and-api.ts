@@ -6,8 +6,8 @@ import { allow, env, fates, guide, look, type Probe, row, seen, settings, sh } f
 export const probes: Record<string, Probe> = {
   "names with a slash in the address": {
     prepare: (s) => {
-      fs.mkdirSync(`${s.project}/.opencode/agents/team`, { recursive: true })
-      fs.writeFileSync(`${s.project}/.opencode/agents/team/reader.md`, "---\ndescription: reads\n---\nRead.")
+      fs.mkdirSync(`${s.project}/.${s.app}/agents/team`, { recursive: true })
+      fs.writeFileSync(`${s.project}/.${s.app}/agents/team/reader.md`, "---\ndescription: reads\n---\nRead.")
     },
     run: async (t) => {
       const ids = (await t.quiet("GET", t.at("/api/agent"))).map((a: any) => a.id)
@@ -39,7 +39,7 @@ export const probes: Record<string, Probe> = {
     }),
     prepare: (s) =>
       fs.writeFileSync(
-        `${s.project}/opencode.json`,
+        `${s.project}/${s.app}.json`,
         JSON.stringify({ agents: { explore: { disabled: false, description: "again" } } }),
       ),
     run: async (t) => {
@@ -127,7 +127,7 @@ export const probes: Record<string, Probe> = {
       const project = look(t, (db) => row(db, "select id from project where id<>'global'").map((r) => r.id))[0]
       const dir = `${t.server.home}/config/project/${project}`
       fs.mkdirSync(dir, { recursive: true })
-      fs.writeFileSync(`${dir}/opencode.json`, JSON.stringify({ agents: { overlay: { description: "o" } } }))
+      fs.writeFileSync(`${dir}/${t.server.app}.json`, JSON.stringify({ agents: { overlay: { description: "o" } } }))
       const has = async () => {
         await t.server.kill("SIGTERM")
         await t.server.start()

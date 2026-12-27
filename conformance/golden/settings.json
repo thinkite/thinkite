@@ -22,7 +22,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "shell": "/bin/zsh",
         "model": {

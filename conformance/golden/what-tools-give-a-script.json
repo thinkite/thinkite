@@ -3338,7 +3338,7 @@
        "content": [
         {
          "type": "text",
-         "text": "{\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this skill: <root>/project/.opencode/skills/tidy\\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\\nNote: file list is sampled.\\n\\n<skill_files>\\n</skill_files>\\n</skill_content>\"}"
+         "text": "{\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this skill: <root>/project/.thinkite/skills/tidy\\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\\nNote: file list is sampled.\\n\\n<skill_files>\\n</skill_files>\\n</skill_content>\"}"
         }
        ],
        "metadata": {
@@ -3351,7 +3351,7 @@
           },
           "metadata": {
            "name": "tidy",
-           "directory": "<root>/project/.opencode/skills/tidy"
+           "directory": "<root>/project/.thinkite/skills/tidy"
           }
          }
         ],
@@ -3479,7 +3479,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#21",
        "ordinal": 0,
-       "delta": "Tool said: {\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
+       "delta": "Tool said: {\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
       }
      },
      {
@@ -3492,7 +3492,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#21",
        "ordinal": 0,
-       "text": "Tool said: {\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
+       "text": "Tool said: {\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -3616,7 +3616,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t12n0",
-         "content": "{\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this skill: <root>/project/.opencode/skills/tidy\\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\\nNote: file list is sampled.\\n\\n<skill_files>\\n</skill_files>\\n</skill_content>\"}"
+         "content": "{\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this skill: <root>/project/.thinkite/skills/tidy\\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\\nNote: file list is sampled.\\n\\n<skill_files>\\n</skill_files>\\n</skill_content>\"}"
         }
        ]
       }
@@ -4134,7 +4134,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: {\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
+         "content": "Tool said: {\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
         },
         {
          "role": "user",
@@ -9191,7 +9191,7 @@
     "time_updated": "<time>",
     "data": {
      "type": "text",
-     "text": "Tool said: {\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
+     "text": "Tool said: {\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this"
     }
    },
    {
@@ -9409,7 +9409,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"directory\":\"<root>/project/.opencode/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this skill: <root>/project/.opencode/skills/tidy\\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\\nNote: file list is sampled.\\n\\n<skill_files>\\n</skill_files>\\n</skill_content>\"}"
+        "text": "{\"directory\":\"<root>/project/.thinkite/skills/tidy\",\"content\":\"<skill_content name=\\\"tidy\\\">\\n# Skill: tidy\\n\\nPut things away.\\n\\nBase directory for this skill: <root>/project/.thinkite/skills/tidy\\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\\nNote: file list is sampled.\\n\\n<skill_files>\\n</skill_files>\\n</skill_content>\"}"
        }
       ],
       "metadata": {
@@ -9422,7 +9422,7 @@
          },
          "metadata": {
           "name": "tidy",
-          "directory": "<root>/project/.opencode/skills/tidy"
+          "directory": "<root>/project/.thinkite/skills/tidy"
          }
         }
        ],

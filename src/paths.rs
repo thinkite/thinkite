@@ -10,6 +10,9 @@ use crate::switches::Switches;
 
 pub const APP: &str = env!("CARGO_PKG_NAME");
 
+/// What the user knows us by. The settings are called so.
+const NAME: &str = "thinkite";
+
 /// What clients are told.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -32,7 +35,7 @@ impl Paths {
         let state = xdg.state_dir().unwrap_or_else(|| xdg.home_dir().join(".local/state"));
         Ok(Self {
             home: xdg.home_dir().to_owned(),
-            config: setting("CONFIG_DIR").map_or_else(|| xdg.config_dir().join(APP), PathBuf::from),
+            config: setting("CONFIG_DIR").map_or_else(|| xdg.config_dir().join(NAME), PathBuf::from),
             // A relative path is meant inside the data folder.
             database: data.join(setting("DB").unwrap_or_else(|| format!("{APP}.db"))),
             data,

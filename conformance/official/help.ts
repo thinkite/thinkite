@@ -106,8 +106,8 @@ export const seen = async (t: Context, id: string, words: string) => {
 }
 
 export const guide = (s: Server) => {
-  fs.mkdirSync(`${s.project}/.opencode/agents`, { recursive: true })
-  fs.writeFileSync(`${s.project}/.opencode/agents/mine.md`, "---\ndescription: reads\n---\nRead.")
+  fs.mkdirSync(`${s.project}/.${s.app}/agents`, { recursive: true })
+  fs.writeFileSync(`${s.project}/.${s.app}/agents/mine.md`, "---\ndescription: reads\n---\nRead.")
   fs.mkdirSync(`${s.project}/.claude/skills/talk`, { recursive: true })
   fs.writeFileSync(`${s.project}/.claude/skills/talk/SKILL.md`, "---\nname: talk\ndescription: talks\n---\nTalk.")
   fs.writeFileSync(`${s.project}/CLAUDE.md`, "RULE-FROM-CLAUDE")

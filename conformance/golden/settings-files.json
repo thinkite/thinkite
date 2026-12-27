@@ -9,7 +9,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -88,7 +88,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -149,7 +149,7 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/opencode.jsonc",
+       "path": "<root>/project/thinkite.jsonc",
        "info": {
         "shell": "/bin/bash",
         "username": "me"
@@ -170,7 +170,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -231,7 +231,7 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/opencode.jsonc",
+       "path": "<root>/project/thinkite.jsonc",
        "info": {
         "shell": "/bin/bash",
         "username": "me"
@@ -239,7 +239,7 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/.opencode/opencode.json",
+       "path": "<root>/project/.thinkite/thinkite.json",
        "info": {
         "default_agent": "",
         "username": "from a \"file\"",
@@ -251,7 +251,7 @@
       },
       {
        "type": "directory",
-       "path": "<root>/project/.opencode"
+       "path": "<root>/project/.thinkite"
       }
      ]
     }
@@ -268,7 +268,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -329,7 +329,7 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/.opencode/opencode.json",
+       "path": "<root>/project/.thinkite/thinkite.json",
        "info": {
         "default_agent": "",
         "username": "from a \"file\"",
@@ -341,7 +341,7 @@
       },
       {
        "type": "directory",
-       "path": "<root>/project/.opencode"
+       "path": "<root>/project/.thinkite"
       }
      ]
     }
@@ -358,7 +358,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -419,14 +419,14 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/opencode.jsonc",
+       "path": "<root>/project/thinkite.jsonc",
        "info": {
         "snapshots": false
        }
       },
       {
        "type": "document",
-       "path": "<root>/project/.opencode/opencode.json",
+       "path": "<root>/project/.thinkite/thinkite.json",
        "info": {
         "default_agent": "",
         "username": "from a \"file\"",
@@ -438,7 +438,7 @@
       },
       {
        "type": "directory",
-       "path": "<root>/project/.opencode"
+       "path": "<root>/project/.thinkite"
       }
      ]
     }
@@ -455,7 +455,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -516,14 +516,14 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/opencode.jsonc",
+       "path": "<root>/project/thinkite.jsonc",
        "info": {
         "snapshots": false
        }
       },
       {
        "type": "document",
-       "path": "<root>/project/.opencode/opencode.json",
+       "path": "<root>/project/.thinkite/thinkite.json",
        "info": {
         "default_agent": "",
         "username": "from a \"file\"",
@@ -535,7 +535,7 @@
       },
       {
        "type": "directory",
-       "path": "<root>/project/.opencode"
+       "path": "<root>/project/.thinkite"
       }
      ]
     }
@@ -552,7 +552,7 @@
      "got": [
       {
        "type": "document",
-       "path": "<root>/home/config/opencode.json",
+       "path": "<root>/home/config/thinkite.json",
        "info": {
         "model": {
          "providerID": "fake",
@@ -613,14 +613,14 @@
       },
       {
        "type": "document",
-       "path": "<root>/project/opencode.jsonc",
+       "path": "<root>/project/thinkite.jsonc",
        "info": {
         "snapshots": false
        }
       },
       {
        "type": "document",
-       "path": "<root>/project/.opencode/opencode.json",
+       "path": "<root>/project/.thinkite/thinkite.json",
        "info": {
         "default_agent": "",
         "username": "from a \"file\"",
@@ -632,7 +632,7 @@
       },
       {
        "type": "directory",
-       "path": "<root>/project/.opencode"
+       "path": "<root>/project/.thinkite"
       }
      ]
     }

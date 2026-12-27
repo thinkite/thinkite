@@ -179,19 +179,19 @@ export default [
     // The original may miss a file written before it watches the folder.
     await sleep(500)
     await t.step("the project's own, with comments", async () => {
-      await t.notice("config.updated", async () => write("opencode.jsonc", '{\n  // a comment\n  "shell": "/bin/bash", /* another */\n  "username": "me",\n}\n'))
+      await t.notice("config.updated", async () => write("thinkite.jsonc", '{\n  // a comment\n  "shell": "/bin/bash", /* another */\n  "username": "me",\n}\n'))
       await until("/bin/bash"); await show()
     })
     await t.step("a hidden folder, and values from elsewhere", async () => {
       write("secret.txt", "from a \"file\"\n")
-      write(".opencode/opencode.json", JSON.stringify({ username: "{file:../secret.txt}", timezone: "{env:LANG}", default_agent: "{env:NOT_SET}", instructions: ["{file:none.txt}"] }))
+      write(".thinkite/thinkite.json", JSON.stringify({ username: "{file:../secret.txt}", timezone: "{env:LANG}", default_agent: "{env:NOT_SET}", instructions: ["{file:none.txt}"] }))
       await until("en_US"); await show()
     })
-    await t.step("a file that is broken is left out", async () => { write("opencode.jsonc", '{ "shell": '); await until("/bin/bash", false); await show() })
-    await t.step("a field that does not fit is left out", async () => { write("opencode.jsonc", '{ "shell": 5, "snapshots": false, "nonsense": 1 }'); await until("snapshots"); await show() })
+    await t.step("a file that is broken is left out", async () => { write("thinkite.jsonc", '{ "shell": '); await until("/bin/bash", false); await show() })
+    await t.step("a field that does not fit is left out", async () => { write("thinkite.jsonc", '{ "shell": 5, "snapshots": false, "nonsense": 1 }'); await until("snapshots"); await show() })
     await t.step("seen from a folder below", async () => { fs.mkdirSync(t.file("a/b"), { recursive: true }); await show(t.file("a/b")) })
     await t.step("without a place", () => t.call("GET", "/api/config"))
-    const mine = path.join(t.server.home, "config/opencode.json")
+    const mine = path.join(t.server.home, "config/thinkite.json")
     await t.step("change the user's file", async () => {
       fs.writeFileSync(mine, '{\n  // keep me\n  "username": "you"\n}\n')
       for (const body of [{ shell: "/bin/sh" }, { agents: { build: { model: "fake/other#high" } } }, { agents: { build: { model: null } } }, { experimental: { mcp_apps: true } }, { experimental: { mcp_apps: null }, shell: null }, {}]) { await t.call("PATCH", "/api/experimental/config", body); t.note("file", fs.readFileSync(mine, "utf8").replace(/\{\s+\}/g, "{}")) }

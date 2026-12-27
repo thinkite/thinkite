@@ -60,7 +60,7 @@ fn model_name<'de, D: Deserializer<'de>>(input: D) -> Result<String, D::Error> {
 
 pub fn apply(folder: &Path, patch: &Patch) -> Result<()> {
     let existing = NAMES.iter().rev().map(|name| folder.join(name)).find(|file| file.is_file());
-    let file = existing.unwrap_or_else(|| folder.join("opencode.jsonc"));
+    let file = existing.unwrap_or_else(|| folder.join("thinkite.jsonc"));
     let text = if file.exists() { fs::read_to_string(&file)? } else { "{}\n".to_owned() };
     let mut text = edit(&text, patch).with_context(|| format!("cannot change {}", file.display()))?;
     if !text.ends_with('\n') {

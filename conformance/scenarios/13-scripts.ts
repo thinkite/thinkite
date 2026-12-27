@@ -13,7 +13,7 @@ export default [
   scenario("what tools give a script", async (t) => {
     fs.mkdirSync(t.file("many")); for (let i = 1; i <= 5; i++) fs.writeFileSync(t.file(`many/${i}.md`), `line one\nword word ${i}\n`)
     fs.writeFileSync(t.file("dot.png"), Buffer.from(pixel, "base64")); fs.writeFileSync(t.file("wide.txt"), `short\n${"x".repeat(60_000)}\nend\n`)
-    fs.mkdirSync(t.file(".opencode/skills/tidy"), { recursive: true }); fs.writeFileSync(t.file(".opencode/skills/tidy/SKILL.md"), "---\nname: tidy\ndescription: Tidies up\n---\nPut things away.\n")
+    fs.mkdirSync(t.file(".thinkite/skills/tidy"), { recursive: true }); fs.writeFileSync(t.file(".thinkite/skills/tidy/SKILL.md"), "---\nname: tidy\ndescription: Tidies up\n---\nPut things away.\n")
     const id = await t.session("results"), run = runner(t, id)
     await run("a file", 'return [await tools.read({ path: "a.txt" }), await tools.read({ path: "many/1.md", offset: 2, limit: 1 }), await tools.read({ path: "many/1.md", limit: 1 }), await tools.read({ path: "many/1.md", offset: 9 })]')
     await run("a folder", 'return [await tools.read({ path: "many" }), await tools.read({ path: "many", offset: 2, limit: 2 })]')
