@@ -191,7 +191,7 @@ function Fields({
         }
         content={
           <LayoutContent>
-            <FormLayout direction="horizontal-labels">
+            <FormLayout>
               <TextInput
                 label="Name"
                 value={name}
