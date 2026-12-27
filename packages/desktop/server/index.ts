@@ -21,7 +21,6 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
   type Daemon,
-  type PreviewSnapshot,
   readActiveDaemonLock,
   resolveThinkiteHome,
   start as startDaemon,
@@ -126,7 +125,7 @@ const agentBrowser = new AgentBrowser({
     );
   } else {
     daemon = await startDaemon({
-      extraTools: browserTools(agentBrowser),
+      tools: browserTools(agentBrowser),
       // A dev build names it in THINKITE_SERVER.
       ...(app.isPackaged && {
         server: join(process.resourcesPath, "thinkite"),
@@ -342,47 +341,6 @@ const server = createServer(async (req, res) => {
         res.write("data: changed\n\n");
       });
       req.on("close", stop);
-      return;
-    }
-    // The servers the agent started in one folder and the pages it asked
-    // to open (the daemon's preview registry): the whole snapshot at once,
-    // then again after every change (lib/previews).
-    if (url.pathname === "/api/previews/events") {
-      const directory = url.searchParams.get("directory");
-      if (daemon === null || directory === null || !isAbsolute(directory)) {
-        res.writeHead(400, { "content-type": "text/plain" });
-        res.end("directory required");
-        return;
-      }
-      const previews = daemon.previews;
-      res.writeHead(200, {
-        "content-type": "text/event-stream",
-        "cache-control": "no-cache",
-      });
-      const send = (snapshot: PreviewSnapshot) =>
-        res.write(`data: ${JSON.stringify(snapshot)}\n\n`);
-      const stop = previews.subscribe(directory, send);
-      req.on("close", stop);
-      previews.snapshot(directory).then(send, () => send({ entries: [] }));
-      return;
-    }
-    // The Servers card's stop button: the agent's server_stop, recorded as
-    // the user's.
-    if (url.pathname === "/api/previews/stop" && req.method === "POST") {
-      const directory = url.searchParams.get("directory") ?? "";
-      const name = url.searchParams.get("name") ?? "";
-      if (daemon === null || !isAbsolute(directory) || name === "") {
-        res.writeHead(400, { "content-type": "text/plain" });
-        res.end("directory and name required");
-        return;
-      }
-      const outcome = await daemon.previews.stop(directory, name, {
-        by: "user",
-      });
-      res.writeHead(outcome.isError ? 404 : 204, {
-        "content-type": "text/plain",
-      });
-      res.end(outcome.isError ? outcome.text : undefined);
       return;
     }
     // Where the server is, which the page talks to itself (src/lib/server.ts).

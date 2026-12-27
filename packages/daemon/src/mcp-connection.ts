@@ -1,8 +1,7 @@
 // One client-hosted MCP connection to opencode for one directory: we are the
 // MCP server, opencode is the client, JSON-RPC over a WebSocket to
 // `/api/experimental/client-mcp`, one message per text frame. Same wire as
-// `connectClientMcp` in `@opencode/client/mcp`, written out so the host can
-// rebuild the registry each time the connection comes up.
+// `connectClientMcp` in `@opencode/client/mcp`.
 //
 // opencode pins attached connections to the legacy handshake
 // (`packages/core/src/mcp/client.ts`: `config.type === "attached" ?
@@ -15,9 +14,8 @@
 // Code Mode catalog (~9k characters, anomalyco/opencode#55529). A
 // connection that is back before the next turn costs nothing.
 
-import type { ResolveOpencode } from "../opencode/service.ts";
-import { authorization } from "./shells.ts";
-import type { PreviewTool } from "./tools.ts";
+import { authorization } from "./opencode/client.ts";
+import type { ResolveOpencode } from "./opencode/service.ts";
 
 const NAME = "thinkite";
 const PROTOCOL_VERSION = "2025-11-25";
@@ -25,13 +23,29 @@ const SESSION_META = "ai.opencode/sessionID";
 const RECONNECT_MIN = 500;
 const RECONNECT_MAX = 10_000;
 
+export interface ToolOutcome {
+  text: string;
+  isError?: boolean;
+}
+
+/** A tool of the host, `thinkite_<name>` to the agent, which calls it in
+ *  Code Mode as `tools.thinkite.<name>(…)`. The catalog there shows only the
+ *  first line of the description, cut at 120 characters. */
+export interface AgentTool {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  call(
+    args: Record<string, unknown>,
+    ctx: { directory: string; sessionID?: string },
+  ): Promise<ToolOutcome>;
+}
+
 export interface McpConnectionOptions {
   directory: string;
   resolve: ResolveOpencode;
-  tools: PreviewTool[];
+  tools: AgentTool[];
   version: string;
-  /** After each `notifications/initialized`: the tools are live again. */
-  onReady?: () => void;
   log?: (message: string) => void;
 }
 
@@ -111,8 +125,7 @@ export class McpConnection {
     }
     if (message.method === "notifications/initialized") {
       this.delay = RECONNECT_MIN;
-      this.log(`preview mcp attached ${this.options.directory}`);
-      this.options.onReady?.();
+      this.log(`tools attached ${this.options.directory}`);
       return;
     }
     if (message.id === undefined || typeof message.method !== "string") return;
@@ -177,7 +190,7 @@ export class McpConnection {
           };
         } catch (err) {
           const text = err instanceof Error ? err.message : String(err);
-          this.log(`preview ${tool.name} failed: ${text}`);
+          this.log(`${tool.name} failed: ${text}`);
           return {
             result: { content: [{ type: "text", text }], isError: true },
           };

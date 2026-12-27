@@ -3,9 +3,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import type { DirectoryEntry } from "@thinkite/protocol";
 import type { CommandHandler } from "./command.ts";
+import type { ForwardedPorts } from "./forwarded-ports.ts";
 import type { GitWatcherRegistry } from "./git-watch.ts";
 import type { RecentSession } from "./opencode/recent.ts";
-import type { PreviewRegistry } from "./preview/registry.ts";
 
 export interface RouterDeps {
   /**
@@ -16,9 +16,8 @@ export interface RouterDeps {
   gitWatchers: GitWatcherRegistry;
   /** Recent sessions on the user's opencode service, for the picker's recents. */
   recentSessions: () => Promise<RecentSession[]>;
-  /** Servers the agent started and pages it opened, with the preview
-   *  tools. Absent: the preview commands answer `unsupported`. */
-  previews?: PreviewRegistry;
+  /** What the phone opens on its own localhost. */
+  ports: ForwardedPorts;
 }
 
 // Per-connection ctx.state key: ctx.state is a free-form Map scoped to the
@@ -28,25 +27,12 @@ const GIT_SUBS_KEY = "router:gitSubs";
 /** Per-conn map: cwd → unsubscribe-fn returned by GitWatcher.subscribe. */
 type GitSubsMap = Map<string, () => void>;
 
-// Per-conn preview subscriptions: directory → unsubscribe, plus the
-// forward-port list under a key no directory can have.
-const PREVIEW_SUBS_KEY = "router:previewSubs";
-const FORWARD_PORTS_SUB = "\0forwardPorts";
+// How the connection stops hearing about the ports to forward.
+const PORTS_SUB_KEY = "router:portsSub";
 
-type PreviewSubs = Map<string, () => void>;
-
-function getOrCreatePreviewSubs(
-  ctx: Parameters<CommandHandler>[1],
-): PreviewSubs {
-  const existing = ctx.state.get(PREVIEW_SUBS_KEY) as PreviewSubs | undefined;
-  if (existing !== undefined) return existing;
-  const created: PreviewSubs = new Map();
-  ctx.state.set(PREVIEW_SUBS_KEY, created);
-  ctx.onDisconnect(() => {
-    for (const unsubscribe of created.values()) unsubscribe();
-    created.clear();
-  });
-  return created;
+function forgetPorts(ctx: { state: Map<string, unknown> }): void {
+  (ctx.state.get(PORTS_SUB_KEY) as (() => void) | undefined)?.();
+  ctx.state.delete(PORTS_SUB_KEY);
 }
 
 function getOrCreateGitSubs(ctx: { state: Map<string, unknown> }): GitSubsMap {
@@ -59,8 +45,7 @@ function getOrCreateGitSubs(ctx: { state: Map<string, unknown> }): GitSubsMap {
 
 /**
  * The daemon's own RPC: a folder's git changes as they happen, the folder
- * picker, the servers the agent started and pages it opened (previews),
- * and the ports to forward. Sessions, prompts
+ * picker, and the ports to forward. Sessions, prompts
  * and transcripts are opencode's, reached over the HTTP tunnel instead.
  *
  * Other command types are answered with an `unsupported` error frame so a
@@ -223,105 +208,13 @@ export function createCommandHandler(deps: RouterDeps): CommandHandler {
         }
         return;
       }
-      case "getPreviews":
-      case "subscribePreviews":
-      case "unsubscribePreviews":
-      case "stopPreview":
       case "getForwardPorts":
-      case "subscribeForwardPorts":
-      case "unsubscribeForwardPorts": {
-        const previews = deps.previews;
-        if (previews === undefined) {
-          ctx.send({
-            type: "error",
-            requestId: cmd.requestId,
-            code: "unsupported",
-            message: "previews are not available on this daemon",
-          });
-          return;
-        }
         try {
-          if (cmd.type === "getPreviews") {
-            ctx.send({
-              type: "getPreviews.response",
-              requestId: cmd.requestId,
-              directory: cmd.directory,
-              ...(await previews.snapshot(cmd.directory)),
-            });
-          } else if (cmd.type === "subscribePreviews") {
-            // Pure change stream, like subscribeGitStatus: the snapshot is
-            // `getPreviews`. Re-subscribing a directory replaces the listener.
-            const subs = getOrCreatePreviewSubs(ctx);
-            subs.get(cmd.directory)?.();
-            const directory = cmd.directory;
-            subs.set(
-              directory,
-              previews.subscribe(directory, (snapshot) =>
-                ctx.send({ type: "previews", directory, ...snapshot }),
-              ),
-            );
-            ctx.send({
-              type: "subscribePreviews.response",
-              requestId: cmd.requestId,
-              directory,
-            });
-          } else if (cmd.type === "unsubscribePreviews") {
-            const subs = ctx.state.get(PREVIEW_SUBS_KEY) as
-              | PreviewSubs
-              | undefined;
-            subs?.get(cmd.directory)?.();
-            subs?.delete(cmd.directory);
-            ctx.send({
-              type: "unsubscribePreviews.response",
-              requestId: cmd.requestId,
-            });
-          } else if (cmd.type === "getForwardPorts") {
-            ctx.send({
-              type: "getForwardPorts.response",
-              requestId: cmd.requestId,
-              ports: await previews.forwardPorts(),
-            });
-          } else if (cmd.type === "subscribeForwardPorts") {
-            const subs = getOrCreatePreviewSubs(ctx);
-            subs.get(FORWARD_PORTS_SUB)?.();
-            subs.set(
-              FORWARD_PORTS_SUB,
-              previews.subscribePorts((ports) =>
-                ctx.send({ type: "forwardPorts", ports }),
-              ),
-            );
-            ctx.send({
-              type: "subscribeForwardPorts.response",
-              requestId: cmd.requestId,
-            });
-          } else if (cmd.type === "unsubscribeForwardPorts") {
-            const subs = ctx.state.get(PREVIEW_SUBS_KEY) as
-              | PreviewSubs
-              | undefined;
-            subs?.get(FORWARD_PORTS_SUB)?.();
-            subs?.delete(FORWARD_PORTS_SUB);
-            ctx.send({
-              type: "unsubscribeForwardPorts.response",
-              requestId: cmd.requestId,
-            });
-          } else {
-            const outcome = await previews.stop(cmd.directory, cmd.name, {
-              by: "user",
-            });
-            if (outcome.isError) {
-              ctx.send({
-                type: "error",
-                requestId: cmd.requestId,
-                code: "not_found",
-                message: outcome.text,
-              });
-            } else {
-              ctx.send({
-                type: "stopPreview.response",
-                requestId: cmd.requestId,
-              });
-            }
-          }
+          ctx.send({
+            type: "getForwardPorts.response",
+            requestId: cmd.requestId,
+            ports: await deps.ports.list(),
+          });
         } catch (err) {
           ctx.send({
             type: "error",
@@ -331,7 +224,27 @@ export function createCommandHandler(deps: RouterDeps): CommandHandler {
           });
         }
         return;
+      case "subscribeForwardPorts": {
+        // Pure change stream, like subscribeGitStatus.
+        forgetPorts(ctx);
+        const unsubscribe = deps.ports.subscribe((ports) =>
+          ctx.send({ type: "forwardPorts", ports }),
+        );
+        ctx.state.set(PORTS_SUB_KEY, unsubscribe);
+        ctx.onDisconnect(unsubscribe);
+        ctx.send({
+          type: "subscribeForwardPorts.response",
+          requestId: cmd.requestId,
+        });
+        return;
       }
+      case "unsubscribeForwardPorts":
+        forgetPorts(ctx);
+        ctx.send({
+          type: "unsubscribeForwardPorts.response",
+          requestId: cmd.requestId,
+        });
+        return;
       default: {
         const requestId =
           "requestId" in cmd

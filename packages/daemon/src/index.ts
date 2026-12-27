@@ -1,20 +1,20 @@
-import { join } from "node:path";
 import { PROTOCOL_VERSION } from "@thinkite/protocol";
+import { AgentTools } from "./agent-tools.ts";
 import { signComputerRegistration } from "./computer-registration.ts";
 import { deleteDaemonLock, writeDaemonLock } from "./daemon-lock.ts";
+import { ForwardedPorts } from "./forwarded-ports.ts";
 import { GitWatcherRegistry } from "./git-watch.ts";
 import { resolveThinkiteHome } from "./home.ts";
 import { loadOrCreateIdentity, publicKeyFromB64 } from "./identity.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
+import type { AgentTool } from "./mcp-connection.ts";
+import { followEvents } from "./opencode/client.ts";
 import { listRecentSessions } from "./opencode/recent.ts";
 import { createOpencodeDiscovery, isTooNew } from "./opencode/registry.ts";
 import {
   createServerStarter,
   type ResolveOpencode,
 } from "./opencode/service.ts";
-import { PreviewHost } from "./preview/host.ts";
-import type { PreviewRegistry } from "./preview/registry.ts";
-import type { PreviewTool as AgentTool } from "./preview/tools.ts";
 import { loadRemoteControlState } from "./remote-control-state.ts";
 import { createRemoteControl, type RemoteControl } from "./remote-control.ts";
 import { createCommandHandler } from "./router.ts";
@@ -36,12 +36,10 @@ export interface DaemonOptions {
   /** Thinkite's server, the program. `THINKITE_SERVER` names another one. */
   server?: string;
   /**
-   * Tools of the host process, served to opencode sessions next to the
-   * preview tools as `thinkite_<name>` (the desktop app's browser tools).
-   * Follow the rules in preview/tools.ts: the first line of a description
-   * is all Code Mode's catalog shows.
+   * Tools of the host process, served to the server's sessions
+   * (the desktop app's browser tools).
    */
-  extraTools?: AgentTool[];
+  tools?: AgentTool[];
   /**
    * Account service public keys to trust instead of the built-in ones
    * (base64url raw ed25519). `THINKITE_ACCOUNT_KEYS`, comma-separated,
@@ -59,13 +57,8 @@ export type { DaemonLock } from "./daemon-lock.ts";
 // starting.
 export { readActiveDaemonLock } from "./daemon-lock.ts";
 export { resolveThinkiteHome } from "./home.ts";
+export type { AgentTool, ToolOutcome } from "./mcp-connection.ts";
 export type { OpencodeConnection } from "./opencode/registry.ts";
-export type {
-  PreviewRegistry,
-  PreviewSnapshot,
-  ToolOutcome,
-} from "./preview/registry.ts";
-export type { PreviewTool as AgentTool } from "./preview/tools.ts";
 export type { RemoteControl, RemoteControlStatus } from "./remote-control.ts";
 
 export interface Daemon {
@@ -94,13 +87,6 @@ export interface Daemon {
    * watcher that signals the phone. Returns the unsubscribe.
    */
   watchGit(cwd: string, onChange: () => void): () => void;
-  /**
-   * Servers the agent started with the preview tools (`thinkite_server_*`,
-   * served to opencode over client MCP), per
-   * project directory. The phone reaches the same registry through the
-   * RPC.
-   */
-  previews: PreviewRegistry;
 }
 
 /**
@@ -158,24 +144,31 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
   // Disposed on daemon.stop() to release fs.watch handles cleanly.
   const gitWatchers = new GitWatcherRegistry();
 
-  // The agent's preview tools: one client-MCP connection per session
-  // directory on the user's opencode service, plus the registry of the
-  // servers they started (docs/preview-tool-v1.md).
-  const previewHost = new PreviewHost({
+  const tools = new AgentTools({
     resolve: resolveOpencode,
     version: PROTOCOL_VERSION,
-    stateFile: join(home, "previews.json"),
-    ...(options.extraTools === undefined
-      ? {}
-      : { extraTools: options.extraTools }),
+    tools: options.tools ?? [],
     log: (message) => console.log(`[thinkite] ${message}`),
   });
-  previewHost.start();
+  const ports = new ForwardedPorts(resolveOpencode);
+  const following = new AbortController();
+  void followEvents(
+    resolveOpencode,
+    (event) => {
+      if (event.type === "server.connected" || event.type === "server.updated")
+        void ports.changed();
+      // The first sign of life is the message that the agent answers next.
+      const directory = event.location?.directory;
+      if (event.type.startsWith("session.") && directory)
+        void tools.serve(directory);
+    },
+    following.signal,
+  );
 
   const commandHandler = createCommandHandler({
     gitWatchers,
     recentSessions: async () => listRecentSessions(await resolveOpencode()),
-    previews: previewHost.registry,
+    ports,
   });
 
   // The remote transport: an iroh QUIC listener on the host identity
@@ -244,12 +237,12 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     opencode: resolveOpencode,
     watchGit: (cwd, onChange) =>
       gitWatchers.getOrCreate(cwd).subscribe(onChange),
-    previews: previewHost.registry,
     async stop() {
       // Release fs.watch handles + cached SimpleGit instances; safe to
       // call before or after the listener stops, no interaction with peers.
       gitWatchers.disposeAll();
-      previewHost.stop();
+      following.abort();
+      tools.stop();
       deleteDaemonLock(home);
       // Stops the listener for this run only; remote control itself stays
       // on and resumes at the next start.

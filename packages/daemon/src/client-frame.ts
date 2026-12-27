@@ -8,7 +8,6 @@ import * as v from "valibot";
 
 const request = { requestId: v.string() };
 const inCwd = { ...request, cwd: v.string() };
-const inDirectory = { ...request, directory: v.string() };
 
 const clientFrame = v.variant("type", [
   v.object({
@@ -28,14 +27,6 @@ const clientFrame = v.variant("type", [
     includeHidden: v.optional(v.boolean()),
   }),
   v.object({ type: v.literal("getFilesystemRoots"), ...request }),
-  v.object({ type: v.literal("getPreviews"), ...inDirectory }),
-  v.object({ type: v.literal("subscribePreviews"), ...inDirectory }),
-  v.object({ type: v.literal("unsubscribePreviews"), ...inDirectory }),
-  v.object({
-    type: v.literal("stopPreview"),
-    ...inDirectory,
-    name: v.string(),
-  }),
   v.object({ type: v.literal("getForwardPorts"), ...request }),
   v.object({ type: v.literal("subscribeForwardPorts"), ...request }),
   v.object({ type: v.literal("unsubscribeForwardPorts"), ...request }),

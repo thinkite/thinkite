@@ -28,13 +28,13 @@ const MODEL = parseModelRef(process.env.MODEL ?? "none/none");
 const TURN = 180_000;
 
 async function until<T>(
-  read: () => T | undefined,
+  read: () => T | undefined | Promise<T | undefined>,
   what: string,
   ms = TURN,
 ): Promise<T> {
   const deadline = Date.now() + ms;
   while (Date.now() < deadline) {
-    const value = read();
+    const value = await read();
     if (value !== undefined) return value;
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -88,7 +88,11 @@ runIf("agent state (isolated service)", () => {
       expect(isUnread(row)).toBe(true);
 
       store.markViewed(s.id);
-      const fresh = await service.client.getSession(s.id);
+      // Nobody waits for the store's request, so the row may be read before it.
+      const fresh = await until(async () => {
+        const now = await service.client.getSession(s.id);
+        return now.time.viewed === undefined ? undefined : now;
+      }, "the server to hear of it");
       expect(fresh.time.viewed).toBe(row.time.idle);
       expect(isUnread(fresh)).toBe(false);
     },

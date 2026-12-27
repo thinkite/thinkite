@@ -15,7 +15,6 @@ import {
   type VcsInfo,
 } from "@thinkite/oc-client";
 import { useMessages } from "@thinkite/oc-client/react";
-import type { PreviewEntry } from "@thinkite/protocol";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -23,18 +22,20 @@ import {
   FolderIcon,
   GitBranchIcon,
   SquareIcon,
+  XIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ocClient, ocStore } from "../lib/oc";
 import { prefs, updatePrefs } from "../lib/prefs";
-import {
-  isLive,
-  serverLabel,
-  serverState,
-  stopPreview,
-  usePreviews,
-} from "../lib/previews";
 import { vcsKeys } from "../lib/query";
+import {
+  endServer,
+  type HostedServer,
+  isLive,
+  pageOf,
+  serverState,
+  useServers,
+} from "../lib/servers";
 import { findModel, useModels } from "./ModelPicker";
 
 // The session panel's default view, after Claude Code's: a column of small
@@ -325,17 +326,17 @@ function Changes({
 }
 
 function ServerRow({
-  directory,
   entry,
   onOpenPage,
 }: {
-  directory: string;
-  entry: PreviewEntry;
+  entry: HostedServer;
   onOpenPage: (url: string) => void;
 }) {
-  const [isStopping, setStopping] = useState(false);
+  const [isEnding, setEnding] = useState(false);
   const live = isLive(entry);
-  const url = live ? entry.url : undefined;
+  const url = pageOf(entry);
+  // One that somebody else started, or that has ended, only leaves the list.
+  const canStop = live && entry.command !== undefined;
   const dot = live
     ? "bg-[var(--color-text-green)]"
     : "bg-[var(--color-text-secondary)]";
@@ -348,7 +349,7 @@ function ServerRow({
       <Text size="sm" maxLines={1}>
         {entry.name}
       </Text>
-      {url !== undefined ? (
+      {live ? (
         <button
           type="button"
           className="min-w-0 truncate rounded px-1 font-mono text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-background-secondary)] hover:text-[var(--color-text-primary)]"
@@ -356,37 +357,35 @@ function ServerRow({
           title={url}
           onClick={() => onOpenPage(url)}
         >
-          {serverLabel(url)}
+          {`:${entry.port}`}
         </button>
       ) : null}
       <span className="ml-auto flex shrink-0 items-center gap-1">
         <Text size="sm" color="secondary">
           {serverState(entry)}
         </Text>
-        {live ? (
-          <Button
-            label={`Stop ${entry.name}`}
-            tooltip="Stop"
-            icon={<Icon icon={SquareIcon} size="xsm" />}
-            isIconOnly
-            variant="ghost"
-            size="sm"
-            isDisabled={isStopping}
-            onClick={() => {
-              setStopping(true);
-              stopPreview(directory, entry.name)
-                .catch(() => undefined)
-                .finally(() => setStopping(false));
-            }}
-          />
-        ) : null}
+        <Button
+          label={`${canStop ? "Stop" : "Remove"} ${entry.name}`}
+          tooltip={canStop ? "Stop" : "Remove from the list"}
+          icon={<Icon icon={canStop ? SquareIcon : XIcon} size="xsm" />}
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          isDisabled={isEnding}
+          onClick={() => {
+            setEnding(true);
+            endServer(entry.id)
+              .catch(() => undefined)
+              .finally(() => setEnding(false));
+          }}
+        />
       </span>
     </div>
   );
 }
 
-/** The servers the agent started in the folder (lib/previews); hidden
- *  while there are none. */
+/** The servers the agent shows to the user in the folder (lib/servers);
+ *  hidden while there are none. */
 function Servers({
   directory,
   onOpenPage,
@@ -394,7 +393,7 @@ function Servers({
   directory: string;
   onOpenPage: (url: string) => void;
 }) {
-  const entries = usePreviews(directory);
+  const entries = useServers(directory);
   if (entries.length === 0) return null;
   const live = entries.filter(isLive).length;
   return (
@@ -409,12 +408,7 @@ function Servers({
     >
       <div className="flex flex-col">
         {entries.map((e) => (
-          <ServerRow
-            key={e.name}
-            directory={directory}
-            entry={e}
-            onOpenPage={onOpenPage}
-          />
+          <ServerRow key={e.id} entry={e} onOpenPage={onOpenPage} />
         ))}
       </div>
     </InfoCard>

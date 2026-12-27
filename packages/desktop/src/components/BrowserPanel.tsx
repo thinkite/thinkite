@@ -25,7 +25,7 @@ import {
   watchBrowser,
 } from "../lib/browser";
 import { isDesktopShell } from "../lib/desktop-shell";
-import { stoppedServerAt, usePreviews } from "../lib/previews";
+import { stoppedServerAt, useServers } from "../lib/servers";
 import { StreamStage } from "./browser/stage";
 import { PanelTabs } from "./PanelTabs";
 
@@ -41,7 +41,7 @@ import { PanelTabs } from "./PanelTabs";
 // with the address once one is entered, so no blank tabs are left in the
 // user's browser. With no tabs at all that new tab is simply there (and,
 // being the only one, cannot be closed). The tabs are the browser's, so every chat session
-// shows the same ones. A page the agent asks to show (lib/previews) opens
+// shows the same ones. A page the agent asks to show (lib/servers) opens
 // here as a tab, and a stopped server leaves its tab where it is, with a
 // note.
 
@@ -127,9 +127,9 @@ export function BrowserPanel({
   const current = isNew ? undefined : onScreen;
   const [draft, setDraft] = useState<string | null>(null);
   const addressRow = useRef<HTMLDivElement>(null);
-  const previews = usePreviews(directory);
+  const servers = useServers(directory);
   const stopped =
-    current === undefined ? undefined : stoppedServerAt(previews, current.url);
+    current === undefined ? undefined : stoppedServerAt(servers, current.url);
 
   useEffect(() => connectBrowser(), []);
 

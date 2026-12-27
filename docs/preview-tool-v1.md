@@ -1,5 +1,14 @@
 # Preview tool v1 — servers the agent starts, opened from desktop and phone
 
+> **Replaced on 2026-12-27.** The four `server_*` tools, the registry and the
+> port scan described here are gone. Thinkite's server has one built-in tool,
+> `server({ name, port, command?, workdir? })`: the agent says which port the
+> user should see, and only that port is listed and forwarded to the phone.
+> The desktop reads the list from `/api/experimental/server`
+> (`packages/desktop/src/lib/servers.ts`), the phone gets the ports from
+> `packages/daemon/src/forwarded-ports.ts`. What the phone does with them
+> ("Phone") still holds.
+
 The agent starts dev servers and APIs through the daemon's `server_*`
 tools. The daemon creates each server's shell, hands the agent its output,
 looks up the ports the server listens on, and keeps a registry of the

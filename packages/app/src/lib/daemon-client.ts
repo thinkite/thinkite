@@ -1,8 +1,4 @@
-import type {
-  DirectoryEntry,
-  ForwardPort,
-  PreviewEntry,
-} from "@thinkite/protocol";
+import type { DirectoryEntry, ForwardPort } from "@thinkite/protocol";
 import * as Crypto from "expo-crypto";
 import type { HeldCredential } from "./account";
 import type { ClientIdentity } from "./identity";
@@ -102,10 +98,6 @@ export class Transport {
   /** The forward-port subscriber, if any (one per connection). */
   private forwardPortsCallback: ((ports: ForwardPort[]) => void) | null = null;
   /** Per-directory server-list subscribers, like `gitStatusCallbacks`. */
-  private readonly previewsCallbacks = new Map<
-    string,
-    (entries: PreviewEntry[]) => void
-  >();
   /**
    * `true` once `close()` has been called by the consumer — distinguishes
    * "user / context tore down the connection" from "transport dropped on
@@ -310,40 +302,6 @@ export class Transport {
   }
 
   /**
-   * The directory's servers' change stream (no initial snapshot). Watching
-   * a directory is also what makes the daemon serve its tools to sessions
-   * there (docs/preview-tool-v1.md). One subscriber per directory.
-   */
-  async subscribePreviews(
-    directory: string,
-    onUpdate: (entries: PreviewEntry[]) => void,
-  ): Promise<{ unsubscribe: () => Promise<void> }> {
-    this.previewsCallbacks.set(directory, onUpdate);
-    try {
-      await this.request({
-        type: "subscribePreviews",
-        requestId: Crypto.randomUUID(),
-        directory,
-      });
-    } catch (err) {
-      if (this.previewsCallbacks.get(directory) === onUpdate)
-        this.previewsCallbacks.delete(directory);
-      throw err;
-    }
-    return {
-      unsubscribe: async () => {
-        if (this.previewsCallbacks.get(directory) !== onUpdate) return;
-        this.previewsCallbacks.delete(directory);
-        await this.request({
-          type: "unsubscribePreviews",
-          requestId: Crypto.randomUUID(),
-          directory,
-        });
-      },
-    };
-  }
-
-  /**
    * Subscribe to the daemon's git watcher for a `cwd`: a pure change stream
    * (no initial snapshot). The status bar reads the repository from
    * opencode's `vcs` and takes each push as "changed, read again".
@@ -515,8 +473,6 @@ export class Transport {
         message?: string;
         cwd?: string;
         ports?: ForwardPort[];
-        directory?: string;
-        entries?: PreviewEntry[];
         code?: string;
       };
       if (frame.type === "error" && frame.code === "unauthenticated") {
@@ -543,14 +499,6 @@ export class Transport {
         this.forwardPortsCallback?.(frame.ports);
         return;
       }
-      if (
-        frame.type === "previews" &&
-        typeof frame.directory === "string" &&
-        frame.entries !== undefined
-      ) {
-        this.previewsCallbacks.get(frame.directory)?.(frame.entries);
-        return;
-      }
       if (!frame.requestId) return;
       const slot = this.pending.get(frame.requestId);
       if (!slot) return;
@@ -571,7 +519,6 @@ export class Transport {
     this.pending.clear();
     this.gitStatusCallbacks.clear();
     this.forwardPortsCallback = null;
-    this.previewsCallbacks.clear();
     if (!this.intentionallyClosed) {
       const cb = this.onUnexpectedClose;
       this.onUnexpectedClose = null;
@@ -693,16 +640,6 @@ export class DaemonClient {
   ): Promise<{ unsubscribe: () => Promise<void> }> {
     const t = await this.readyPromise;
     return t.subscribeGitStatus(cwd, onUpdate);
-  }
-
-  /** A directory's servers' change stream on the current transport; like
-   *  `subscribeGitStatus`, callers subscribe again after a reconnect. */
-  async subscribePreviews(
-    directory: string,
-    onUpdate: (entries: PreviewEntry[]) => void,
-  ): Promise<{ unsubscribe: () => Promise<void> }> {
-    const t = await this.readyPromise;
-    return t.subscribePreviews(directory, onUpdate);
   }
 
   /** The forward ports' change stream on the current transport; like

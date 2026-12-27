@@ -11,9 +11,9 @@ import { useDaemonClient } from "./daemon-client-context";
 import { loadOrCreateIdentity } from "./identity";
 import { getEndpoint } from "./iroh-wire";
 
-// The Mac's dev servers on the phone's own localhost (docs/preview-tool-v1.md,
-// "Phone"). While the app is in the foreground, every port of every server
-// the agent started (the daemon's forward-port list) gets a listener on
+// The Mac's dev servers on the phone's own localhost . While the app
+// is in the foreground, the port of every server the agent shows to the user
+// (the daemon's forward-port list) gets a listener on
 // 127.0.0.1:<same port>, tunnelled over thinkite/tcp/1 to that port on the
 // Mac: a page's origin stays `localhost:<port>`, and it reaches its API on
 // another port the same way. The listeners ride the app's one iroh

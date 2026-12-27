@@ -263,101 +263,11 @@ export interface GetFilesystemRootsResponse {
   recentCwds: RecentCwd[];
 }
 
-// ─── Previews: servers the agent started ──────────────────────────────────
+// ─── Ports to forward ──────────────────────────────────────────────────────
 //
-// The agent starts dev servers and APIs with the daemon's `server_start`
-// (docs/preview-tool-v1.md); to show the user a page it writes the link in
-// its reply, and the client the user reads it in opens it by its port. Per
-// project directory, same shape as git status: `getPreviews` is the
-// snapshot, `subscribePreviews` a pure change stream of full `previews`
-// snapshots. Separately, `forwardPorts` lists every running server's ports
-// across projects: what the phone forwards while it is in the foreground.
-
-export interface PreviewEntry {
-  /** The agent's label, unique per directory ("web", "api"). */
-  name: string;
-  /** The TCP ports its processes listen on, ascending, as last seen: kept
-   *  after it ends. Absent until it listens. A link in a reply to
-   *  `localhost` on one of these ports is this server's page. */
-  ports?: number[];
-  /** `http://localhost:<lowest port>/`, with `ports`: the page the Servers
-   *  list opens. */
-  url?: string;
-  status: "running" | "ended";
-  /** The shell's command. */
-  command: string;
-  /** When its shell started, and the session whose agent started it. */
-  started: { at: number; sessionID?: string };
-  /** How it ended: the user's stop button, an agent's `server_stop` (and
-   *  which session), the process exiting, opencode unloading the project
-   *  (after an hour without activity, or a reload: its shells end with it),
-   *  or something else outside Thinkite (opencode's kill, a service
-   *  restart). */
-  ended?: {
-    at: number;
-    by: "user" | "agent" | "process" | "unloaded" | "external";
-    sessionID?: string;
-    exit?: number;
-  };
-}
-
-export interface GetPreviewsCommand {
-  type: "getPreviews";
-  requestId: string;
-  directory: string;
-}
-
-export interface GetPreviewsResponse {
-  type: "getPreviews.response";
-  requestId: string;
-  directory: string;
-  entries: PreviewEntry[];
-}
-
-/** Pure change-stream ack — NO initial snapshot (use `getPreviews`). */
-export interface SubscribePreviewsCommand {
-  type: "subscribePreviews";
-  requestId: string;
-  directory: string;
-}
-
-export interface SubscribePreviewsResponse {
-  type: "subscribePreviews.response";
-  requestId: string;
-  directory: string;
-}
-
-export interface UnsubscribePreviewsCommand {
-  type: "unsubscribePreviews";
-  requestId: string;
-  directory: string;
-}
-
-export interface UnsubscribePreviewsResponse {
-  type: "unsubscribePreviews.response";
-  requestId: string;
-}
-
-/** The user's stop button: the agent's `server_stop`, recorded as the
- *  user's. */
-export interface StopPreviewCommand {
-  type: "stopPreview";
-  requestId: string;
-  directory: string;
-  name: string;
-}
-
-export interface StopPreviewResponse {
-  type: "stopPreview.response";
-  requestId: string;
-}
-
-/** Server-initiated push: the directory's full snapshot after any change. */
-export interface PreviewsEvent {
-  type: "previews";
-  directory: string;
-  entries: PreviewEntry[];
-}
+// The servers that the agent shows to the user, in all projects: the phone
+// forwards their ports while it is in the foreground, so a link to
+// `localhost` in a reply opens there as well.
 
 /** A port a running server listens on, in any project. */
 export interface ForwardPort {
@@ -496,8 +406,7 @@ export interface CredentialRenewedEvent {
 // ─── Top-level direction unions ────────────────────────────────────────────
 //
 // The RPC carries what opencode does not offer the phone: git status and
-// diffs, the folder picker, the agent's servers and pages, and the ports to
-// forward. Sessions, prompts and transcripts go to opencode over the HTTP
+// diffs, the folder picker, and the ports to forward. Sessions, prompts and transcripts go to opencode over the HTTP
 // tunnel (IROH_HTTP_ALPN) instead.
 
 export type Command =
@@ -505,10 +414,6 @@ export type Command =
   | UnsubscribeGitStatusCommand
   | ListDirectoryCommand
   | GetFilesystemRootsCommand
-  | GetPreviewsCommand
-  | SubscribePreviewsCommand
-  | UnsubscribePreviewsCommand
-  | StopPreviewCommand
   | GetForwardPortsCommand
   | SubscribeForwardPortsCommand
   | UnsubscribeForwardPortsCommand;
@@ -518,10 +423,6 @@ export type Response =
   | UnsubscribeGitStatusResponse
   | ListDirectoryResponse
   | GetFilesystemRootsResponse
-  | GetPreviewsResponse
-  | SubscribePreviewsResponse
-  | UnsubscribePreviewsResponse
-  | StopPreviewResponse
   | GetForwardPortsResponse
   | SubscribeForwardPortsResponse
   | UnsubscribeForwardPortsResponse;
@@ -544,6 +445,5 @@ export type DaemonFrame =
   | PongFrame
   | ErrorFrame
   | GitStatusEvent
-  | PreviewsEvent
   | ForwardPortsEvent
   | Response;

@@ -4,8 +4,9 @@ import {
   type OcClient,
   subscribeEvents,
 } from "@thinkite/oc-client";
-import { invalidateCatalog, invalidateExtensions } from "./query";
+import { invalidateCatalog, invalidateExtensions, queryClient } from "./query";
 import { SERVER_URL, server } from "./server";
+import { serverKeys } from "./servers";
 
 // One client and one store serve the whole window.
 
@@ -39,6 +40,9 @@ const EXTENSION_EVENTS = new Set([
   "mcp.status.changed",
   "skill.updated",
 ]);
+// The agent showed the user a server, one ended, or another server of ours
+// took over, which knows none.
+const SERVER_EVENTS = new Set(["server.updated", "server.connected"]);
 // A second subscriber on the client's one shared event stream.
 const catalogBus = new AbortController();
 void subscribeEvents(
@@ -46,6 +50,8 @@ void subscribeEvents(
   (event) => {
     if (CATALOG_EVENTS.has(event.type)) void invalidateCatalog();
     if (EXTENSION_EVENTS.has(event.type)) void invalidateExtensions();
+    if (SERVER_EVENTS.has(event.type))
+      void queryClient.invalidateQueries({ queryKey: serverKeys });
   },
   { signal: catalogBus.signal, onError: () => {} },
 );
