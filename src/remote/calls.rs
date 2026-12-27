@@ -32,7 +32,7 @@ use crate::run::Engine;
 use crate::sort::by_name;
 
 /// Devices with another 0.x cannot talk to us.
-const VERSION: &str = "0.5.0";
+const VERSION: &str = "0.5.1";
 /// How long a device may take to say hello, and to read why it may not come in.
 const HELLO: Duration = Duration::from_secs(10);
 const FAREWELL: Duration = Duration::from_secs(2);

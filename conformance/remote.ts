@@ -106,7 +106,7 @@ try {
 
   const phone = await device(), other = await device()
   const main = await phone.talk()
-  check("a device with a credential comes in", (await main.hear("server_info")).protocolVersion === "0.5.0")
+  check("a device with a credential comes in", (await main.hear("server_info")).protocolVersion === "0.5.1")
   await main.send({ type: "ping", t: 7 }); const pong = await main.hear("pong")
   check("ping", pong.echoT === 7 && Math.abs(pong.t - Date.now()) < 5000, pong)
 
@@ -122,7 +122,7 @@ try {
     check(`refused: ${why}`, error.code === "unauthenticated" && error.reason === why && (await reason(one.connection)).includes(why), error)
   }
   const old = await other.talk({ type: "hello", protocolVersion: "0.4.0" }), outdated = await old.hear("error")
-  check("an old device is told to update first", outdated.code === "incompatible_protocol" && outdated.protocolVersion === "0.5.0", outdated)
+  check("an old device is told to update first", outdated.code === "incompatible_protocol" && outdated.protocolVersion === "0.5.1", outdated)
   const early = await other.talk({ type: "getForwardPorts", requestId: "a" }), rude = await early.hear("error")
   check("nothing works before hello", rude.code === "incompatible_protocol" && !rude.protocolVersion && rude.message.startsWith("hello required"), rude)
 
