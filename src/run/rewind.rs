@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use indexmap::IndexMap;
 
+use super::turns::rings;
 use super::{Engine, Log};
 use crate::config::Entry;
 use crate::db::Write;
@@ -121,8 +122,11 @@ impl Engine {
             }
             log.tell(Change::Cleared {}).await?;
         }
-        // Something may have come in while nobody listened.
-        self.wake(session);
+        // Something may have come in while nobody listened. Whoever looks for it is in the way of the next undo.
+        let id = log.session.clone();
+        if self.db.read(move |db| rings(db, &id)).await? {
+            self.wake(session);
+        }
         Ok(())
     }
 

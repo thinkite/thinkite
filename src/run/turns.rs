@@ -58,7 +58,7 @@ pub(super) fn silence(write: &Write, session: &str) -> Result<()> {
     Ok(())
 }
 
-fn rings(db: &Connection, session: &str) -> Result<bool> {
+pub(super) fn rings(db: &Connection, session: &str) -> Result<bool> {
     let query = "SELECT 1 FROM session_v2 WHERE id = ?1 AND doorbell = 1 AND revert IS NULL";
     Ok(db.prepare_cached(query)?.exists([session])?)
 }
