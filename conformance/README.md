@@ -72,6 +72,14 @@ bun conformance/errand.ts target/debug/thinkite
 It has no server, so it has tests of its own: what is printed, permissions, work in the background, going on with a session,
 and being stopped.
 
+## `thinkite start`
+
+```sh
+bun conformance/start.ts target/debug/thinkite
+```
+
+Starts it with an older and a newer version of the same program: one server, the newest, which goes on with the work of the last one.
+
 ## `thinkite mcp`
 
 ```sh
