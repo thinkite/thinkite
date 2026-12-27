@@ -351,43 +351,6 @@ export const probes: Record<string, Probe> = {
       return story(t, id)
     },
   },
-  "a goal in a window that is too small": {
-    config: (s) => {
-      ;(s.model as any).summaries = 0
-      s.model.size = () => 5000
-      const real = (s.model as any).answer.bind(s.model)
-      ;(s.model as any).answer = async (r: Request) => {
-        const b = await r.clone().json() as Body
-        if (JSON.stringify(b.messages.at(-1)).includes("<template>")) (s.model as any).summaries++
-        if (JSON.stringify(b.messages.at(-1)).includes("You are now the reviewer")) {
-          return sse(
-            chunk({ role: "assistant", content: JSON.stringify({ verdict: "done", reason: "ok" }) }, "stop"),
-            "[DONE]",
-          )
-        }
-        return real(r)
-      }
-      return { ...allow, providers: own(s, { limit: { context: 3000, output: 500 } }) }
-    },
-    run: async (t) => {
-      const id = await t.session()
-      await t.say(id, "before")
-      await sleep(500)
-      await t.idle(id)
-      const before = (t.model as any).summaries
-      await t.server.fetch("POST", `/api/session/${id}/command`, { name: "goal", text: "Do it" })
-      await sleep(5000)
-      const summaries = (t.model as any).summaries - before
-      const busy = await t.active(id)
-      await t.server.fetch("POST", `/api/session/${id}/interrupt`, {})
-      return {
-        before,
-        summaries: summaries > 6 ? "without end" : summaries,
-        busy,
-        types: summaries > 6 ? [] : (await t.messages(id)).map((m) => m.type),
-      }
-    },
-  },
   "stopped while a tool server starts": {
     config: () => ({ mcp: { servers: { slow: { type: "local", command: ["/bin/sh", "-c", "sleep 4"] } } } }),
     run: async (t) => {

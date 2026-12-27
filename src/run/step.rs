@@ -85,25 +85,14 @@ pub async fn run(turn: &Turn, number: u32, nudges: &mut Nudges) -> Result<Outcom
     let mut message = None;
     let mut may_shrink = 4;
     let mut may_compact = compaction::is_automatic(turn);
-    let mut summed_up = false;
     let (reason, called, visible) = loop {
-        let (mut system, mut history) = load(turn, &model).await?;
+        let (system, history) = load(turn, &model).await?;
         let context = Context { turn, model: &model, tools: &tools, system: &system, history: &history };
-        let mut size = context.estimate();
+        let size = context.estimate();
         if context.is_full(size) {
             compaction::run(&context, Cause::Full).await?;
-            summed_up = true;
             message = None;
             continue;
-        }
-        // Only now that there is room, or else what this adds could ask for the next summary, and so on.
-        let reminded = std::mem::take(&mut summed_up) && turn.engine.remind(turn).await?;
-        if reminded {
-            (system, history) = load(turn, &model).await?;
-        }
-        let context = Context { turn, model: &model, tools: &tools, system: &system, history: &history };
-        if reminded {
-            size = context.estimate();
         }
         turn.engine.ahead.prepare(&context, size);
         let request = request::build(turn, &model, &tools, &system, &history, last);
@@ -128,10 +117,7 @@ pub async fn run(turn: &Turn, number: u32, nudges: &mut Nudges) -> Result<Outcom
                     matches!(error.reason(), ai::AiErrorReason::ContextOverflow | ai::AiErrorReason::PayloadTooLarge);
                 if is_long && std::mem::take(&mut may_compact) {
                     match compaction::run(&context, Cause::Refused(size)).await {
-                        Ok(()) => {
-                            summed_up = true;
-                            continue;
-                        }
+                        Ok(()) => continue,
                         Err(End::Interrupted) => return Err(End::Interrupted),
                         // The session has been told about it.
                         Err(End::Failed(_)) => {}

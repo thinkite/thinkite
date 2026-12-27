@@ -6,7 +6,6 @@ import fs from "node:fs"
 import os from "node:os"
 import { probes as database } from "./official/database"
 import { probes as edges } from "./official/edges"
-import { probes as goal } from "./official/goal"
 import { probes as tools } from "./official/model-and-tools"
 import { probes as settings } from "./official/settings-and-api"
 import { probes as turns } from "./official/turns"
@@ -14,7 +13,7 @@ import { Context } from "./lib/scenario"
 import { Server } from "./lib/server"
 
 const FILE = `${import.meta.dir}/official/answers.json`
-const probes = { ...database, ...turns, ...tools, ...settings, ...goal, ...edges }
+const probes = { ...database, ...turns, ...tools, ...settings, ...edges }
 const args = process.argv.slice(2)
 const record = args[0] === "--record"
 const only = record ? args[1] : args[2]

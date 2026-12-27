@@ -6,7 +6,6 @@ mod compaction;
 mod estimate;
 mod fork;
 mod generate;
-mod goal;
 mod guides;
 mod instructions;
 mod limits;
@@ -68,7 +67,6 @@ use ahead::Ahead;
 pub use background::{Note, Wanted};
 use compaction::{Cause, Context};
 pub use estimate::Estimate;
-use goal::Goals;
 use limits::Limits;
 pub use request::USER_AGENT;
 pub use send::{Extras, MentionedAgent, NamedSkill, Send};
@@ -119,7 +117,6 @@ pub struct Engine {
     titles: Mutex<HashSet<String>>,
     ahead: Ahead,
     limits: Limits,
-    goals: Goals,
     /// Sessions whose files are being taken back, or that go on from there.
     rewinding: Locks<String>,
     shutdown: CancellationToken,
@@ -226,7 +223,6 @@ impl Engine {
             titles: Mutex::default(),
             ahead: Ahead::default(),
             limits: Limits::default(),
-            goals: Goals::default(),
             rewinding: Locks::default(),
             shutdown: CancellationToken::new(),
             tasks: TaskTracker::new(),
@@ -320,8 +316,6 @@ impl Engine {
         // The number of the next request in this turn; nothing between two turns.
         let mut step = (duty.start == Start::Continue).then_some(1);
         let mut entering = true;
-        // Whether the model has had a part in it.
-        let mut worked = false;
         let mut nudges = step::Nudges::default();
         loop {
             if stop.is_cancelled() {
@@ -344,26 +338,13 @@ impl Engine {
                     if self.db.write(move |write| asked.answer(write, &session)).await? || stop.is_cancelled() {
                         continue;
                     }
-                    let session = log.session.clone();
-                    let is_empty = async || {
-                        let session = session.clone();
-                        self.db.read(move |db| Ok(inbox::list(db, &session)?.is_empty())).await
-                    };
-                    if !worked || !is_empty().await? {
-                        return Ok(());
-                    }
-                    self.pursue(&log, stop).await?;
-                    if is_empty().await? {
-                        return Ok(());
-                    }
-                    continue;
+                    return Ok(());
                 }
                 _ => {}
             }
             // Tool servers and pages can take their time.
             let prepare = async {
                 let turn = self.turn(&log, stop).await?;
-                self.remind(&turn).await?;
                 let parts = instructions::read(&turn).await?;
                 Ok::<_, End>((turn, parts))
             };
@@ -393,7 +374,6 @@ impl Engine {
                 Outcome::GoOn => Some(number + 1),
                 Outcome::Done => None,
             };
-            worked = true;
         }
     }
 

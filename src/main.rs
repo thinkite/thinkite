@@ -191,7 +191,6 @@ async fn main() -> Result<()> {
         stop: stop.clone(),
     };
 
-    tokio::spawn(engine.clone().follow_goals());
     // Nobody else uses the database of opencode now, and opencode itself continues its work at the start too.
     engine.begin(options.resume || as_opencode).await.context("cannot continue the last work")?;
 

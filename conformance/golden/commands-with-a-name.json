@@ -20,10 +20,6 @@
         "description": "review changes [commit|branch|pr], defaults to uncommitted"
        },
        {
-        "name": "goal",
-        "description": "keep working until an objective is met [pause|resume|clear]"
-       },
-       {
         "name": "model",
         "description": "Switches"
        },

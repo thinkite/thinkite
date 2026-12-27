@@ -157,7 +157,6 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/websearch/provider", get(account::search_providers))
         .route("/api/experimental/flag", get(place::flags))
         .route("/api/reference", get(place::references))
-        .route("/api/rpc/opencode.goal/get", post(place::goal))
         .route("/api/plugin", get(place::plugins))
         .route("/api/plugin/check", post(place::check_plugins))
         .route("/api/plugin/update", post(place::update_plugins))

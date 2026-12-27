@@ -63,7 +63,6 @@ impl Engine {
             }
             Body::BuiltIn(template) => Some(format!("{template}\n\n{}", text.trim()).trim().to_owned()),
             Body::Prompt { server, prompt } => Some(self.fetch_prompt(log, command, server, prompt, text).await?),
-            Body::Goal => return self.set_goal(log, text, extras, delivery).await,
         };
         if let Some(text) = plain {
             let message = self.compose(log, text, None, extras).await?;

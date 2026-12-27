@@ -175,10 +175,6 @@
        "review changes [commit|branch|pr], defaults to uncommitted"
       ],
       [
-       "goal",
-       "keep working until an objective is met [pause|resume|clear]"
-      ],
-      [
        "two",
        "two"
       ]
@@ -207,10 +203,6 @@
       [
        "review",
        "review changes [commit|branch|pr], defaults to uncommitted"
-      ],
-      [
-       "goal",
-       "keep working until an objective is met [pause|resume|clear]"
       ]
      ]
     }

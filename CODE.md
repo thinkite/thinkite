@@ -24,7 +24,7 @@
 | `project.rs`, `git.rs` | which project a folder belongs to |
 | `db/`, `event.rs` | the database, and the events that go out once a change is stored |
 | `session/` | sessions and their messages; `change.rs` is the only place that writes them |
-| `run/` | the work on a session: `turns.rs` decides who works when, `mod.rs` does the work, `step.rs` asks the model once, `request.rs` says what, `instructions.rs` keeps the system prompt; then one file for each thing that can be done with a session: `send`, `slash` (commands), `rewind`, `turn_diff`, `fork`, `relocate`, `generate`, `title`, `background`, `subagent`, `goal` |
+| `run/` | the work on a session: `turns.rs` decides who works when, `mod.rs` does the work, `step.rs` asks the model once, `request.rs` says what, `instructions.rs` keeps the system prompt; then one file for each thing that can be done with a session: `send`, `slash` (commands), `rewind`, `turn_diff`, `fork`, `relocate`, `generate`, `title`, `background`, `subagent` |
 | `run/limits.rs`, `run/sight.rs` | how many pictures and other files a provider takes, and what is left out |
 | `run/guides.rs`, `switches.rs` | instructions from files and web pages; environment variables and flags |
 | `run/compaction.rs`, `run/ahead.rs` | sums up a conversation that gets too long, and does so before it is needed; `estimate.rs` guesses sizes |

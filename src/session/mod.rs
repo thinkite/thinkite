@@ -228,12 +228,6 @@ pub struct Update {
     archived: Option<bool>,
 }
 
-impl Update {
-    pub fn title(title: String) -> Self {
-        Self { title: Some(title), ..Self::default() }
-    }
-}
-
 pub struct Sessions {
     db: Database,
     /// Noted in every new session.
