@@ -577,10 +577,7 @@ function Session({ sessionId }: { sessionId: string }) {
                       surface === "terminal" ? "h-full min-h-0" : "hidden"
                     }
                   >
-                    <TerminalPanel
-                      sessionId={sessionId}
-                      cwd={session.location.directory}
-                    />
+                    <TerminalPanel sessionId={sessionId} />
                   </div>
                 ) : null}
                 {browserVisited ? (

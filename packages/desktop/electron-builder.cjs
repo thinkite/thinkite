@@ -42,12 +42,6 @@ module.exports = {
       "!**/node_modules/**/*.{ts,mts,cts,map}",
     ],
   },
-  // Native code can't load from inside the asar archive (v27: `asarUnpack`
-  // moved into `asar.unpack`): @lydell/node-pty ships a prebuilt .node that
-  // must be dlopen-able.
-  asar: {
-    unpack: ["**/node_modules/@lydell/node-pty/**"],
-  },
   // Prebuilt N-API modules; don't rebuild native modules against Electron
   // (v27: `npmRebuild` moved into `nativeModules`).
   nativeModules: {

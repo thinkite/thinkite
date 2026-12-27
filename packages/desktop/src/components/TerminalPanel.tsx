@@ -1,18 +1,20 @@
+import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { Icon } from "@astryxdesign/core/Icon";
 import { useSelector } from "@tanstack/react-store";
 import { TerminalIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   closeTerminal,
   dropTerminal,
+  loadTerminals,
   MAX_TERMINALS,
   openTerminal,
-  ptyName,
   selectTerminal,
+  type Terminals,
+  terminalOf,
   terminals,
-  terminalsOf,
 } from "../lib/terminals";
 import { PanelTabs } from "./PanelTabs";
 import { TerminalPane } from "./TerminalPane";
@@ -24,16 +26,29 @@ import { TerminalPane } from "./TerminalPane";
 // mounted, hidden when not selected, so it keeps its buffer. Closing a tab
 // ends its shell, and a shell that exits closes its tab.
 
-export function TerminalPanel({
-  sessionId,
-  cwd,
-}: {
-  sessionId: string;
-  cwd: string;
-}) {
-  const { open, active } = useSelector(terminals, (all) =>
-    terminalsOf(all, sessionId),
-  );
+export function TerminalPanel({ sessionId }: { sessionId: string }) {
+  const known = useSelector(terminals, (all) => all[sessionId]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    loadTerminals(sessionId).catch((e: unknown) =>
+      setError(e instanceof Error ? e.message : String(e)),
+    );
+  }, [sessionId]);
+  if (known === undefined)
+    return error === null ? null : (
+      <div className="p-3">
+        <Banner
+          status="error"
+          title="Couldn't read the terminals"
+          description={error}
+        />
+      </div>
+    );
+  return <Tabs sessionId={sessionId} known={known} />;
+}
+
+function Tabs({ sessionId, known }: { sessionId: string; known: Terminals }) {
+  const { open, active } = known;
   const add = () => openTerminal(sessionId);
   const [seen, setSeen] = useState(() => new Set([active]));
   if (!seen.has(active)) setSeen(new Set(seen).add(active));
@@ -43,7 +58,7 @@ export function TerminalPanel({
       <div className="h-10 shrink-0 border-b border-[var(--color-border)] px-2">
         <PanelTabs
           label="Terminals"
-          tabs={open.map((n) => ({
+          tabs={open.map(({ n }) => ({
             id: String(n),
             label: `Terminal ${n}`,
             icon: <TerminalIcon />,
@@ -52,7 +67,10 @@ export function TerminalPanel({
           }))}
           activeId={open.length > 0 ? String(active) : undefined}
           onSelect={(id) => selectTerminal(sessionId, Number(id))}
-          onClose={(id) => closeTerminal(sessionId, Number(id))}
+          onClose={(id) => {
+            const tab = open.find(({ n }) => n === Number(id));
+            if (tab !== undefined) closeTerminal(sessionId, tab);
+          }}
           onAdd={add}
           addLabel="New terminal"
           isAddDisabled={open.length >= MAX_TERMINALS}
@@ -71,18 +89,17 @@ export function TerminalPanel({
       ) : (
         <div className="min-h-0 flex-1 p-2">
           {open
-            .filter((n) => seen.has(n))
-            .map((n) => (
+            .filter((tab) => seen.has(tab.n))
+            .map((tab) => (
               <div
-                key={n}
-                id={`terminal-${sessionId}-${n}`}
+                key={tab.n}
+                id={`terminal-${sessionId}-${tab.n}`}
                 role="tabpanel"
-                className={n === active ? "h-full" : "hidden"}
+                className={tab.n === active ? "h-full" : "hidden"}
               >
                 <TerminalPane
-                  name={ptyName(sessionId, n)}
-                  cwd={cwd}
-                  onExit={() => dropTerminal(sessionId, n)}
+                  start={(size) => terminalOf(sessionId, tab, size)}
+                  onExit={() => dropTerminal(sessionId, tab.n)}
                 />
               </div>
             ))}

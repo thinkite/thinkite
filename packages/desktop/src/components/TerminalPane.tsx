@@ -5,11 +5,6 @@ import { Terminal as XTerm } from "@xterm/xterm";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import "@xterm/xterm/css/xterm.css";
 
-// ACK flow control: report bytes only after xterm has actually consumed them
-// (write callback), so a flood can't balloon xterm's internal parse queue.
-// Server pauses reading the pty past its high-water mark (server/pty.ts).
-const ACK_EVERY = 32 * 1024;
-
 // System-scheme-following themes (the rest of the app follows via astryx's
 // CSS `light-dark()` tokens; the terminal needs JS palettes). Swapping
 // `term.options.theme` at runtime also drives xterm's colorSchemeQuery
@@ -43,24 +38,39 @@ const LIGHT_THEME: ITheme = {
   brightWhite: "#a5a5a5",
 };
 
-/** Close code from server/pty.ts: the shell exited. */
-const EXITED = 4000;
+// One terminal of Thinkite's own server, over a WebSocket. Binary frames are
+// output, and keystrokes in the other direction. Text frames are JSON: the
+// server tells `{type: "state", size, controls}` and `{type: "exited"}`, and
+// we tell the size of our grid. After connecting, and whenever we fell too
+// far behind, the output starts with a reset and draws everything again.
+//
+// Several windows can watch a terminal, and the last to connect types. The
+// others show it at that one's size, and take over when they are used.
+
+type News =
+  | {
+      type: "state";
+      size: { cols: number; rows: number };
+      controls: boolean;
+    }
+  | { type: "exited" };
+
+/** Close code: there is no such terminal (any more). */
+const GONE = 4404;
 
 export function TerminalPane({
-  name,
-  cwd,
+  start,
   onExit,
 }: {
-  /** The pty's name on the server (lib/terminals). */
-  name: string;
-  cwd: string;
+  /** The terminal's ID on the server; starts its shell at this size. */
+  start: (size: { cols: number; rows: number }) => Promise<string>;
   /** The shell exited; the pane stops re-attaching. */
   onExit: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const onExitRef = useRef(onExit);
+  const latest = useRef({ start, onExit });
   useLayoutEffect(() => {
-    onExitRef.current = onExit;
+    latest.current = { start, onExit };
   });
 
   useEffect(() => {
@@ -101,68 +111,83 @@ export function TerminalPane({
     let ws: WebSocket | null = null;
     let disposed = false;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    let acked = 0;
+    let controls = true;
 
-    const sendSize = () => {
-      if (ws?.readyState === WebSocket.OPEN) {
-        ws.send(
-          JSON.stringify({ t: "size", cols: term.cols, rows: term.rows }),
-        );
+    const encoder = new TextEncoder();
+
+    const visible = () => host.clientWidth >= 80 && host.clientHeight >= 40;
+    const fitNow = () => {
+      try {
+        if (visible()) fit.fit();
+      } catch {
+        // not measurable (hidden again); the observer fits it later
       }
     };
+    const send = (data: string | Uint8Array<ArrayBuffer>) => {
+      if (ws?.readyState === WebSocket.OPEN) ws.send(data);
+    };
+    const sendSize = () => {
+      if (controls) send(JSON.stringify({ cols: term.cols, rows: term.rows }));
+    };
 
-    const connect = () => {
+    const connect = (id: string) => {
       if (disposed) return;
       const proto = location.protocol === "https:" ? "wss" : "ws";
-      // Relative host: same-origin in packaged mode, Vite proxy in dev.
-      // cwd + size ride along for the FIRST attach: cwd is the shell spawn
-      // dir (the client owns the session→cwd mapping via the session's
-      // location), and cols/rows are the pty's SPAWN size — the server
-      // opens the pty at these dimensions (pty-ffi ≥0.41), so the shell's
-      // first prompt renders at the real width instead of a default 80x24
-      // that would reflow into stray blank lines. Both are ignored when
-      // re-attaching a live shell. connect() only runs after fit() (lazy
-      // attach), so term.cols/rows are the real dimensions here.
-      ws = new WebSocket(
-        `${proto}://${location.host}/pty?session=${encodeURIComponent(name)}&cwd=${encodeURIComponent(cwd)}&cols=${term.cols}&rows=${term.rows}`,
+      // Relative host: same-origin in packaged mode, Vite proxy in dev; the
+      // main process adds the server's password (server/oc-proxy.ts).
+      const socket = new WebSocket(
+        `${proto}://${location.host}/oc/api/experimental/persistent-pty/${id}/connect`,
       );
-      // Server sends raw PTY BYTES (binary frames); xterm's own streaming
-      // UTF-8 decoder handles codepoints split across chunks. ACK counts true
-      // wire bytes, so the server's flow-control watermarks are exact.
-      // The first frame after attach is the serialized snapshot — clean VT
-      // with no device queries (the server's headless terminal consumed
-      // them), so it's safe to parse like any live output.
-      ws.binaryType = "arraybuffer";
-      ws.onopen = () => {
-        // The snapshot about to arrive is the FULL authoritative state
-        // (screen + scrollback). Start from a clean terminal so a re-attach
-        // replaces content instead of appending — otherwise any connection
-        // flap (a stale tab fighting for the session, a proxy drop) stacks
-        // one whole screen per reconnect.
-        term.reset();
+      ws = socket;
+      let exited = false;
+      socket.binaryType = "arraybuffer";
+      socket.onopen = () => {
+        controls = true;
+        fitNow();
         sendSize();
       };
-      ws.onmessage = (ev) => {
-        if (typeof ev.data === "string") return; // protocol is binary-only today
-        const data = new Uint8Array(ev.data as ArrayBuffer);
-        term.write(data, () => {
-          acked += data.byteLength;
-          if (acked >= ACK_EVERY) {
-            if (ws?.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ t: "ack", n: acked }));
-            }
-            acked = 0;
-          }
-        });
+      socket.onmessage = (ev: MessageEvent<string | ArrayBuffer>) => {
+        if (ws !== socket) return;
+        if (typeof ev.data !== "string") {
+          term.write(new Uint8Array(ev.data));
+          return;
+        }
+        const news = JSON.parse(ev.data) as News;
+        if (news.type === "exited") {
+          exited = true;
+          return;
+        }
+        const had = controls;
+        controls = news.controls;
+        if (!controls) term.resize(news.size.cols, news.size.rows);
+        else if (!had) {
+          fitNow();
+          sendSize();
+        }
       };
-      ws.onclose = (ev) => {
-        if (disposed) return;
-        // The shell is gone: re-attaching would spawn a fresh one.
-        if (ev.code === EXITED) return onExitRef.current();
-        // Otherwise the server keeps the pty + scrollback; re-attach shortly.
-        retry = setTimeout(connect, 800);
+      socket.onclose = (ev) => {
+        if (disposed || ws !== socket) return;
+        if (exited || ev.code === GONE) return latest.current.onExit();
+        // Otherwise the server still has it; re-attach shortly.
+        retry = setTimeout(connect, 800, id);
+      };
+      takeOver = () => {
+        if (controls) return;
+        controls = true;
+        connect(id);
+        socket.close();
       };
     };
+    let takeOver = () => {};
+    const onUse = () => takeOver();
+    // Below a smaller grid, a click would miss xterm.
+    const onClick = () => {
+      takeOver();
+      term.focus();
+    };
+    host.addEventListener("focusin", onUse);
+    host.addEventListener("keydown", onUse);
+    host.addEventListener("click", onClick);
 
     // The route mounts this component only once its panel has been OPENED
     // (t3code's drawer pattern) — that structural gate is the lazy attach:
@@ -170,25 +195,22 @@ export function TerminalPane({
     // renders at a wrong hidden-measure width. By mount time the host is
     // laid out; the only remaining gate is fonts (WKWebView measures cell
     // size wrong before they load).
-    const visible = () => host.clientWidth >= 80 && host.clientHeight >= 40;
     document.fonts.ready.finally(() => {
       if (disposed) return;
-      try {
-        fit.fit();
-      } catch {
-        // not measurable (already hidden again); attach at xterm defaults —
-        // the size message after the observer's refit corrects the pty.
-      }
-      connect();
+      fitNow();
+      latest.current
+        .start({ cols: term.cols, rows: term.rows })
+        .then(connect, (e: unknown) => {
+          if (disposed) return;
+          const why = e instanceof Error ? e.message : String(e);
+          term.write(`Couldn't open a terminal: ${why}`);
+        });
     });
 
     term.onData((d) => {
       // Keystrokes AND xterm's own query auto-answers (DA1 etc) — while
-      // attached, this side answers; detached, the server's headless
-      // terminal takes over.
-      if (ws?.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ t: "in", d }));
-      }
+      // attached, this side answers; detached, the server does.
+      send(encoder.encode(d));
     });
     term.onResize(sendSize);
 
@@ -200,7 +222,8 @@ export function TerminalPane({
     // (height deltas within the same row count are free).
     let fitTimer: ReturnType<typeof setTimeout> | undefined;
     const refit = () => {
-      if (disposed || !visible()) return;
+      // Another window's size counts while it types.
+      if (disposed || !visible() || !controls) return;
       try {
         const dims = fit.proposeDimensions();
         if (dims && (dims.cols !== term.cols || dims.rows !== term.rows)) {
@@ -226,10 +249,13 @@ export function TerminalPane({
       clearTimeout(fitTimer);
       ro.disconnect();
       scheme.removeEventListener("change", applyScheme);
+      host.removeEventListener("focusin", onUse);
+      host.removeEventListener("keydown", onUse);
+      host.removeEventListener("click", onClick);
       ws?.close();
       term.dispose();
     };
-  }, [name, cwd]);
+  }, []);
 
   return <div ref={hostRef} className="h-full w-full" />;
 }

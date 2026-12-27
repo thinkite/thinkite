@@ -3,7 +3,7 @@
 // boundary for a browser: any page the user opens (a tab in their browser,
 // a site in the session panel's browser) can send a POST there, and a
 // WebSocket isn't held to CORS at all. Without this, any page could open a
-// shell through `/pty` or drive the agent through `/oc`.
+// shell or drive the agent through `/oc`.
 //
 //   - `Host` must name this server, so a domain rebound to 127.0.0.1
 //     can't pass its own pages off as ours.

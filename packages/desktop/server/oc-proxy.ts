@@ -16,6 +16,7 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import type { Duplex } from "node:stream";
 
 export interface OcUpstream {
   baseUrl: string;
@@ -30,54 +31,59 @@ export function stripOcPrefix(url: string): string {
   return url;
 }
 
+/** What to ask the opencode server for `req`, with its credentials. Null when
+ *  the address makes no sense. */
+function forwarded(req: IncomingMessage, upstream: OcUpstream) {
+  let target: URL;
+  try {
+    target = new URL(stripOcPrefix(req.url ?? "/"), upstream.baseUrl);
+  } catch {
+    return null;
+  }
+  const headers: Record<string, string | string[] | undefined> = {
+    ...req.headers,
+  };
+  delete headers["accept-encoding"];
+  headers.authorization = `Basic ${Buffer.from(`${upstream.username}:${upstream.password}`).toString("base64")}`;
+  headers.host = target.host;
+  return {
+    protocol: target.protocol,
+    hostname: target.hostname,
+    port: target.port,
+    method: req.method,
+    path: `${target.pathname}${target.search}`,
+    headers,
+  };
+}
+
 export function handleOcProxy(
   req: IncomingMessage,
   res: ServerResponse,
   upstream: OcUpstream,
 ): void {
-  let target: URL;
-  try {
-    target = new URL(stripOcPrefix(req.url ?? "/"), upstream.baseUrl);
-  } catch {
+  const options = forwarded(req, upstream);
+  if (options === null) {
     res.writeHead(400, { "content-type": "text/plain" });
     res.end("bad request");
     return;
   }
-  const auth = `Basic ${Buffer.from(`${upstream.username}:${upstream.password}`).toString("base64")}`;
-  const headers: Record<string, string | string[] | undefined> = {
-    ...req.headers,
-  };
-  delete headers.authorization;
-  delete headers["accept-encoding"];
-  headers.authorization = auth;
-  headers.host = target.host;
-  const up = httpRequest(
-    {
-      protocol: target.protocol,
-      hostname: target.hostname,
-      port: target.port,
-      method: req.method,
-      path: `${target.pathname}${target.search}`,
-      headers,
-    },
-    (ures) => {
-      res.writeHead(ures.statusCode ?? 502, ures.headers);
-      const contentType = ures.headers["content-type"];
-      if (
-        typeof contentType === "string" &&
-        contentType.includes("text/event-stream")
-      ) {
-        res.flushHeaders();
-      }
-      ures.pipe(res);
-      // The service went away mid-response (stopped, or replaced by a newer
-      // one): end ours too, or an event stream hangs until its idle timeout.
-      ures.on("close", () => {
-        if (!ures.complete) res.destroy();
-      });
-      ures.on("error", () => res.destroy());
-    },
-  );
+  const up = httpRequest(options, (ures) => {
+    res.writeHead(ures.statusCode ?? 502, ures.headers);
+    const contentType = ures.headers["content-type"];
+    if (
+      typeof contentType === "string" &&
+      contentType.includes("text/event-stream")
+    ) {
+      res.flushHeaders();
+    }
+    ures.pipe(res);
+    // The service went away mid-response (stopped, or replaced by a newer
+    // one): end ours too, or an event stream hangs until its idle timeout.
+    ures.on("close", () => {
+      if (!ures.complete) res.destroy();
+    });
+    ures.on("error", () => res.destroy());
+  });
   up.on("error", () => {
     if (!res.headersSent) res.writeHead(502);
     res.end();
@@ -87,4 +93,46 @@ export function handleOcProxy(
   res.on("close", () => up.destroy());
   req.on("error", () => up.destroy());
   req.pipe(up);
+}
+
+/**
+ * The same for a WebSocket (a session's terminals): the server answers the
+ * upgrade, and from then on both sides are joined byte by byte.
+ */
+export function handleOcUpgrade(
+  req: IncomingMessage,
+  socket: Duplex,
+  head: Buffer,
+  upstream: OcUpstream,
+): void {
+  const options = forwarded(req, upstream);
+  if (options === null) {
+    socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
+    return;
+  }
+  const up = httpRequest(options);
+  const answer = (ures: IncomingMessage) => {
+    const lines = [`HTTP/1.1 ${ures.statusCode} ${ures.statusMessage}`];
+    for (let i = 0; i < ures.rawHeaders.length; i += 2)
+      lines.push(`${ures.rawHeaders[i]}: ${ures.rawHeaders[i + 1]}`);
+    socket.write(`${lines.join("\r\n")}\r\n\r\n`);
+  };
+  up.on("upgrade", (ures, server, first) => {
+    answer(ures);
+    socket.write(first);
+    server.write(head);
+    server.on("error", () => socket.destroy());
+    server.on("close", () => socket.destroy());
+    socket.on("close", () => server.destroy());
+    socket.pipe(server).pipe(socket);
+  });
+  // The server refused, for instance because there is no such terminal.
+  up.on("response", (ures) => {
+    ures.resume();
+    answer(ures);
+    socket.end();
+  });
+  up.on("error", () => socket.destroy());
+  socket.on("error", () => up.destroy());
+  up.end();
 }

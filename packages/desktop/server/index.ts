@@ -1,14 +1,14 @@
 // Electron main (node process; bundled to dist-electron/index.js by
 // vite-plugin-electron — externals resolve from node_modules at runtime).
-// Serves the Vite-built SPA from dist/ and mounts our own routes (PTY
-// WebSocket, opencode proxy, account) on one fixed-port node http server —
+// Serves the Vite-built SPA from dist/ and mounts our own routes (opencode
+// proxy, account, browser) on one fixed-port node http server —
 // same port and routes as the electrobun and deno predecessors, so the
 // renderer never noticed a runtime change.
 //
 // Dev:   bun run dev        (vite — the plugin builds this file, spawns
 //        Electron with VITE_DEV_SERVER_URL, and rebuild+restarts on main
-//        changes; NOTE: a main-file save bounces the daemon and kills live
-//        PTY shells, deliberate trade for the auto-restart loop)
+//        changes; NOTE: a main-file save bounces the daemon, deliberate
+//        trade for the auto-restart loop)
 //        bun run dev:static (vite build + electron; no dev server —
 //        exercises the built dist)
 // Pack:  S3 (electron-builder) — not wired yet.
@@ -39,15 +39,13 @@ import {
   shell,
   Tray,
 } from "electron";
-import { WebSocketServer } from "ws";
 import { createAccount, handleAccountRoute } from "./account";
 import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
 import { computerKind } from "./computer-kind";
-import { handleOcProxy, stripOcPrefix } from "./oc-proxy";
+import { handleOcProxy, handleOcUpgrade, stripOcPrefix } from "./oc-proxy";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
-import { attachPty, killPty, killPtys, ptyParams } from "./pty";
 import { createRequestGuard } from "./request-guard";
 import {
   checkForUpdates,
@@ -99,8 +97,8 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 // Same identity, same ~/.thinkite home, same iroh endpoint the iOS app
 // connects to. `start()` only writes the liveness lock, so check it first:
 // if another daemon owns the home (`thinkite up`), the GUI keeps working
-// without one (the PTY doesn't need it; the `/oc` proxy does) rather
-// than publishing a twin identity to discovery.
+// without one (the `/oc` proxy needs it) rather than publishing a twin
+// identity to discovery.
 //
 // The daemon is external in the main bundle, resolved from node_modules at
 // runtime — a daemon rebuild needs no desktop re-bundle. Packaged builds
@@ -243,18 +241,6 @@ const server = createServer(async (req, res) => {
       // The Dock badge: how many sessions wait on the user (sidebar).
       const count = Number(url.searchParams.get("count") ?? 0);
       app.setBadgeCount(Number.isInteger(count) && count > 0 ? count : 0);
-      res.writeHead(204);
-      res.end();
-      return;
-    }
-    if (url.pathname === "/api/pty/kill" && req.method === "POST") {
-      // One closed tab's shell (`name`), or all of a deleted or archived
-      // chat session's (`session`; lib/oc).
-      const name = /^[A-Za-z0-9_-]{1,64}$/;
-      const one = url.searchParams.get("name") ?? "";
-      const all = url.searchParams.get("session") ?? "";
-      if (name.test(one)) killPty(one);
-      if (name.test(all)) killPtys(all);
       res.writeHead(204);
       res.end();
       return;
@@ -476,9 +462,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-const wss = new WebSocketServer({ noServer: true });
 server.on("upgrade", (req, socket, head) => {
-  const url = new URL(req.url ?? "/", BASE);
   // The browser paths take the extension and the agent's client too, so
   // they have their own checks.
   if (browser.upgrade(req, socket, head)) return;
@@ -486,16 +470,15 @@ server.on("upgrade", (req, socket, head) => {
     socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
     return;
   }
-  if (url.pathname === "/pty") {
-    const params = ptyParams(url);
-    if (typeof params === "string") {
-      socket.end(`HTTP/1.1 400 Bad Request\r\n\r\n${params}`);
-      return;
-    }
-    wss.handleUpgrade(req, socket, head, (ws) => attachPty(ws, params));
-  } else {
+  // A session's terminals (server/oc-proxy.ts).
+  if (daemon === null || !req.url?.startsWith("/oc/")) {
     socket.destroy();
+    return;
   }
+  daemon.opencode().then(
+    (upstream) => handleOcUpgrade(req, socket, head, upstream),
+    () => socket.destroy(),
+  );
 });
 
 await new Promise<void>((resolve, reject) => {
@@ -505,7 +488,7 @@ await new Promise<void>((resolve, reject) => {
   console.error(`[desktop] port ${PORT} unavailable:`, e);
   app.exit(1);
 });
-console.log(`[desktop] serving ${DIST} + /pty /api /oc /browser on ${BASE}`);
+console.log(`[desktop] serving ${DIST} + /api /oc /browser on ${BASE}`);
 
 // ─── Windows ────────────────────────────────────────────────────────────────
 let mainWin: BrowserWindow | null = null;

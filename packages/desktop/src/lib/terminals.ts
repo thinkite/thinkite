@@ -1,62 +1,71 @@
 import { createAtom } from "@tanstack/store";
+import { ocClient } from "./oc";
 
-// Each chat session's terminals, as tabs. The shells live in the main
-// process (server/pty.ts) and outlive a renderer reload, so the tab list is
-// kept in localStorage to re-attach the same shells after one. A terminal's
-// pty name is the session id for the first, `<session id>-<n>` after it,
-// which is how the server finds all of a session's shells to end them.
+// Each chat session's terminals, as tabs. The shells live in Thinkite's own
+// server and end with the session, not with the window: a session's tabs
+// are read from there the first time its panel opens. A shell starts once
+// its tab is laid out, so that its first prompt fits.
 
 export const MAX_TERMINALS = 8;
 
+export interface TerminalTab {
+  /** Labels the tab. */
+  n: number;
+  /** The terminal on the server, once somebody asked for one. */
+  id?: Promise<string>;
+}
+
 export interface Terminals {
-  /** Tab order; numbers name the pty and label the tab. */
-  open: number[];
+  /** Tab order. */
+  open: readonly TerminalTab[];
   active: number;
 }
 
-const KEY = "thinkite:terminals";
+export const terminals = createAtom<Record<string, Terminals>>({});
 
-function load(): Record<string, Terminals> {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw === null ? {} : (JSON.parse(raw) as Record<string, Terminals>);
-  } catch {
-    return {};
-  }
-}
-
-export const terminals = createAtom<Record<string, Terminals>>(load());
-terminals.subscribe((all) => {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(all));
-  } catch {
-    // private window: tabs just don't survive a reload
-  }
-});
-
-/** The pty name of a session's terminal `n`. */
-export const ptyName = (sessionID: string, n: number) =>
-  n === 1 ? sessionID : `${sessionID}-${n}`;
-
-/** A session's tabs; one terminal until the user opens more. */
-export const terminalsOf = (
-  all: Record<string, Terminals>,
-  sessionID: string,
-): Terminals => all[sessionID] ?? { open: [1], active: 1 };
+const persistentPty = ocClient.raw.experimental.persistentPty;
 
 function update(sessionID: string, next: (t: Terminals) => Terminals) {
-  terminals.set((all) => ({
-    ...all,
-    [sessionID]: next(terminalsOf(all, sessionID)),
+  terminals.set((all) => {
+    const current = all[sessionID];
+    return current === undefined ? all : { ...all, [sessionID]: next(current) };
+  });
+}
+
+/** Read a session's tabs, unless they are known; one tab if it has none. */
+export async function loadTerminals(sessionID: string): Promise<void> {
+  if (terminals.get()[sessionID] !== undefined) return;
+  const found = await persistentPty.list({ sessionID });
+  const open: TerminalTab[] = found.map(({ id }, i) => ({
+    n: i + 1,
+    id: Promise.resolve(id),
   }));
+  if (open.length === 0) open.push({ n: 1 });
+  terminals.set((all) =>
+    all[sessionID] !== undefined
+      ? all
+      : { ...all, [sessionID]: { open, active: open.length } },
+  );
+}
+
+/** The terminal of a tab. The first to ask starts its shell. */
+export function terminalOf(
+  sessionID: string,
+  tab: TerminalTab,
+  size: { cols: number; rows: number },
+): Promise<string> {
+  tab.id ??= persistentPty
+    .create({ sessionID, args: [], title: `Terminal ${tab.n}`, env: {}, size })
+    .then(({ id }) => id);
+  return tab.id;
 }
 
 /** Open a new terminal after the others and switch to it. */
 export function openTerminal(sessionID: string) {
   update(sessionID, (t) => {
     if (t.open.length >= MAX_TERMINALS) return t;
-    const n = Math.max(0, ...t.open) + 1;
-    return { open: [...t.open, n], active: n };
+    const n = Math.max(0, ...t.open.map((tab) => tab.n)) + 1;
+    return { open: [...t.open, { n }], active: n };
   });
 }
 
@@ -67,28 +76,20 @@ export function selectTerminal(sessionID: string, n: number) {
 /** Drop a tab (its shell was ended or exited); the neighbour takes over. */
 export function dropTerminal(sessionID: string, n: number) {
   update(sessionID, (t) => {
-    const i = t.open.indexOf(n);
+    const i = t.open.findIndex((tab) => tab.n === n);
     if (i === -1) return t;
-    const open = t.open.filter((x) => x !== n);
+    const open = t.open.filter((tab) => tab.n !== n);
     const active =
-      t.active !== n ? t.active : (open[Math.min(i, open.length - 1)] ?? 0);
+      t.active !== n ? t.active : (open[Math.min(i, open.length - 1)]?.n ?? 0);
     return { open, active };
   });
 }
 
 /** Close a tab and end its shell. */
-export function closeTerminal(sessionID: string, n: number) {
-  void fetch(`/api/pty/kill?name=${ptyName(sessionID, n)}`, {
-    method: "POST",
-  }).catch(() => {});
-  dropTerminal(sessionID, n);
-}
-
-/** Forget a session's tabs (it was deleted or archived). */
-export function forgetTerminals(sessionID: string) {
-  terminals.set((all) => {
-    if (!(sessionID in all)) return all;
-    const { [sessionID]: _, ...rest } = all;
-    return rest;
-  });
+export function closeTerminal(sessionID: string, tab: TerminalTab) {
+  tab.id
+    ?.then((ptyID) => persistentPty.remove({ ptyID }))
+    // Never started, or ended by itself.
+    .catch(() => {});
+  dropTerminal(sessionID, tab.n);
 }

@@ -20,10 +20,7 @@
     "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; vp run -F '@thinkite/daemon...' build && vp build && electron-builder --mac --arm64 --publish always"
   },
   "dependencies": {
-    "@lydell/node-pty": "^1.2.0-beta.18",
     "@thinkite/daemon": "workspace:*",
-    "@xterm/addon-serialize": "0.15.0-beta.310",
-    "@xterm/headless": "6.1.0-beta.313",
     "electron-updater": "^6.8.11",
     "playwright-core": "1.66.0",
     "ws": "^8.23.1"

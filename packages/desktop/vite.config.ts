@@ -7,7 +7,7 @@ import pkg from "./package.json" with { type: "json" };
 
 // Anything resolved through `dependencies` is left as a runtime require()
 // instead of being inlined into dist-electron/index.js (menubar's recipe).
-// Native modules (@lydell/node-pty, @number0/iroh via the daemon) must
+// Native modules (@number0/iroh via the daemon) must
 // NOT be bundled — the bundler rewrites the .node require path and the
 // binary can't be found. External-by-name is also the property that lets a
 // daemon rebuild land without re-bundling the desktop main, and bun's
@@ -93,13 +93,12 @@ export default defineConfig({
     // Backend routes live on server/index.ts's fixed port; the renderer
     // uses relative URLs, so the dev server forwards them.
     proxy: {
-      "/pty": { target: "http://127.0.0.1:5199", ws: true },
       "/rpc": { target: "http://127.0.0.1:5199", ws: true },
       // Only the panel's socket comes this way; the extension and the
       // agent's client connect to the server's port itself.
       "/browser": { target: "http://127.0.0.1:5199", ws: true },
       "/api": { target: "http://127.0.0.1:5199" },
-      "/oc": { target: "http://127.0.0.1:5199" },
+      "/oc": { target: "http://127.0.0.1:5199", ws: true },
     },
   },
 });
