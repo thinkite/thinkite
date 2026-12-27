@@ -115,6 +115,8 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 - Models that the Rust SDK cannot reach are left out of the list.
 - Skills are not fetched from web addresses, and there are no references to other repositories.
 - Tool servers: one connection for each folder instead of a shared one; no MCP Apps, Skills or Events.
+- After a restart the model hears that the result of a background command is unknown and should be checked. opencode calls the
+  command cancelled, although it may have gone on if the server crashed.
 - Terminals are part of this program instead of `opencode-pty`, and have an interface of their own, described at the top of
   `src/http/terminal.rs`. Whoever opens one gets a picture of it and then its output; the last one to come can type. They end together
   with this server.

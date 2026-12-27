@@ -24,7 +24,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -37,6 +36,11 @@
           "id": "call_t0n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -59,11 +63,6 @@
             "shellID": "sh#1",
             "pid": "<pid>"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -83,7 +82,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#3",
@@ -93,7 +93,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -122,15 +121,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#4",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#5",
@@ -148,7 +148,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -161,6 +160,11 @@
           "id": "call_t2n0",
           "name": "subagent",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -179,11 +183,6 @@
             "status": "running",
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -203,7 +202,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#7",
@@ -213,7 +213,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -242,44 +241,45 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#8",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#9",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "<background-result kind=\"shell\" id=\"sh#1\" state=\"unknown\" command=\"sleep 300\">\nThe server restarted while this command was running, so its result is unknown. It was probably stopped, but it may also have finished or still be running. Check before you run it again.\n</background-result>",
+        "description": "sleep 300",
         "metadata": {
          "source": "shell",
          "shellID": "sh#1",
          "jobID": "sh#1",
-         "state": "cancelled"
+         "state": "unknown"
         },
-        "time": {
-         "created": "<time>"
-        },
-        "text": "<background-result kind=\"shell\" id=\"sh#1\" state=\"cancelled\" command=\"sleep 300\">\nCommand cancelled because the server restarted\n</background-result>",
-        "description": "sleep 300",
         "type": "synthetic"
        },
        {
         "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Slow\">\nYou said: The server restarted while you were working. Continue from where you left off wi\n</background-result>",
+        "description": "Slow",
         "metadata": {
          "source": "subagent",
          "childID": "ses#2",
          "agent": "General",
          "state": "completed"
         },
-        "time": {
-         "created": "<time>"
-        },
-        "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Slow\">\nYou said: The server restarted while you were working. Continue from where you left off wi\n</background-result>",
-        "description": "Slow",
         "type": "synthetic"
        },
        {
@@ -290,7 +290,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -319,15 +318,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#12",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -357,7 +357,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "general",
         "model": {
          "id": "fake",
@@ -370,6 +369,11 @@
           "id": "call_t0n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -379,11 +383,6 @@
             "type": "aborted",
             "message": "Tool execution interrupted: shell"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -394,18 +393,19 @@
         "error": {
          "type": "aborted",
          "message": "Step interrupted"
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#15",
-        "metadata": {
-         "notice": "restart"
-        },
         "time": {
          "created": "<time>"
         },
         "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
         "description": "Continuing after restart",
+        "metadata": {
+         "notice": "restart"
+        },
         "type": "synthetic"
        },
        {
@@ -416,7 +416,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "general",
         "model": {
          "id": "fake",
@@ -445,15 +444,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#17",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -938,14 +938,14 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
-     "metadata": {
-      "notice": "restart"
-     },
      "time": {
       "created": "<time>"
      },
      "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
-     "description": "Continuing after restart"
+     "description": "Continuing after restart",
+     "metadata": {
+      "notice": "restart"
+     }
     }
    },
    {
@@ -956,17 +956,17 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "<background-result kind=\"shell\" id=\"sh#1\" state=\"unknown\" command=\"sleep 300\">\nThe server restarted while this command was running, so its result is unknown. It was probably stopped, but it may also have finished or still be running. Check before you run it again.\n</background-result>",
+     "description": "sleep 300",
      "metadata": {
       "source": "shell",
       "shellID": "sh#1",
       "jobID": "sh#1",
-      "state": "cancelled"
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "<background-result kind=\"shell\" id=\"sh#1\" state=\"cancelled\" command=\"sleep 300\">\nCommand cancelled because the server restarted\n</background-result>",
-     "description": "sleep 300"
+      "state": "unknown"
+     }
     }
    },
    {
@@ -977,17 +977,17 @@
     "time_created": "<time>",
     "time_updated": "<time>",
     "data": {
+     "time": {
+      "created": "<time>"
+     },
+     "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Slow\">\nYou said: The server restarted while you were working. Continue from where you left off wi\n</background-result>",
+     "description": "Slow",
      "metadata": {
       "source": "subagent",
       "childID": "ses#2",
       "agent": "General",
       "state": "completed"
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Slow\">\nYou said: The server restarted while you were working. Continue from where you left off wi\n</background-result>",
-     "description": "Slow"
+     }
     }
    },
    {
@@ -1099,6 +1099,11 @@
      "id": "call_t0n0",
      "name": "shell",
      "executed": false,
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     },
      "state": {
       "status": "completed",
       "input": {
@@ -1121,11 +1126,6 @@
        "shellID": "sh#1",
        "pid": "<pid>"
       }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
      }
     }
    },
@@ -1142,6 +1142,11 @@
      "id": "call_t0n0",
      "name": "shell",
      "executed": false,
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     },
      "state": {
       "status": "error",
       "input": {
@@ -1151,11 +1156,6 @@
        "type": "aborted",
        "message": "Tool execution interrupted: shell"
       }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
      }
     }
    },
@@ -1172,6 +1172,11 @@
      "id": "call_t2n0",
      "name": "subagent",
      "executed": false,
+     "time": {
+      "created": "<time>",
+      "ran": "<time>",
+      "completed": "<time>"
+     },
      "state": {
       "status": "completed",
       "input": {
@@ -1190,11 +1195,6 @@
        "status": "running",
        "truncated": false
       }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
      }
     }
    }

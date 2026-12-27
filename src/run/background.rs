@@ -19,6 +19,9 @@ use crate::session::message;
 use crate::shell::ending::{Ending, report};
 use crate::shell::{self, Info, Running, Status};
 
+const LEFT_BEHIND: &str = "The server restarted while this command was running, so its result is unknown. It was probably \
+                           stopped, but it may also have finished or still be running. Check before you run it again.";
+
 /// How much of the output of a user's command stays in the conversation.
 const MAX_OUTPUT: u64 = 1024 * 1024;
 
@@ -282,12 +285,12 @@ impl Engine {
         Ok(())
     }
 
-    /// Tells a session about a command that ended with the last server.
+    /// Tells a session about a command that the last server left behind. If that one crashed, the command may have gone on.
     pub(super) async fn tell_of_command(&self, job: &Job, shell: &str, command: &str) -> Result<()> {
         let id = &job.id;
-        let attributes = format!("kind=\"shell\" id=\"{id}\" state=\"cancelled\" command=\"{command}\"");
-        let text = job::result(&attributes, "Command cancelled because the server restarted");
-        let metadata = json!({"source": "shell", "shellID": shell, "jobID": id, "state": "cancelled"});
+        let attributes = format!("kind=\"shell\" id=\"{id}\" state=\"unknown\" command=\"{command}\"");
+        let text = job::result(&attributes, LEFT_BEHIND);
+        let metadata = json!({"source": "shell", "shellID": shell, "jobID": id, "state": "unknown"});
         let message =
             Note { id: Some(job.notice.clone()), description: Some(command.to_owned()), ..Note::new(text, metadata) };
         let job = job.clone();
