@@ -15781,16 +15781,16 @@
       {
        "_tag": "namespace",
        "path": [
-        "my_shapes"
+        "harness"
        ],
-       "text": "- my_shapes"
+       "text": "- harness // Tools for reading MCP resources."
       },
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "my_shapes"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- my_shapes"
       }
      ]
     }

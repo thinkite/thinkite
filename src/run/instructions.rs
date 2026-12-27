@@ -108,7 +108,7 @@ pub async fn read(turn: &Turn) -> Result<Parts> {
     let scripted = turn.offered.iter().filter(|tool| !tool.direct);
     let mut spaces: BTreeMap<_, _> = scripted.map(|tool| (tool.namespace(), String::new())).collect();
     if ![LIST, READ].iter().all(|name| never(&turn.rules, name)) {
-        spaces.insert("thinkite".to_owned(), " // Tools for reading MCP resources.".to_owned());
+        spaces.insert("harness".to_owned(), " // Tools for reading MCP resources.".to_owned());
     }
     let block = |(name, about)| json!({"_tag": "namespace", "path": [name], "text": format!("- {name}{about}")});
     let header = include_str!("../agent/prompt/codemode.txt").trim_end();

@@ -96,7 +96,7 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 ## Different from opencode on purpose
 
 - The model is told that it runs in Thinkite, and so are commands (`THINKITE`, `THINKITE_SESSION_ID`, `THINKITE_TERMINAL`, `AI_AGENT`)
-  and providers that ask which program it is. Tools for the resources of tool servers are called `thinkite_…`. Settings keep the
+  and providers that ask which program it is. Tools for the resources of tool servers are called `harness_…`. Settings keep the
   names of opencode.
 - There are no skills about opencode itself (`opencode` and `report`).
 - Settings in the format of opencode 1 are not read, except `small_model`.

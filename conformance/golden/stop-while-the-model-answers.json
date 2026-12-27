@@ -110,9 +110,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "harness"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- harness // Tools for reading MCP resources."
       }
      ]
     }

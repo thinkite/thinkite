@@ -110,7 +110,7 @@ impl Catalog {
     pub fn new(turn: &Turn) -> Self {
         let resources = [("list_mcp_resources", LIST, Scripted::List), ("read_mcp_resource", READ, Scripted::Read)];
         let resources = resources.into_iter().filter(|(_, id, _)| !never(&turn.rules, id));
-        let resources = resources.map(|(name, _, tool)| ("thinkite".to_owned(), name.to_owned(), tool));
+        let resources = resources.map(|(name, _, tool)| ("harness".to_owned(), name.to_owned(), tool));
         let offered = turn.offered.iter().filter(|tool| !tool.direct);
         let offered = offered.map(|tool| (tool.namespace(), tool.short_name(), Scripted::Offered(tool.clone())));
         // Of two tools with the same name the last one counts.

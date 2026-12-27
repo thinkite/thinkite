@@ -1909,16 +1909,16 @@
       {
        "_tag": "namespace",
        "path": [
-        "panel"
+        "harness"
        ],
-       "text": "- panel"
+       "text": "- harness // Tools for reading MCP resources."
       },
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "panel"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- panel"
       }
      ]
     }
@@ -1931,9 +1931,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "harness"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- harness // Tools for reading MCP resources."
       }
      ]
     }

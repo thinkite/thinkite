@@ -981,19 +981,6 @@
      },
      {
       "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#7",
-       "ordinal": 0,
-       "delta": "<words>"
-      }
-     },
-     {
-      "created": "<time>",
       "type": "session.text.ended",
       "location": {
        "directory": "<root>/project"
@@ -1404,9 +1391,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "harness"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- harness // Tools for reading MCP resources."
       }
      ]
     }

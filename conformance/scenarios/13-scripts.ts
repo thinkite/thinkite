@@ -49,8 +49,8 @@ export default [
     await run("and calls them", 'const s = tools.my_shapes; return [await s.list_users({}), await s.json(), await s.plain({}), await s.empty({}), await s.picture({}), await s["delete-issue"]({ id: "4" }), await tools["my_shapes.echo"]({ value: { b: 1, a: [null] } })]')
     await run("and they fail", 'try { await tools.my_shapes.fails({}) } catch (e) { return [e.name, e.message, String(e), e instanceof Error] }')
     await run("with values JSON does not have", 'const e = tools.my_shapes.echo; const out = []; for (const value of [new Date(0), new Set([1, 2]), new Map([[1, 2]]), /x/, NaN, undefined, () => 1, new URL("http://a.test/b"), new Error("no"), [undefined, 1], Promise.resolve(3), new Uint8Array(2), new Uint8Array(2).buffer, new Float32Array(2), 10n]) try { out.push(await e({ value })) } catch (x) { out.push(x.message) } return out')
-    await run("resources", 'return [await tools.thinkite.list_mcp_resources({}), await tools.thinkite.read_mcp_resource({ server: "my shapes", uri: "note://one" })]')
-    await t.step("a resource that is not there", async () => { await t.say(id, code('return await tools.thinkite.read_mcp_resource({ server: "nobody", uri: "note://one" })')); await t.idle(id) })
+    await run("resources", 'return [await tools.harness.list_mcp_resources({}), await tools.harness.read_mcp_resource({ server: "my shapes", uri: "note://one" })]')
+    await t.step("a resource that is not there", async () => { await t.say(id, code('return await tools.harness.read_mcp_resource({ server: "nobody", uri: "note://one" })')); await t.idle(id) })
     await t.step("a tool for scripts called without one", async () => { await t.say(id, "DO my_shapes_json {}"); await t.idle(id) })
   }, shapes),
 

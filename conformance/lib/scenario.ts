@@ -133,7 +133,12 @@ export class Context {
         }
         else merged.push(event)
       }
-      const named = merged.map((e) => this.names.value(e))
+      // How many pieces of a slow reply arrive before it is stopped is a matter of time: only the first one counts.
+      const pieces = new Set<string>()
+      const named = merged.map((e) => this.names.value(e)).filter((e) => {
+        const text = JSON.stringify(e)
+        return !text.includes('"delta":"<words>"') || (!pieces.has(text) && pieces.add(text))
+      })
       out[owner ? this.names.text(owner) : "server"] = owner ? named : named.map((e) => JSON.stringify(e)).sort().map((e) => JSON.parse(e))
     }
     return out

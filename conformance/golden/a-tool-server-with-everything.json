@@ -4303,7 +4303,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO thinkite_list_mcp_resources {}"
+      "text": "DO harness_list_mcp_resources {}"
      },
      "status": 200,
      "got": {
@@ -4315,7 +4315,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO thinkite_list_mcp_resources {}"
+        "text": "DO harness_list_mcp_resources {}"
        },
        "delivery": "steer"
       }
@@ -4336,7 +4336,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO thinkite_list_mcp_resources {}"
+         "text": "DO harness_list_mcp_resources {}"
         },
         "delivery": "steer"
        }
@@ -4425,7 +4425,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#26",
        "id": "call_t16n0",
-       "name": "thinkite_list_mcp_resources"
+       "name": "harness_list_mcp_resources"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -4499,7 +4499,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<tool-repair>\nthinkite_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.thinkite.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
+         "text": "<tool-repair>\nharness_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.harness.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
         },
         {
          "type": "text",
@@ -4743,7 +4743,7 @@
         },
         {
          "role": "user",
-         "content": "DO thinkite_list_mcp_resources {}"
+         "content": "DO harness_list_mcp_resources {}"
         }
        ]
       },
@@ -4759,7 +4759,7 @@
            "id": "call_t16n0",
            "type": "function",
            "function": {
-            "name": "thinkite_list_mcp_resources",
+            "name": "harness_list_mcp_resources",
             "arguments": "{}"
            }
           }
@@ -4768,7 +4768,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t16n0",
-         "content": "<tool-repair>\nthinkite_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.thinkite.list_mcp_resources(input). Call it there next time.\n</tool-repair>\n{\"resources\":[{\"server\":\"gear\",\"name\":\"one\",\"uri\":\"note://one\",\"description\":\"The first\",\"mimeType\":\"text/plain\"},{\"server\":\"gear\",\"name\":\"two\",\"uri\":\"note://two\"}],\"templates\":[{\"server\":\"gear\",\"name\":\"any\",\"uriTemplate\":\"note://{name}\"}]}"
+         "content": "<tool-repair>\nharness_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.harness.list_mcp_resources(input). Call it there next time.\n</tool-repair>\n{\"resources\":[{\"server\":\"gear\",\"name\":\"one\",\"uri\":\"note://one\",\"description\":\"The first\",\"mimeType\":\"text/plain\"},{\"server\":\"gear\",\"name\":\"two\",\"uri\":\"note://two\"}],\"templates\":[{\"server\":\"gear\",\"name\":\"any\",\"uriTemplate\":\"note://{name}\"}]}"
         }
        ]
       }
@@ -4782,7 +4782,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+      "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
      },
      "status": 200,
      "got": {
@@ -4794,7 +4794,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+        "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
        },
        "delivery": "steer"
       }
@@ -4815,7 +4815,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+         "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
         },
         "delivery": "steer"
        }
@@ -4904,7 +4904,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#29",
        "id": "call_t18n0",
-       "name": "thinkite_read_mcp_resource"
+       "name": "harness_read_mcp_resource"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -4981,7 +4981,7 @@
        "content": [
         {
          "type": "text",
-         "text": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
+         "text": "<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
         },
         {
          "type": "text",
@@ -5225,7 +5225,7 @@
         },
         {
          "role": "user",
-         "content": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+         "content": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
         }
        ]
       },
@@ -5241,7 +5241,7 @@
            "id": "call_t18n0",
            "type": "function",
            "function": {
-            "name": "thinkite_read_mcp_resource",
+            "name": "harness_read_mcp_resource",
             "arguments": "{\"server\":\"gear\",\"uri\":\"note://one\"}"
            }
           }
@@ -5250,7 +5250,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t18n0",
-         "content": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n{\"server\":\"gear\",\"uri\":\"note://one\",\"contents\":[{\"type\":\"text\",\"uri\":\"note://one\",\"text\":\"the note\",\"mimeType\":\"text/plain\"}]}"
+         "content": "<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n{\"server\":\"gear\",\"uri\":\"note://one\",\"contents\":[{\"type\":\"text\",\"uri\":\"note://one\",\"text\":\"the note\",\"mimeType\":\"text/plain\"}]}"
         }
        ]
       }
@@ -5264,7 +5264,7 @@
     {
      "do": "POST /api/session/ses#1/prompt",
      "send": {
-      "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+      "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
      },
      "status": 200,
      "got": {
@@ -5276,7 +5276,7 @@
        },
        "type": "user",
        "payload": {
-        "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+        "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
        },
        "delivery": "steer"
       }
@@ -5297,7 +5297,7 @@
        "item": {
         "type": "user",
         "payload": {
-         "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+         "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
         },
         "delivery": "steer"
        }
@@ -5386,7 +5386,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#32",
        "id": "call_t20n0",
-       "name": "thinkite_read_mcp_resource"
+       "name": "harness_read_mcp_resource"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -5462,7 +5462,7 @@
        "id": "call_t20n0",
        "error": {
         "type": "unknown",
-        "message": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
+        "message": "<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
        },
        "executed": false
       },
@@ -5586,7 +5586,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#33",
        "ordinal": 0,
-       "delta": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
+       "delta": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nharness_read_mcp_resource is a Code Mode tool, so this ran"
       }
      },
      {
@@ -5599,7 +5599,7 @@
        "sessionID": "ses#1",
        "assistantMessageID": "msg#33",
        "ordinal": 0,
-       "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
+       "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nharness_read_mcp_resource is a Code Mode tool, so this ran"
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -5698,7 +5698,7 @@
         },
         {
          "role": "user",
-         "content": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+         "content": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
         }
        ]
       },
@@ -5714,7 +5714,7 @@
            "id": "call_t20n0",
            "type": "function",
            "function": {
-            "name": "thinkite_read_mcp_resource",
+            "name": "harness_read_mcp_resource",
             "arguments": "{\"server\":\"gear\",\"uri\":\"note://none\"}"
            }
           }
@@ -5723,7 +5723,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t20n0",
-         "content": "{\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\\n</tool-repair>\\n\\nno such thing\"},\"content\":[]}"
+         "content": "{\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\\n</tool-repair>\\n\\nno such thing\"},\"content\":[]}"
         }
        ]
       }
@@ -5995,7 +5995,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
+         "content": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nharness_read_mcp_resource is a Code Mode tool, so this ran"
         },
         {
          "role": "user",
@@ -8547,9 +8547,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "harness"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- harness // Tools for reading MCP resources."
       }
      ]
     }
@@ -10200,7 +10200,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO thinkite_list_mcp_resources {}"
+     "text": "DO harness_list_mcp_resources {}"
     }
    },
    {
@@ -10214,7 +10214,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
+     "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"
     }
    },
    {
@@ -10228,7 +10228,7 @@
      "time": {
       "created": "<time>"
      },
-     "text": "DO thinkite_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
+     "text": "DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"
     }
    },
    {
@@ -10554,7 +10554,7 @@
     "time_updated": "<time>",
     "data": {
      "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nthinkite_read_mcp_resource is a Code Mode tool, so this ran"
+     "text": "Tool said: {\"error\":{\"type\":\"unknown\",\"message\":\"<tool-repair>\\nharness_read_mcp_resource is a Code Mode tool, so this ran"
     }
    },
    {
@@ -10767,7 +10767,7 @@
     "data": {
      "type": "tool",
      "id": "call_t16n0",
-     "name": "thinkite_list_mcp_resources",
+     "name": "harness_list_mcp_resources",
      "executed": false,
      "state": {
       "status": "completed",
@@ -10775,7 +10775,7 @@
       "content": [
        {
         "type": "text",
-        "text": "<tool-repair>\nthinkite_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.thinkite.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
+        "text": "<tool-repair>\nharness_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.harness.list_mcp_resources(input). Call it there next time.\n</tool-repair>"
        },
        {
         "type": "text",
@@ -10804,7 +10804,7 @@
     "data": {
      "type": "tool",
      "id": "call_t18n0",
-     "name": "thinkite_read_mcp_resource",
+     "name": "harness_read_mcp_resource",
      "executed": false,
      "state": {
       "status": "completed",
@@ -10815,7 +10815,7 @@
       "content": [
        {
         "type": "text",
-        "text": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
+        "text": "<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\n</tool-repair>"
        },
        {
         "type": "text",
@@ -10844,7 +10844,7 @@
     "data": {
      "type": "tool",
      "id": "call_t20n0",
-     "name": "thinkite_read_mcp_resource",
+     "name": "harness_read_mcp_resource",
      "executed": false,
      "state": {
       "status": "error",
@@ -10854,7 +10854,7 @@
       },
       "error": {
        "type": "unknown",
-       "message": "<tool-repair>\nthinkite_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.thinkite.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
+       "message": "<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"
       }
      },
      "time": {

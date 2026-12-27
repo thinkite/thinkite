@@ -15,8 +15,8 @@ use crate::permission::{Wish, never};
 use crate::run::Turn;
 use crate::session::message::{Content, Problem};
 
-pub const LIST: &str = "thinkite_list_mcp_resources";
-pub const READ: &str = "thinkite_read_mcp_resource";
+pub const LIST: &str = "harness_list_mcp_resources";
+pub const READ: &str = "harness_read_mcp_resource";
 
 /// A model can look at these.
 const SEEN: [&str; 5] = ["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"];
@@ -43,8 +43,8 @@ impl Scripted {
     pub fn expression(&self) -> String {
         match self {
             Self::Offered(tool) => tool.expression(),
-            Self::List => "tools.thinkite.list_mcp_resources".to_owned(),
-            Self::Read => "tools.thinkite.read_mcp_resource".to_owned(),
+            Self::List => "tools.harness.list_mcp_resources".to_owned(),
+            Self::Read => "tools.harness.read_mcp_resource".to_owned(),
         }
     }
 

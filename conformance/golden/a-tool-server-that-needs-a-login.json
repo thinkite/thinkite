@@ -1002,16 +1002,16 @@
       {
        "_tag": "namespace",
        "path": [
-        "remote"
+        "harness"
        ],
-       "text": "- remote"
+       "text": "- harness // Tools for reading MCP resources."
       },
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "remote"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- remote"
       }
      ]
     }

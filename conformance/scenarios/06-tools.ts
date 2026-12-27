@@ -46,9 +46,9 @@ export default [
     })
     await t.step("a question nobody answers", async () => { await t.say(id, "DO gear_ask {}"); await t.call("DELETE", t.at(`/api/session/global/form/${await form()}`)); await t.idle(id) })
     await t.step("a page to visit", async () => { await t.say(id, "DO gear_visit {}"); await form(); await t.call("GET", t.at("/api/form")); await t.idle(id) })
-    await run("the lists of the servers", "thinkite_list_mcp_resources {}")
-    await run("something the server has", 'thinkite_read_mcp_resource {"server":"gear","uri":"note://one"}')
-    await run("something it does not have", 'thinkite_read_mcp_resource {"server":"gear","uri":"note://none"}')
+    await run("the lists of the servers", "harness_list_mcp_resources {}")
+    await run("something the server has", 'harness_read_mcp_resource {"server":"gear","uri":"note://one"}')
+    await run("something it does not have", 'harness_read_mcp_resource {"server":"gear","uri":"note://none"}')
     await t.step("prompts are commands", async () => {
       t.note("commands", (await t.quiet("GET", t.at("/api/command"))).filter((c: any) => c.name.startsWith("gear")))
       await t.call("POST", `/api/session/${id}/command`, { name: "gear:greet", text: "" })

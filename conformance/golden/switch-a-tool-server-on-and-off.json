@@ -1423,16 +1423,16 @@
       {
        "_tag": "namespace",
        "path": [
-        "local"
+        "harness"
        ],
-       "text": "- local"
+       "text": "- harness // Tools for reading MCP resources."
       },
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "local"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- local"
       }
      ]
     }
@@ -1445,9 +1445,9 @@
       {
        "_tag": "namespace",
        "path": [
-        "thinkite"
+        "harness"
        ],
-       "text": "- thinkite // Tools for reading MCP resources."
+       "text": "- harness // Tools for reading MCP resources."
       }
      ]
     }
