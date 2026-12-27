@@ -396,8 +396,7 @@ impl Logins {
     fn find(&self, integration: &str, id: &str) -> Result<Arc<Attempt>> {
         let attempts = self.0.lock().unwrap();
         let found = attempts.get(id).filter(|attempt| attempt.integration == integration).cloned();
-        let missing =
-            || Error::AttemptNotFound { integration: integration.to_owned(), id: id.to_owned(), kind: "OAuth" };
+        let missing = || Error::AttemptNotFound { integration: integration.to_owned(), id: id.to_owned() };
         found.ok_or_else(missing)
     }
 

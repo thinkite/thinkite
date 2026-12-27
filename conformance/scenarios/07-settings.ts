@@ -118,17 +118,11 @@ export default [
       await connect("nobody", "key", { key: "x" }); await connect("deepseek", "key", {}); await connect("deepseek", "key", { key: "x", answer: { a: "b" } })
       await connect("azure", "key", { key: "x" }); await connect("azure", "key", { key: "x", answer: { resourceName: "models", other: "y" } })
       await connect("amazon-bedrock", "external", { methodID: "aws-profile", answer: { profile: " " } })
-      await connect("deepseek", "command", { methodID: "login" }); await connect("nobody", "command", { methodID: "login" })
-      await t.call("GET", t.at("/api/integration/deepseek/connect/command/con_1")); await t.call("DELETE", t.at("/api/integration/deepseek/connect/command/con_1"))
     })
     await t.step("an account with a form", async () => {
       await connect(t, "azure", { key: "sk-azure", answer: { resourceName: "models" } })
       await t.server.until("its models", async () => (await t.quiet("GET", t.at("/api/provider"))).some((p: any) => p.id === "azure"))
       t.note("connections", await connections("azure")); await t.call("GET", t.at("/api/provider/azure"))
-    })
-    await t.step("a login by command", async () => {
-      const base = "/api/integration/deepseek/connect/command", none = `con_${"0".repeat(12)}${"a".repeat(14)}`
-      await t.call("POST", t.at(base), { methodID: "nothing" }); await t.call("GET", t.at(`${base}/${none}`)); await t.call("DELETE", t.at(`${base}/${none}`))
     })
   }),
 
@@ -151,7 +145,6 @@ export default [
       const { status, body } = await t.server.fetch("POST", t.at("/api/plugin/check"), {})
       t.note("checked", { status, plugins: body.data.filter((p: any) => p.source.type !== "builtin") })
       await t.call("POST", t.at("/api/plugin/check"), { target: "no-such-plugin" })
-      await t.call("POST", t.at("/api/plugin/update"), { targets: [] }); await t.call("POST", t.at("/api/plugin/update"), { targets: ["no-such-plugin"] })
     })
     await t.step("search without a provider", async () => { await t.call("POST", t.at("/api/websearch"), { query: "x", providerID: "nobody" }); await t.call("POST", t.at("/api/websearch"), {}) })
   }),

@@ -90,7 +90,6 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/config", patch(config::update))
         .route("/api/info", get(server::info))
         .route("/api/event", get(server::events))
-        .route("/api/experimental/migration/v1", get(server::migration))
         .route("/api/session", get(session::list).post(session::create))
         .route("/api/session/active", get(conversation::active))
         .route("/api/experimental/session/import", post(session::import))
@@ -155,20 +154,12 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/command", get(place::commands))
         .route("/api/websearch", post(account::search))
         .route("/api/websearch/provider", get(account::search_providers))
-        .route("/api/experimental/flag", get(place::flags))
-        .route("/api/reference", get(place::references))
         .route("/api/plugin", get(place::plugins))
         .route("/api/plugin/check", post(place::check_plugins))
-        .route("/api/plugin/update", post(place::update_plugins))
         .route("/api/integration", get(account::integrations))
         .route("/api/integration/{item}", get(account::one_integration))
         .route("/api/integration/{item}/connect/key", post(account::connect_key))
         .route("/api/integration/{item}/connect/external", post(account::connect_external))
-        .route("/api/integration/{item}/connect/command", post(account::connect_command))
-        .route(
-            "/api/integration/{item}/connect/command/{attempt}",
-            get(account::command_attempt).delete(account::nothing_to_cancel),
-        )
         .route("/api/integration/{item}/connect/oauth", post(account::connect_oauth))
         .route(
             "/api/integration/{item}/connect/oauth/{attempt}",

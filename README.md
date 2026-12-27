@@ -90,7 +90,7 @@ The aim is that it behaves the same, apart from [what is different on purpose](#
 for differences. They do not prove that there are none, so please report what you find.
 
 94 scenarios were recorded with a trimmed copy of the original server, and have to give the same replies, events, model input and
-database rows here. 94 more were recorded with the released opencode 2.6.7, for what the copy says nothing about: old data, single
+database rows here. 73 more were recorded with the released opencode 2.6.7, for what the copy says nothing about: single
 models, settings, and what goes wrong. Other tests click at random and at the same moment, and stop the server in between. How to run
 them is in [`conformance/`](conformance), and how the program is built in [`CODE.md`](CODE.md).
 
@@ -102,7 +102,9 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
   policies, its models are left out too, because they are not enforced here.
 - A session's folder given as a relative path is taken as is; opencode fails with status 500.
 - Event feeds are not compressed.
-- Pictures and other attachments stay in the message. opencode can keep them in files of their own; those are read.
+- Pictures and other attachments always stay in the message; opencode can keep them in files of their own. A conversation that names
+  such a file cannot be imported, nor one with messages in the form of older versions of opencode, or with a summary that only the
+  model of its provider understands.
 - Providers that offer to sum up a conversation themselves are not asked to; the model always writes the summary.
 - A session that is being deleted refuses new messages. In opencode they start a new turn, which the deletion waits for.
 - Logins with a subscription or a browser are not there: ChatGPT, GitHub Copilot, xAI, GitLab, DigitalOcean, Google AI

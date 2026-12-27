@@ -78,8 +78,6 @@ export const allow = { permissions: [{ action: "*", resource: "*", effect: "allo
 
 export const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
-export const hash = (n: string) => n.repeat(64)
-
 export const env = (s: Server, values: Record<string, string>) => {
   const p = s.target.prefix
   ;(s as any).target = {

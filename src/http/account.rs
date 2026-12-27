@@ -155,25 +155,6 @@ pub async fn complete_oauth(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Only plugins of opencode bring programs that log in, and there are none here.
-pub async fn connect_command(
-    State(app): super::State,
-    Here(location): Here,
-    Item(id): Item,
-    input::Json(login): input::Json<Login>,
-) -> Result<Json<Value>> {
-    let integration = integration(&app, &location, id).await?;
-    Err(Error::MethodNotFound { integration: integration.id, method: login.method })
-}
-
-pub async fn command_attempt(Attempt { integration, id }: Attempt) -> Error {
-    Error::AttemptNotFound { integration, id, kind: "Command" }
-}
-
-pub async fn nothing_to_cancel() -> StatusCode {
-    StatusCode::NO_CONTENT
-}
-
 #[derive(Deserialize)]
 #[serde(rename = "object")]
 pub struct Rename {

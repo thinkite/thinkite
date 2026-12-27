@@ -62,16 +62,12 @@ fn waiting(row: &Row) -> rusqlite::Result<Waiting> {
 /// Everything that waits, oldest first.
 pub fn list(db: &Connection, session: &str) -> Result<Vec<Waiting>> {
     let mut statement = db.prepare_cached(&format!("{COLUMNS} WHERE session_id = ?1 ORDER BY enqueued_seq"))?;
-    let mut all: Vec<_> = statement.query_map([session], waiting)?.collect::<Result<_, _>>()?;
-    all.iter_mut().try_for_each(|waiting| super::stored::restore(db, &mut waiting.item.payload))?;
-    Ok(all)
+    Ok(statement.query_map([session], waiting)?.collect::<Result<_, _>>()?)
 }
 
 pub fn find(db: &Connection, id: &str) -> Result<Option<Waiting>> {
     let mut statement = db.prepare_cached(&format!("{COLUMNS} WHERE id = ?1"))?;
-    let mut found = statement.query_map([id], waiting)?.next().transpose()?;
-    found.iter_mut().try_for_each(|waiting| super::stored::restore(db, &mut waiting.item.payload))?;
-    Ok(found)
+    Ok(statement.query_map([id], waiting)?.next().transpose()?)
 }
 
 /// How much of the queue the agent may take. What steers it always takes.

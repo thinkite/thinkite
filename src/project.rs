@@ -208,7 +208,7 @@ fn store_folder(write: &mut Write, project: &Project, folder: &Path, strategy: O
 
     let mut sessions = write.prepare(
         "SELECT s.id, s.project_id, s.directory, p.worktree FROM session_v2 s JOIN project p ON p.id = s.project_id
-         WHERE s.project_id <> ?1 AND s.workspace_id IS NULL",
+         WHERE s.project_id <> ?1",
     )?;
     let rows = sessions.query_map([&project.id], |row| <(String, String, String, String)>::try_from(row))?;
     for row in rows {

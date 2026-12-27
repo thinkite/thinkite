@@ -5,7 +5,7 @@
 1. **Cut the original down first**, still in TypeScript: from 214 endpoints to 108. What is not needed does not have to be rewritten.
 2. **Record what it does**: scenarios with their replies, events, model input and database rows, 94 by now.
 3. **Rewrite it in Rust piece by piece**, until every recording gave the same result.
-4. **Compare with the released opencode as well**, because the copy that was cut down could be wrong too: 94 more checks.
+4. **Compare with the released opencode as well**, because the copy that was cut down could be wrong too: 73 more checks.
 5. **Look for what recordings cannot show**: random clicks, crashes, and stops at the worst moment.
 
 [`conformance/`](conformance) has all of these tests. Most of the code was written by Claude.
@@ -68,7 +68,7 @@ off, because it cannot tell it from the work of that run.
 cargo build && bun conformance/run.ts --prefix OC_SLIM --server "$PWD/target/debug/oc-slim serve --port {port}"
 ```
 
-All 94 scenarios give the same result. So do all 94 comparisons with the released opencode:
+All 94 scenarios give the same result. So do all 73 comparisons with the released opencode:
 
 ```bash
 bun conformance/official.ts "$PWD/target/debug/oc-slim serve --port {port}" OC_SLIM
@@ -86,7 +86,7 @@ Lines of the server without tests, comments and blank lines:
 |---|---|---|
 | opencode 2.6.7 | 143,000 | 32,000 |
 | The trimmed copy it was recorded with | 116,000 | 32,000 |
-| oc-slim | 31,000 | the official Rust one, as a crate |
+| oc-slim | 30,000 | the official Rust one, as a crate |
 
 This does not say that Rust takes less code. oc-slim does less: it has no plugins, no logins in the browser, and not everything that
 opencode does for single providers. The trimmed copy lost only what was easy to take out, and still has code that never runs. Both use

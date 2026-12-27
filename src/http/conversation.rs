@@ -95,7 +95,7 @@ pub async fn messages(State(app): super::State, Id(id): Id, Query(query): Query<
 /// What the model has in front of it.
 pub async fn context(State(app): super::State, Id(id): Id) -> Result<Json<Value>> {
     app.sessions.get(&id).await?;
-    Ok(Json(json!({"data": app.engine.db.read(move |db| message::current(db, &id, &message::Reader::Client)).await?})))
+    Ok(Json(json!({"data": app.engine.db.read(move |db| message::current(db, &id)).await?})))
 }
 
 pub async fn message(State(app): super::State, Id(id): Id, Message(message): Message) -> Result<Json<Value>> {

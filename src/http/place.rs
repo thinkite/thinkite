@@ -48,17 +48,6 @@ pub async fn projects(State(app): super::State, Query(query): Query<Archived>) -
     Ok(Json(app.engine.projects.list(query.archived == Some(Flag::True)).await?))
 }
 
-/// Experiments that clients would take part in. There are none here.
-pub async fn flags(Here(location): Here) -> Json<Value> {
-    let names = ["full_codemode", "mcp_apps", "sidebar_multi_select", "no_project"];
-    at(&location, serde_json::Map::from_iter(names.map(|name| (name.to_owned(), false.into()))))
-}
-
-/// Other repositories that opencode can offer to the model. This server has no such thing.
-pub async fn references(Here(location): Here) -> Json<Value> {
-    at(&location, json!([]))
-}
-
 /// What the agents in this folder may not do without being allowed to.
 pub async fn requests(State(app): super::State, Here(location): Here) -> Result<Json<Value>> {
     app.config.entries(&location.directory).await?;
@@ -124,21 +113,6 @@ pub async fn check_plugins(Here(location): Here, input::Json(check): input::Json
         }),
         None => Ok(at(&location, json!([]))),
     }
-}
-
-#[derive(Deserialize)]
-#[serde(rename = "object")]
-pub struct UpdatePlugins {
-    targets: Vec<String>,
-}
-
-pub async fn update_plugins(input::Json(update): input::Json<UpdatePlugins>) -> Result<StatusCode> {
-    if update.targets.is_empty() {
-        return Ok(StatusCode::NO_CONTENT);
-    }
-    let targets = update.targets.join(", ");
-    let message = format!("Plugin packages are not in the current server inventory: {targets}");
-    Err(Error::Invalid { message, kind: None, field: Some("targets") })
 }
 
 pub async fn forms(State(app): super::State, Here(location): Here) -> Result<Json<Value>> {

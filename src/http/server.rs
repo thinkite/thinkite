@@ -25,11 +25,6 @@ pub async fn info(State(app): super::State) -> Json<Value> {
     }))
 }
 
-/// How far opencode is with conversations of its first version. A server that uses its database starts only after that.
-pub async fn migration() -> Json<Value> {
-    Json(json!({"status": "completed"}))
-}
-
 /// Everything that happens from now on, or only the wanted `types`.
 pub async fn events(State(app): super::State, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();

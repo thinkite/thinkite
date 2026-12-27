@@ -170,7 +170,7 @@ fn tools(db: &Connection, from: i64, to: i64, project: Option<&str>, wanted: Too
     if wanted == Tools::None {
         return Ok(json!({"mode": "none"}));
     }
-    // Older answers keep their parts themselves.
+    // Imported answers keep their parts themselves.
     let query = format!(
         "WITH parts AS (
              SELECT part.data AS part FROM session_part part JOIN session_message message ON message.id = part.message_id

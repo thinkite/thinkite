@@ -86,7 +86,7 @@ pub async fn run(turn: &Turn, number: u32, nudges: &mut Nudges) -> Result<Outcom
     let mut may_shrink = 4;
     let mut may_compact = compaction::is_automatic(turn);
     let (reason, called, visible) = loop {
-        let (system, history) = load(turn, &model).await?;
+        let (system, history) = load(turn).await?;
         let context = Context { turn, model: &model, tools: &tools, system: &system, history: &history };
         let size = context.estimate();
         if context.is_full(size) {
@@ -182,7 +182,7 @@ pub async fn run(turn: &Turn, number: u32, nudges: &mut Nudges) -> Result<Outcom
         ),
         _ => {
             // Now that the session rests, there is time for it.
-            let (system, history) = load(turn, &model).await?;
+            let (system, history) = load(turn).await?;
             let context = Context { turn, model: &model, tools: &tools, system: &system, history: &history };
             turn.engine.ahead.prepare(&context, context.estimate());
             return Ok(Outcome::Done);
@@ -200,9 +200,9 @@ pub async fn run(turn: &Turn, number: u32, nudges: &mut Nudges) -> Result<Outcom
 }
 
 /// The system prompt and the conversation as the model gets them.
-async fn load(turn: &Turn, model: &Chosen) -> Result<(String, Vec<(String, Message)>)> {
-    let (session, reader) = (turn.log.session.clone(), model.reader());
-    let read = move |db: &_| Ok((instructions::system(db, &session)?, message::history(db, &session, &reader)?));
+async fn load(turn: &Turn) -> Result<(String, Vec<(String, Message)>)> {
+    let session = turn.log.session.clone();
+    let read = move |db: &_| Ok((instructions::system(db, &session)?, message::history(db, &session)?));
     turn.engine.db.read(read).await
 }
 

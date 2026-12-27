@@ -1,8 +1,7 @@
 //! The lines of a conversation. Rows hold everything but the ID and the kind; the parts of an answer have rows of
 //! their own, so that a long answer is not rewritten with every step.
 
-use opencode_ai as ai;
-use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
+use rusqlite::{Connection, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use serde_with::skip_serializing_none;
@@ -10,7 +9,7 @@ use serde_with::skip_serializing_none;
 use super::change::Trigger;
 use super::inbox::{Delivery, Item, Waiting};
 use super::instruction::{Hashes, State};
-use super::{Model, Tokens, live, plain, stored};
+use super::{Model, Tokens, live, plain};
 use crate::attachment::{Attachment, Mention};
 use crate::error::{Error, Result};
 use crate::project::Location;
@@ -77,12 +76,8 @@ pub enum Message {
         model: Model,
         previous: Option<Model>,
     },
-    /// Older versions of opencode put a skill into the conversation by itself.
-    Skill {
-        name: String,
-        text: String,
-    },
-    Shell(Box<Command>),
+    /// A command of the user. A note tells the model about it.
+    Shell,
     Assistant(Box<Assistant>),
     Compaction(Box<Compaction>),
     #[serde(other)]
@@ -115,24 +110,6 @@ pub struct UsedSkill {
     pub mention: Option<Mention>,
 }
 
-/// A command of the user.
-#[derive(Debug, Clone, Deserialize)]
-pub struct Command {
-    pub command: String,
-    #[serde(default)]
-    output: Value,
-    #[serde(default)]
-    metadata: Value,
-}
-
-impl Command {
-    /// What it printed. Nothing if a note tells the model about it, which only older versions of opencode did not do.
-    pub fn output(&self) -> Option<&str> {
-        let told = self.metadata["background"] == true;
-        (!told).then(|| self.output["output"].as_str().unwrap_or_default())
-    }
-}
-
 /// A summary that takes the place of everything before it.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Compaction {
@@ -140,8 +117,6 @@ pub struct Compaction {
     #[serde(default)]
     pub summary: String,
     metadata: Option<Value>,
-    #[serde(default)]
-    native: Value,
 }
 
 impl Compaction {
@@ -152,43 +127,6 @@ impl Compaction {
     /// The newest messages from before the summary, word for word.
     pub fn recent(&self) -> &str {
         self.metadata.as_ref().and_then(|metadata| metadata["recent"].as_str()).unwrap_or_default()
-    }
-
-    /// What opencode has noted about the subagents and the commands of the time, if it did.
-    pub fn noted(&self, what: &str) -> &[Value] {
-        self.metadata.as_ref().and_then(|metadata| metadata[what].as_array()).map(Vec::as_slice).unwrap_or_default()
-    }
-
-    /// Instead of a summary, some providers give messages that only their model can read.
-    pub fn window(&self) -> Option<Vec<ai::Message>> {
-        window(&self.native)
-    }
-}
-
-fn window(native: &Value) -> Option<Vec<ai::Message>> {
-    let mut messages = native.get("messages")?.clone();
-    messages.as_array_mut()?.iter_mut().for_each(stored::upgrade_native);
-    serde_json::from_value(messages).ok()
-}
-
-/// Who reads a conversation. What a provider has written for its own model is of no use to another one.
-#[derive(Debug, Clone)]
-pub enum Reader {
-    Client,
-    Model { model: Model, account: Option<String> },
-}
-
-impl Reader {
-    /// Whether this message says something to them.
-    fn understands(&self, message: &Value) -> bool {
-        if message["type"] != "compaction" || message["native"].get("messages").is_none() {
-            return true;
-        }
-        let Self::Model { model, account } = self else { return true };
-        message["model"]["providerID"] == *model.provider
-            && message["model"]["id"] == *model.id
-            && is_same_account(message["credentialID"].as_str(), account.as_deref())
-            && window(&message["native"]).is_some()
     }
 }
 
@@ -330,7 +268,7 @@ fn message(id: String, kind: String, mut data: Value, parts: Vec<Value>) -> Valu
     if let Some(fields) = data.as_object_mut() {
         fields.shift_insert(0, "id".to_owned(), id.into());
         if kind == "assistant" {
-            // Older answers keep their parts themselves.
+            // Imported answers keep their parts themselves.
             let content = fields.entry("content").or_insert_with(|| json!([]));
             let within = content.as_array_mut().map(std::mem::take).unwrap_or_default();
             *content = parts.into_iter().chain(within).collect();
@@ -354,46 +292,27 @@ fn select(db: &Connection, rest: &str, values: &[&dyn rusqlite::ToSql]) -> Resul
             "assistant" => parts.query_map([&id], |row| row.get(0))?.collect::<Result<_, _>>()?,
             _ => vec![],
         };
-        let mut whole = message(id, kind.clone(), row.get(2)?, content);
-        stored::upgrade(&kind, &mut whole);
-        stored::restore(db, &mut whole)?;
-        found.push((row.get(3)?, whole));
+        found.push((row.get(3)?, message(id, kind, row.get(2)?, content)));
     }
     Ok(found)
 }
 
-/// The conversation as it stands: the latest summary that the reader understands and everything after it. Notices about
-/// instructions that are part of the system prompt by now are left out.
-pub fn current(db: &Connection, session: &str, reader: &Reader) -> Result<Vec<Value>> {
+/// The conversation as it stands: the latest summary and everything after it. Notices about instructions that are part of
+/// the system prompt by now are left out.
+pub fn current(db: &Connection, session: &str) -> Result<Vec<Value>> {
     let epoch = State::load(db, session)?.map_or(i64::MAX, |state| state.epoch);
-    let mut end = i64::MAX;
-    let (summary, mut rows) = loop {
-        let summary: Option<i64> = db
-            .prepare_cached(
-                "SELECT MAX(seq) FROM session_message
-                 WHERE session_id = ?1 AND type = 'compaction' AND data ->> '$.status' = 'completed' AND seq < ?2",
-            )?
-            .query_row(params![session, end], |row| row.get(0))?;
-        if let Some(seq) = summary
-            && let Some((_, first)) = select(db, "WHERE session_id = ?1 AND seq = ?2", &[&session, &seq])?.pop()
-            && !reader.understands(&first)
-        {
-            end = seq;
-            continue;
-        }
-        let rows = select(
-            db,
-            "WHERE session_id = ?1 AND seq >= ?2
-             AND NOT (type = 'system' AND seq < ?3 AND data ->> '$.metadata.notice' IS 'instructions') ORDER BY seq",
-            &[&session, &summary.unwrap_or(0), &epoch],
-        )?;
-        break (summary, rows);
-    };
-    // The system prompt was written anew with each of them, even if this reader has to do without.
-    let written = |message: &Value| message["type"] == "compaction" && message["native"].get("messages").is_some();
-    let anew = rows.iter().rev().find(|(_, message)| message["status"] == "completed" && written(message));
-    let anew = anew.map_or(i64::MIN, |(seq, _)| *seq);
-    rows.retain(|(seq, message)| !(message["type"] == "system" && *seq < anew) && reader.understands(message));
+    let summary: Option<i64> = db
+        .prepare_cached(
+            "SELECT MAX(seq) FROM session_message
+             WHERE session_id = ?1 AND type = 'compaction' AND data ->> '$.status' = 'completed'",
+        )?
+        .query_row([session], |row| row.get(0))?;
+    let mut rows = select(
+        db,
+        "WHERE session_id = ?1 AND seq >= ?2
+         AND NOT (type = 'system' AND seq < ?3 AND data ->> '$.metadata.notice' IS 'instructions') ORDER BY seq",
+        &[&session, &summary.unwrap_or(0), &epoch],
+    )?;
     if summary.is_some()
         && let Some((seq, first)) = rows.first_mut()
         && let Some(keep) = first["metadata"]["keepID"].as_str()
@@ -412,12 +331,12 @@ pub fn current(db: &Connection, session: &str, reader: &Reader) -> Result<Vec<Va
 }
 
 /// What the model is told of the conversation.
-pub fn history(db: &Connection, session: &str, reader: &Reader) -> Result<Vec<(String, Message)>> {
+pub fn history(db: &Connection, session: &str) -> Result<Vec<(String, Message)>> {
     let typed = |value: Value| {
         let id = value["id"].as_str().unwrap_or_default().to_owned();
         Ok((id, serde_json::from_value(value)?))
     };
-    current(db, session, reader)?.into_iter().map(typed).collect()
+    current(db, session)?.into_iter().map(typed).collect()
 }
 
 /// One message the way clients see it.
@@ -532,11 +451,7 @@ pub fn exists(db: &Connection, id: &str) -> Result<bool> {
 /// The answer `id`, without its parts.
 pub fn assistant(db: &Connection, id: &str) -> Result<Option<Assistant>> {
     let data: Option<Value> = first(db, "SELECT data FROM session_message WHERE id = ?1 AND type = 'assistant'", id)?;
-    let current = data.map(|mut data| {
-        stored::upgrade("assistant", &mut data);
-        serde_json::from_value(data)
-    });
-    Ok(current.transpose()?)
+    Ok(data.map(serde_json::from_value).transpose()?)
 }
 
 /// The newest answer of the session.
@@ -557,15 +472,12 @@ fn first<T: serde::de::DeserializeOwned>(db: &Connection, query: &str, key: &str
     Ok(data.map(serde_json::from_value).transpose()?)
 }
 
-/// Stores a changed answer. Its parts stay where they are, also those that an older answer keeps itself.
+/// Stores a changed answer. Its parts stay where they are.
 pub fn update_assistant(db: &Connection, id: &str, assistant: &Assistant, now: i64) -> Result<()> {
     let mut data = serde_json::to_value(assistant)?;
     data["content"] = json!([]);
-    db.prepare_cached(
-        "UPDATE session_message SET data = json_set(?2, '$.content', json(COALESCE(data -> '$.content', '[]'))),
-         time_updated = ?3 WHERE id = ?1",
-    )?
-    .execute(params![id, data, now])?;
+    db.prepare_cached("UPDATE session_message SET data = ?2, time_updated = ?3 WHERE id = ?1")?
+        .execute(params![id, data, now])?;
     Ok(())
 }
 
@@ -592,11 +504,7 @@ pub fn part(db: &Connection, message: &str, kind: &str, call: Option<&str>) -> R
         .query_map(params![message, kind, call], |row| Ok((row.get(0)?, row.get(1)?)))?
         .next()
         .transpose()?;
-    let current = found.map(|(ordinal, mut data)| {
-        stored::upgrade_part(&mut data);
-        Ok((ordinal, serde_json::from_value(data)?))
-    });
-    current.transpose()
+    Ok(found.map(|(ordinal, data)| serde_json::from_value(data).map(|part| (ordinal, part))).transpose()?)
 }
 
 pub fn update_part(db: &Connection, message: &str, ordinal: i64, part: &Part, now: i64) -> Result<()> {
@@ -620,33 +528,15 @@ pub fn unfinished(db: &Connection, session: &str) -> Result<Vec<(String, Vec<Too
     )?;
     let mut found = vec![];
     for id in answers {
-        take_out(db, session, &id)?;
         let mut tools = vec![];
         for data in parts.query_map([&id], |row| row.get::<_, Value>(0))? {
-            let mut data = data?;
-            stored::upgrade_part(&mut data);
-            if let Part::Tool(tool) = serde_json::from_value(data)? {
+            if let Part::Tool(tool) = serde_json::from_value(data?)? {
                 tools.push(*tool);
             }
         }
         found.push((id, tools));
     }
     Ok(found)
-}
-
-/// Older answers hold their parts themselves. To change them they have to be where all others are.
-fn take_out(db: &Connection, session: &str, id: &str) -> Result<()> {
-    let query =
-        "SELECT data, time_created FROM session_message WHERE id = ?1 AND json_array_length(data, '$.content') > 0";
-    let row = db.prepare_cached(query)?.query_row([id], |row| <(Value, i64)>::try_from(row)).optional()?;
-    let Some((mut data, created)) = row else { return Ok(()) };
-    stored::upgrade("assistant", &mut data);
-    for part in data["content"].as_array_mut().into_iter().flatten() {
-        add_part(db, session, id, &serde_json::from_value(part.take())?, created)?;
-    }
-    let query = "UPDATE session_message SET data = json_set(data, '$.content', json('[]')) WHERE id = ?1";
-    db.prepare_cached(query)?.execute([id])?;
-    Ok(())
 }
 
 /// Summaries that nobody writes any more, the newest first.

@@ -78,13 +78,8 @@ fn message(message: &Message) -> u64 {
             };
             text(&user.text) + skills + attachment::pieces(&user.files).iter().map(piece).sum::<u64>()
         }
-        Message::Synthetic { text } | Message::System { text } | Message::Skill { text, .. } => self::text(text),
-        Message::Shell(shell) => shell.output().map_or(0, |output| text(&shell.command) + text(output) + 20),
+        Message::Synthetic { text } | Message::System { text } => self::text(text),
         Message::Moved { location } => text(&location.directory) + 10,
-        // Nobody can tell the size of what only the provider can read.
-        Message::Compaction(compaction) if compaction.window().is_some() => {
-            compaction.window().iter().flatten().map(|message| text(&message.text())).sum()
-        }
         Message::Compaction(compaction) => text(&compaction.summary) + text(compaction.recent()) + 50,
         Message::Assistant(answer) => {
             let said = |part: &Part| match part {
@@ -93,7 +88,7 @@ fn message(message: &Message) -> u64 {
             };
             answer.content.iter().map(said).sum::<u64>() + results(answer)
         }
-        Message::ModelSwitched { .. } | Message::Other => 0,
+        Message::Shell | Message::ModelSwitched { .. } | Message::Other => 0,
     }
 }
 

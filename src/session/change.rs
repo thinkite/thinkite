@@ -7,9 +7,8 @@ use serde_with::skip_serializing_none;
 
 use super::inbox::{self, Delivery, Item};
 use super::instruction::{self, Entry, Hashes, State};
-use super::media::{self, Gone};
 use super::message::{Content, Native, Problem};
-use super::{AgentId, Boundary, FOLDER, Metadata, Model, Revert, Rules, Tokens, fork, get, live, transcript};
+use super::{AgentId, Boundary, Metadata, Model, Revert, Rules, Tokens, fork, get, live, transcript};
 use crate::db::Write;
 use crate::error::Result;
 use crate::event::Event;
@@ -445,14 +444,7 @@ pub fn record(write: &mut Write, id: &str, location: Option<Location>, change: C
             )?;
         }
         Change::Renamed { title } => set(write, id, "title", title, now)?,
-        Change::Metadata { mut metadata } => {
-            let query = "SELECT metadata -> ?2 FROM session_v2 WHERE id = ?1";
-            let folder = write.query_row(query, params![id, format!("$.\"{FOLDER}\"")], |row| row.get(0))?;
-            if let Some(folder) = folder {
-                metadata.0.insert(FOLDER.to_owned(), folder);
-            }
-            set(write, id, "metadata", to_value(metadata)?, now)?;
-        }
+        Change::Metadata { metadata } => set(write, id, "metadata", to_value(metadata)?, now)?,
         Change::Permissions { permissions } => set(write, id, "permission", to_value(permissions)?, now)?,
         Change::Archived {} => set(write, id, "time_archived", now, now)?,
         Change::Unarchived {} => set(write, id, "time_archived", None::<i64>, now)?,
@@ -468,7 +460,6 @@ pub fn record(write: &mut Write, id: &str, location: Option<Location>, change: C
             write.execute("UPDATE session_v2 SET time_viewed = ?2 WHERE id = ?1", params![id, idle])?;
         }
         Change::Deleted {} => {
-            media::release(write, id, &Gone::All)?;
             write.execute("DELETE FROM session_v2 WHERE id = ?1", [id])?;
             write.execute("DELETE FROM event_sequence WHERE aggregate_id = ?1", [id])?;
         }
@@ -489,7 +480,7 @@ pub fn record(write: &mut Write, id: &str, location: Option<Location>, change: C
                 }),
             )?;
             write.execute(
-                "UPDATE session_v2 SET directory = ?2, path = ?3, project_id = ?4, workspace_id = NULL, time_updated = ?5
+                "UPDATE session_v2 SET directory = ?2, path = ?3, project_id = ?4, time_updated = ?5
                  WHERE id = ?1",
                 params![id, place.location.directory, place.subpath, place.project, now],
             )?;
@@ -507,19 +498,11 @@ pub fn record(write: &mut Write, id: &str, location: Option<Location>, change: C
             if let Some(waiting) = inbox::find(write, &item_id)? {
                 inbox::remove(write, &item_id)?;
                 if waiting.item.is_message() {
-                    // The files came with the waiting message, and are kept for as long as the message is there.
-                    for table in ["blob_ref_v2", "blob_ref"] {
-                        let place = format!("UPDATE {table} SET seq = ?3 WHERE session_id = ?1 AND message_id = ?2");
-                        write.execute(&place, params![id, item_id, seq])?;
-                    }
                     transcript::Line { id: item_id, ..line }.add(write, &waiting.item.kind, waiting.item.payload)?;
                 }
             }
         }
-        Change::Cancelled { id: item } => {
-            media::release(write, id, &Gone::One(&item))?;
-            inbox::remove(write, &item)?;
-        }
+        Change::Cancelled { id: item } => inbox::remove(write, &item)?,
         Change::DeliveryChanged { id, delivery } => inbox::deliver_as(write, &id, delivery)?,
 
         Change::Started {} => {
@@ -650,7 +633,6 @@ fn rest(write: &Write, line: &transcript::Line, outcome: &str, error: Option<Pro
 /// Deletes the message `to` and everything after it, and whatever was sent since then.
 fn rewind(write: &mut Write, id: &str, to: &str, now: i64) -> Result<()> {
     let (boundary, _) = super::message::one(write, id, to)?;
-    media::release(write, id, &Gone::From(boundary))?;
     // It needs the messages that are about to go.
     instruction::rewind(write, id, boundary)?;
     write.execute("DELETE FROM session_message WHERE session_id = ?1 AND seq >= ?2", params![id, boundary])?;

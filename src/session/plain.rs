@@ -20,13 +20,11 @@ pub fn text(message: &Message) -> Option<String> {
         }
         Message::Assistant(answer) => answer.content.iter().filter_map(part).collect::<Vec<_>>().join("\n"),
         Message::Synthetic { text } => format!("[Synthetic context]: {text}"),
-        Message::Skill { name, text } => format!("[Skill activated: {name}]\n{text}"),
-        Message::Shell(shell) => {
-            shell.output().map_or_else(String::new, |output| format!("[Shell]: {}\n{}", shell.command, cut(output)))
-        }
-        Message::System { .. } | Message::ModelSwitched { .. } | Message::Compaction(_) | Message::Other => {
-            String::new()
-        }
+        Message::Shell
+        | Message::System { .. }
+        | Message::ModelSwitched { .. }
+        | Message::Compaction(_)
+        | Message::Other => String::new(),
     };
     Some(text).filter(|text| !text.is_empty())
 }

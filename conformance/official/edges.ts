@@ -1,11 +1,10 @@
 // What a second reading of the code has found: two things at once, and data that is not quite right.
 import { Database } from "bun:sqlite"
 import fs from "node:fs"
-import path from "node:path"
 import { Context } from "../lib/scenario"
 import { remoteMcp } from "../lib/mcp"
 import { Server, sleep } from "../lib/server"
-import { allow, edit, fates, hash, inbox, look, PNG, type Probe, row, sh } from "./help"
+import { allow, edit, fates, inbox, look, PNG, type Probe, row, sh } from "./help"
 
 let remote: ReturnType<typeof remoteMcp>
 type Body = { messages: any[]; tools?: any[] }
@@ -79,16 +78,6 @@ const TOO_LONG = {
   },
 }
 
-/** Where a file is kept that belongs to messages. */
-const blobFile = (t: Context, name: string) =>
-  path.join(
-    t.server.home,
-    "data",
-    t.server.target.prefix === "OPENCODE" ? "opencode" : "oc-slim",
-    "blobs",
-    name.slice(0, 2),
-    name,
-  )
 /** The usual model, with something else about it. */
 const own = (s: Server, change: object) => ({
   fake: {
@@ -490,47 +479,6 @@ export const probes: Record<string, Probe> = {
       return JSON.stringify(t.model.asked[0]!.body).includes("RULE-FROM-A-FOLDER")
     },
   },
-  "a file of a message that waited": {
-    run: async (t) => {
-      const id = await t.session()
-      await t.say(id, "one")
-      await t.idle(id)
-      const p = await t.say(id, "two", {
-        delivery: "queue",
-        resume: false,
-        files: [{ uri: `data:image/png;base64,${PNG}`, name: "a.png" }],
-      })
-      await sleep(200)
-      const item = (await t.server.fetch("GET", `/api/session/${id}/inbox`)).body.data[0].id
-      const file = blobFile(t, hash("a"))
-      fs.mkdirSync(path.dirname(file), { recursive: true })
-      fs.writeFileSync(file, "abc")
-      await edit(t, (db) => {
-        const seq = row(db, "select max(seq) n from session_message where session_id=?", id)[0].n
-        const payload = JSON.parse(row(db, "select payload from session_inbox where id=?", item)[0].payload)
-        const { data: _, ...rest } = payload.files[0]
-        payload.files = [{ ...rest, uri: `media:${hash("a")}` }]
-        db.query("update session_inbox set payload=? where id=?").run(JSON.stringify(payload), item)
-        db.query("insert into blob_v2 (id,session_id,hash,mime,bytes,time_created,time_updated) values (?,?,?,?,?,?,?)")
-          .run("blob_1", id, hash("a"), "image/png", 1, 1, 1)
-        db.query("insert into blob_ref_v2 values (?,?,?,?)").run(id, item, "blob_1", seq)
-      })
-      await t.say(id, "three")
-      await sleep(500)
-      await t.idle(id)
-      const left = await inbox(t, id)
-      return look(t, (db) => ({
-        left,
-        messages: row(db, "select type from session_message where session_id=? order by seq", id).map((r) => r.type),
-        refs: row(
-          db,
-          "select r.message_id = ? own, (select m.seq from session_message m where m.id = r.message_id) = r.seq same from blob_ref_v2 r",
-          item,
-        ),
-        blobs: row(db, "select count(*) n from blob_v2")[0].n,
-      }))
-    },
-  },
   "a copy with parts that look alike": {
     run: async (t) => {
       const id = await t.session()
@@ -551,8 +499,6 @@ export const probes: Record<string, Probe> = {
         db.query("update session_message set seq = 11 where id=?").run(high.id)
         const now = Date.now()
         void tidy
-        db.query("insert into blob_v2 (id,session_id,hash,mime,bytes,time_created,time_updated) values (?,?,?,?,?,?,?)")
-          .run("blob_1", id, hash("a"), "image/png", 1, 1, 1)
         const part = (message: string, ordinal: number, data: object) =>
           db.query(
             "insert or replace into session_part (message_id, session_id, ordinal, type, call_id, time_created, time_updated, data) values (?,?,?,?,?,?,?,?)",

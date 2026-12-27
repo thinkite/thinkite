@@ -52,7 +52,7 @@ impl Engine {
             Err(_) => return Ok(()),
         };
         let id = log.session.clone();
-        let history = self.db.read(move |db| message::history(db, &id, &message::Reader::Client)).await?;
+        let history = self.db.read(move |db| message::history(db, &id)).await?;
         let Some(text) = question(&history, turn.session.title.as_deref()) else { return Ok(()) };
         let agents = agent::all(&turn.entries, &self.paths.home);
         let Some(titler) = agents.get("title") else { return Ok(()) };

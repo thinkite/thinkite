@@ -18,7 +18,6 @@ use std::time::Duration;
 use opencode_ai as ai;
 
 use crate::run::Estimate;
-use crate::session::message::Reader;
 use crate::session::{Model, Tokens};
 pub use catalog::Catalog;
 pub use feed::Models;
@@ -88,11 +87,6 @@ impl Chosen {
     pub fn route(&self) -> String {
         let Model { provider, id, .. } = &self.reference;
         format!("{provider}/{id}/{}", self.handle.base_url().unwrap_or_default())
-    }
-
-    /// This model as a reader of a conversation.
-    pub fn reader(&self) -> Reader {
-        Reader::Model { model: self.reference.clone(), account: self.account.clone() }
     }
 
     /// How much the model may write, as a request says it. OpenAI is not told, because it takes that from the budget of

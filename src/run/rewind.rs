@@ -99,7 +99,7 @@ impl Engine {
                 files = store.diff(original, &now, 3, Some(&touched)).await?;
             }
         }
-        let revert = Revert { message: to, part: None, snapshot: original.filter(|_| with_files), files: Some(files) };
+        let revert = Revert { message: to, snapshot: original.filter(|_| with_files), files: Some(files) };
         log.tell(Change::Staged { revert: revert.clone() }).await?;
         Ok(revert)
     }

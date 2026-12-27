@@ -70,8 +70,7 @@ impl Engine {
         let turn = self.turn(&log, &self.shutdown).await.map_err(failed)?;
         let model = step::model(&turn).map_err(failed)?;
         let (parts, id) = (instructions::read(&turn).await?, log.session.clone());
-        let reader = model.reader();
-        let read = move |db: &_| instructions::preview(db, &id, &parts, &reader);
+        let read = move |db: &_| instructions::preview(db, &id, &parts);
         let (system, update, mut history) = self.db.read(read).await?;
         history.extend(update.map(|text| (String::new(), Message::System { text })));
         history.push((String::new(), Message::User(Box::new(user))));

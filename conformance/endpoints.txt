@@ -31,9 +31,6 @@ GET /api/fs/read/:path
 GET /api/info
 GET /api/integration
 GET /api/integration/:integrationID
-POST /api/integration/:integrationID/connect/command
-DELETE /api/integration/:integrationID/connect/command/:attemptID
-GET /api/integration/:integrationID/connect/command/:attemptID
 POST /api/integration/:integrationID/connect/external
 POST /api/integration/:integrationID/connect/key
 POST /api/integration/:integrationID/connect/oauth
@@ -51,7 +48,6 @@ DELETE /api/permission/saved/:id
 PATCH /api/permission/saved/:id
 GET /api/plugin
 POST /api/plugin/check
-POST /api/plugin/update
 GET /api/project
 GET /api/provider
 GET /api/provider/:providerID

@@ -1,10 +1,9 @@
 //! The SQLite database. One thread owns the connection, so changes happen strictly one after another.
 
-use std::fs::{OpenOptions, Permissions};
+use std::fs::OpenOptions;
 use std::ops::Deref;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::OpenOptionsExt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use anyhow::{Context, ensure};
@@ -24,8 +23,6 @@ const VERSION: i64 = 1;
 pub struct Database {
     connection: tokio_rusqlite::Connection,
     bus: Bus,
-    /// Where opencode keeps the files of messages.
-    media: PathBuf,
     waker: Arc<OnceLock<Waker>>,
 }
 
@@ -41,11 +38,8 @@ impl Database {
         // Conversations are private: only the user may read the file.
         OpenOptions::new().create(true).append(true).mode(0o600).open(path)?;
         let connection = tokio_rusqlite::Connection::open(path).await.with_context(|| format!("{}", path.display()))?;
-        let media = paths.data.join("blobs");
-        let folder = media.clone();
-        let prepare = move |connection: &mut Connection| prepare(connection, folder);
-        connection.call(move |connection| prepare(connection).map_err(crate::error::Error::Internal)).await?;
-        Ok(Self { connection, bus, media, waker: Arc::default() })
+        connection.call(|connection| prepare(connection).map_err(crate::error::Error::Internal)).await?;
+        Ok(Self { connection, bus, waker: Arc::default() })
     }
 
     pub fn on_ring(&self, waker: impl Fn(&str) + Send + Sync + 'static) {
@@ -74,20 +68,13 @@ impl Database {
         &self,
         change: impl FnOnce(&mut Write) -> Result<T> + Send + 'static,
     ) -> Result<T> {
-        let (bus, media, waker) = (self.bus.clone(), self.media.clone(), self.waker.clone());
+        let (bus, waker) = (self.bus.clone(), self.waker.clone());
         let run = move |connection: &mut Connection| {
             let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-            let mut write = Write { transaction, events: vec![], forgotten: vec![], rung: vec![] };
+            let mut write = Write { transaction, events: vec![], rung: vec![] };
             let result = change(&mut write)?;
-            let Write { transaction, events, forgotten, rung } = write;
-            let mut unused = vec![];
-            for hash in forgotten {
-                if !transaction.prepare_cached("SELECT 1 FROM blob_v2 WHERE hash = ?1")?.exists([&hash])? {
-                    unused.push(media.join(hash));
-                }
-            }
+            let Write { transaction, events, rung } = write;
             transaction.commit()?;
-            unused.iter().for_each(|file| remove_file(file));
             events.into_iter().for_each(|event| bus.publish(event));
             // Here, because whoever asked for the change may have gone away.
             if let Some(wake) = waker.get() {
@@ -107,22 +94,10 @@ fn guard<T>(work: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(work)).unwrap_or_else(|_| Err(crash()))
 }
 
-/// opencode writes these files so that nobody changes them by mistake.
-fn remove_file(path: &Path) {
-    let _ = std::fs::set_permissions(path, Permissions::from_mode(0o600));
-    if let Err(error) = std::fs::remove_file(path)
-        && error.kind() != std::io::ErrorKind::NotFound
-    {
-        tracing::warn!(%error, "{} was not removed", path.display());
-    }
-}
-
 /// An open transaction and the events that tell about it.
 pub struct Write<'c> {
     transaction: Transaction<'c>,
     events: Vec<Event>,
-    /// Files that may go once everything is stored.
-    forgotten: Vec<String>,
     /// Sessions that have something to do once it is stored.
     rung: Vec<String>,
 }
@@ -141,7 +116,6 @@ impl Write<'_> {
         let query = if aggregate.starts_with("ses_") {
             "INSERT INTO event_sequence (aggregate_id, seq) SELECT ?1, 1 + MAX(
                  COALESCE((SELECT seq FROM event_sequence WHERE aggregate_id = ?1), -1),
-                 COALESCE((SELECT MAX(seq) FROM event WHERE aggregate_id = ?1), -1),
                  COALESCE((SELECT MAX(seq) FROM session_message WHERE session_id = ?1), -1),
                  COALESCE((SELECT MAX(enqueued_seq) FROM session_inbox WHERE session_id = ?1), -1)) WHERE TRUE
              ON CONFLICT (aggregate_id) DO UPDATE SET seq = excluded.seq RETURNING seq"
@@ -172,11 +146,6 @@ impl Write<'_> {
         Ok(self.transaction.query_row(query, [aggregate], |row| row.get(0))?)
     }
 
-    /// Removes the file of a message from the disk, unless another message has the same.
-    pub fn forget(&mut self, hash: String) {
-        self.forgotten.push(hash);
-    }
-
     /// Somebody should look at this session once everything is stored.
     pub fn rang(&mut self, session: &str) {
         self.rung.push(session.to_owned());
@@ -192,7 +161,7 @@ fn is_empty(connection: &Connection) -> rusqlite::Result<bool> {
     connection.query_row("SELECT NOT EXISTS (SELECT 1 FROM sqlite_schema)", [], |row| row.get(0))
 }
 
-fn prepare(connection: &mut Connection, media: PathBuf) -> anyhow::Result<()> {
+fn prepare(connection: &mut Connection) -> anyhow::Result<()> {
     ensure!(!connection.table_exists(None, "migration")?, "this is a database of opencode, which is not touched");
     connection.execute_batch(
         "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;
@@ -203,10 +172,6 @@ fn prepare(connection: &mut Connection, media: PathBuf) -> anyhow::Result<()> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     connection.create_scalar_function("lower_all", 1, flags, |context| {
         Ok(context.get::<Option<String>>(0)?.map(|text| text.to_lowercase()))
-    })?;
-    // Files that opencode stores outside of the database. Their names are checked by the caller.
-    connection.create_scalar_function("media_file", 1, FunctionFlags::SQLITE_UTF8, move |context| {
-        Ok(std::fs::read(media.join(context.get::<String>(0)?)).ok())
     })?;
     // Nobody else may make the tables between the look and the change.
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -230,7 +195,7 @@ mod tests {
     async fn outlives_a_mistake() {
         let connection = tokio_rusqlite::Connection::open_in_memory().await.unwrap();
         let bus = Bus::default();
-        let db = Database { connection, bus, media: PathBuf::new(), waker: Arc::default() };
+        let db = Database { connection, bus, waker: Arc::default() };
         let table = |write: &mut Write| Ok(write.execute_batch("CREATE TABLE fruit (name TEXT)")?);
         db.write(table).await.unwrap();
         let broken = |write: &mut Write| -> Result<()> {

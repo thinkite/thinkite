@@ -4,7 +4,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde_json::to_value;
 
 use super::instruction::{Entry, Hashes, State};
-use super::{Boundary, get, stored, transcript};
+use super::{Boundary, get, transcript};
 use crate::error::Result;
 
 /// Stores the new session `line.session` with the messages of `parent` up to `boundary`. Whatever is still being
@@ -20,9 +20,9 @@ pub(super) fn apply(
     let new = line.session;
     let slug = super::slug();
     db.execute(
-        "INSERT INTO session_v2 (id, fork_session_id, fork_boundary, project_id, workspace_id, slug, directory, path,
+        "INSERT INTO session_v2 (id, fork_session_id, fork_boundary, project_id, slug, directory, path,
                                  title, agent, model, metadata, permission, version, time_created, time_updated)
-         SELECT ?1, id, ?3, project_id, workspace_id, ?4, directory, path, ?5, agent, model, metadata, permission,
+         SELECT ?1, id, ?3, project_id, ?4, directory, path, ?5, agent, model, metadata, permission,
                 version, ?6, ?6 FROM session_v2 WHERE id = ?2",
         params![new, parent, to_value(boundary)?, slug, get(db, parent)?.title.map(|title| retitled(&title)), line.now],
     )?;
@@ -86,7 +86,6 @@ fn copy_messages(db: &Connection, line: &transcript::Line, parent: &str, last: i
          WHERE m.session_id = ?2 AND EXISTS (SELECT 1 FROM session_message WHERE id = ?3 || m.seq)",
         params![new, parent, id],
     )?;
-    keep_files(db, new)?;
     // A summary names the first message that it keeps, and that one has another ID now.
     db.execute(
         "UPDATE session_message SET data = json_set(session_message.data, '$.metadata.keepID', ?2 || kept.seq)
@@ -94,35 +93,6 @@ fn copy_messages(db: &Connection, line: &transcript::Line, parent: &str, last: i
          AND kept.session_id = ?3 AND kept.id = session_message.data ->> '$.metadata.keepID'",
         params![new, id, parent],
     )?;
-    // The work that it lists goes on in the original.
-    db.execute(
-        "UPDATE session_message SET data = CASE
-             WHEN json_remove(data -> '$.metadata', '$.subagents', '$.background') = '{}'
-             THEN json_remove(data, '$.metadata')
-             ELSE json_remove(data, '$.metadata.subagents', '$.metadata.background') END
-         WHERE session_id = ?1 AND type = 'compaction'
-         AND COALESCE(data -> '$.metadata.subagents', data -> '$.metadata.background') IS NOT NULL",
-        [new],
-    )?;
-    Ok(())
-}
-
-/// Files outside of the messages belong to the session that they came with, and go away together with it. So a copy gets
-/// its own.
-fn keep_files(db: &Connection, session: &str) -> Result<()> {
-    for table in ["session_message", "session_part"] {
-        let query = format!("SELECT rowid, data FROM {table} WHERE session_id = ?1 AND instr(data, '\"media:') > 0");
-        let mut statement = db.prepare(&query)?;
-        let rows: Vec<(i64, serde_json::Value)> =
-            statement.query_map([session], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<Result<_, _>>()?;
-        for (id, data) in rows {
-            // A part looks like an answer that consists only of it.
-            let mut whole = if table == "session_part" { serde_json::json!({"content": [data]}) } else { data };
-            stored::restore(db, &mut whole)?;
-            let data = if table == "session_part" { whole["content"][0].take() } else { whole };
-            db.execute(&format!("UPDATE {table} SET data = ?2 WHERE rowid = ?1"), params![id, data])?;
-        }
-    }
     Ok(())
 }
 

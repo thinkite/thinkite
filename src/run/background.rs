@@ -10,7 +10,7 @@ use super::{Engine, Log, ring};
 use crate::db::Write;
 use crate::error::{Error, Result};
 use crate::id;
-use crate::job::{Job, Left, Work};
+use crate::job::{self, Job, Work};
 use crate::project::Location;
 use crate::session::Change;
 use crate::session::change::record;
@@ -282,26 +282,22 @@ impl Engine {
         Ok(())
     }
 
-    /// Tells a session about work that ended with the last server, or before it. Only the report of a subagent wakes it.
-    pub(super) async fn tell_of(&self, left: Left) -> Result<()> {
-        let Some(told) = left.told() else {
-            tracing::warn!("nobody knows what the job {} was", left.id);
-            return Ok(());
-        };
-        let message = Note {
-            id: Some(left.notice.clone()),
-            description: Some(told.description),
-            ..Note::new(told.text, told.metadata)
-        };
+    /// Tells a session about a command that ended with the last server.
+    pub(super) async fn tell_of_command(&self, job: &Job, shell: &str, command: &str) -> Result<()> {
+        let id = &job.id;
+        let attributes = format!("kind=\"shell\" id=\"{id}\" state=\"cancelled\" command=\"{command}\"");
+        let text = job::result(&attributes, "Command cancelled because the server restarted");
+        let metadata = json!({"source": "shell", "shellID": shell, "jobID": id, "state": "cancelled"});
+        let message =
+            Note { id: Some(job.notice.clone()), description: Some(command.to_owned()), ..Note::new(text, metadata) };
+        let job = job.clone();
         let write = move |write: &mut Write| {
             // The last server may have told it already.
-            let known =
-                inbox::find(write, &left.notice)?.is_some() || message::delivered(write, &left.notice)?.is_some();
+            let known = inbox::find(write, &job.notice)?.is_some() || message::delivered(write, &job.notice)?.is_some();
             if !known {
-                note(write, &left.session, message, left.is_subagent())?;
+                note(write, &job.session, message, false)?;
             }
-            write.execute("DELETE FROM job WHERE notification_id = ?1", [&left.notice])?;
-            Ok(())
+            job.forget(write)
         };
         self.db.write(write).await
     }

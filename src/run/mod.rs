@@ -415,8 +415,8 @@ impl Engine {
         let read = async {
             let turn = self.turn(log, stop).await?;
             let model = step::model(&turn)?;
-            let (parts, session, reader) = (instructions::read(&turn).await?, log.session.clone(), model.reader());
-            let read = self.db.read(move |db| instructions::preview(db, &session, &parts, &reader));
+            let (parts, session) = (instructions::read(&turn).await?, log.session.clone());
+            let read = self.db.read(move |db| instructions::preview(db, &session, &parts));
             let (system, _, history) = read.await?;
             Ok::<_, End>((turn, model, system, history))
         };
@@ -572,14 +572,13 @@ impl Engine {
     /// Continues what the last server left behind.
     async fn resume(self: &Arc<Self>) -> Result<()> {
         let mut subagents = vec![];
-        for left in self.db.read(job::left_behind).await? {
-            let id = left.id.clone();
-            let Some(job) = left.subagent() else {
-                if let Err(error) = self.tell_of(left).await {
-                    tracing::error!("cannot tell how {id} ended: {error:?}");
+        for job in self.db.read(job::left_behind).await? {
+            if let Work::Shell { shell, command } = &job.work {
+                if let Err(error) = self.tell_of_command(&job, shell, command).await {
+                    tracing::error!("cannot tell how {} ended: {error:?}", job.id);
                 }
                 continue;
-            };
+            }
             let gone = |found: Result<_>| matches!(found, Err(Error::SessionNotFound(_)));
             if gone(self.sessions.get(&job.id).await) || gone(self.sessions.get(&job.session).await) {
                 self.db.write(move |write| job.forget(write)).await?;

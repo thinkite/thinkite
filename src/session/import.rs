@@ -1,4 +1,5 @@
-//! Takes in a whole conversation that was exported before, by this server or by opencode.
+//! Takes in a whole conversation that was exported before, by this server or by opencode. What only other versions of
+//! opencode understand is refused, because it would get lost without anybody noticing.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -9,9 +10,7 @@ use serde_json::{Value, to_value};
 
 use super::change::{Created, record};
 use super::message::{self, Message, is_settled};
-use super::{
-    AgentId, Boundary, Change, Metadata, Model, Rules, Session, SessionId, Sessions, Tokens, find, get, slug, stored,
-};
+use super::{AgentId, Boundary, Change, Metadata, Model, Rules, Session, SessionId, Sessions, Tokens, find, get, slug};
 use crate::db::Write;
 use crate::error::{Error, Result};
 use crate::id;
@@ -81,7 +80,9 @@ impl Line {
     fn read(mut message: Value) -> Result<Self> {
         let refuse = |what: &str| Error::Refused(format!("Expected Session.Message.Info: {what}"));
         let kind = message["type"].as_str().unwrap_or_default().to_owned();
-        stored::upgrade(&kind, &mut message);
+        if let Some(what) = foreign(&kind, &message) {
+            return Err(refuse(&format!("this server cannot read {what}")));
+        }
         let known: Message = serde_json::from_value(message.clone()).map_err(|error| refuse(&error.to_string()))?;
         if matches!(known, Message::Other) && !["agent-switched", "idle"].contains(&&*kind) {
             return Err(refuse(&format!("unknown type {kind:?}")));
@@ -96,6 +97,39 @@ impl Line {
         let id = id.as_ref().and_then(Value::as_str).filter(|id| id.starts_with("msg_"));
         let id = id.ok_or_else(|| refuse("missing ID"))?.to_owned();
         Ok(Self { id, kind, created, data: message })
+    }
+}
+
+/// What a message has that this server would leave out.
+fn foreign(kind: &str, message: &Value) -> Option<String> {
+    fn list(value: Option<&Value>) -> impl Iterator<Item = &Value> {
+        value.and_then(Value::as_array).into_iter().flatten()
+    }
+    let field = |value: &Value, names: &[&str]| {
+        let name = names.iter().find(|name| value.get(name).is_some())?;
+        Some(format!("{name:?}, which older versions of opencode wrote"))
+    };
+    let stored = |file: &Value| {
+        let uri = file["uri"].as_str().filter(|uri| uri.starts_with("media:"))?;
+        Some(format!("a file that is not in the message ({uri})"))
+    };
+    match kind {
+        "user" => list(message.get("files")).find_map(stored),
+        "assistant" => field(message, &["providerState"]).or_else(|| {
+            list(message.get("content")).find_map(|part| match part["type"].as_str() {
+                Some("tool") => field(part, &["providerState", "providerResultState"])
+                    .or_else(|| list(part.pointer("/state/content")).find_map(stored)),
+                _ => field(part, &["state"]),
+            })
+        }),
+        "compaction" if message["native"].get("messages").is_some() => {
+            Some("a summary that only the model of its provider understands".to_owned())
+        }
+        "compaction" => field(message, &["providerState", "providerContext", "recent"]),
+        "shell" if message["metadata"]["background"] != true => {
+            Some("a command that no note tells the model about, as older versions of opencode kept them".to_owned())
+        }
+        _ => None,
     }
 }
 
@@ -198,5 +232,43 @@ impl Sessions {
             get(write, &id)
         };
         self.db.write(change).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn what_only_others_understand_is_refused() {
+        let hidden = format!("media:{}", "a".repeat(64));
+        let answer = |part: Value| json!({"type": "assistant", "content": [part]});
+        let file = json!({"type": "file", "uri": hidden, "mime": "image/png"});
+        let foreign_ones = [
+            json!({"type": "user", "text": "", "files": [{"uri": hidden, "mime": "image/png"}]}),
+            json!({"type": "assistant", "content": [], "providerState": {}}),
+            answer(json!({"type": "text", "text": "", "state": {"a": 1}})),
+            answer(json!({"type": "tool", "providerResultState": {"a": 1}})),
+            answer(json!({"type": "tool", "state": {"status": "completed", "content": [file]}})),
+            json!({"type": "compaction", "summary": "", "recent": "[User]: hi"}),
+            json!({"type": "compaction", "summary": "", "native": {"messages": []}}),
+            json!({"type": "shell", "command": "ls", "output": {"output": "a"}}),
+        ];
+        for mut message in foreign_ones {
+            message["id"] = "msg_1".into();
+            message["time"] = json!({"created": 1});
+            let refused = Line::read(message.clone()).err().map(|error| error.to_string()).unwrap_or_default();
+            assert!(refused.contains("cannot read"), "{message}: {refused}");
+        }
+        let own = [
+            json!({"type": "user", "text": "", "files": [{"uri": "file:///a", "mime": "image/png"}]}),
+            answer(json!({"type": "tool", "native": {}, "state": {"status": "completed", "content": []}})),
+            json!({"type": "shell", "command": "ls", "metadata": {"background": true}}),
+        ];
+        for message in own {
+            assert_eq!(foreign(message["type"].as_str().unwrap(), &message), None);
+        }
     }
 }

@@ -22,28 +22,6 @@
       "message": "Plugin package is not in the current server inventory: no-such-plugin",
       "field": "target"
      }
-    },
-    {
-     "do": "POST /api/plugin/update?location[directory]=<root>/project",
-     "send": {
-      "targets": []
-     },
-     "status": 204,
-     "got": ""
-    },
-    {
-     "do": "POST /api/plugin/update?location[directory]=<root>/project",
-     "send": {
-      "targets": [
-       "no-such-plugin"
-      ]
-     },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "Plugin packages are not in the current server inventory: no-such-plugin",
-      "field": "targets"
-     }
     }
    ],
    "events": {},

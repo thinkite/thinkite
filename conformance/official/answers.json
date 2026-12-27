@@ -1,90 +1,7 @@
 {
- "job rows of other kinds": {
-  "notes": [
-   {
-    "text": "<background-result kind=\"codemode\" id=\"job_1\" state=\"completed\">\nOUTPUT-OF-SCRIPT\n</background-result>",
-    "description": "Script",
-    "metadata": {
-     "source": "codemode",
-     "jobID": "job_1",
-     "state": "completed"
-    }
-   },
-   {
-    "text": "<background-result kind=\"shell\" id=\"job_2\" state=\"completed\" command=\"make\">\nOUTPUT-OF-SHELL\n</background-result>",
-    "description": "make",
-    "metadata": {
-     "source": "shell",
-     "shellID": "sh_000000000000aaaaaaaaaaaaaa",
-     "jobID": "job_2",
-     "state": "completed"
-    }
-   },
-   {
-    "text": "<background-result kind=\"shell\" id=\"job_3\" state=\"cancelled\" command=\"sleep  9\">\nCommand cancelled because the server restarted\n</background-result>",
-    "description": "sleep  9",
-    "metadata": {
-     "source": "shell",
-     "shellID": "sh_000000000000bbbbbbbbbbbbbb",
-     "jobID": "job_3",
-     "state": "cancelled"
-    }
-   },
-   {
-    "text": "<background-result kind=\"image\" id=\"job_4\" state=\"error\">\nImage request failed for a.png.\n</background-result>",
-    "description": "Image generation",
-    "metadata": {
-     "source": "generate_image",
-     "jobID": "job_4",
-     "state": "error",
-     "path": "a.png"
-    }
-   }
-  ],
-  "started": true,
-  "script": true,
-  "shell": true,
-  "interrupted": true
- },
- "reverts without files, and old ones": {
-  "shown": [
-   {
-    "file": "a.txt",
-    "patch": "",
-    "additions": 1,
-    "deletions": 0,
-    "status": "modified"
-   }
-  ],
+ "reverts without files": {
   "withoutFiles": 200,
-  "old": 200,
   "list": 200
- },
- "summary kept by the provider, and old kinds of messages": {
-  "all": [
-   "REMEMBER-THIS",
-   "You said: REMEMBER-THIS",
-   "The following shell command was executed by the user:\n\nCommand:\nls\n\nOutput:\nSHELL-OUTPUT",
-   "SKILL-TEXT",
-   "go on"
-  ],
-  "remembers": true,
-  "shell": true,
-  "skill": true,
-  "emptySummary": false
- },
- "leftovers of a deleted session, and of a revert": {
-  "v2": [
-   "3"
-  ],
-  "v2ref": 1,
-  "old": [
-   "7"
-  ],
-  "repl": 1,
-  "replBlob": [
-   "3"
-  ]
  },
  "tools left open": [
   {
@@ -161,36 +78,13 @@
    ]
   }
  ],
- "working folder in metadata": {
-  "before": {
-   "x": 1
-  },
-  "s": 204,
-  "after": {
-   "y": 2
-  },
-  "stored": "{\"y\":2,\"$opencode_experimental_cwd\":{\"absolute\":\"/tmp\",\"environment\":{\"id\":\"e\"}}}"
- },
- "workspace of a moved session": {
-  "status": 204,
-  "workspace": null
- },
- "older credential": {
-  "listed": true,
-  "resource": "RES"
- },
  "copy of a summary": [
   {
    "keepID": "msg_gone",
-   "x": 1,
-   "has": true
+   "x": 1
   },
   {
-   "keepID": "copied",
-   "has": true
-  },
-  {
-   "has": false
+   "keepID": "copied"
   }
  ],
  "lost counter": [
@@ -2482,26 +2376,6 @@
   "text": 400
  },
  "instructions from a page that is gone": false,
- "a file of a message that waited": {
-  "left": 0,
-  "messages": [
-   "user",
-   "assistant",
-   "idle",
-   "user",
-   "assistant",
-   "user",
-   "assistant",
-   "idle"
-  ],
-  "refs": [
-   {
-    "own": 1,
-    "same": 1
-   }
-  ],
-  "blobs": 1
- },
  "a copy with parts that look alike": {
   "status": 200,
   "texts": [

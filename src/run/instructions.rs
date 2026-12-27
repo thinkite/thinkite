@@ -19,7 +19,7 @@ use crate::error::Result;
 use crate::mcp;
 use crate::permission::{judge, never};
 use crate::session::instruction::{self, Hashes, State};
-use crate::session::message::{self, Message, Reader};
+use crate::session::message::{self, Message};
 use crate::session::{Change, Effect};
 use crate::tool::mcp::{LIST, READ};
 use crate::{skill, sort};
@@ -452,13 +452,8 @@ type History = Vec<(String, Message)>;
 
 /// What the next request would contain, without telling the session anything: the system prompt, what is new since
 /// then, and the conversation.
-pub fn preview(
-    db: &Connection,
-    session: &str,
-    parts: &Parts,
-    reader: &Reader,
-) -> Result<(String, Option<String>, History)> {
-    let history = message::history(db, session, reader)?;
+pub fn preview(db: &Connection, session: &str, parts: &Parts) -> Result<(String, Option<String>, History)> {
+    let history = message::history(db, session)?;
     let parts = with_added(db, session, parts)?;
     let Some(state) = State::load(db, session)? else { return Ok((render(&parts)?, None, history)) };
     let news = news(db, Some(&state.current), &parts)?;

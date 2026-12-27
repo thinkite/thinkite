@@ -106,7 +106,6 @@ impl Job {
             Work::Subagent { child, .. } => Some(child),
             Work::Shell { .. } => None,
         };
-        // Older rows of opencode keep the owner here, too.
         let mut recovery = serde_json::to_value(&self.work)?;
         recovery[if child.is_some() { "parentSessionID" } else { "sessionID" }] = self.session.as_str().into();
         db.execute(
@@ -124,156 +123,21 @@ impl Job {
     }
 }
 
-/// What the last server had not finished, or not told yet. It may have been opencode, which has more kinds of work.
-#[derive(Debug, Clone)]
-pub struct Left {
-    pub id: String,
-    pub session: String,
-    pub notice: String,
-    started: i64,
-    status: String,
-    output: Option<String>,
-    error: Option<String>,
-    work: Value,
-}
-
-/// What the session is told of it.
-pub struct Told {
-    pub text: String,
-    pub description: String,
-    pub metadata: Value,
-}
-
-/// Oldest first.
-pub fn left_behind(db: &Connection) -> Result<Vec<Left>> {
+/// What the last server had not finished, oldest first.
+pub fn left_behind(db: &Connection) -> Result<Vec<Job>> {
     let mut statement = db.prepare(
-        "SELECT id, session_id, notification_id, time_created, status, output, error, recovery FROM job
-         ORDER BY time_created, notification_id",
+        "SELECT id, session_id, notification_id, time_created, recovery FROM job ORDER BY time_created, notification_id",
     )?;
-    let rows = statement.query_map([], |row| {
-        Ok(Left {
-            id: row.get(0)?,
-            session: row.get(1)?,
-            notice: row.get(2)?,
-            started: row.get(3)?,
-            status: row.get(4)?,
-            output: row.get(5)?,
-            error: row.get(6)?,
-            work: row.get(7)?,
-        })
-    })?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
-impl Left {
-    /// The subagent, if it has to go on.
-    pub fn subagent(&self) -> Option<Job> {
-        let work = serde_json::from_value(self.work.clone()).ok()?;
-        let runs = self.status == "running" && matches!(work, Work::Subagent { .. });
-        let (id, session, notice) = (self.id.clone(), self.session.clone(), self.notice.clone());
-        runs.then_some(Job { id, session, notice, started: self.started, work })
-    }
-
-    pub fn is_subagent(&self) -> bool {
-        self.work["kind"] == "subagent"
-    }
-
-    /// How it ended. What still ran when the server stopped counts as cancelled. Nothing for work nobody knows.
-    pub fn told(&self) -> Option<Told> {
-        let work = |key: &str| self.work[key].as_str().unwrap_or_default();
-        let runs = self.status == "running";
-        let state = if runs { "cancelled" } else { &self.status };
-        let said = |running: &str, completed: &str, failed: &str, cancelled: &str| {
-            let (said, usual) = match self.status.as_str() {
-                "running" => (&None, running),
-                "completed" => (&self.output, completed),
-                "error" => (&self.error, failed),
-                _ => (&None, cancelled),
-            };
-            said.clone().unwrap_or_else(|| usual.to_owned())
-        };
-        let id = &self.id;
-        let (kind, path) = (work("kind"), work("path"));
-        let mut attributes = format!("kind=\"{kind}\" id=\"{id}\" state=\"{state}\"");
-        let (body, description, metadata) = match kind {
-            "shell" => {
-                let command = work("command");
-                attributes += &format!(" command=\"{command}\"");
-                let restarted = "Command cancelled because the server restarted";
-                (
-                    said(restarted, "Command completed", "Command failed", "Command cancelled"),
-                    command,
-                    json!({"source": "shell", "shellID": work("shellID"), "jobID": id, "state": state}),
-                )
-            }
-            "codemode" => {
-                let known = self.output.clone().or(self.error.clone()).unwrap_or_else(|| state.to_owned());
-                let body = if runs { "Interrupted by server restart.".to_owned() } else { known };
-                (body, "Script", json!({"source": "codemode", "jobID": id, "state": state}))
-            }
-            "image" => {
-                let body = said(
-                    &format!("Image request for {path} was cancelled because the server restarted."),
-                    &format!("Image request finished. Saved image: {path} ({}).", work("model")),
-                    &format!("Image request failed for {path}."),
-                    &format!("Image request for {path} was cancelled."),
-                );
-                let metadata = json!({"source": "generate_image", "jobID": id, "state": state, "path": path});
-                (body, "Image generation", metadata)
-            }
-            "video" => {
-                let lost = "couldn't be saved after the server restarted: an unexpected recovery error.";
-                let body = said(
-                    &format!("Video request for {path} {lost}"),
-                    &format!("Video request finished. Saved video: {path}."),
-                    &format!("Video request failed for {path}."),
-                    &format!("Video request for {path} was cancelled."),
-                );
-                let metadata = json!({"source": "generate_video", "jobID": id, "state": state, "path": path});
-                (body, "Video generation", metadata)
-            }
-            "subagent" => {
-                let (child, title, agent) = (work("childSessionID"), work("description"), work("agent"));
-                let any = self.output.as_ref().or(self.error.as_ref()).map_or("Subagent cancelled", String::as_str);
-                let nothing = "Subagent completed without a text response.";
-                let mut body = said(any, nothing, "Subagent failed", any);
-                let running: Vec<_> = self.work["outstanding"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|work| line(work, child))
-                    .collect();
-                if !running.is_empty() {
-                    body = format!("{body}\n\nBackground work still running:\n{}", running.join("\n"));
-                }
-                let shown = if state == "completed" && !running.is_empty() { "running" } else { state };
-                attributes =
-                    format!("kind=\"subagent\" sessionID=\"{child}\" state=\"{shown}\" description=\"{title}\"");
-                (body, title, json!({"source": "subagent", "childID": child, "agent": agent, "state": state}))
-            }
-            _ => return None,
-        };
-        Some(Told { text: result(&attributes, &body), description: description.to_owned(), metadata })
-    }
-}
-
-/// Work of opencode in one line, and where it runs unless that is `owner`.
-pub fn line(work: &Value, owner: &str) -> Option<String> {
-    let text = |key: &str| Some(work[key].as_str()?.split_whitespace().collect::<Vec<_>>().join(" "));
-    let place = match work["sessionID"].as_str() {
-        Some(session) if session != owner => format!(", in {session}"),
-        _ => String::new(),
-    };
-    Some(match work["kind"].as_str()? {
-        "codemode" => format!("- Code Mode script ({}{place})", text("jobID")?),
-        "shell" => format!("- shell ({}{place}): {}", text("shellID")?, text("command")?),
-        "image" => format!("- image ({}{place}): {}", text("model")?, text("path")?),
-        "video" => format!("- video ({}{place})", text("path")?),
-        "subagent" => {
-            format!("- subagent ({}, sessionID: {}): {}", text("agent")?, text("childSessionID")?, text("description")?)
+    let mut rows = statement.query([])?;
+    let mut found = vec![];
+    while let Some(row) = rows.next()? {
+        let (id, session, notice, started) = (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?);
+        match serde_json::from_value(row.get(4)?) {
+            Ok(work) => found.push(Job { id, session, notice, started, work }),
+            Err(error) => tracing::warn!(%error, "nobody knows what the job {id} was"),
         }
-        _ => return None,
-    })
+    }
+    Ok(found)
 }
 
 /// The way results of background work are written for the model.

@@ -389,46 +389,6 @@
       "message": "Form field does not match pattern: profile",
       "kind": "integration_authorization"
      }
-    },
-    {
-     "do": "POST /api/integration/deepseek/connect/command?location[directory]=<root>/project",
-     "send": {
-      "methodID": "login"
-     },
-     "status": 404,
-     "got": {
-      "_tag": "IntegrationMethodNotFoundError",
-      "integrationID": "deepseek",
-      "methodID": "login",
-      "message": "Integration method not found: login"
-     }
-    },
-    {
-     "do": "POST /api/integration/nobody/connect/command?location[directory]=<root>/project",
-     "send": {
-      "methodID": "login"
-     },
-     "status": 404,
-     "got": {
-      "_tag": "IntegrationNotFoundError",
-      "integrationID": "nobody",
-      "message": "Integration not found: nobody"
-     }
-    },
-    {
-     "do": "GET /api/integration/deepseek/connect/command/con_1?location[directory]=<root>/project",
-     "status": 404,
-     "got": {
-      "_tag": "IntegrationAttemptNotFoundError",
-      "integrationID": "deepseek",
-      "attemptID": "con_1",
-      "message": "Command attempt not found: con_1"
-     }
-    },
-    {
-     "do": "DELETE /api/integration/deepseek/connect/command/con_1?location[directory]=<root>/project",
-     "status": 204,
-     "got": ""
     }
    ],
    "events": {},
@@ -500,41 +460,6 @@
      }
     ]
    },
-   "model": []
-  },
-  {
-   "step": "a login by command",
-   "calls": [
-    {
-     "do": "POST /api/integration/deepseek/connect/command?location[directory]=<root>/project",
-     "send": {
-      "methodID": "nothing"
-     },
-     "status": 404,
-     "got": {
-      "_tag": "IntegrationMethodNotFoundError",
-      "integrationID": "deepseek",
-      "methodID": "nothing",
-      "message": "Integration method not found: nothing"
-     }
-    },
-    {
-     "do": "GET /api/integration/deepseek/connect/command/con#1?location[directory]=<root>/project",
-     "status": 404,
-     "got": {
-      "_tag": "IntegrationAttemptNotFoundError",
-      "integrationID": "deepseek",
-      "attemptID": "con#1",
-      "message": "Command attempt not found: con#1"
-     }
-    },
-    {
-     "do": "DELETE /api/integration/deepseek/connect/command/con#1?location[directory]=<root>/project",
-     "status": 204,
-     "got": ""
-    }
-   ],
-   "events": {},
    "model": []
   }
  ],
