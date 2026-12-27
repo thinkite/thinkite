@@ -2250,6 +2250,11 @@
       "id": "greeting",
       "name": "greeting",
       "description": "How to greet people"
+     },
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
      }
     ]
    },

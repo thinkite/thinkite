@@ -180,9 +180,10 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/date": "sha256#2",
-        "core/environment": "sha256#3",
-        "core/temp-dir": "sha256#4"
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
        }
       },
       "durable": {
@@ -759,8 +760,8 @@
       "data": {
        "sessionID": "ses#1",
        "delta": {
-        "core/codemode": "sha256#5",
-        "core/mcp-guidance": "sha256#6"
+        "core/codemode": "sha256#6",
+        "core/mcp-guidance": "sha256#7"
        },
        "text": "Code Mode catalog updated.\n\nAdded or updated namespaces (replaces any earlier entry):\n- local\n\n<mcp_instructions>\n  <server name=\"local\">\n    Use tools from this server through `execute` under `tools[\"local\"]`.\n    Use add for sums.\n  </server>\n</mcp_instructions>"
       },
@@ -1395,19 +1396,29 @@
   ],
   "instruction_blob": [
    {
-    "hash": "sha256#4",
+    "hash": "sha256#5",
     "value": "\"<root>/tmp/<app>\""
    },
    {
-    "hash": "sha256#3",
+    "hash": "sha256#4",
     "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
    },
    {
-    "hash": "sha256#2",
+    "hash": "sha256#3",
     "value": "\"<time>\""
    },
    {
-    "hash": "sha256#6",
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
+   },
+   {
+    "hash": "sha256#7",
     "value": [
      {
       "server": "local",
@@ -1416,7 +1427,7 @@
     ]
    },
    {
-    "hash": "sha256#5",
+    "hash": "sha256#6",
     "value": {
      "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
      "blocks": [
@@ -1460,16 +1471,18 @@
     "through_seq": 22,
     "initial_values": {
      "core/codemode": "sha256#1",
-     "core/date": "sha256#2",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#4"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
     },
     "current_values": {
-     "core/codemode": "sha256#5",
-     "core/date": "sha256#2",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#4",
-     "core/mcp-guidance": "sha256#6"
+     "core/codemode": "sha256#6",
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/mcp-guidance": "sha256#7",
+     "core/skill-guidance": "sha256#2"
     }
    }
   ],
@@ -1703,8 +1716,8 @@
        "core/mcp-guidance"
       ],
       "instructionDelta": {
-       "core/codemode": "sha256#5",
-       "core/mcp-guidance": "sha256#6"
+       "core/codemode": "sha256#6",
+       "core/mcp-guidance": "sha256#7"
       }
      },
      "time": {

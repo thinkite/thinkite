@@ -7451,6 +7451,11 @@
     "hash": "sha256#2",
     "value": [
      {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     },
+     {
       "id": "tidy",
       "name": "tidy",
       "description": "Tidies up"

@@ -122,7 +122,7 @@ export const settings = async (t: Context) => {
   const id = await t.session()
   return {
     agents: a.map((x: any) => `${x.id}:${(x.description ?? "").slice(0, 12)}`),
-    skills: s.map((x: any) => x.id).filter((id: string) => id !== "browser"),
+    skills: s.map((x: any) => x.id).filter((id: string) => id !== "browser" && id !== "thinkite"),
     claude: JSON.stringify(await seen(t, id, "hi")).includes("RULE-FROM-CLAUDE"),
   }
 }

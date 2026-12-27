@@ -130,9 +130,10 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/date": "sha256#2",
-        "core/environment": "sha256#3",
-        "core/temp-dir": "sha256#4"
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
        }
       },
       "durable": {
@@ -1530,7 +1531,7 @@
       "data": {
        "sessionID": "ses#1",
        "delta": {
-        "core/agent": "sha256#5"
+        "core/agent": "sha256#6"
        },
        "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
       },
@@ -2606,7 +2607,7 @@
           "core/agent"
          ],
          "instructionDelta": {
-          "core/agent": "sha256#5"
+          "core/agent": "sha256#6"
          }
         },
         "time": {
@@ -2819,16 +2820,26 @@
   ],
   "instruction_blob": [
    {
-    "hash": "sha256#4",
+    "hash": "sha256#5",
     "value": "\"<root>/tmp/<app>\""
    },
    {
-    "hash": "sha256#3",
+    "hash": "sha256#4",
     "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
    },
    {
-    "hash": "sha256#2",
+    "hash": "sha256#3",
     "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
    },
    {
     "hash": "sha256#1",
@@ -2846,7 +2857,7 @@
     }
    },
    {
-    "hash": "sha256#5",
+    "hash": "sha256#6",
     "value": {
      "id": "plan",
      "active": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
@@ -2862,16 +2873,18 @@
     "through_seq": 56,
     "initial_values": {
      "core/codemode": "sha256#1",
-     "core/date": "sha256#2",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#4"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
     },
     "current_values": {
      "core/codemode": "sha256#1",
-     "core/date": "sha256#2",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#4",
-     "core/agent": "sha256#5"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/agent": "sha256#6",
+     "core/skill-guidance": "sha256#2"
     }
    }
   ],
@@ -3384,7 +3397,7 @@
        "core/agent"
       ],
       "instructionDelta": {
-       "core/agent": "sha256#5"
+       "core/agent": "sha256#6"
       }
      },
      "time": {

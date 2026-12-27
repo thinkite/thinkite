@@ -1,6 +1,6 @@
 //! The agents: what each may do and what the model is told about its role.
 
-mod file;
+pub mod file;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

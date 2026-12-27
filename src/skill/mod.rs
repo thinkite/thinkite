@@ -18,6 +18,9 @@ const FILE: &str = "SKILL.md";
 const MAX_DEPTH: usize = 6;
 /// How many of the files that belong to a skill are listed.
 const MAX_FILES: usize = 10;
+/// Tells the model how to change the settings.
+const ABOUT_US: &str = "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, \
+    permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings.";
 const IGNORED: [&str; 5] = ["node_modules", ".git", ".venv", "venv", "__pycache__"];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -46,7 +49,23 @@ pub fn all(entries: &[Entry], paths: &Paths, here: &Path) -> IndexMap<String, Sk
         let read = |file: PathBuf| read(&folder, file);
         files(&folder).into_iter().filter_map(read).collect::<Vec<_>>()
     });
-    found.map(|skill| (skill.id.clone(), skill)).collect()
+    [about_us(paths)].into_iter().chain(found).map(|skill| (skill.id.clone(), skill)).collect()
+}
+
+/// The one skill that comes with the server. There is no such file.
+fn about_us(paths: &Paths) -> Skill {
+    let state = paths.registration.parent().unwrap_or(&paths.data);
+    let place = |folder: &Path| folder.to_string_lossy().into_owned();
+    Skill {
+        id: "thinkite".to_owned(),
+        name: "Thinkite".to_owned(),
+        description: Some(ABOUT_US.to_owned()),
+        autoinvoke: None,
+        file: PathBuf::from("skill://thinkite").join(FILE),
+        text: include_str!("thinkite.md")
+            .replace("${CONFIG}", &place(&paths.config))
+            .replace("${STATE}", &place(state)),
+    }
 }
 
 /// Where to look, least important first.
@@ -195,7 +214,31 @@ impl Skill {
 
 #[cfg(test)]
 mod tests {
+    use std::env;
+
     use super::*;
+
+    #[test]
+    fn what_we_tell_the_model_fits() {
+        let blocks = |kind: &str| -> Vec<&str> {
+            let parts = include_str!("thinkite.md").split(&format!("```{kind}\n")).skip(1).collect::<Vec<_>>();
+            parts.into_iter().filter_map(|part| part.split("\n```").next()).collect()
+        };
+        for block in blocks("json") {
+            let wanted: Value = serde_json::from_str(block).unwrap();
+            let read = crate::config::settings::Settings::read(wanted.clone()).unwrap();
+            assert_eq!(serde_json::to_value(&read).unwrap(), wanted);
+            let document = Entry::Document { path: None, info: Box::new(read) };
+            let servers = wanted.pointer("/mcp/servers").and_then(Value::as_object).map_or(0, |all| all.len());
+            assert_eq!(crate::mcp::config::servers(&[document]).len(), servers);
+        }
+        let folder = env::temp_dir().join(crate::id::ascending("oc-slim-agents"));
+        fs::create_dir_all(folder.join("agents")).unwrap();
+        fs::write(folder.join("agents/reviewer.md"), blocks("markdown")[2]).unwrap();
+        let agents = crate::agent::file::all(&folder);
+        assert_eq!(agents[0].1.permissions.as_ref().unwrap().len(), 1);
+        fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn skills_in_a_folder() {

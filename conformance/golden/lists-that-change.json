@@ -223,6 +223,10 @@
      "status": 0,
      "got": [
       [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
+      [
        "three",
        "third"
       ]
@@ -244,6 +248,10 @@
      "do": "note: skills",
      "status": 0,
      "got": [
+      [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
       [
        "four",
        "fourth"
@@ -271,6 +279,10 @@
      "status": 0,
      "got": [
       [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
+      [
        "four",
        "fourth"
       ]
@@ -292,6 +304,10 @@
      "do": "note: skills",
      "status": 0,
      "got": [
+      [
+       "thinkite",
+       "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ],
       [
        "four",
        "fourth"

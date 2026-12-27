@@ -2753,6 +2753,11 @@
       "id": "quiet",
       "name": "quiet",
       "description": "How to be quiet"
+     },
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
      }
     ]
    },
@@ -2768,6 +2773,11 @@
       "id": "quiet",
       "name": "quiet",
       "description": "How to whisper"
+     },
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
      }
     ]
    },

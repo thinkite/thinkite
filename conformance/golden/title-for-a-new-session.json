@@ -180,9 +180,10 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
-        "core/date": "sha256#2",
-        "core/environment": "sha256#3",
-        "core/temp-dir": "sha256#4"
+        "core/date": "sha256#3",
+        "core/environment": "sha256#4",
+        "core/temp-dir": "sha256#5",
+        "core/skill-guidance": "sha256#2"
        }
       },
       "durable": {
@@ -488,16 +489,26 @@
   ],
   "instruction_blob": [
    {
-    "hash": "sha256#4",
+    "hash": "sha256#5",
     "value": "\"<root>/tmp/<app>\""
    },
    {
-    "hash": "sha256#3",
+    "hash": "sha256#4",
     "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
    },
    {
-    "hash": "sha256#2",
+    "hash": "sha256#3",
     "value": "\"<time>\""
+   },
+   {
+    "hash": "sha256#2",
+    "value": [
+     {
+      "id": "thinkite",
+      "name": "Thinkite",
+      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+     }
+    ]
    },
    {
     "hash": "sha256#1",
@@ -522,15 +533,17 @@
     "through_seq": 3,
     "initial_values": {
      "core/codemode": "sha256#1",
-     "core/date": "sha256#2",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#4"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
     },
     "current_values": {
      "core/codemode": "sha256#1",
-     "core/date": "sha256#2",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#4"
+     "core/date": "sha256#3",
+     "core/environment": "sha256#4",
+     "core/temp-dir": "sha256#5",
+     "core/skill-guidance": "sha256#2"
     }
    }
   ],
