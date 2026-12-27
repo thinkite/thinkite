@@ -110,6 +110,8 @@ try {
     check("no ticket, a wrong one, another terminal", (await Promise.all([status(`${PTY}/${made.id}/connect`, upgrade), status(`${PTY}/${made.id}/connect?ticket=x`, upgrade), status(`${PTY}/pty_x/connect?ticket=${await ticket()}`, upgrade)])).join() === "401,403,403")
     check("a ticket opens nothing else", await status(`/api/experimental/session/${id}/terminal?ticket=${await ticket()}`, {}) === 401)
     check("not for another page", await status(`${PTY}/${made.id}/connect`, { ...headers, ...upgrade, origin: "http://evil.test" }) === 403 && (await fetch(base + url, { method: "POST", headers })).status === 403)
+    const ours = (await make(id, { command: "/bin/sh", args: ["-c", "command -v thinkite; read -r line"] })).body.data, first = watch(ours.id)
+    check("our own command is there", await first.shows("/thinkite")); first.type("\n"); await first.end()
     const none = watch("pty_nothing"); await until("no such terminal", () => none.closed); check("a terminal that is not there", none.closed === 4404 && !none.output)
     const wrong = await Promise.all([make(id, { cwd: "gone" }), make(id, { command: "/no/such/shell" }), make(id, { size: { cols: 0, rows: 5 } }), make("ses_nobody")])
     check("what cannot be opened", wrong.map((one) => one.status).join() === "400,400,400,404", wrong)

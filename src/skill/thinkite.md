@@ -45,7 +45,9 @@ They are under `mcp.servers`, not directly under `mcp`:
 - `timeout` is an object with `startup`, `catalog` and `execution`, in milliseconds.
 - `"codemode": false` gives the model the tools directly instead of inside `execute`.
 
-Check that it works: a few seconds after saving, `search({ namespace: "docs" })` inside `execute` lists the tools of the server. If nothing comes, say so. The user sees the state in Settings → Extensions → MCP. A server that wants the user to sign in with a browser cannot be used yet; if it also takes a token, use `headers`.
+Check that it works, in the folder of the project: `"${PROGRAM}" mcp list` shows each server and what is wrong with it. If it says that the server does not run, `search({ namespace: "docs" })` inside `execute` lists its tools instead. The user sees the same in Settings → Extensions → MCP.
+
+If a server needs a sign-in, run `"${PROGRAM}" mcp auth <name>` in the background and tell the user to sign in on the page that opens in the browser. It ends when they are done, or after ten minutes. If no browser opens, give them the address it prints. `mcp logout <name>` forgets the sign-in. A server that takes a token instead gets it through `headers`.
 
 ## Skills
 

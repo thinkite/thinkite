@@ -50,6 +50,8 @@ this repository does the same.
 | `thinkite serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
 | `thinkite stop` | stops it, however it was started |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
+| `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. The server has to run |
+| `thinkite mcp auth [name]` | signs in to one of them with the browser, and `thinkite mcp logout <name>` forgets it |
 
 There is one server for a database. While it runs, `~/.local/state/thinkite/service.json` says where it listens, which version it is,
 and what its password is; only you can read that file. The user name is `opencode`. The password is a new one each time, and is

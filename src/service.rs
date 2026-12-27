@@ -7,9 +7,10 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
+use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_with::skip_serializing_none;
@@ -94,6 +95,39 @@ pub async fn stop(file: &Path, client: &reqwest::Client) -> Result<bool> {
         sleep(Duration::from_millis(20)).await;
     }
     Ok(true)
+}
+
+/// The running server, for commands that leave the work to it. They are about one folder.
+pub struct Server {
+    info: Info,
+    client: reqwest::Client,
+    folder: PathBuf,
+}
+
+impl Server {
+    pub async fn find(file: &Path, client: reqwest::Client, folder: PathBuf) -> Result<Self> {
+        let info = find(file, &client).await;
+        let info = info.context("the server does not run. Open Thinkite, or start it with `thinkite serve`")?;
+        Ok(Self { info, client, folder })
+    }
+
+    /// Sends a request to `/api/<path>`. The answer is what is in `data`, if it says anything.
+    pub async fn ask(&self, method: Method, path: &[&str], body: Option<Value>) -> Result<Value> {
+        let mut url = url::Url::parse(&self.info.url)?;
+        url.path_segments_mut().ok().context("a strange address")?.push("api").extend(path);
+        url.query_pairs_mut().append_pair("location[directory]", &self.folder.to_string_lossy());
+        let mut request = self.client.request(method, url).basic_auth("opencode", self.info.password.as_ref());
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let answer = request.send().await.context("the server does not answer")?;
+        let status = answer.status();
+        let mut told: Value = serde_json::from_slice(&answer.bytes().await?).unwrap_or_default();
+        if !status.is_success() {
+            bail!("{}", told["message"].as_str().unwrap_or(status.as_str()));
+        }
+        Ok(told["data"].take())
+    }
 }
 
 #[cfg(test)]

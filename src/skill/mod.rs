@@ -1,5 +1,6 @@
 //! Skills: instructions for a certain kind of task that the model only reads when it needs them.
 
+use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 
 use crate::config::Entry;
 use crate::markdown;
-use crate::paths::Paths;
+use crate::paths::{APP, Paths};
 
 const FILE: &str = "SKILL.md";
 /// How deep below a folder with skills they may lie.
@@ -63,6 +64,7 @@ fn about_us(paths: &Paths) -> Skill {
         autoinvoke: None,
         file: PathBuf::from("skill://thinkite").join(FILE),
         text: include_str!("thinkite.md")
+            .replace("${PROGRAM}", &env::current_exe().map_or_else(|_| APP.to_owned(), |file: PathBuf| place(&file)))
             .replace("${CONFIG}", &place(&paths.config))
             .replace("${STATE}", &place(state)),
     }

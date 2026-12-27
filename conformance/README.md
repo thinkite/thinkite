@@ -72,6 +72,14 @@ bun conformance/errand.ts target/debug/thinkite
 It has no server, so it has tests of its own: what is printed, permissions, work in the background, going on with a session,
 and being stopped.
 
+## `thinkite mcp`
+
+```sh
+bun conformance/mcp.ts target/debug/thinkite
+```
+
+Lists servers and signs in to one that wants a login. A script takes the place of the browser.
+
 ## `thinkite serve` and `thinkite stop`
 
 ```sh

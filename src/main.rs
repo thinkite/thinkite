@@ -86,6 +86,9 @@ enum Task {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         rest: Vec<String>,
     },
+    /// See the MCP servers of the current folder, and sign in to them. The server has to run.
+    #[command(subcommand)]
+    Mcp(mcp::command::Action),
 }
 
 #[derive(Args)]
@@ -119,6 +122,18 @@ async fn main() -> Result<()> {
                 1
             });
             std::process::exit(code)
+        }
+        Task::Mcp(action) => {
+            let client = client().no_proxy().build()?;
+            let server = service::Server::find(&Paths::from_env()?.registration, client, env::current_dir()?).await?;
+            // Does not wait for a thread that still reads what the user types.
+            std::process::exit(match mcp::command::run(action, &server).await {
+                Ok(()) => 0,
+                Err(error) => {
+                    eprintln!("Error: {error:#}");
+                    1
+                }
+            })
         }
     };
 

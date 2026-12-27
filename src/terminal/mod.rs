@@ -2,6 +2,7 @@
 
 mod screen;
 
+use std::ffi::OsString;
 use std::path::Path;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -229,7 +230,18 @@ fn start(new: &New, size: Size) -> pty_process::Result<(Child, pty_process::Pty)
     if std::env::var_os("LANG").is_none() {
         command = command.env("LANG", "en_US.UTF-8");
     }
+    if let Some(path) = path_with_us() {
+        command = command.env("PATH", path);
+    }
     Ok((command.spawn(inside)?, pty))
+}
+
+/// Lets the user call `thinkite` here, wherever the program is. One that is found already comes first.
+fn path_with_us() -> Option<OsString> {
+    let program = std::env::current_exe().ok()?;
+    let path = std::env::var_os("PATH")?;
+    let folders = std::env::split_paths(&path).chain([program.parent()?.to_owned()]);
+    std::env::join_paths(folders).ok()
 }
 
 async fn obey(mut pty: OwnedWritePty, mut orders: mpsc::UnboundedReceiver<Order>) {
