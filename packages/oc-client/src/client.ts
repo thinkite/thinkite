@@ -273,6 +273,14 @@ export interface OcClient {
   removeCustomProvider(id: string): Promise<void>;
   /** What was saved for one added by its address, without its key. */
   customProvider(id: string): Promise<Omit<CustomProvider, "key">>;
+  /** Switch an MCP server on or off for good, in the settings file that has
+   *  it: what is in every project changes for all of them. `directory` is
+   *  where it was listed. Only Thinkite's own server has this. */
+  switchMcpServer(
+    name: string,
+    isOn: boolean,
+    directory: string | null,
+  ): Promise<void>;
   /** Use credentials found outside opencode (an AWS profile, gcloud). */
   connectExternal(
     integrationID: string,
@@ -328,13 +336,13 @@ export interface CustomProvider {
   models: string[];
 }
 
-export class CustomProviderError extends Error {
+export class OwnServerError extends Error {
   /** "models" when the address has no list of them, so they must be named. */
   readonly field: string | undefined;
 
   constructor(message: string, field?: string) {
     super(message);
-    this.name = "CustomProviderError";
+    this.name = "OwnServerError";
     this.field = field;
   }
 }
@@ -360,29 +368,24 @@ export function createOcClient(options: OcClientOptions): OcClient {
   const location = (directory?: string) =>
     directory === undefined ? {} : { location: { directory } };
 
-  const customProvider = async (
-    method: string,
-    id: string,
-    provider?: CustomProvider,
-  ) => {
-    const reply = await fetchImpl(
-      `${baseUrl}/api/experimental/provider/${encodeURIComponent(id)}`,
-      {
-        method,
-        headers: { ...headers, "content-type": "application/json" },
-        ...(provider !== undefined ? { body: JSON.stringify(provider) } : {}),
-      },
-    );
+  /** Calls what only Thinkite's own server has. */
+  const own = async (method: string, path: string, body?: object) => {
+    const reply = await fetchImpl(`${baseUrl}/api/experimental/${path}`, {
+      method,
+      headers: { ...headers, "content-type": "application/json" },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
     if (reply.ok) return reply;
     const problem = (await reply.json().catch(() => null)) as {
       message?: string;
       field?: string;
     } | null;
-    throw new CustomProviderError(
+    throw new OwnServerError(
       problem?.message ?? `The server answered ${reply.status}.`,
       problem?.field,
     );
   };
+  const providerPath = (id: string) => `provider/${encodeURIComponent(id)}`;
 
   return {
     raw,
@@ -431,16 +434,26 @@ export function createOcClient(options: OcClientOptions): OcClient {
     },
 
     async saveCustomProvider(id, provider) {
-      await customProvider("PUT", id, provider);
+      await own("PUT", providerPath(id), provider);
     },
 
     async removeCustomProvider(id) {
-      await customProvider("DELETE", id);
+      await own("DELETE", providerPath(id));
     },
 
     async customProvider(id) {
-      const reply = await customProvider("GET", id);
+      const reply = await own("GET", providerPath(id));
       return (await reply.json()) as Omit<CustomProvider, "key">;
+    },
+
+    async switchMcpServer(name, isOn, directory) {
+      const at =
+        directory === null
+          ? ""
+          : `?location[directory]=${encodeURIComponent(directory)}`;
+      await own("PATCH", `mcp/${encodeURIComponent(name)}${at}`, {
+        disabled: !isOn,
+      });
     },
 
     async connectExternal(integrationID, methodID, answer) {

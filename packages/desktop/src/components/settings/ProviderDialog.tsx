@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   type CustomProvider,
-  CustomProviderError,
+  OwnServerError,
   type IntegrationInfo,
 } from "@thinkite/oc-client";
 import { ArrowLeftIcon } from "lucide-react";
@@ -222,7 +222,7 @@ function CustomForm({
   const [models, setModels] = useState(saved.models.join("\n"));
   const { isSaving, error, save, clear } = useSave(onDone);
   const lacksModels =
-    error instanceof CustomProviderError && error.field === "models";
+    error instanceof OwnServerError && error.field === "models";
   const [asksModels, setAsksModels] = useState(saved.models.length > 0);
   if (lacksModels && !asksModels) setAsksModels(true);
   const hasKey = provider !== null && accountsOf(provider).length > 0;

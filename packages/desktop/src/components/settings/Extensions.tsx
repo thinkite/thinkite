@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CheckIcon, CopyIcon, TerminalIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { ErrorLine } from "@/components/ErrorLine";
 import {
   Accordion,
   AccordionContent,
@@ -17,17 +18,19 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { handDraft, NEW_CHAT, textDraft } from "@/lib/drafts";
 import { ocClient } from "@/lib/oc";
 import { settingsOpen } from "@/lib/prefs";
 import { projectName, useCurrentProject } from "@/lib/projects";
-import { extensionKeys } from "@/lib/query";
-import { Group, Note, Row, Section } from "./parts";
+import { extensionKeys, invalidateExtensions } from "@/lib/query";
+import { Group, messageOf, Note, Row, Section } from "./parts";
 
 // The MCP servers and skills of the project at hand and those of every
-// project. They are kept in files, so this only shows them; to change them
-// one asks the agent.
+// project. They are kept in files. A server can be switched off and on here,
+// which is saved in the file that has it; for anything else one asks the
+// agent.
 
 const at = (directory: string | null) =>
   directory === null ? {} : { location: { directory } };
@@ -96,6 +99,7 @@ function CopyCommand({ command }: { command: string }) {
   );
 }
 
+/** Nothing for a server that is off: its switch says so. */
 const BADGES = {
   pending: (
     <Badge variant="outline">
@@ -103,12 +107,30 @@ const BADGES = {
     </Badge>
   ),
   connected: <Badge variant="secondary">Connected</Badge>,
-  disabled: <Badge variant="outline">Disabled</Badge>,
+  disabled: null,
   failed: <Badge variant="destructive">Failed</Badge>,
   needs_auth: <Badge variant="outline">Needs sign-in</Badge>,
 } satisfies Record<McpServer["status"]["status"], ReactNode>;
 
-function McpRow({ name, title = name, status }: McpServer) {
+function McpRow({
+  server: { name, title = name, status },
+  directory,
+}: {
+  server: McpServer;
+  directory: string | null;
+}) {
+  // Shows the position asked for until the list has it.
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const change = (isOn: boolean) => {
+    setAsked(isOn);
+    setError(null);
+    ocClient
+      .switchMcpServer(name, isOn, directory)
+      .then(invalidateExtensions)
+      .catch((err: unknown) => setError(messageOf(err)))
+      .finally(() => setAsked(null));
+  };
   return (
     <Row
       title={
@@ -123,12 +145,22 @@ function McpRow({ name, title = name, status }: McpServer) {
       }
       description={status.status === "failed" ? status.error : undefined}
       footer={
-        status.status === "needs_auth" && (
-          <CopyCommand command={`thinkite mcp auth ${name}`} />
+        error !== null ? (
+          <ErrorLine message={error} />
+        ) : (
+          status.status === "needs_auth" && (
+            <CopyCommand command={`thinkite mcp auth ${name}`} />
+          )
         )
       }
     >
       {BADGES[status.status]}
+      <Switch
+        aria-label={title}
+        checked={asked ?? status.status !== "disabled"}
+        disabled={asked !== null}
+        onCheckedChange={change}
+      />
     </Row>
   );
 }
@@ -195,7 +227,7 @@ function McpServers({ directory }: { directory: string | null }) {
       {(servers, title) => (
         <Section key={title} title={title}>
           {servers.map((server) => (
-            <McpRow key={server.name} {...server} />
+            <McpRow key={server.name} server={server} directory={directory} />
           ))}
         </Section>
       )}

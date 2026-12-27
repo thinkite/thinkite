@@ -18,7 +18,7 @@ export {
   type CommandInfo,
   createOcClient,
   type CustomProvider,
-  CustomProviderError,
+  OwnServerError,
   type DiffMode,
   type FileDiffInfo,
   type FoundPath,
