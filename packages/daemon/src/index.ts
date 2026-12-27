@@ -11,6 +11,7 @@ import {
   createOpencodeDiscovery,
   isSupportedOpencodeVersion,
   OPENCODE_MIN_STABLE,
+  ownServer,
 } from "./opencode/registry.ts";
 import {
   createOpencodeStarter,
@@ -157,7 +158,10 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
   });
   const resolveOpencode: ResolveOpencode = async ({ start = false } = {}) => {
     let discovered = await opencodeDiscovery.resolve();
-    if (discovered === null && (start || opencodeStarter.pending() !== null)) {
+    // Nobody else starts a server of our own, so any request does.
+    const mayStart =
+      start || ownServer() !== null || opencodeStarter.pending() !== null;
+    if (discovered === null && mayStart) {
       await opencodeStarter.start();
       opencodeDiscovery.invalidate();
       discovered = await opencodeDiscovery.resolve();

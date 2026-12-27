@@ -210,7 +210,7 @@ function RootChrome() {
       {/* After Settings, which opens it: the later dialog is on top. */}
       <SignInDialog />
       <ProviderDialog
-        target={addingKey ? "add" : null}
+        start={addingKey ? "add" : null}
         onClose={() => addKeyOpen.set(false)}
       />
       {collapsed && <LeadingSeat />}

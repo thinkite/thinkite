@@ -13,29 +13,57 @@ export type Account = Extract<Connection, { type: "credential" }>;
 
 /** The providers one can add, in the order they are listed. Kimi and GLM have
  *  separate addresses, with separate keys, inside and outside China. */
-const OFFERED: Readonly<Record<string, { name?: string; keys: string }>> = {
-  anthropic: { keys: "https://platform.claude.com/settings/keys" },
-  openai: { keys: "https://platform.openai.com/api-keys" },
-  google: { keys: "https://aistudio.google.com/apikey" },
-  deepseek: { keys: "https://platform.deepseek.com/api_keys" },
+const OFFERED: Readonly<
+  Record<string, { name?: string; about: string; keys: string }>
+> = {
+  "opencode-go": {
+    about: "A subscription for open coding models",
+    keys: "https://opencode.ai/auth",
+  },
+  anthropic: {
+    about: "Claude models",
+    keys: "https://platform.claude.com/settings/keys",
+  },
+  openai: {
+    about: "GPT models",
+    keys: "https://platform.openai.com/api-keys",
+  },
+  google: {
+    about: "Gemini models",
+    keys: "https://aistudio.google.com/apikey",
+  },
+  deepseek: {
+    about: "DeepSeek models",
+    keys: "https://platform.deepseek.com/api_keys",
+  },
   moonshotai: {
     name: "Kimi",
+    about: "Kimi models, with a key from platform.kimi.ai",
     keys: "https://platform.kimi.ai/console/api-keys",
   },
   "moonshotai-cn": {
     name: "Kimi (China)",
+    about: "Kimi models, with a key from platform.kimi.com",
     keys: "https://platform.kimi.com/console/api-keys",
   },
   zai: {
     name: "GLM (Z.AI)",
+    about: "GLM models, with a key from z.ai",
     keys: "https://z.ai/manage-apikey/apikey-list",
   },
   zhipuai: {
     name: "GLM (Zhipu AI, China)",
+    about: "GLM models, with a key from bigmodel.cn",
     keys: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
   },
-  openrouter: { keys: "https://openrouter.ai/settings/keys" },
-  "opencode-go": { keys: "https://opencode.ai/auth" },
+  openrouter: {
+    about: "Models of many providers with one key",
+    keys: "https://openrouter.ai/settings/keys",
+  },
+  vercel: {
+    about: "Models of many providers with one key",
+    keys: "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys",
+  },
 };
 
 /** What the provider is called here: the name its users know it by. */
@@ -43,9 +71,32 @@ export function nameOf(integration: IntegrationInfo): string {
   return OFFERED[integration.id]?.name ?? integration.name;
 }
 
+/** What one gets from the provider, in a few words. */
+export function aboutOf(integration: IntegrationInfo): string | null {
+  return OFFERED[integration.id]?.about ?? null;
+}
+
 /** The page where the provider hands out API keys, if we know it. */
 export function keysPage(integration: IntegrationInfo): string | null {
   return OFFERED[integration.id]?.keys ?? null;
+}
+
+/** Providers the user added by their address have IDs of this kind. */
+const CUSTOM = "custom-";
+
+export const isCustom = (integration: IntegrationInfo): boolean =>
+  integration.id.startsWith(CUSTOM);
+
+/** A free ID for a provider the user calls `name`. */
+export function customId(name: string, taken: readonly string[]): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const id = `${CUSTOM}${slug || "provider"}`;
+  let free = id;
+  for (let n = 2; taken.includes(free); n++) free = `${id}-${n}`;
+  return free;
 }
 
 /** How the provider takes an API key: its own key method (some ask for an
@@ -89,12 +140,14 @@ export function accountsOf(integration: IntegrationInfo): Account[] {
   );
 }
 
+/** One added by its address may work without a key. */
 export function isConnected(integration: IntegrationInfo): boolean {
-  return integration.connections.length > 0;
+  return integration.connections.length > 0 || isCustom(integration);
 }
 
 /** How a connected provider is connected, as a short badge. */
 export function sourceLabel(integration: IntegrationInfo): string {
+  if (isCustom(integration)) return "Custom";
   const first = integration.connections[0];
   if (first === undefined) return "Config";
   if (first.type === "env") return "Environment";

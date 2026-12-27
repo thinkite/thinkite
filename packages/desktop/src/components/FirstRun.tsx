@@ -35,7 +35,7 @@ export function FirstRun() {
         }
       />
       <ProviderDialog
-        target={adding ? "add" : null}
+        start={adding ? "add" : null}
         onClose={() => setAdding(false)}
       />
     </Center>

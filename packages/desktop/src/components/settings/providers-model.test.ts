@@ -4,6 +4,7 @@ import {
   accountsOf,
   addableOf,
   connectedOf,
+  customId,
   envDetected,
   keysPage,
   externalMethod,
@@ -138,5 +139,19 @@ describe("providers model", () => {
         integration("o", "O", { connections: [accounts[1] as never] }),
       ),
     ).toBe("Signed in");
+  });
+
+  it("treats a provider added by its address as connected without a key", () => {
+    const relay = integration("custom-relay", "Relay");
+    expect(connectedOf([integration("openai", "OpenAI"), relay])).toEqual([
+      relay,
+    ]);
+    expect(sourceLabel(relay)).toBe("Custom");
+  });
+
+  it("finds a free ID for an address of one's own", () => {
+    expect(customId("My Relay!", [])).toBe("custom-my-relay");
+    expect(customId("My Relay", ["custom-my-relay"])).toBe("custom-my-relay-2");
+    expect(customId("中转站", ["custom-provider"])).toBe("custom-provider-2");
   });
 });

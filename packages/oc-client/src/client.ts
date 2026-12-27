@@ -254,6 +254,11 @@ export interface OcClient {
     answer?: FormInput,
     label?: string,
   ): Promise<void>;
+  /** Add a provider by its address, or change one added this way. The service
+   *  asks the address first and rejects a wrong one, or a wrong key. Only
+   *  Thinkite's own server has this. */
+  saveCustomProvider(id: string, provider: CustomProvider): Promise<void>;
+  removeCustomProvider(id: string): Promise<void>;
   /** Use credentials found outside opencode (an AWS profile, gcloud). */
   connectExternal(
     integrationID: string,
@@ -296,6 +301,29 @@ export interface OcClient {
   events(opts: OcEventStreamOptions): AsyncIterable<OpenCodeEvent>;
 }
 
+/** A provider the user describes: a relay, or a server of their own. */
+export interface CustomProvider {
+  name: string;
+  /** What the address speaks. */
+  api: "chat-completions" | "responses" | "messages" | "generate-content";
+  url: string;
+  /** Left out: the stored key stays. */
+  key?: string;
+  /** Model IDs; left out or empty: all that the address lists. */
+  models?: string[];
+}
+
+export class CustomProviderError extends Error {
+  /** "models" when the address has no list of them, so they must be named. */
+  readonly field: string | undefined;
+
+  constructor(message: string, field?: string) {
+    super(message);
+    this.name = "CustomProviderError";
+    this.field = field;
+  }
+}
+
 function base64(input: string): string {
   // `btoa` exists in browsers, Electron, Node ≥ 16 and Hermes/Expo.
   return btoa(input);
@@ -335,6 +363,30 @@ export function createOcClient(options: OcClientOptions): OcClient {
 
   const location = (directory?: string) =>
     directory === undefined ? {} : { location: { directory } };
+
+  const customProvider = async (
+    method: string,
+    id: string,
+    provider?: CustomProvider,
+  ) => {
+    const reply = await fetchImpl(
+      `${baseUrl}${prefix}/api/experimental/provider/${encodeURIComponent(id)}`,
+      {
+        method,
+        headers: { ...headers, "content-type": "application/json" },
+        ...(provider !== undefined ? { body: JSON.stringify(provider) } : {}),
+      },
+    );
+    if (reply.ok) return;
+    const problem = (await reply.json().catch(() => null)) as {
+      message?: string;
+      field?: string;
+    } | null;
+    throw new CustomProviderError(
+      problem?.message ?? `The server answered ${reply.status}.`,
+      problem?.field,
+    );
+  };
 
   return {
     raw,
@@ -380,6 +432,10 @@ export function createOcClient(options: OcClientOptions): OcClient {
         ...(label !== undefined ? { label } : {}),
       });
     },
+
+    saveCustomProvider: (id, provider) => customProvider("PUT", id, provider),
+
+    removeCustomProvider: (id) => customProvider("DELETE", id),
 
     async connectExternal(integrationID, methodID, answer) {
       await raw.integration.connect.external({

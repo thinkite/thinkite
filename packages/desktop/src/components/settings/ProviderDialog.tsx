@@ -1,4 +1,5 @@
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
+import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
@@ -6,32 +7,42 @@ import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { Link } from "@astryxdesign/core/Link";
-import { Selector } from "@astryxdesign/core/Selector";
+import { List, ListItem } from "@astryxdesign/core/List";
 import { StackItem } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { useToast } from "@astryxdesign/core/Toast";
 import type { FormAnswer, IntegrationInfo } from "@thinkite/oc-client";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ocClient } from "../../lib/oc";
 import { catalogKeys, invalidateCatalog } from "../../lib/query";
 import { type Field, FormFields, initialAnswer } from "../FormFields";
-import { useLoad } from "./parts";
+import { CustomProviderForm } from "./CustomProviderForm";
+import { useFirstField, useLoad } from "./parts";
+import { ProviderIcon } from "./ProviderIcon";
 import {
   accountsOf,
   addableOf,
+  connectedOf,
   envDetected,
   externalMethod,
+  isConnected,
+  isCustom,
   keyMethod,
   keysPage,
   loginProblem,
   nameOf,
+  sourceLabel,
 } from "./providers-model";
+import { StepHeader } from "./StepHeader";
 
-// The dialog that adds a provider (pick one, paste its API key) or changes
-// a connected one (a new key, or delete it). The first page opens it and so
-// does Settings › Providers. A provider with a login of its own outside
-// opencode (Claude Agent) connects with a button instead.
+// The dialog that connects a provider, in the two steps of opencode's: a list
+// with the providers' marks, then the API key of the one picked. The last
+// choice is any other address with a compatible API (CustomProviderForm). A
+// connected provider opens at its second step, to change its key or delete
+// it. The first page, the composer and Settings › Providers all open it. A
+// provider with a login of its own outside opencode (Claude Agent) connects
+// with a button instead of a key.
 
 const messageOf = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
@@ -87,43 +98,96 @@ function placeholderOf(integration: IntegrationInfo | undefined): string {
     const detected = envDetected(integration);
     if (detected !== null) return `Leave blank to use ${detected}`;
   }
-  return "Paste your API key";
+  return "API key";
 }
 
-function ProviderForm({
-  integration,
+function ProviderList({
+  onPick,
   onDone,
 }: {
-  integration: IntegrationInfo | null;
+  onPick: (step: Step) => void;
   onDone: () => void;
 }) {
-  const { data } = useLoad(catalogKeys.integrations, () =>
+  const { data, error } = useLoad(catalogKeys.integrations, () =>
     ocClient.listIntegrations(),
   );
-  const addable = addableOf(data ?? []);
+  const connected = connectedOf(data ?? []);
+  const row = (i: IntegrationInfo, badge?: ReactNode) => (
+    <ListItem
+      key={i.id}
+      label={nameOf(i)}
+      startContent={<ProviderIcon id={i.id} />}
+      endContent={badge}
+      onClick={() => onPick(i)}
+    />
+  );
+  return (
+    <Layout
+      header={
+        <DialogHeader
+          title="Connect a provider"
+          subtitle="Use its models in Thinkite with your API key."
+          onOpenChange={onDone}
+        />
+      }
+      content={
+        <LayoutContent>
+          {data === null ? (
+            error !== null ? (
+              <Banner status="error" title={error} />
+            ) : null
+          ) : (
+            <div className="flex flex-col gap-4">
+              {connected.length > 0 ? (
+                <List header="Connected" density="compact">
+                  {connected.map((i) =>
+                    row(i, <Badge label={sourceLabel(i)} />),
+                  )}
+                </List>
+              ) : null}
+              <List
+                density="compact"
+                {...(connected.length > 0 ? { header: "Providers" } : {})}
+              >
+                {addableOf(data).map((i) => row(i))}
+                <ListItem
+                  label="Compatible endpoint"
+                  description="A relay, a local server or any other address"
+                  startContent={<ProviderIcon id="custom" />}
+                  onClick={() => onPick("custom")}
+                />
+              </List>
+            </div>
+          )}
+        </LayoutContent>
+      }
+    />
+  );
+}
+
+/** The API key of one provider: a new one, or in place of the one it has. */
+function KeyForm({
+  integration: target,
+  onBack,
+  onDone,
+}: {
+  integration: IntegrationInfo;
+  onBack: (() => void) | undefined;
+  onDone: () => void;
+}) {
   const showToast = useToast();
-  // Held whole: connecting a login moves it out of `addable` mid-check.
-  const [picked, setPicked] = useState<IntegrationInfo | null>(null);
-  const target = integration ?? picked ?? undefined;
-  const method = target ? keyMethod(target) : undefined;
-  const external = target ? externalMethod(target) : null;
-  const fields = (method?.form ?? []) as Field[];
+  const isEdit = isConnected(target);
+  const method = keyMethod(target);
+  const external = externalMethod(target);
+  const fields = (method.form ?? []) as Field[];
   const [key, setKey] = useState("");
   const [answer, setAnswer] = useState<FormAnswer>(() => initialAnswer(fields));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const accounts = target ? accountsOf(target) : [];
-
-  const pick = (id: string) => {
-    const next = addable.find((i) => i.id === id);
-    setPicked(next ?? null);
-    setAnswer(
-      next ? initialAnswer((keyMethod(next).form ?? []) as Field[]) : {},
-    );
-    setError(null);
-  };
+  const first = useFirstField();
+  const accounts = accountsOf(target);
 
   const connect = (name: string, integrationID: string, methodID: string) => {
     setBusy(true);
@@ -137,7 +201,7 @@ function ProviderForm({
       .catch((err: unknown) => {
         refresh();
         // A new login is in the list now, showing the problem; Edit retries.
-        if (integration === null) {
+        if (!isEdit) {
           onDone();
           return;
         }
@@ -147,7 +211,7 @@ function ProviderForm({
   };
 
   const save = () => {
-    if (busy || target === undefined) return;
+    if (busy) return;
     if (external !== null) {
       connect(nameOf(target), target.id, external.id);
       return;
@@ -155,7 +219,7 @@ function ProviderForm({
     const value = key.trim();
     if (value === "") {
       // Nothing new: an edit keeps what is stored.
-      if (integration !== null) {
+      if (isEdit) {
         onDone();
         return;
       }
@@ -189,7 +253,6 @@ function ProviderForm({
   };
 
   const remove = () => {
-    if (target === undefined) return;
     setBusy(true);
     return Promise.all(accounts.map((a) => ocClient.removeCredential(a.id)))
       .then(() => {
@@ -204,9 +267,9 @@ function ProviderForm({
       });
   };
 
-  const detected = target ? envDetected(target) : null;
-  const name = target ? nameOf(target) : "";
-  const page = target ? keysPage(target) : null;
+  const detected = envDetected(target);
+  const name = nameOf(target);
+  const page = keysPage(target);
   const status =
     error === null ? undefined : { type: "error" as const, message: error };
 
@@ -214,27 +277,16 @@ function ProviderForm({
     <>
       <Layout
         header={
-          <DialogHeader
-            title={integration === null ? "Add API key" : name}
-            onOpenChange={onDone}
+          <StepHeader
+            id={target.id}
+            name={name}
+            onBack={onBack}
+            onDone={onDone}
           />
         }
         content={
           <LayoutContent>
             <FormLayout>
-              {integration === null ? (
-                <Selector
-                  label="Provider"
-                  placeholder="Choose a provider"
-                  options={addable.map((i) => ({
-                    value: i.id,
-                    label: nameOf(i),
-                  }))}
-                  isLoading={data === null}
-                  {...(picked !== null ? { value: picked.id } : {})}
-                  onChange={pick}
-                />
-              ) : null}
               {external !== null ? (
                 <>
                   <Text size="sm" color="secondary">
@@ -246,20 +298,27 @@ function ProviderForm({
                   ) : null}
                 </>
               ) : (
-                <TextInput
-                  type="password"
-                  label={method?.label ?? "API key"}
-                  placeholder={placeholderOf(target)}
-                  htmlName="apiKey"
-                  autoComplete="off"
-                  value={key}
-                  onChange={(next) => {
-                    setKey(next);
-                    setError(null);
-                  }}
-                  onEnter={save}
-                  status={status}
-                />
+                <>
+                  <Text size="sm" color="secondary">
+                    {`Enter your ${name} API key to use its models in Thinkite.`}
+                  </Text>
+                  <TextInput
+                    ref={first}
+                    type="password"
+                    label={method.label ?? `${name} API key`}
+                    placeholder={placeholderOf(target)}
+                    htmlName="apiKey"
+                    autoComplete="off"
+                    hasAutoFocus
+                    value={key}
+                    onChange={(next) => {
+                      setKey(next);
+                      setError(null);
+                    }}
+                    onEnter={save}
+                    status={status}
+                  />
+                </>
               )}
               {fields.length > 0 ? (
                 <FormFields
@@ -279,7 +338,7 @@ function ProviderForm({
         footer={
           <LayoutFooter>
             <HStack gap={2}>
-              {integration !== null && accounts.length > 0 ? (
+              {accounts.length > 0 ? (
                 <Button
                   label="Delete"
                   variant="ghost"
@@ -289,71 +348,77 @@ function ProviderForm({
               ) : null}
               <StackItem size="fill">{null}</StackItem>
               <Button
-                label="Cancel"
-                variant="secondary"
-                isDisabled={busy}
-                onClick={onDone}
-              />
-              <Button
                 label={
                   external === null
-                    ? "Save"
+                    ? isEdit
+                      ? "Save"
+                      : "Continue"
                     : accounts.length > 0
                       ? "Check again"
                       : "Connect"
                 }
                 variant="primary"
                 isLoading={busy}
-                isDisabled={target === undefined}
                 onClick={save}
               />
             </HStack>
           </LayoutFooter>
         }
       />
-      {target !== undefined ? (
-        <AlertDialog
-          isOpen={confirmDelete}
-          onOpenChange={setConfirmDelete}
-          title={`Delete ${name}?`}
-          description={
-            external !== null
-              ? "Its models are no longer available. The login itself stays as it is."
-              : detected !== null
-                ? `Its stored API key is removed. ${name} stays connected through ${detected}.`
-                : "Its stored API key is removed, and its models are no longer available."
-          }
-          actionLabel={`Delete ${name}`}
-          isActionLoading={busy}
-          onAction={remove}
-        />
-      ) : null}
+      <AlertDialog
+        isOpen={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={`Delete ${name}?`}
+        description={
+          external !== null
+            ? "Its models are no longer available. The login itself stays as it is."
+            : detected !== null
+              ? `Its stored API key is removed. ${name} stays connected through ${detected}.`
+              : "Its stored API key is removed, and its models are no longer available."
+        }
+        actionLabel={`Delete ${name}`}
+        isActionLoading={busy}
+        onAction={remove}
+      />
     </>
   );
 }
 
-/** `target` is the provider to change, "add" for a new one, null for closed. */
+/** The list, one provider of it, or an address of one's own. */
+export type Step = "add" | "custom" | IntegrationInfo;
+
+function Steps({ start, onDone }: { start: Step; onDone: () => void }) {
+  const [step, setStep] = useState(start);
+  const back = start === "add" ? () => setStep("add") : undefined;
+  if (step === "add") return <ProviderList onPick={setStep} onDone={onDone} />;
+  if (step === "custom" || isCustom(step))
+    return (
+      <CustomProviderForm
+        integration={step === "custom" ? null : step}
+        onBack={back}
+        onDone={onDone}
+      />
+    );
+  return <KeyForm integration={step} onBack={back} onDone={onDone} />;
+}
+
+/** `start` is the step to open at, null for closed. */
 export function ProviderDialog({
-  target,
+  start,
   onClose,
 }: {
-  target: IntegrationInfo | "add" | null;
+  start: Step | null;
   onClose: () => void;
 }) {
   return (
     <Dialog
-      isOpen={target !== null}
+      isOpen={start !== null}
       onOpenChange={onClose}
-      width={420}
+      width={480}
       // A stray click outside must not lose the pasted key.
       purpose="form"
     >
-      {target !== null ? (
-        <ProviderForm
-          integration={target === "add" ? null : target}
-          onDone={onClose}
-        />
-      ) : null}
+      {start !== null ? <Steps start={start} onDone={onClose} /> : null}
     </Dialog>
   );
 }

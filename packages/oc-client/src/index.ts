@@ -17,6 +17,8 @@ export {
   type AgentInfo,
   type CommandInfo,
   createOcClient,
+  type CustomProvider,
+  CustomProviderError,
   type DiffMode,
   type FileDiffInfo,
   type FoundPath,

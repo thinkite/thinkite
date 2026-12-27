@@ -1,7 +1,7 @@
 import { Heading } from "@astryxdesign/core/Heading";
 import { Text } from "@astryxdesign/core/Text";
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 // The pieces every settings page is made of.
 
@@ -17,6 +17,16 @@ export function useLoad<T>(
 } {
   const { data, error } = useQuery({ queryKey, queryFn: load });
   return { data: data ?? null, error: error ? error.message : null };
+}
+
+/**
+ * For the field to type in first, next to its `hasAutoFocus`: that works when
+ * the dialog opens, but in a later step the new header takes the focus.
+ */
+export function useFirstField() {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => field.current?.focus(), []);
+  return field;
 }
 
 export function PageTitle({
