@@ -1,63 +1,28 @@
 /**
- * Start the user's opencode 2 service when none is running, through
- * `@opencode/client`'s `Service.ensure` — what the OpenCode desktop app and
- * the TUI use — on Waku's terms (egoist/waku, `opencode_service.rs`):
+ * Start Thinkite's server. All it takes is `thinkite start`, with the program
+ * that comes with the app: the command makes sure that the user's one server
+ * runs and is at least as new as that program. It leaves a newer one alone,
+ * and an older one hands over, its unfinished work included. So there is no
+ * version to compare here, and no installation to look for.
  *
- *   - When the desktop app opens (it asks right after the daemon is up, as
- *     the OpenCode desktop app does), and again when a task starts (a
- *     session is created or a prompt sent, see `startsTask`) with none
- *     running. Requests that arrive while a start is under way wait for it.
- *   - Any running version is reused. The official clients pin their own
- *     version and replace a service that differs; we accept whatever is
- *     registered, so starting a task never swaps the user's service. (The
- *     one stop left is ensure's own recovery: a registered service that
- *     misses three probes in a row is restarted, as the official clients
- *     do too.)
- *   - Quitting Thinkite leaves the service running, and the registry is
- *     only ever written by opencode itself.
- *   - Refuse an opencode 1 binary: its `serve` ignores `--service`, starts
- *     a foreground server that never registers, and would be left orphaned.
- *
- * The binary and the environment the service runs in come from the user's
- * shell (`-i -l -c`, then `-l -c`): an app opened from the Dock sees none
- * of what `~/.zshrc` adds to PATH, and the agent's shell tools and provider
- * keys need that environment too.
+ * The server outlives this process. It runs in the environment of the user's
+ * shell (`-i -l -c`, then `-l -c`): an app opened from the Dock sees none of
+ * what `~/.zshrc` adds to PATH, and the agent's shell tools need that.
  */
 
-import { spawn } from "node:child_process";
-import { access, constants, mkdir, open } from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
 import { homedir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { Service } from "@opencode/client/service";
-import {
-  discoverOpencode,
-  type OpencodeConnection,
-  ownServer,
-  registryPath,
-} from "./registry.ts";
+import { promisify } from "node:util";
+import type { OpencodeConnection } from "./registry.ts";
 
-/** Resolve the service for a request; `start` lets a missing one be started. */
-export type ResolveOpencode = (options?: {
-  start?: boolean;
-}) => Promise<OpencodeConnection>;
+/** The running server; it is started first if there is none. */
+export type ResolveOpencode = () => Promise<OpencodeConnection>;
 
 // A heavy ~/.zshrc measured 2–4 s on an idle Mac, and more while the app
 // itself is starting; past the interactive budget the login-only fallback
 // misses whatever .zshrc adds to PATH.
 const SHELL_TIMEOUT_MS = { interactive: 10_000, login: 3_000 };
-const VERSION_TIMEOUT_MS = 5_000;
-const OWN_START_TIMEOUT_MS = 15_000;
 const ENV_MARKER = "__THINKITE_ENV__";
-
-const TASK_ROUTE =
-  /^\/api\/session(?:\/[^/]+\/(?:prompt|command|shell|fork))?$/;
-
-/** Whether an opencode request starts work: creating a session, or a
- *  prompt, command, shell or fork in one. */
-export function startsTask(method: string | undefined, url: string): boolean {
-  if (method !== "POST") return false;
-  return TASK_ROUTE.test(url.split("?", 1)[0] ?? url);
-}
 
 /** Run `command` under the user's shell and return its stdout, or null. */
 function runInShell(
@@ -121,86 +86,6 @@ async function readShellEnvironment(): Promise<NodeJS.ProcessEnv | null> {
   return null;
 }
 
-/** Where opencode installs itself when it isn't on the PATH read: its
- *  install script, bun, Homebrew, npm prefixes, then the CLI the OpenCode
- *  desktop app bundles. */
-const FALLBACK_LOCATIONS = [
-  join(homedir(), ".opencode", "bin", "opencode"),
-  join(homedir(), ".bun", "bin", "opencode"),
-  "/opt/homebrew/bin/opencode",
-  "/usr/local/bin/opencode",
-  join(homedir(), ".npm-global", "bin", "opencode"),
-  join(homedir(), ".local", "bin", "opencode"),
-  "/Applications/OpenCode.app/Contents/Resources/opencode-cli",
-];
-
-async function findOpencode(path: string | undefined): Promise<string | null> {
-  const onPath = await findExecutable("opencode", path);
-  if (onPath !== null) return onPath;
-  for (const candidate of FALLBACK_LOCATIONS) {
-    try {
-      await access(candidate, constants.X_OK);
-      return candidate;
-    } catch {
-      // not here
-    }
-  }
-  return null;
-}
-
-async function findExecutable(
-  name: string,
-  path: string | undefined,
-): Promise<string | null> {
-  for (const dir of (path ?? "").split(delimiter)) {
-    if (!dir) continue;
-    const candidate = join(dir, name);
-    try {
-      await access(candidate, constants.X_OK);
-      return candidate;
-    } catch {
-      // not here
-    }
-  }
-  return null;
-}
-
-/** `binary --version`, or null when it can't be read in time. */
-function versionOutput(
-  binary: string,
-  env: NodeJS.ProcessEnv,
-): Promise<string | null> {
-  return new Promise((resolve) => {
-    const child = spawn(binary, ["--version"], {
-      stdio: ["ignore", "pipe", "pipe"],
-      env,
-    });
-    let out = "";
-    child.stdout.on("data", (chunk: Buffer) => {
-      out += chunk.toString("utf8");
-    });
-    child.stderr.on("data", (chunk: Buffer) => {
-      out += chunk.toString("utf8");
-    });
-    const timer = setTimeout(() => child.kill("SIGKILL"), VERSION_TIMEOUT_MS);
-    child.once("error", () => {
-      clearTimeout(timer);
-      resolve(null);
-    });
-    child.once("close", () => {
-      clearTimeout(timer);
-      resolve(out);
-    });
-  });
-}
-
-/** The major version an `opencode --version` line reports as 1, if it does
- *  (`1.18.30`, `opencode v1.18.30`); betas are `0.0.0-beta-N`. */
-export function opencodeOneVersion(output: string): string | null {
-  const version = /(\d+)\.\d+\.\d+/.exec(output);
-  return version?.[1] === "1" ? version[0] : null;
-}
-
 /** The user's shell environment with this process's XDG dirs. */
 async function serviceEnvironment(): Promise<NodeJS.ProcessEnv> {
   const env = await shellEnvironment();
@@ -219,104 +104,25 @@ async function serviceEnvironment(): Promise<NodeJS.ProcessEnv> {
   return env;
 }
 
-/** The opencode 2 binary and the environment to run it in. Throws when
- *  opencode is missing or is opencode 1. */
-async function opencodeCommand(): Promise<{
-  binary: string;
-  env: Record<string, string>;
-}> {
-  const env = await serviceEnvironment();
-  const binary = await findOpencode(env.PATH);
-  if (binary === null) {
-    throw new Error(
-      "opencode is not installed — install OpenCode 2 (`npm install -g @opencode/cli`) or open the OpenCode app",
-    );
-  }
-  const version = await versionOutput(binary, env);
-  const one = version === null ? null : opencodeOneVersion(version);
-  if (one !== null) {
-    throw new Error(
-      `Thinkite needs OpenCode 2, but ${binary} is OpenCode ${one} — install OpenCode 2 (\`npm install -g @opencode/cli\`)`,
-    );
-  }
-
-  const overlay: Record<string, string> = {};
-  for (const [key, value] of Object.entries(env)) {
-    if (value !== undefined) overlay[key] = value;
-  }
-  return { binary, env: overlay };
-}
-
-/**
- * Start Thinkite's own server and wait until it answers. It outlives this
- * process, like opencode's service. A second one for the same database
- * refuses to start, so a race leaves the first one registered. What it
- * says goes to `server.log` beside the registration.
- */
-async function startOwnServer(binary: string, path: string): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
-  const log = await open(join(dirname(path), "server.log"), "a", 0o600);
-  let ended: string | null = null;
-  try {
-    const child = spawn(binary, ["serve", "--port", "0"], {
-      cwd: homedir(),
-      detached: true,
-      env: await serviceEnvironment(),
-      // Its first lines hold the password.
-      stdio: ["ignore", "ignore", log.fd],
-    });
-    child.once("error", (error) => {
-      ended = error.message;
-    });
-    child.once("exit", (code, signal) => {
-      ended = `it ended with ${signal ?? code}`;
-    });
-    child.unref();
-  } finally {
-    await log.close();
-  }
-  const deadline = Date.now() + OWN_START_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    if ((await discoverOpencode(path)) !== null) return;
-    if (ended !== null) break;
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  throw new Error(
-    `the server did not start (${ended ?? "no answer"}), see ${join(dirname(path), "server.log")}`,
-  );
-}
-
-async function startService(path: string): Promise<void> {
-  const own = ownServer();
-  if (own !== null) return startOwnServer(own, path);
-  const { binary, env } = await opencodeCommand();
-  await Service.ensure({
-    file: path,
-    version: () => true,
-    command: [binary, "serve", "--service"],
-    env,
-  });
-}
-
-/** One start at a time: concurrent task requests share it. */
-export function createOpencodeStarter(
-  options: { path?: string; log?: (message: string) => void } = {},
-) {
-  const path = options.path ?? registryPath();
+/** `program start`, one at a time: whoever asks meanwhile shares it. */
+export function createServerStarter(program: string | undefined) {
   let inflight: Promise<void> | null = null;
-  return {
-    /** The start under way, if any: other requests wait on it. */
-    pending(): Promise<void> | null {
-      return inflight;
-    },
-    start(): Promise<void> {
-      if (inflight === null) {
-        options.log?.("starting the opencode background service");
-        inflight = startService(path).finally(() => {
-          inflight = null;
-        });
-      }
-      return inflight;
-    },
+  async function start(): Promise<void> {
+    if (!program) throw new Error("THINKITE_SERVER does not name the server");
+    try {
+      await promisify(execFile)(program, ["start"], {
+        cwd: homedir(),
+        env: await serviceEnvironment(),
+      });
+    } catch (error) {
+      const said = (error as { stderr?: string }).stderr?.trim();
+      throw new Error(said || String(error), { cause: error });
+    }
+  }
+  return (): Promise<void> => {
+    inflight ??= start().finally(() => {
+      inflight = null;
+    });
+    return inflight;
   };
 }

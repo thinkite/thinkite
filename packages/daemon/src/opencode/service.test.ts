@@ -1,35 +1,41 @@
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { opencodeOneVersion, startsTask } from "./service.ts";
+import { createServerStarter } from "./service.ts";
 
-describe("startsTask", () => {
-  it("is true for creating a session and for work in one", () => {
-    expect(startsTask("POST", "/api/session")).toBe(true);
-    expect(startsTask("POST", "/api/session?location[directory]=/r")).toBe(
-      true,
+/** A program that writes down how it was called. */
+async function program(rest: string) {
+  const dir = await mkdtemp(join(tmpdir(), "thinkite-starter-"));
+  const file = join(dir, "thinkite");
+  const calls = join(dir, "calls");
+  await writeFile(file, `#!/bin/sh\necho "$@" >> "${calls}"\n${rest}\n`, {
+    mode: 0o755,
+  });
+  return { file, calls: () => readFile(calls, "utf8") };
+}
+
+describe("createServerStarter", () => {
+  it("shares one `start` between those that ask at once", async () => {
+    const { file, calls } = await program("sleep 0.1");
+    const start = createServerStarter(file);
+    await Promise.all([start(), start(), start()]);
+    expect(await calls()).toBe("start\n");
+    await start();
+    expect(await calls()).toBe("start\nstart\n");
+  });
+
+  it("passes on why it did not start, and can try again", async () => {
+    const { file, calls } = await program("echo 'Error: no luck' >&2; exit 1");
+    const start = createServerStarter(file);
+    await expect(start()).rejects.toThrow("Error: no luck");
+    await expect(start()).rejects.toThrow("Error: no luck");
+    expect(await calls()).toBe("start\nstart\n");
+  });
+
+  it("needs to know the program", async () => {
+    await expect(createServerStarter(undefined)()).rejects.toThrow(
+      "THINKITE_SERVER",
     );
-    for (const action of ["prompt", "command", "shell", "fork"]) {
-      expect(startsTask("POST", `/api/session/ses_1/${action}`)).toBe(true);
-    }
-  });
-
-  it("is false for reads and other writes", () => {
-    expect(startsTask("GET", "/api/session")).toBe(false);
-    expect(startsTask("GET", "/api/event")).toBe(false);
-    expect(startsTask("POST", "/api/session/ses_1/interrupt")).toBe(false);
-    expect(startsTask("PATCH", "/api/session/ses_1")).toBe(false);
-    expect(startsTask("POST", "/api/sessions")).toBe(false);
-  });
-});
-
-describe("opencodeOneVersion", () => {
-  it("spots an opencode 1 binary", () => {
-    expect(opencodeOneVersion("1.18.30\n")).toBe("1.18.30");
-    expect(opencodeOneVersion("opencode v1.18.30")).toBe("1.18.30");
-  });
-
-  it("passes opencode 2, betas and unreadable output", () => {
-    expect(opencodeOneVersion("opencode v2.1.2\n")).toBeNull();
-    expect(opencodeOneVersion("opencode2 v0.0.0-beta-19192\n")).toBeNull();
-    expect(opencodeOneVersion("")).toBeNull();
   });
 });

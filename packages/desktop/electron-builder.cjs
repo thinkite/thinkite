@@ -10,6 +10,12 @@
 // Apple's notary. Same script, env decides.
 const notarize = Boolean(process.env.APPLE_API_KEY);
 
+// The server that comes with the app (server/index.ts starts it). It is a
+// program of its own with releases of its own, so whoever builds the app
+// says which one goes in.
+const server = process.env.THINKITE_SERVER;
+if (!server) throw new Error("THINKITE_SERVER has to name the server program");
+
 /** @type {import("electron-builder").Configuration} */
 module.exports = {
   appId: "dev.thinkite.desktop",
@@ -41,6 +47,7 @@ module.exports = {
       // never load at runtime (effect alone ships 20 MB of src/*.ts).
       "!**/node_modules/**/*.{ts,mts,cts,map}",
     ],
+    extraResources: [{ from: server, to: "thinkite" }],
   },
   // Prebuilt N-API modules; don't rebuild native modules against Electron
   // (v27: `npmRebuild` moved into `nativeModules`).

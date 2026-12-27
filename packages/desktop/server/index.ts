@@ -25,7 +25,6 @@ import {
   readActiveDaemonLock,
   resolveThinkiteHome,
   start as startDaemon,
-  startsTask,
 } from "@thinkite/daemon";
 import {
   app,
@@ -43,7 +42,7 @@ import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
 import { computerKind } from "./computer-kind";
-import { handleOcProxy, handleOcUpgrade, stripOcPrefix } from "./oc-proxy";
+import { handleOcProxy, handleOcUpgrade } from "./oc-proxy";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { createRequestGuard } from "./request-guard";
 import {
@@ -127,14 +126,19 @@ const agentBrowser = new AgentBrowser({
       `[desktop] another daemon owns ${home} (pid ${lock.pid}) — starting GUI without in-process daemon`,
     );
   } else {
-    daemon = await startDaemon({ extraTools: browserTools(agentBrowser) });
+    daemon = await startDaemon({
+      extraTools: browserTools(agentBrowser),
+      // A dev build names it in THINKITE_SERVER.
+      ...(app.isPackaged && {
+        server: join(process.resourcesPath, "thinkite"),
+      }),
+    });
     console.log(
       `[desktop] daemon up — fingerprint ${daemon.fingerprint}, remote control ${daemon.remoteControl.status().enabled ? "on" : "off"}`,
     );
-    // Opening the app starts opencode when it isn't running, as the
-    // OpenCode desktop app does; the window's first reads wait on it.
-    daemon.opencode({ start: true }).catch((e: unknown) => {
-      console.warn(`[desktop] opencode didn't start: ${e}`);
+    // Opening the app starts the server; the window's first reads wait on it.
+    daemon.opencode().catch((e: unknown) => {
+      console.warn(`[desktop] the server didn't start: ${e}`);
     });
   }
 }
@@ -388,10 +392,9 @@ const server = createServer(async (req, res) => {
       return;
     }
     if (url.pathname === "/oc" || url.pathname.startsWith("/oc/")) {
-      // Same-origin opencode endpoint (see server/oc-proxy.ts): strip +
-      // forward with the daemon-owned Basic credentials of the user's
-      // registered opencode service; 502 while none is running, except
-      // that a request starting a task starts one first.
+      // The server, same-origin (see server/oc-proxy.ts): strip + forward
+      // with its Basic credentials, which stay here; 502 if it can't be
+      // started.
       if (daemon === null) {
         res.writeHead(503, { "content-type": "text/plain" });
         res.end("daemon not running in this process — server unavailable");
@@ -399,9 +402,7 @@ const server = createServer(async (req, res) => {
       }
       let upstream: { baseUrl: string; username: string; password: string };
       try {
-        upstream = await daemon.opencode({
-          start: startsTask(req.method, stripOcPrefix(req.url ?? "/oc")),
-        });
+        upstream = await daemon.opencode();
       } catch (e) {
         res.writeHead(502, { "content-type": "text/plain" });
         res.end(`server unavailable: ${e}`);

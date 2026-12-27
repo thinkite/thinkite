@@ -1,8 +1,8 @@
 /**
- * A throwaway opencode 2 service for end-to-end tests: `opencode serve` with
- * its state, data, config and cache in a temp dir, so nothing it does
- * touches the user's own service, credentials or sessions. Needs `opencode`
- * (≥ 2.1) on PATH, or Thinkite's own server in `THINKITE_SERVER`.
+ * A throwaway server for end-to-end tests: `thinkite serve` with its state,
+ * data, config and cache in a temp dir, so nothing it does touches the
+ * user's own server, credentials or sessions. `THINKITE_SERVER` names the
+ * program, unless `thinkite` is on PATH.
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
@@ -47,7 +47,7 @@ async function waitForService(baseUrl: string): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error("isolated opencode service did not start");
+  throw new Error("isolated server did not start");
 }
 
 export async function startIsolatedService(
@@ -56,7 +56,7 @@ export async function startIsolatedService(
   const dir = mkdtempSync(join(tmpdir(), prefix));
   const port = await freePort();
   const service: ChildProcess = spawn(
-    process.env.THINKITE_SERVER || "opencode",
+    process.env.THINKITE_SERVER || "thinkite",
     ["serve", "--hostname", "127.0.0.1", "--port", String(port)],
     {
       cwd: dir,
@@ -67,8 +67,7 @@ export async function startIsolatedService(
         XDG_DATA_HOME: join(dir, "data"),
         XDG_CONFIG_HOME: join(dir, "config"),
         XDG_CACHE_HOME: join(dir, "cache"),
-        OPENCODE_SERVER_PASSWORD: PASSWORD,
-        OC_SLIM_SERVER_PASSWORD: PASSWORD,
+        THINKITE_SERVER_PASSWORD: PASSWORD,
       },
     },
   );

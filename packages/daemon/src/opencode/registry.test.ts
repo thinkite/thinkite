@@ -5,8 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createOpencodeDiscovery,
   discoverOpencode,
-  isSupportedOpencodeVersion,
-  parseOpencodeVersion,
+  isTooNew,
   readRegistration,
   registryPath,
 } from "./registry.ts";
@@ -18,7 +17,7 @@ async function registration(overrides: Record<string, unknown> = {}) {
     path,
     JSON.stringify({
       id: "svc",
-      version: "2.0.2",
+      version: "0.1.2",
       url: "http://127.0.0.1:49374",
       pid: 42,
       password: "secret",
@@ -41,19 +40,11 @@ function fakeFetch(info: unknown, status = 200) {
   return { impl, calls };
 }
 
-describe("opencode registry discovery", () => {
+describe("server discovery", () => {
   it("resolves the registry path under XDG_STATE_HOME", () => {
     expect(registryPath({ XDG_STATE_HOME: "/x/state" })).toBe(
-      "/x/state/opencode/service.json",
+      "/x/state/thinkite/service.json",
     );
-  });
-
-  it("looks for Thinkite's own server when THINKITE_SERVER names one", () => {
-    const env = { XDG_STATE_HOME: "/x/state", THINKITE_SERVER: "/x/thinkite" };
-    expect(registryPath(env)).toBe("/x/state/thinkite/service.json");
-    // It has version numbers of its own.
-    expect(isSupportedOpencodeVersion("0.1.0", env)).toBe(true);
-    expect(isSupportedOpencodeVersion("0.1.0", {})).toBe(false);
   });
 
   it("reads a registration and rejects malformed files", async () => {
@@ -69,13 +60,13 @@ describe("opencode registry discovery", () => {
 
   it("accepts a service whose pid matches, with Basic auth on the probe", async () => {
     const path = await registration();
-    const { impl, calls } = fakeFetch({ version: "2.1.2", pid: 42 });
+    const { impl, calls } = fakeFetch({ version: "0.1.2", pid: 42 });
     const found = await discoverOpencode(path, impl);
     expect(found).toMatchObject({
       baseUrl: "http://127.0.0.1:49374",
       username: "opencode",
       password: "secret",
-      version: "2.1.2",
+      version: "0.1.2",
       pid: 42,
     });
     expect(calls[0]?.url).toBe("http://127.0.0.1:49374/api/info");
@@ -89,7 +80,7 @@ describe("opencode registry discovery", () => {
     expect(
       await discoverOpencode(
         path,
-        fakeFetch({ version: "2.1.2", pid: 43 }).impl,
+        fakeFetch({ version: "0.1.2", pid: 43 }).impl,
       ),
     ).toBeNull();
     expect(await discoverOpencode(path, fakeFetch({}, 503).impl)).toBeNull();
@@ -97,7 +88,7 @@ describe("opencode registry discovery", () => {
 
   it("caches a hit for the ttl and reports replacements", async () => {
     const path = await registration();
-    const { impl, calls } = fakeFetch({ version: "2.1.2", pid: 42 });
+    const { impl, calls } = fakeFetch({ version: "0.1.2", pid: 42 });
     const changes: Array<string | null> = [];
     const discovery = createOpencodeDiscovery({
       path,
@@ -108,44 +99,41 @@ describe("opencode registry discovery", () => {
     await discovery.resolve();
     await discovery.resolve();
     expect(calls).toHaveLength(1);
-    expect(changes).toEqual(["2.1.2"]);
+    expect(changes).toEqual(["0.1.2"]);
     discovery.invalidate();
     await discovery.resolve();
     expect(calls).toHaveLength(2);
-    expect(changes).toEqual(["2.1.2"]);
+    expect(changes).toEqual(["0.1.2"]);
+  });
+
+  it("notices at once that another server has taken over", async () => {
+    const path = await registration();
+    const info = { version: "0.1.2", pid: 42 };
+    const { impl } = fakeFetch(info);
+    const discovery = createOpencodeDiscovery({
+      path,
+      fetchImpl: impl,
+      ttlMs: 60_000,
+    });
+    expect((await discovery.resolve())?.pid).toBe(42);
+    await writeFile(
+      path,
+      JSON.stringify({ url: "http://127.0.0.1:1", pid: 43, password: "new" }),
+    );
+    info.pid = 43;
+    expect(await discovery.resolve()).toMatchObject({
+      pid: 43,
+      baseUrl: "http://127.0.0.1:1",
+      password: "new",
+    });
   });
 });
 
-describe("opencode version gate", () => {
-  it("parses stable, beta and dev versions", () => {
-    expect(parseOpencodeVersion("2.0.2")).toEqual({
-      channel: "stable",
-      major: 2,
-      minor: 0,
-      patch: 2,
-    });
-    expect(parseOpencodeVersion("v1.18.30")).toMatchObject({
-      channel: "stable",
-      major: 1,
-    });
-    expect(parseOpencodeVersion("0.0.0-beta-19425")).toEqual({
-      channel: "beta",
-      build: 19425,
-    });
-    expect(parseOpencodeVersion("0.0.0-dev")).toEqual({ channel: "dev" });
-    expect(parseOpencodeVersion("")).toBeNull();
-    expect(parseOpencodeVersion("latest")).toBeNull();
-  });
-
-  it("accepts stable ≥ 2.1.0 plus any v2 beta/dev build, rejects 1.x and 2.0", () => {
-    expect(isSupportedOpencodeVersion("2.0.2")).toBe(false);
-    expect(isSupportedOpencodeVersion("2.1.0")).toBe(true);
-    expect(isSupportedOpencodeVersion("2.1.2")).toBe(true);
-    expect(isSupportedOpencodeVersion("3.0.0")).toBe(true);
-    expect(isSupportedOpencodeVersion("0.0.0-beta-19425")).toBe(true);
-    expect(isSupportedOpencodeVersion("0.0.0-dev")).toBe(true);
-    expect(isSupportedOpencodeVersion("1.18.30")).toBe(false);
-    expect(isSupportedOpencodeVersion("1.99.0")).toBe(false);
-    expect(isSupportedOpencodeVersion("")).toBe(false);
+describe("isTooNew", () => {
+  it("goes by the major version", () => {
+    expect(isTooNew("0.1.0")).toBe(false);
+    expect(isTooNew("0.99.3")).toBe(false);
+    expect(isTooNew("1.0.0")).toBe(true);
+    expect(isTooNew("10.2.0")).toBe(true);
   });
 });

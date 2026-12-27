@@ -10,7 +10,7 @@ import type http from "node:http";
 import type { Connection } from "@number0/iroh";
 import { irohDuplex } from "./iroh-duplex.ts";
 import { createProxyServer } from "./opencode-proxy.ts";
-import { type ResolveOpencode, startsTask } from "./opencode/service.ts";
+import type { ResolveOpencode } from "./opencode/service.ts";
 
 export interface IrohHttpTunnelOptions {
   /** The registered opencode service (`Daemon.opencode()`), resolved per
@@ -28,8 +28,7 @@ export class IrohHttpTunnel {
   constructor(opts: IrohHttpTunnelOptions) {
     this.log = opts.log ?? (() => undefined);
     this.proxy = createProxyServer({
-      getUpstream: (req) =>
-        opts.opencode({ start: startsTask(req.method, req.url ?? "/") }),
+      getUpstream: () => opts.opencode(),
       log: this.log,
     });
   }

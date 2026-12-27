@@ -7,14 +7,9 @@ import { resolveThinkiteHome } from "./home.ts";
 import { loadOrCreateIdentity, publicKeyFromB64 } from "./identity.ts";
 import { IrohPeerServer } from "./iroh-peer-server.ts";
 import { listRecentSessions } from "./opencode/recent.ts";
+import { createOpencodeDiscovery, isTooNew } from "./opencode/registry.ts";
 import {
-  createOpencodeDiscovery,
-  isSupportedOpencodeVersion,
-  OPENCODE_MIN_STABLE,
-  ownServer,
-} from "./opencode/registry.ts";
-import {
-  createOpencodeStarter,
+  createServerStarter,
   type ResolveOpencode,
 } from "./opencode/service.ts";
 import { PreviewHost } from "./preview/host.ts";
@@ -38,6 +33,8 @@ const ACCOUNT_SERVICE_KEYS: readonly string[] = [
 export interface DaemonOptions {
   /** Override THINKITE_HOME. */
   homeDir?: string;
+  /** Thinkite's server, the program. `THINKITE_SERVER` names another one. */
+  server?: string;
   /**
    * Tools of the host process, served to opencode sessions next to the
    * preview tools as `thinkite_<name>` (the desktop app's browser tools).
@@ -63,7 +60,6 @@ export type { DaemonLock } from "./daemon-lock.ts";
 export { readActiveDaemonLock } from "./daemon-lock.ts";
 export { resolveThinkiteHome } from "./home.ts";
 export type { OpencodeConnection } from "./opencode/registry.ts";
-export { startsTask } from "./opencode/service.ts";
 export type {
   PreviewRegistry,
   PreviewSnapshot,
@@ -86,15 +82,11 @@ export interface Daemon {
    *  `enable(ownerId)`; see remote-control.ts. */
   remoteControl: RemoteControl;
   /**
-   * Address + Basic credentials of the user's registered opencode 2
-   * service (`~/.local/state/opencode/service.json`, probed via
-   * `/api/info`, cached 5 s) for the Electron main `/oc` reverse proxy
-   * and the phone's iroh HTTP tunnel. Rejects when no service is
-   * registered or its version is outside the supported range. With
-   * `start`, a missing service is started first (`opencode serve
-   * --service`, see opencode/service.ts) — the proxies pass it for
-   * requests that start a task. Credentials stay in the main process —
-   * the proxies inject them, clients never see them.
+   * Address + Basic credentials of the user's server, for the Electron main
+   * `/oc` reverse proxy and the phone's iroh HTTP tunnel. It is started if it
+   * doesn't run (opencode/service.ts). Rejects when it can't be, or is too
+   * new for this app. Credentials stay in the main process — the proxies
+   * inject them, clients never see them.
    */
   opencode: ResolveOpencode;
   /**
@@ -131,51 +123,37 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     ACCOUNT_SERVICE_KEYS
   ).map(publicKeyFromB64);
 
-  // opencode 2 endpoint for the desktop `/oc` proxy and the phone's iroh
-  // HTTP tunnel: the user's registered background service
-  // (`~/.local/state/opencode/service.json`, see opencode/registry.ts).
-  // Whoever needs it first starts that process — the desktop app, the TUI,
-  // or this daemon when a task starts with none running; we attach with no
-  // version pin, so an upgrade that replaces the service is picked up on
-  // the next probe.
-  const opencodeDiscovery = createOpencodeDiscovery({
+  // The user's one server, for the desktop `/oc` proxy and the phone's iroh
+  // HTTP tunnel. Another program may replace it with a newer one at any
+  // time, which the next probe picks up.
+  const discovery = createOpencodeDiscovery({
     onChange: (next) =>
       console.log(
-        `[thinkite] opencode service ${
-          next === null
-            ? "not registered"
-            : `${next.version} pid ${next.pid} at ${next.baseUrl}${
-                isSupportedOpencodeVersion(next.version)
-                  ? ""
-                  : ` (unsupported: need ≥ ${OPENCODE_MIN_STABLE} or a v2 beta)`
-              }`
-        }`,
+        next === null
+          ? "[thinkite] the server is gone"
+          : `[thinkite] server ${next.version} pid ${next.pid} at ${next.baseUrl}`,
       ),
   });
-  const opencodeStarter = createOpencodeStarter({
-    log: (message) => console.log(`[thinkite] ${message}`),
-  });
-  const resolveOpencode: ResolveOpencode = async ({ start = false } = {}) => {
-    let discovered = await opencodeDiscovery.resolve();
-    // Nobody else starts a server of our own, so any request does.
-    const mayStart =
-      start || ownServer() !== null || opencodeStarter.pending() !== null;
-    if (discovered === null && mayStart) {
-      await opencodeStarter.start();
-      opencodeDiscovery.invalidate();
-      discovered = await opencodeDiscovery.resolve();
+  const startServer = createServerStarter(
+    process.env.THINKITE_SERVER || options.server,
+  );
+  // Once per run even if a server is there: it may be older than ours.
+  let started = false;
+  const resolveOpencode: ResolveOpencode = async () => {
+    let found = started ? await discovery.resolve() : null;
+    if (found === null) {
+      await startServer();
+      started = true;
+      discovery.invalidate();
+      found = await discovery.resolve();
     }
-    if (discovered === null) {
+    if (found === null) throw new Error("the server is gone again");
+    if (isTooNew(found.version)) {
       throw new Error(
-        "no opencode service is running — start the opencode desktop app or `opencode serve --service`",
+        `Thinkite needs an update to work with server ${found.version}`,
       );
     }
-    if (!isSupportedOpencodeVersion(discovered.version)) {
-      throw new Error(
-        `opencode ${discovered.version} is not supported — Thinkite needs opencode ≥ ${OPENCODE_MIN_STABLE} (or a v2 beta build)`,
-      );
-    }
-    return discovered;
+    return found;
   };
   // One GitWatcher per cwd, shared across all connections.
   // Disposed on daemon.stop() to release fs.watch handles cleanly.
