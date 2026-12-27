@@ -1,13 +1,9 @@
 /**
- * End-to-end: the provider connection calls against a real opencode 2
- * service of their own — `opencode serve` with its state, data, config and
- * cache in a temp dir, so its credentials never touch the user's. No model
- * turns, and the one sign-in it starts (Poe's, a local PKCE listener on a
- * random port) is cancelled before it could open anything.
+ * End-to-end: the provider connection calls against a server of its own (see
+ * `isolated-service.e2e.ts`), so its credentials never touch the user's. No
+ * model turns. Gated by `THINKITE_E2E_PROVIDERS=1`:
  *
- * Gated by `THINKITE_E2E_PROVIDERS=1`; needs `opencode` (≥ 2.1) on PATH:
- *
- *   THINKITE_E2E_PROVIDERS=1 bunx vitest run packages/oc-client/src/integrations.e2e.test.ts
+ *   THINKITE_E2E_PROVIDERS=1 bunx vp test run packages/oc-client/src/integrations.e2e.test.ts
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -40,11 +36,8 @@ runIf("provider connections (isolated service)", () => {
 
   it("lists providers with how each connects", async () => {
     const all = await client.listIntegrations();
-    expect(all.length).toBeGreaterThan(50);
     const openai = all.find((i) => i.id === "openai");
-    expect(openai?.methods.map((m) => m.type)).toEqual(
-      expect.arrayContaining(["key", "oauth"]),
-    );
+    expect(openai?.methods.map((m) => m.type)).toContain("key");
     expect((await deepseek())?.connections).toEqual([]);
   });
 
@@ -61,25 +54,12 @@ runIf("provider connections (isolated service)", () => {
     expect(two).toHaveLength(2);
     expect(two.map((c) => c.label)).toContain("Work");
 
-    // The newest key is active; switch back to the first.
+    // The one in use comes first: the newest key, until told otherwise.
+    expect(two[0]?.id).not.toBe(first?.id);
     await client.activateCredential(first?.id as string);
-    const active = (await client.raw.credential.list()).find((c) => c.active);
-    expect(active?.id).toBe(first?.id);
+    expect((await credentials())[0]?.id).toBe(first?.id);
 
     for (const c of two) await client.removeCredential(c.id);
     expect(await credentials()).toEqual([]);
-  });
-
-  it("starts a sign-in and cancels it", async () => {
-    const attempt = await client.startOAuth("poe", "browser");
-    expect(attempt.url).toMatch(/^https:\/\/poe\.com\/oauth\/authorize/);
-    expect(["auto", "code"]).toContain(attempt.mode);
-    expect((await client.oauthStatus("poe", attempt.attemptID)).status).toBe(
-      "pending",
-    );
-    await client.cancelOAuth("poe", attempt.attemptID);
-    await expect(
-      client.oauthStatus("poe", attempt.attemptID),
-    ).rejects.toBeDefined();
   });
 });

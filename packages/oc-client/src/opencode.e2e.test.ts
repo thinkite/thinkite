@@ -1,50 +1,30 @@
 /**
- * Gated live E2E against the user's registered opencode 2 service
- * (`~/.local/state/opencode/service.json`). Run with:
+ * Gated live E2E against a server of its own (see `isolated-service.e2e.ts`):
  *
- *   THINKITE_E2E_OPENCODE=1 bunx vitest run packages/oc-client/src/opencode.e2e.test.ts
+ *   THINKITE_E2E_OPENCODE=1 MODEL=provider/id bunx vp test run packages/oc-client/src/opencode.e2e.test.ts
  *
- * Creates a scratch session in a temp directory, sends one prompt through
- * the store, waits for the turn to end, asserts the transcript settled onto
- * the projection, and deletes the session. `MODEL=provider/id` picks the
- * model (default: a free one).
+ * Creates a session, sends one prompt through the store, waits for the turn
+ * to end, asserts the transcript settled onto the projection, and deletes
+ * the session. The key of the provider comes from its environment variable.
  */
 
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { createOcClient } from "./client.ts";
+import { startIsolatedService } from "./isolated-service.e2e.ts";
 import { parseModelRef } from "./model-ref.ts";
 import { createOcStore } from "./store/store.ts";
 
 const enabled = process.env.THINKITE_E2E_OPENCODE === "1";
 
-describe.skipIf(!enabled)("opencode 2 live", () => {
+describe.skipIf(!enabled)("a live server", () => {
   it("creates, prompts, settles and deletes a session", async () => {
-    const state =
-      process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
-    const registry = JSON.parse(
-      await readFile(join(state, "opencode", "service.json"), "utf8"),
-    ) as {
-      url: string;
-      password: string;
-    };
-    const client = createOcClient({
-      baseUrl: registry.url,
-      password: registry.password,
-    });
-    expect((await client.info()).version).toMatch(/^2\./);
-
-    const dir = await mkdtemp(join(tmpdir(), "thinkite-e2e-"));
+    const service = await startIsolatedService("oc-live-e2e-");
+    const { client, dir } = service;
     const store = createOcStore({ client });
     try {
       await store.start();
       const session = await store.createSession({
         directory: dir,
-        model: parseModelRef(
-          process.env.MODEL ?? "opencode/deepseek-v4.1-flash-free",
-        ),
+        model: parseModelRef(process.env.MODEL ?? ""),
       });
       expect(store.rootSessions.get().map((s) => s.id)).toContain(session.id);
 
@@ -85,7 +65,7 @@ describe.skipIf(!enabled)("opencode 2 live", () => {
       expect(store.session.info.get()[session.id]).toBeUndefined();
     } finally {
       store.stop();
-      await rm(dir, { recursive: true, force: true });
+      service.stop();
     }
   }, 150_000);
 });

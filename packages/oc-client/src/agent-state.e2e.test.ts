@@ -2,15 +2,14 @@
  * End-to-end: what the sidebar shows of a session's agent — waiting on a
  * permission request or a question (its own or a subagent's), failed, and a
  * finished turn the user has not looked at — read by the store from a real
- * opencode 2 service of its own (see `isolated-service.e2e.ts`). The turns
- * run on one of OpenCode's free models, which need no sign-in; the failure
- * comes from a model the provider doesn't have.
+ * server of its own (see `isolated-service.e2e.ts`). `MODEL=provider/id` runs
+ * the turns, with the key from its environment variable; the failure comes
+ * from a model the provider doesn't have.
  *
  * Model replies vary, so each prompt names the one tool it must use and the
- * waits are generous. Gated by `THINKITE_E2E_AGENT=1`; needs `opencode`
- * (≥ 2.1) on PATH and network access:
+ * waits are generous. Gated by `THINKITE_E2E_AGENT=1`:
  *
- *   THINKITE_E2E_AGENT=1 bunx vitest run packages/oc-client/src/agent-state.e2e.test.ts
+ *   THINKITE_E2E_AGENT=1 MODEL=provider/id bunx vp test run packages/oc-client/src/agent-state.e2e.test.ts
  */
 
 import { writeFileSync } from "node:fs";
@@ -20,11 +19,12 @@ import {
   type IsolatedService,
   startIsolatedService,
 } from "./isolated-service.e2e.ts";
+import { parseModelRef } from "./model-ref.ts";
 import { createOcStore, isUnread, type OcStore } from "./store/store.ts";
 
 const runIf = process.env.THINKITE_E2E_AGENT === "1" ? describe : describe.skip;
 
-const FREE = { providerID: "opencode", id: "deepseek-v4.1-flash-free" };
+const MODEL = parseModelRef(process.env.MODEL ?? "none/none");
 const TURN = 180_000;
 
 async function until<T>(
@@ -41,7 +41,7 @@ async function until<T>(
   throw new Error(`timed out waiting for ${what}`);
 }
 
-runIf("agent state (isolated service, free model)", () => {
+runIf("agent state (isolated service)", () => {
   let service: IsolatedService;
   let store: OcStore;
 
@@ -58,7 +58,7 @@ runIf("agent state (isolated service, free model)", () => {
     service?.stop();
   });
 
-  const session = (model = FREE) =>
+  const session = (model = MODEL) =>
     store.createSession({ directory: service.dir, model });
   const idle = (id: string) => (store.running.get().has(id) ? undefined : true);
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 /**
- * Record reducer fixtures from a running opencode 2 service.
+ * Record reducer fixtures from a running server.
  *
  * Discovers the service from the opencode registry
- * (`~/.local/state/opencode/service.json`), creates a scratch session in a
+ * (`~/.local/state/thinkite/service.json`), creates a scratch session in a
  * temp directory, runs two turns — a plain reply and one `read` tool call —
  * while capturing every bus event addressed to the session, then reads the
  * final `message.list` projection and deletes the session.
@@ -13,7 +13,7 @@
  * projection (see transcript-reducer.test.ts for what is compared).
  *
  * Usage: bun scripts/record-oc-fixtures.ts [outDir]
- * `MODEL=provider/id` picks the model (default: a free one).
+ * `MODEL=provider/id` picks the model.
  */
 
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -25,7 +25,7 @@ const outDir =
   process.argv[2] ?? new URL("../src/__fixtures__/", import.meta.url).pathname;
 const state = process.env.XDG_STATE_HOME ?? join(homedir(), ".local", "state");
 const registry = JSON.parse(
-  await readFile(join(state, "opencode", "service.json"), "utf8"),
+  await readFile(join(state, "thinkite", "service.json"), "utf8"),
 ) as {
   url: string;
   password: string;
@@ -36,9 +36,7 @@ const client = OpenCode.make({
 });
 const info = await client.server.info();
 console.log("service", info.version);
-const [providerID, ...rest] = (
-  process.env.MODEL ?? "opencode/deepseek-v4.1-flash-free"
-).split("/");
+const [providerID, ...rest] = (process.env.MODEL ?? "").split("/");
 
 const dir = await mkdtemp(join(tmpdir(), "thinkite-oc-fixture-"));
 await writeFile(join(dir, "hello.txt"), "thinkite fixture 42\n");
