@@ -43,9 +43,10 @@ export async function mayQuit(): Promise<boolean> {
   if (read() !== undefined) return true;
   app.focus({ steal: true });
   const { response } = await dialog.showMessageBox({
-    message: "Keep working after you quit?",
+    message: "Keep Thinkite running in the background?",
+    // Measured on a Mac at rest, with five chats and remote control on: 25 MB.
     detail:
-      "Your chats can go on in the background, and your phone can still reach them. You can change this in Settings › General.",
+      "Your chats keep going and your phone can connect at any time. It usually takes less than 30 MB of memory. You can change this in Settings › General.",
     buttons: ["Keep Running", "Stop Everything", "Cancel"],
     defaultId: 0,
     cancelId: 2,
