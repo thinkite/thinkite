@@ -101,8 +101,10 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 - There are no skills about opencode itself (`opencode` and `report`).
 - Settings in the format of opencode 1 are not read, except `small_model`.
 - Settings managed by a company (system folder, macOS profiles, Windows policies) are not read.
-- Of an OpenCode workspace, only its models are used, and not its instructions, skills, tool servers or web search. If it has
-  policies, its models are left out too, because they are not enforced here.
+- Eleven providers are known by name: OpenCode Go, Anthropic, OpenAI, Google, DeepSeek, Moonshot AI and Z.AI (both also with their
+  addresses in China), OpenRouter and Vercel AI Gateway. Any other that speaks like OpenAI, Anthropic or Google can be added by its
+  address. Clouds with logins of their own (Bedrock, Vertex, Azure) cannot be used, nor OpenCode workspaces.
+- `x-opencode-session` is only sent to OpenCode; other providers get `X-Session-Id` and `x-session-affinity`.
 - A provider with `discovery` in its settings gets the models its address lists, read from any of the usual formats, but prices are
   not taken from the list, and `litellm` is read like `openai`. What the list leaves out comes from models.dev, where more providers
   are looked at than in opencode.
@@ -114,7 +116,7 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 - Providers that offer to sum up a conversation themselves are not asked to; the model always writes the summary.
 - A session that is being deleted refuses new messages. In opencode they start a new turn, which the deletion waits for.
 - Logins with a subscription or a browser are not there: ChatGPT, GitHub Copilot, xAI, GitLab, DigitalOcean, Google AI
-  plan, Poe, Snowflake, Azure CLI, the OpenCode account. API keys work.
+  plan, Poe, the OpenCode account. API keys work.
 - Servers for models on this computer or in a company (Ollama, LM Studio, vLLM, LiteLLM and others) are not found by
   themselves. They can be written into the settings.
 - Tool servers cannot be told who the user is (`identity` in the settings).

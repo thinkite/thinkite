@@ -17,41 +17,6 @@ use super::variants::{self, Reasoning};
 const COMPATIBLE: [&str; 2] =
     ["@opencode/ai/providers/openai-compatible", "@opencode/ai/providers/anthropic-compatible"];
 
-/// They put their address together from other settings. The catalog only has a template for it.
-const OWN_ADDRESS: [&str; 8] = [
-    "@opencode/ai/providers/amazon-bedrock",
-    "@opencode/ai/providers/azure/chat",
-    "@opencode/ai/providers/azure/messages",
-    "@opencode/ai/providers/azure/responses",
-    "@opencode/ai/providers/cloudflare-ai-gateway",
-    "@opencode/ai/providers/cloudflare-workers-ai",
-    "@opencode/ai/providers/google-vertex/gemini",
-    "@opencode/ai/providers/google-vertex/messages",
-];
-
-/// Bedrock only runs these through an inference profile, which is listed separately.
-const PROFILE_ONLY: [&str; 19] = [
-    "amazon.nova-2-lite-v1:0",
-    "anthropic.claude-fable-5",
-    "anthropic.claude-fable-5-1",
-    "anthropic.claude-haiku-4-5-20251001-v1:0",
-    "anthropic.claude-haiku-5-5",
-    "anthropic.claude-opus-4-1-20250805-v1:0",
-    "anthropic.claude-opus-4-5-20251101-v1:0",
-    "anthropic.claude-opus-4-7",
-    "anthropic.claude-opus-4-8",
-    "anthropic.claude-opus-5",
-    "anthropic.claude-sonnet-4-5-20250929-v1:0",
-    "anthropic.claude-sonnet-5",
-    "anthropic.claude-sonnet-5-5",
-    "deepseek.r1-v1:0",
-    "meta.llama4-maverick-17b-instruct-v1:0",
-    "meta.llama4-scout-17b-instruct-v1:0",
-    "mistral.pixtral-large-2502-v1:0",
-    "writer.palmyra-x4-v1:0",
-    "writer.palmyra-x5-v1:0",
-];
-
 #[derive(Debug, Deserialize)]
 pub struct Source {
     id: String,
@@ -231,19 +196,14 @@ fn read<T: DeserializeOwned>(value: &Value) -> Option<T> {
 impl Source {
     /// The first of its APIs that this server can use.
     pub fn route(&self, provider: &str) -> Option<Route> {
-        // The choice for Vertex depends on where it runs.
-        let recommended = self.recommended_api.as_ref().and_then(Value::as_str).filter(|_| provider != "google-vertex");
+        let recommended = self.recommended_api.as_ref().and_then(Value::as_str);
         let one = |(protocol, api): (&'_ String, &'_ Value)| {
             let api: Api = read(api)?;
             let ours = api.sdk.opencodeai.as_deref().filter(|name| package::Package::find(name).is_some());
             let package = match ours {
                 Some(name) => name.to_owned(),
                 None => {
-                    let theirs = api.sdk.aisdk.as_deref()?;
-                    let theirs = match (theirs, protocol.as_str()) {
-                        ("@ai-sdk/azure", "chat-completions") => "@opencode/ai/providers/azure/chat".to_owned(),
-                        _ => package::name(theirs, provider, Some(&self.id)),
-                    };
+                    let theirs = package::name(api.sdk.aisdk.as_deref()?, provider);
                     package::Package::find(&theirs).map(|_| theirs)?
                 }
             };
@@ -255,30 +215,18 @@ impl Source {
             return None;
         }
         let (_, api, package) = usable.swap_remove(best);
-        let has_own = OWN_ADDRESS.contains(&package.as_str());
         Some(Route {
             compatibility: api.compatibility(),
-            base: api.base_url.filter(|base| !base.is_empty() && !has_own),
+            base: api.base_url.filter(|base| !base.is_empty()),
             reasoning: api.capabilities.reasoning,
             freeform: api.capabilities.tools.and_then(|tools| tools.freeform),
             package,
         })
     }
 
-    /// Whether models of this kind run with the SDK at all.
-    pub fn is_runnable(&self, provider: &str) -> bool {
-        self.kind == "chat" && self.route(provider).is_some()
-            || self.api.values().filter_map(read::<Api>).any(|api| match self.kind.as_str() {
-                "chat" => api.sdk.aisdk.is_some() || api.sdk.opencodeai.is_some(),
-                "video" | "realtime" => false,
-                _ => api.sdk.opencodeai.is_some(),
-            })
-    }
-
     /// Whether the user should not see it.
-    pub fn is_hidden(&self, provider: &str) -> bool {
+    pub fn is_hidden(&self) -> bool {
         self.status.as_deref() == Some("deprecated")
-            || provider == "amazon-bedrock" && PROFILE_ONLY.contains(&self.id.as_str())
     }
 
     /// The model, and its other modes. `usual` is the package that most models of the provider use.

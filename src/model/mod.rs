@@ -2,7 +2,6 @@
 
 mod build;
 mod catalog;
-mod cloud;
 pub mod custom;
 pub mod failure;
 mod feed;
@@ -12,7 +11,6 @@ mod package;
 mod shelf;
 mod source;
 mod variants;
-mod workspace;
 
 use std::fmt;
 use std::time::Duration;
@@ -89,6 +87,11 @@ impl Chosen {
     pub fn route(&self) -> String {
         let Model { provider, id, .. } = &self.reference;
         format!("{provider}/{id}/{}", self.handle.base_url().unwrap_or_default())
+    }
+
+    /// Whether OpenCode runs it.
+    pub fn is_opencode(&self) -> bool {
+        self.handle.base_url().is_some_and(build::is_opencode)
     }
 
     /// How much the model may write, as a request says it. OpenAI is not told, because it takes that from the budget of

@@ -1988,7 +1988,8 @@
        "family": "gpt-astra",
        "name": "GPT-6.3 Astra",
        "compatibility": {
-        "supportsEffortUpdates": true
+        "supportsEffortUpdates": true,
+        "supportsSystemUpdates": true
        },
        "package": "@opencode/ai/providers/openai/responses",
        "settings": {
@@ -2347,7 +2348,8 @@
        "name": "DeepSeek V4.1 Flash 1214",
        "compatibility": {
         "reasoningField": "reasoning_content",
-        "maxTokensField": "max_tokens"
+        "maxTokensField": "max_tokens",
+        "supportsSystemUpdates": true
        },
        "package": "@opencode/ai/providers/deepseek",
        "settings": {

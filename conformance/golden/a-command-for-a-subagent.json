@@ -624,7 +624,7 @@
         },
         "max_completion_tokens": 8000
        },
-       "cacheOf": "ses#1 ses#1 ses#1",
+       "cacheOf": "ses#1",
        "tools": [
         "edit",
         "glob",

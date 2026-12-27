@@ -1,10 +1,7 @@
-import { Database } from "bun:sqlite"
 import fs from "node:fs"
 import path from "node:path"
 import { scenario } from "../lib/scenario"
 import { sleep } from "../lib/server"
-
-const connect = (t: any, integration: string, body: object) => t.call("POST", t.at(`/api/integration/${integration}/connect/key`), body)
 
 export default [
   scenario("models of the user", async (t) => {
@@ -27,46 +24,6 @@ export default [
       for (const id of ["anthropic", "my-openai", "plain", "deepseek"]) { await t.call("GET", t.at(`/api/provider/${id}`)); await t.call("GET", t.at(`/api/integration/${id}`)) }
       await t.call("GET", t.at("/api/provider/openai"))
     })
-  }),
-
-  scenario("what a key of OpenCode opens", async (t) => {
-    const asked: string[] = [], bill = { "x-opencode-org-id": "wrk_1" }
-    let answer: any = { providers: {
-      "opencode-go": { name: "OpenCode Go", headers: bill, models: {} },
-      opencode: { name: "Team / OpenCode", headers: bill, models: { "claude-opus-5": { disabled: true }, "gpt-5": { disabled: true } } },
-      routed: { name: "Routed", package: "@ai-sdk/openai-compatible", headers: bill, env: ["HOME"], models: { one: { name: "One", settings: { apiKey: "not-this", x: 1 } } } } },
-      model: "routed/one" }
-    // Tells what the key opens, and passes on what is said to the model.
-    const console = Bun.serve({ port: 0, hostname: "127.0.0.1", idleTimeout: 0, async fetch(request) {
-      const url = new URL(request.url), header = (name: string) => request.headers.get(name)
-      if (url.pathname.endsWith("/api/v2/config")) { asked.push(`${url.pathname} ${header("authorization")} ${header("x-org-id")}`); return answer ? Response.json(answer) : new Response("", { status: 404 }) }
-      asked.push(`${url.pathname} ${header("authorization")} ${header("x-opencode-org-id")}`)
-      return fetch(t.model.url + url.pathname.replace("/v1", ""), { method: request.method, headers: { "content-type": "application/json", "x-opencode-session": header("x-opencode-session") ?? "" }, body: await request.text() })
-    } })
-    const at = `http://127.0.0.1:${console.port}`; answer.providers.routed.settings = { baseURL: `${at}/v1`, apiKey: "nor-this" }
-    const account = (id: string, key: string, metadata: object, active: number) => {
-      const db = new Database(t.server.database, { readwrite: true })
-      db.query("INSERT INTO credential (id, integration_id, label, value, active, time_created, time_updated) VALUES (?, 'opencode', ?, ?, ?, 1, 1)").run(id, id, JSON.stringify({ type: "key", key, metadata: { server: at, ...metadata } }), active); db.close()
-    }
-    const look = async () => {
-      t.note("asked", [...new Set(asked.splice(0))].sort())
-      const providers = await t.quiet("GET", t.at("/api/provider")), models = await t.quiet("GET", t.at("/api/model"))
-      for (const id of ["opencode", "opencode-go", "routed"]) {
-        t.note(id, providers.find((p: any) => p.id === id) ?? "is not there")
-        t.note(`models of ${id}`, models.filter((m: any) => m.providerID === id).map((m: any) => m.id).sort())
-      }
-      await t.call("GET", t.at("/api/model/default"))
-    }
-    await t.server.kill("SIGTERM"); account("cred_a", "sk-a", {}, 1); account("cred_b", "sk-b", { orgID: "wrk_b" }, 0); await t.server.start(); await t.quiet("GET", t.at("/api/provider"))
-    await t.step("its models are there", look)
-    await t.step("and work", async () => {
-      const id = await t.session("routed", { model: { providerID: "routed", id: "one" } }); await t.say(id, "say hi"); await t.idle(id); await t.history(id)
-      t.note("asked", [...new Set(asked.splice(0))].sort())
-    })
-    answer = undefined; await t.step("another account has none", async () => {
-      await t.call("POST", t.at("/api/credential/cred_b/activate")); await t.server.until("the models", async () => (await t.quiet("GET", t.at("/api/provider"))).find((p: any) => p.id === "opencode")?.name === "OpenCode"); await look()
-    })
-    console.stop(true)
   }),
 
   scenario("agents and skills from files", async (t) => {
@@ -107,22 +64,9 @@ export default [
       const id = `cred_${"0".repeat(12)}${"a".repeat(14)}`
       await t.call("PATCH", `/api/credential/${id}`, { label: "x" }); await t.call("POST", `/api/credential/${id}/activate`); await t.call("DELETE", `/api/credential/${id}`)
     })
-    await t.step("an outside login", async () => {
-      await t.call("POST", t.at("/api/integration/amazon-bedrock/connect/external"), { methodID: "nothing" })
-      const method = (await t.quiet("GET", t.at("/api/integration/amazon-bedrock"))).methods.find((m: any) => m.type === "external")
-      await t.call("POST", t.at("/api/integration/amazon-bedrock/connect/external"), { methodID: method.id, label: "Work" })
-      t.note("connections", await connections("amazon-bedrock"))
-    })
     await t.step("logins that do not fit", async () => {
       const connect = (integration: string, kind: string, body: object) => t.call("POST", t.at(`/api/integration/${integration}/connect/${kind}`), body)
-      await connect("nobody", "key", { key: "x" }); await connect("deepseek", "key", {}); await connect("deepseek", "key", { key: "x", answer: { a: "b" } })
-      await connect("azure", "key", { key: "x" }); await connect("azure", "key", { key: "x", answer: { resourceName: "models", other: "y" } })
-      await connect("amazon-bedrock", "external", { methodID: "aws-profile", answer: { profile: " " } })
-    })
-    await t.step("an account with a form", async () => {
-      await connect(t, "azure", { key: "sk-azure", answer: { resourceName: "models" } })
-      await t.server.until("its models", async () => (await t.quiet("GET", t.at("/api/provider"))).some((p: any) => p.id === "azure"))
-      t.note("connections", await connections("azure")); await t.call("GET", t.at("/api/provider/azure"))
+      await connect("nobody", "key", { key: "x" }); await connect("amazon-bedrock", "key", { key: "x" }); await connect("deepseek", "key", {})
     })
   }),
 

@@ -171,7 +171,6 @@ fn judge(seen: &Seen, model: &Chosen, api: &str) -> Change {
             return refuse(format!("unsupported image format: {other}"));
         }
     }
-    let mime = real.unwrap_or(&seen.mime);
     // Some interfaces cannot carry sound, whatever the model understands.
     let is_carried = match kind {
         Kind::Audio => ["generate-content", "interactions", "responses"].contains(&api),
@@ -181,10 +180,6 @@ fn judge(seen: &Seen, model: &Chosen, api: &str) -> Change {
     let is_known = model.capabilities.input.iter().any(|input| input.starts_with(kind.name()));
     if !is_carried || !is_known {
         return refuse(format!("this model does not support {} input", kind.name()));
-    }
-    let is_odd = kind == Kind::Image && !["image/png", "image/jpeg", "image/webp"].contains(&mime);
-    if model.reference.provider == "xai" && is_odd {
-        return refuse(format!("this model does not support {mime} input"));
     }
     real.filter(|real| *real != seen.mime).map_or(Change::None, Change::Mime)
 }

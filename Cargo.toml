@@ -40,10 +40,8 @@ nix = { version = "0.32.0", features = ["feature", "signal", "user"] }
 notify-debouncer-mini = "0.8"
 nucleo-matcher = "0.3.1"
 opencode-ai = { version = "0.1.1", default-features = false, features = [
-    "rustls-ring", "alibaba", "amazon-bedrock", "anthropic", "anthropic-compatible", "azure", "baseten", "cerebras",
-    "cloudflare-ai-gateway", "cloudflare-workers-ai", "cohere", "deepinfra", "deepseek", "digitalocean", "fireworks",
-    "google", "google-vertex", "groq", "meta", "minimax", "mistral", "moonshot", "openai", "openai-compatible",
-    "openrouter", "togetherai", "venice", "vercel-ai-gateway", "xai", "zai", "zai-coding-plan",
+    "rustls-ring", "anthropic", "anthropic-compatible", "deepseek", "google", "moonshot", "openai", "openai-compatible",
+    "openrouter", "vercel-ai-gateway", "zai",
 ] }
 percent-encoding = "2.3"
 petname = "3.2"

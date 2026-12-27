@@ -171,7 +171,7 @@ export const probes: Record<string, Probe> = {
         const body = await copy.json() as any
         if (body.tools?.length && JSON.stringify(body.messages.at(-1)).includes("CUT") && n++ < 1) {
           s.model.asked.push({
-            session: request.headers.get("x-opencode-session-id") ?? "",
+            session: request.headers.get("x-opencode-session-id") ?? request.headers.get("x-session-id") ?? "",
             body,
             last: "user: CUT",
             aborted: false,
@@ -246,7 +246,7 @@ export const probes: Record<string, Probe> = {
         const images = JSON.stringify(body.messages).split("data:image/").length - 1
         if (body.tools?.length) {
           s.model.asked.push({
-            session: request.headers.get("x-opencode-session-id") ?? "",
+            session: request.headers.get("x-opencode-session-id") ?? request.headers.get("x-session-id") ?? "",
             body,
             last: `SEEN ${images}`,
             aborted: false,
@@ -297,7 +297,7 @@ export const probes: Record<string, Probe> = {
         const images = JSON.stringify(body.messages).split("data:image/").length - 1
         if (body.tools?.length && images > 2) {
           s.model.asked.push({
-            session: request.headers.get("x-opencode-session-id") ?? "",
+            session: request.headers.get("x-opencode-session-id") ?? request.headers.get("x-session-id") ?? "",
             body,
             last: `REFUSED ${images}`,
             aborted: false,

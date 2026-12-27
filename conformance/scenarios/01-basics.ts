@@ -91,7 +91,7 @@ export default [
       const others = ["bifrost", "claude-agent", "elevenlabs", "fake", "github-copilot", "google-ai-plan", "klingai", "kong", "litellm", "openai-chatgpt", "openai-codex", "portkey"]
       const known = (await t.quiet("GET", t.at("/api/integration"))).filter((i: any) => !others.includes(i.id))
       t.note("integrations", sorted(known, (i) => `${i.id}: ${(i.methods ?? []).filter((m: any) => m.type !== "oauth").map((m: any) => m.type).join(" ")}`))
-      const special = ["amazon-bedrock", "azure", "cloudflare-ai-gateway", "cloudflare-workers-ai", "databricks", "google-vertex", "neon", "opencode"]
+      const special = ["opencode-go"]
       t.note("special integrations", known.filter((i: any) => special.includes(i.id)).map((i: any) => ({ ...i, methods: i.methods.filter((m: any) => m.type !== "oauth") })))
       t.note("a model", (await t.quiet("GET", t.at("/api/model"))).find((m: any) => m.providerID === "fake"))
       t.note("a provider", (await t.quiet("GET", t.at("/api/provider"))).find((p: any) => p.id === "fake"))

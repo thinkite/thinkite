@@ -14,7 +14,6 @@ use super::Catalog;
 use super::catalog::Picky;
 use super::lists::Lists;
 use super::shelf::Shelf;
-use super::workspace::Workspace;
 use crate::account::store::Store;
 use crate::config::Entry;
 use crate::db::Database;
@@ -23,8 +22,7 @@ use crate::event::{Bus, Event};
 use crate::paths::Paths;
 use crate::session::Model;
 
-const ADDRESS: &str = "https://models.opencode.ai/experimental/v2.0/api.json\
-    ?type=chat,decision,image,video,realtime,embedding,transcription,speech";
+const ADDRESS: &str = "https://models.opencode.ai/experimental/v2.0/api.json?type=chat";
 const PAUSE: Duration = Duration::from_secs(5 * 60);
 
 /// Everything that decides which models there are.
@@ -32,11 +30,9 @@ pub struct Models {
     shelf: RwLock<Arc<Shelf>>,
     /// Where the newest list is kept for the next start.
     file: PathBuf,
-    home: PathBuf,
     db: Database,
     bus: Bus,
     pub accounts: Arc<Store>,
-    workspace: Workspace,
     lists: Lists,
     pub client: reqwest::Client,
     picky: Picky,
@@ -48,9 +44,8 @@ impl Models {
         // A list of an older version of this server may not fit any more. The next one will.
         let stored = std::fs::read(&file).ok().and_then(|packed| Shelf::unpack(packed).ok());
         let shelf = RwLock::new(Arc::new(stored.unwrap_or_else(Shelf::bundled)));
-        let workspace = Workspace::new(accounts.clone(), client.clone());
-        let (home, lists, picky) = (paths.home.clone(), Lists::new(client.clone()), Picky::default());
-        Self { shelf, file, home, db, bus, accounts, workspace, lists, client, picky }
+        let lists = Lists::new(client.clone());
+        Self { shelf, file, db, bus, accounts, lists, client, picky: Picky::default() }
     }
 
     /// What can be used with these settings.
@@ -62,36 +57,19 @@ impl Models {
             Ok(model.and_then(|model| serde_json::from_value::<Model>(model).ok()))
         };
         let recent = self.db.read(recent).await?;
-        let offer = self.workspace.offer().await;
         let shelf = self.shelf.read().unwrap().clone();
-        let mut catalog = Catalog::new(entries, shelf, self.accounts.all(), offer, recent, self.home.clone());
+        let mut catalog = Catalog::new(entries, shelf, self.accounts.all(), recent);
         catalog.picky = self.picky.clone();
         catalog.listed = self.lists.at(catalog.places()).await;
         Ok(catalog)
     }
 
-    /// Notices when the workspace of the user or an address gets or loses models.
-    pub async fn follow_providers(self: Arc<Self>, stop: CancellationToken) {
-        let workspace = async {
-            loop {
-                self.announce(self.workspace.renew().await);
+    /// Notices when an address gets or loses models.
+    pub async fn follow_addresses(self: Arc<Self>, stop: CancellationToken) {
+        while let Some(is_new) = stop.run_until_cancelled(self.lists.renew()).await {
+            for kind in ["provider.updated", "model.updated"].into_iter().filter(|_| is_new) {
+                self.bus.publish(Event::new(kind, json!({})));
             }
-        };
-        let lists = async {
-            loop {
-                self.announce(self.lists.renew().await);
-            }
-        };
-        tokio::select! {
-            () = stop.cancelled() => {}
-            () = workspace => {}
-            () = lists => {}
-        }
-    }
-
-    fn announce(&self, is_new: bool) {
-        for kind in ["provider.updated", "model.updated"].into_iter().filter(|_| is_new) {
-            self.bus.publish(Event::new(kind, json!({})));
         }
     }
 

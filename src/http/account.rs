@@ -14,7 +14,6 @@ use crate::account::store::Secret;
 use crate::account::{Integration, in_order};
 use crate::config::{Entry, Patch};
 use crate::error::{Error, Result};
-use crate::form::Answer;
 use crate::model::Catalog;
 use crate::model::custom::Custom;
 use crate::project::Location;
@@ -55,14 +54,14 @@ pub async fn save_provider(
     let models = &app.engine.models;
     let accounts = models.accounts.all();
     let stored = accounts.iter().find(|account| account.integration == id).and_then(|account| match &account.secret {
-        Secret::Key { key, .. } => Some(key.as_str()),
+        Secret::Key { key } => Some(key.as_str()),
         _ => None,
     });
     let new = custom.key.as_deref().map(str::trim).filter(|key| !key.is_empty());
     let settings = custom.settings(&models.client, new.or(stored)).await?;
     app.config.update(&Patch::provider(&id, Some(settings)))?;
     if let Some(key) = new {
-        let secret = Secret::Key { key: key.to_owned(), metadata: None };
+        let secret = Secret::Key { key: key.to_owned() };
         let account = models.accounts.create(&id, custom.name.trim(), None, secret).await?;
         Integration::forget(&models.accounts, &id, Some(&account)).await?;
     }
@@ -117,8 +116,6 @@ pub async fn one_integration(State(app): super::State, Here(location): Here, Ite
 #[serde(rename = "object")]
 pub struct Key {
     key: String,
-    #[serde(default)]
-    answer: Answer,
     label: Option<String>,
 }
 
@@ -129,7 +126,7 @@ pub async fn connect_key(
     input::Json(given): input::Json<Key>,
 ) -> Result<StatusCode> {
     let integration = integration(&app, &location, id).await?;
-    integration.connect_key(&app.engine.models.accounts, given.key, given.answer, given.label).await?;
+    integration.connect_key(&app.engine.models.accounts, given.key, given.label).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -138,20 +135,6 @@ pub async fn connect_key(
 pub struct Login {
     #[serde(rename = "methodID")]
     method: String,
-    #[serde(default)]
-    answer: Answer,
-    label: Option<String>,
-}
-
-pub async fn connect_external(
-    State(app): super::State,
-    Here(location): Here,
-    Item(id): Item,
-    input::Json(login): input::Json<Login>,
-) -> Result<StatusCode> {
-    let integration = integration(&app, &location, id).await?;
-    integration.connect_external(&app.engine.models.accounts, login.method, login.answer, login.label).await?;
-    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Starts to log in with a browser. The answer says where to go.

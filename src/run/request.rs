@@ -91,14 +91,11 @@ fn finish(request: ai::Request, turn: &Turn, model: &Chosen) -> ai::Request {
     // Sessions that begin with the same words go to the same place.
     let relative = turn.session.parent.as_deref().or(turn.session.fork.as_ref().map(|fork| fork.session.as_str()));
     let kin = relative.unwrap_or(session);
-    http = http.header("x-opencode-session-id", session);
-    for name in ["x-session-affinity", "X-Session-Id", "x-opencode-session"] {
-        http = http.header(name, kin);
+    http = http.header("x-session-affinity", kin).header("X-Session-Id", session).header("User-Agent", USER_AGENT);
+    // OpenCode asks every program for this one.
+    if model.is_opencode() {
+        http = http.header("x-opencode-session", kin);
     }
-    if let Some(parent) = &turn.session.parent {
-        http = http.header("x-opencode-parent-session-id", parent).header("x-parent-session-id", parent);
-    }
-    http = http.header("x-opencode-project", &turn.session.project).header("User-Agent", USER_AGENT);
     for (name, value) in turn.agent.request.headers.iter().flatten() {
         http = http.header(name, value);
     }

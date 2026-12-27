@@ -10,8 +10,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use serde_with::skip_serializing_none;
 
-use crate::error::{Error, Result};
-use crate::form::Answer;
+use crate::error::Result;
 use crate::sort;
 use method::Method;
 use store::{Credential, Secret, Store};
@@ -47,7 +46,7 @@ impl Connection {
     pub fn secret(&self) -> Option<Secret> {
         match self {
             Self::Account(credential) => Some(credential.secret.clone()),
-            Self::Env(name) => Some(Secret::Key { key: env::var(name).ok()?, metadata: None }),
+            Self::Env(name) => Some(Secret::Key { key: env::var(name).ok()? }),
         }
     }
 }
@@ -70,14 +69,11 @@ impl Integration {
         shown
     }
 
-    pub async fn connect_key(&self, store: &Store, key: String, answer: Answer, label: Option<String>) -> Result<()> {
-        let form = self.methods.iter().find_map(|method| match method {
-            Method::Key { form, .. } => Some(form.as_deref()),
-            _ => None,
-        });
-        let form = form.ok_or_else(|| anyhow::anyhow!("{} takes no key", self.id))?;
-        let metadata = check(form, answer, "Key")?;
-        store.create(&self.id, &self.name, label, Secret::Key { key, metadata }).await?;
+    pub async fn connect_key(&self, store: &Store, key: String, label: Option<String>) -> Result<()> {
+        if !self.methods.iter().any(|method| matches!(method, Method::Key { .. })) {
+            return Err(anyhow::anyhow!("{} takes no key", self.id).into());
+        }
+        store.create(&self.id, &self.name, label, Secret::Key { key }).await?;
         Ok(())
     }
 
@@ -88,40 +84,12 @@ impl Integration {
         }
         Ok(())
     }
-
-    pub async fn connect_external(
-        &self,
-        store: &Store,
-        wanted: String,
-        answer: Answer,
-        label: Option<String>,
-    ) -> Result<()> {
-        let form = self.methods.iter().find_map(|method| match method {
-            Method::External { id, form, .. } if *id == wanted => Some(form),
-            _ => None,
-        });
-        let form = form.ok_or_else(|| Error::login(format!("External method not found: {wanted}")))?;
-        let metadata = check(Some(form), answer, "External")?;
-        store.create(&self.id, &self.name, label, Secret::External { method: wanted, metadata }).await?;
-        Ok(())
-    }
 }
 
 /// Sorts integrations the way people look for names.
 pub fn in_order(mut integrations: Vec<Integration>) -> Vec<Integration> {
     integrations.sort_by(|a, b| sort::by_name(&a.name, &b.name));
     integrations
-}
-
-fn check(form: Option<&[crate::form::Field]>, answer: Answer, what: &str) -> Result<Option<Answer>> {
-    match form {
-        Some(form) => crate::form::check_answer(form, &answer).map_err(Error::login)?,
-        None if !answer.is_empty() => {
-            return Err(Error::login(format!("{what} method does not accept a form answer")));
-        }
-        None => {}
-    }
-    Ok(Some(answer).filter(|answer| !answer.is_empty()))
 }
 
 pub type Accounts = Arc<Vec<Credential>>;

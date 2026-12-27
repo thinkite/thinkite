@@ -40,8 +40,9 @@ export class Model {
     const last = body.messages.at(-1)!
     const said = text(last.content)
     const system = body.messages.filter((m) => m.role === "system" || m.role === "developer").map((m) => text(m.content)).join("\n")
-    const session = request.headers.get("x-opencode-session-id") ?? ""
-    const kin = ["x-session-affinity", "x-session-id", "x-opencode-session"].map((name) => request.headers.get(name) ?? "none").filter((id) => id !== session)
+    // opencode has a header of its own for the session, and names the one it is related to in the others.
+    const session = request.headers.get("x-opencode-session-id") ?? request.headers.get("x-session-id") ?? ""
+    const kin = [request.headers.get("x-session-affinity") ?? "none"].filter((id) => id !== session)
     const asked: Asked = { session, kin: kin.length ? kin.join(" ") : undefined, body, last: `${last.role}: ${said}`, aborted: false, done: false }
     this.asked.push(asked)
     request.signal.addEventListener("abort", () => { if (!asked.done) asked.aborted = true })

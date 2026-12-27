@@ -163,7 +163,6 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/integration", get(account::integrations))
         .route("/api/integration/{item}", get(account::one_integration))
         .route("/api/integration/{item}/connect/key", post(account::connect_key))
-        .route("/api/integration/{item}/connect/external", post(account::connect_external))
         .route("/api/integration/{item}/connect/oauth", post(account::connect_oauth))
         .route(
             "/api/integration/{item}/connect/oauth/{attempt}",

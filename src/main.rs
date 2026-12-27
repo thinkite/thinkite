@@ -221,7 +221,7 @@ impl Workshop {
         let accounts = Arc::new(Store::open(db.clone()).await?);
         let search = Search::new(client().build()?, db.clone(), accounts.clone());
         let models = Arc::new(Models::new(paths, db.clone(), bus.clone(), accounts, client().build()?));
-        tokio::spawn(models.clone().follow_providers(stop.clone()));
+        tokio::spawn(models.clone().follow_addresses(stop.clone()));
         if setting("DISABLE_MODELS_FETCH").is_none() {
             tokio::spawn(models.clone().follow(stop.clone()));
         }

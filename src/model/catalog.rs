@@ -1,20 +1,18 @@
 //! The models one can use in a folder: what models.dev lists, changed by the settings, for the accounts that are there.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use indexmap::IndexMap;
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 
-use super::info::{self, Activation, CacheCost, Capabilities, Cost, Fields, Overlay, Provider, Tier, Variant, merge};
+use super::info::{self, Activation, CacheCost, Capabilities, Cost, Fields, Overlay, Provider, Tier, Variant};
 use super::lists::{Api, Found, Listed, Place};
 use super::shelf::{Models, Shelf};
 use super::variants::{self, Reasoning};
-use super::workspace::{OPENCODE, Offer};
-use super::{Chosen, Missing, cloud, package};
-use crate::account::method::{self, Method};
+use super::{Chosen, Missing, package};
+use crate::account::method::Method;
 use crate::account::store::Secret;
 use crate::account::{Accounts, Connection, Integration};
 use crate::config::Entry;
@@ -25,15 +23,11 @@ const SMALL: [&str; 4] = ["gpt-luna", "gemini-flash-lite", "gemini-flash", "clau
 
 /// Who knows models best: those who make them, and then those who have many. Most relays use the names of the latter.
 const EXPERTS: [&str; 9] =
-    ["openai", "anthropic", "google", "xai", "mistral", "deepseek", "openrouter", "opencode-go", "opencode"];
-/// Other names for providers, as they come before the name of a model.
-const OTHER_NAMES: [(&str, &str); 5] = [
-    ("bedrock", "amazon-bedrock"),
-    ("fireworks", "fireworks-ai"),
-    ("gemini", "google"),
-    ("opencode-zen", "opencode"),
-    ("vertex", "google-vertex"),
-];
+    ["openai", "anthropic", "google", "deepseek", "moonshotai", "zai", "openrouter", "vercel", "opencode-go"];
+
+/// OpenRouter shows which programs use it.
+const OPENROUTER: &str = "@opencode/ai/providers/openrouter";
+const REFERER: [(&str, &str); 2] = [("HTTP-Referer", "https://thinkite.dev/"), ("X-Title", "Thinkite")];
 
 /// These settings are about the provider and not its models.
 const PROVIDERS_OWN: [&str; 5] = ["timeout", "headerTimeout", "chunkTimeout", "transport", "tls"];
@@ -129,13 +123,11 @@ pub struct Ready {
 pub struct Catalog {
     shelf: Arc<Shelf>,
     accounts: Accounts,
-    offer: Arc<Offer>,
     /// The settings of all files, least important first.
     wanted: Vec<(String, Wanted)>,
     default: Option<Model>,
     /// The model of the session that was used last.
     recent: Option<Model>,
-    home: PathBuf,
     ready: Mutex<HashMap<String, Option<Arc<Ready>>>>,
     pub(super) picky: Picky,
     /// What the addresses of `places` list.
@@ -146,15 +138,8 @@ pub struct Catalog {
 pub(super) type Picky = Arc<Mutex<HashSet<String>>>;
 
 impl Catalog {
-    pub fn new(
-        entries: &[Entry],
-        shelf: Arc<Shelf>,
-        accounts: Accounts,
-        offer: Arc<Offer>,
-        recent: Option<Model>,
-        home: PathBuf,
-    ) -> Self {
-        let (mut wanted, mut default) = (vec![], offer.default.clone());
+    pub fn new(entries: &[Entry], shelf: Arc<Shelf>, accounts: Accounts, recent: Option<Model>) -> Self {
+        let (mut wanted, mut default) = (vec![], None);
         for entry in entries {
             let Entry::Document { info, .. } = entry else { continue };
             for (id, value) in info.providers.iter().filter_map(Value::as_object).flatten() {
@@ -171,11 +156,9 @@ impl Catalog {
         Self {
             shelf,
             accounts,
-            offer,
             wanted,
             default,
             recent,
-            home,
             ready: Mutex::default(),
             picky: Picky::default(),
             listed: Listed::default(),
@@ -204,14 +187,8 @@ impl Catalog {
             return None;
         }
         let mut methods = match head {
-            Some(head) => {
-                let mut settings = Map::new();
-                for wanted in self.wanted(id).filter_map(|wanted| wanted.overlay.settings.as_ref()) {
-                    merge(&mut settings, wanted);
-                }
-                method::of(id, &head.env, &settings, &self.home)
-            }
-            None => vec![Method::Key { label: Some("Manually enter API Key".to_owned()), form: None }],
+            Some(head) => vec![Method::Key { label: None }, Method::Env { names: head.env.clone() }],
+            None => vec![Method::Key { label: Some("Manually enter API Key".to_owned()) }],
         };
         if let Some(names) = self.wanted(id).filter_map(|wanted| wanted.env.clone()).last() {
             methods.retain(|method| !matches!(method, Method::Env { .. }));
@@ -231,12 +208,11 @@ impl Catalog {
     fn place(&self, id: &str) -> Option<Place> {
         let discovery = self.wanted(id).filter_map(|wanted| wanted.discovery.as_ref()).last()?;
         let connection = self.connection(id);
-        let mut provider = self.original(id, connection.as_ref()).unwrap_or_default();
+        let mut provider = self.original(id).unwrap_or_default();
         for wanted in self.wanted(id) {
             provider.overlay.add(&wanted.overlay);
             provider.package = wanted.package.clone().unwrap_or(provider.package);
         }
-        fill_address(&mut provider.overlay);
         let key = match connection.and_then(|connection| connection.secret()) {
             Some(Secret::Key { key, .. }) => Some(key),
             _ => provider.overlay.setting("apiKey").map(str::to_owned),
@@ -256,9 +232,6 @@ impl Catalog {
 
     /// The account of `provider` that is in use.
     fn connection(&self, id: &str) -> Option<Connection> {
-        if self.offer.has(id) {
-            return self.offer.connection.clone();
-        }
         self.integration(id)?.connections(&self.accounts).into_iter().next()
     }
 
@@ -280,7 +253,7 @@ impl Catalog {
     /// The providers one can use.
     pub fn providers(&self) -> Vec<Arc<Ready>> {
         let mut ids: Vec<_> = self.shelf.heads.iter().map(|head| head.id.as_str()).collect();
-        for (id, _) in self.offer.providers.iter().chain(&self.wanted) {
+        for (id, _) in &self.wanted {
             if !ids.contains(&id.as_str()) {
                 ids.push(id);
             }
@@ -289,47 +262,37 @@ impl Catalog {
     }
 
     /// A provider the way models.dev knows it.
-    fn original(&self, id: &str, connection: Option<&Connection>) -> Option<Provider> {
+    fn original(&self, id: &str) -> Option<Provider> {
         let mut provider = self.shelf.head(id)?.provider();
-        cloud::complete(&mut provider, connection);
+        if provider.package == OPENROUTER {
+            let headers = REFERER.iter().map(|(name, value)| ((*name).to_owned(), (*value).to_owned()));
+            provider.overlay.headers = Some(headers.collect());
+        }
         Some(provider)
     }
 
     /// Whether there is an account for it, or none is needed.
     fn is_usable(&self, id: &str) -> bool {
-        if self.offer.has(id) || self.wanted(id).next().is_some() {
-            return true;
-        }
-        let Some(head) = self.shelf.head(id) else { return false };
-        let connection = self.connection(id);
-        let is_enabled = || self.original(id, None).is_some_and(|one| one.activation == Activation::Enabled);
-        head.env.is_empty() || connection.is_some() || is_enabled()
+        let is_open = || self.shelf.head(id).is_some_and(|head| head.env.is_empty());
+        self.wanted(id).next().is_some() || is_open() || self.connection(id).is_some()
     }
 
     fn build(&self, id: &str) -> Option<Ready> {
         let connection = self.connection(id);
-        let original = self.original(id, connection.as_ref());
-        let is_wanted = self.offer.has(id) || self.wanted(id).next().is_some();
-        if !is_wanted && original.is_none() {
+        let original = self.original(id);
+        if original.is_none() && self.wanted(id).next().is_none() {
             return None;
         }
         let mut provider =
             original.unwrap_or_else(|| Provider { id: id.to_owned(), name: id.to_owned(), ..Provider::default() });
         let mut models = self.shelf.models(id).as_ref().clone();
-        for (_, offered) in self.offer.providers.iter().filter(|(other, _)| other == id) {
-            self.apply(offered, &mut provider, &mut models);
-            provider.integration = Some(OPENCODE.to_owned());
-        }
         for wanted in self.wanted(id) {
             self.apply(wanted, &mut provider, &mut models);
         }
         models.retain(|_, model| model.is_chat());
         for model in models.values_mut() {
-            cloud::explain_cache(model);
             inherit(&provider, model);
-            fill_address(&mut model.overlay);
         }
-        fill_address(&mut provider.overlay);
         // Some packages only exist for the original.
         models.retain(|_, model| model.package.as_deref().is_some_and(|name| package::Package::find(name).is_some()));
         Some(Ready { provider, models, connection })
@@ -340,7 +303,7 @@ impl Catalog {
         let source = wanted.canonical.as_ref().or(provider.canonical.as_ref()).cloned();
         let changed = wanted.canonical.is_some() && wanted.canonical != provider.canonical;
         let bases = source.as_ref().map(|source| self.shelf.models(source));
-        if let Some(original) = source.as_ref().filter(|_| changed).and_then(|source| self.original(source, None)) {
+        if let Some(original) = source.as_ref().filter(|_| changed).and_then(|source| self.original(source)) {
             let (id, integration) = (provider.id.clone(), provider.integration.clone());
             *provider = Provider { id, integration, ..original };
         }
@@ -358,7 +321,7 @@ impl Catalog {
         provider.overlay.add(&wanted.overlay);
         let named = provider.canonical.as_ref().unwrap_or(&provider.id).clone();
         let given = std::mem::take(&mut provider.package);
-        provider.package = rewrite(&given, &named, None, &mut provider.overlay);
+        provider.package = rewrite(&given, &named, &mut provider.overlay);
 
         let has_base = wanted.overlay.setting("baseURL").is_some();
         if has_base {
@@ -422,11 +385,8 @@ impl Catalog {
 
     /// A model of an address that models.dev does not know, the way it is elsewhere.
     fn described(&self, id: &str, provider: &Provider) -> Option<info::Model> {
-        let (prefix, bare) = id.split_once('/').map_or((None, id), |(prefix, bare)| (Some(prefix), bare));
-        let own = prefix.map(|prefix| {
-            OTHER_NAMES.iter().find(|(other, _)| *other == prefix).map_or(prefix, |(_, provider)| *provider)
-        });
-        let mut places = own.into_iter().chain(EXPERTS).flat_map(|by| [(by, id), (by, bare)]);
+        let bare = id.split_once('/').map_or(id, |(_, bare)| bare);
+        let mut places = EXPERTS.into_iter().flat_map(|by| [(by, id), (by, bare)]);
         let known = places.find_map(|(by, id)| self.shelf.models(by).get(id).cloned())?;
 
         let mut model = info::Model::new(&provider.id, id);
@@ -598,9 +558,8 @@ impl WantedModel {
             model.limit.output = limit.output.unwrap_or(model.limit.output);
         }
         let named = provider.canonical.as_ref().unwrap_or(&provider.id);
-        let id = model.name_there().to_owned();
         if let Some(given) = model.package.take() {
-            model.package = Some(rewrite(&given, named, Some(&id), &mut model.overlay));
+            model.package = Some(rewrite(&given, named, &mut model.overlay));
         }
 
         let package = model.package.clone().unwrap_or_else(|| provider.package.clone());
@@ -635,8 +594,8 @@ impl WantedModel {
 }
 
 /// Uses this server's name for a package, and puts settings with an old place where they belong now.
-fn rewrite(given: &str, provider: &str, model: Option<&str>, overlay: &mut Overlay) -> String {
-    let name = package::name(given, provider, model);
+fn rewrite(given: &str, provider: &str, overlay: &mut Overlay) -> String {
+    let name = package::name(given, provider);
     let mut moved = Overlay::default();
     if let Some(settings) = &mut overlay.settings {
         let mut take = |key: &str| settings.shift_remove(key);
@@ -652,13 +611,6 @@ fn rewrite(given: &str, provider: &str, model: Option<&str>, overlay: &mut Overl
     overlay.add(&moved);
     overlay.add(&Overlay { settings: None, ..given });
     name
-}
-
-/// Puts what is known into the address. If something is missing, whoever asks the model is told.
-fn fill_address(overlay: &mut Overlay) {
-    if let Some(full) = overlay.setting("baseURL").and_then(|base| cloud::address(base, overlay).ok()) {
-        overlay.set("baseURL", full);
-    }
 }
 
 /// Adds to a model what holds for all of its provider.

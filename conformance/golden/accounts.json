@@ -270,43 +270,6 @@
    "model": []
   },
   {
-   "step": "an outside login",
-   "calls": [
-    {
-     "do": "POST /api/integration/amazon-bedrock/connect/external?location[directory]=<root>/project",
-     "send": {
-      "methodID": "nothing"
-     },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "External method not found: nothing",
-      "kind": "integration_authorization"
-     }
-    },
-    {
-     "do": "POST /api/integration/amazon-bedrock/connect/external?location[directory]=<root>/project",
-     "send": {
-      "methodID": "aws-profile",
-      "label": "Work"
-     },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "Missing required form field: profile",
-      "kind": "integration_authorization"
-     }
-    },
-    {
-     "do": "note: connections",
-     "status": 0,
-     "got": []
-    }
-   ],
-   "events": {},
-   "model": []
-  },
-  {
    "step": "logins that do not fit",
    "calls": [
     {
@@ -317,171 +280,38 @@
      "status": 404,
      "got": {
       "_tag": "IntegrationNotFoundError",
-      "integrationID": "nobody",
-      "message": "Integration not found: nobody"
+      "message": "Integration not found: nobody",
+      "integrationID": "nobody"
+     }
+    },
+    {
+     "do": "POST /api/integration/amazon-bedrock/connect/key?location[directory]=<root>/project",
+     "send": {
+      "key": "x"
+     },
+     "status": 404,
+     "got": {
+      "_tag": "IntegrationNotFoundError",
+      "message": "Integration not found: amazon-bedrock",
+      "integrationID": "amazon-bedrock"
      }
     },
     {
      "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
-     "send": {},
      "status": 400,
      "got": {
       "_tag": "InvalidRequestError",
       "message": "Missing key\n  at [\"key\"]",
       "kind": "Payload"
-     }
-    },
-    {
-     "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
-     "send": {
-      "key": "x",
-      "answer": {
-       "a": "b"
-      }
      },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "Key method does not accept a form answer",
-      "kind": "integration_authorization"
-     }
-    },
-    {
-     "do": "POST /api/integration/azure/connect/key?location[directory]=<root>/project",
-     "send": {
-      "key": "x"
-     },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "Missing required form field: resourceName",
-      "kind": "integration_authorization"
-     }
-    },
-    {
-     "do": "POST /api/integration/azure/connect/key?location[directory]=<root>/project",
-     "send": {
-      "key": "x",
-      "answer": {
-       "resourceName": "models",
-       "other": "y"
-      }
-     },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "Unknown form field: other",
-      "kind": "integration_authorization"
-     }
-    },
-    {
-     "do": "POST /api/integration/amazon-bedrock/connect/external?location[directory]=<root>/project",
-     "send": {
-      "methodID": "aws-profile",
-      "answer": {
-       "profile": " "
-      }
-     },
-     "status": 400,
-     "got": {
-      "_tag": "InvalidRequestError",
-      "message": "Form field does not match pattern: profile",
-      "kind": "integration_authorization"
-     }
+     "send": {}
     }
    ],
    "events": {},
    "model": []
-  },
-  {
-   "step": "an account with a form",
-   "calls": [
-    {
-     "do": "POST /api/integration/azure/connect/key?location[directory]=<root>/project",
-     "send": {
-      "key": "sk-azure",
-      "answer": {
-       "resourceName": "models"
-      }
-     },
-     "status": 204,
-     "got": ""
-    },
-    {
-     "do": "note: connections",
-     "status": 0,
-     "got": [
-      {
-       "type": "credential",
-       "id": "cred#4",
-       "label": "Azure",
-       "method": "key"
-      }
-     ]
-    },
-    {
-     "do": "GET /api/provider/azure?location[directory]=<root>/project",
-     "status": 200,
-     "got": {
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "id": "azure",
-       "integrationID": "azure",
-       "name": "Azure",
-       "activation": "auto",
-       "package": "@opencode/ai/providers/azure/responses",
-       "settings": {
-        "resourceName": "models"
-       }
-      }
-     }
-    }
-   ],
-   "events": {
-    "server": [
-     {
-      "created": "<time>",
-      "type": "credential.switched",
-      "data": {
-       "integrationID": "azure",
-       "credentialID": "cred#4"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "credential.updated",
-      "data": {
-       "integrationID": "azure",
-       "credentialID": "cred#4"
-      }
-     }
-    ]
-   },
-   "model": []
   }
  ],
  "database": {
-  "credential": [
-   {
-    "id": "cred#4",
-    "integration_id": "azure",
-    "label": "Azure",
-    "value": {
-     "type": "key",
-     "key": "sk-azure",
-     "metadata": {
-      "resourceName": "models"
-     }
-    },
-    "connector_id": null,
-    "method_id": null,
-    "active": 1,
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
   "event_sequence": [
    {
     "aggregate_id": "sha#1",

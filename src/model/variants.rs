@@ -6,7 +6,7 @@ use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::info::{Fields, Model, Overlay, Variant};
+use super::info::{Model, Overlay, Variant};
 use super::package::Package;
 
 const EFFORTS: [&str; 3] = ["low", "medium", "high"];
@@ -145,14 +145,6 @@ fn effort(level: &str) -> Overlay {
     settings(json!({"reasoningEffort": level}))
 }
 
-fn template(values: Value) -> Overlay {
-    body(json!({"chat_template_kwargs": values}))
-}
-
-fn template_toggle(key: &str) -> Vec<Variant> {
-    toggle(template(json!({key: false})), template(json!({key: true})))
-}
-
 fn responses(given: Option<&[String]>, usual: &[&str]) -> Vec<Variant> {
     let spell = |level: &str| {
         settings(json!({
@@ -224,41 +216,16 @@ impl Dialect<'_> {
 
     fn spell(&self, control: &Control<'_>) -> Vec<Variant> {
         match (self.package.provider, self.package.api) {
-            ("alibaba", "chat-completions") => self.alibaba_chat(control),
-            ("alibaba", "messages") => self.alibaba_messages(control),
-            ("baseten", "chat-completions") => self.baseten(control),
-            ("cloudflare-ai-gateway", _) if self.id().starts_with("openai/") => openai_responses(control),
-            ("cloudflare-ai-gateway", _) if self.id().starts_with("anthropic/") => self.anthropic(control),
-            ("cloudflare-workers-ai", _) => workers_ai(control),
-            ("deepinfra", _) => self.deepinfra(control),
             ("deepseek", _) => deepseek(control),
-            ("google-vertex", "chat-completions") if matches!(control, Control::Toggle) => {
-                template_toggle(if self.mentions(&["deepseek"]) { "thinking" } else { "enable_thinking" })
-            }
-            ("minimax", "messages") => self.minimax(control),
-            ("moonshotai", "chat-completions") => self.moonshot_chat(control),
-            ("moonshotai", "messages") => match control {
-                Control::Effort(given) if !self.mentions(&["kimi-k2", "kimi.k2", "kimik2"]) => {
-                    levels(*given, &DEEP, |level| settings(json!({"effort": level})))
-                }
-                _ => vec![],
-            },
-            ("openai-compatible", "chat-completions") if self.model.provider == "nvidia" => self.nvidia(control),
-            ("openrouter", "chat-completions") => self.openrouter(control),
-            ("venice", "chat-completions") => match control {
-                Control::Toggle => reasoning_toggle(),
-                control => chat(control),
-            },
-            ("vercel-ai-gateway", api) => self.vercel(api, control),
-            ("zai" | "zai-coding-plan", "chat-completions") => self.zai_chat(control),
-            ("zai-coding-plan", "messages") => self.zai_messages(control),
-            ("openai" | "azure" | "amazon-bedrock", "responses") => openai_responses(control),
+            ("moonshotai", _) => self.moonshot(control),
+            ("openrouter", _) => self.openrouter(control),
+            ("vercel-ai-gateway", _) => self.vercel(control),
+            ("zai", _) => self.zai(control),
+            ("openai", "responses") => openai_responses(control),
             (_, "responses") => open_responses(control),
             (_, "messages") => self.anthropic(control),
             (_, "generate-content") => self.gemini(control),
             (_, "interactions") => self.google_interactions(control),
-            (_, "converse") => self.bedrock(control),
-            (_, "cohere-chat") => self.cohere(control),
             _ => chat(control),
         }
     }
@@ -314,122 +281,13 @@ impl Dialect<'_> {
         }
     }
 
-    fn alibaba_chat(&self, control: &Control<'_>) -> Vec<Variant> {
-        let on = |on: bool| settings(json!({"enableThinking": on}));
-        match control {
-            Control::Effort(None) if self.mentions(&["-thinking", "qwq", "deepseek-r1", "minimax-m2"]) => vec![],
-            Control::Effort(given) => levels(*given, self.alibaba_levels(), |level| match level {
-                "none" => on(false),
-                level => settings(json!({"enableThinking": true, "reasoningEffort": level})),
-            }),
-            Control::Toggle => toggle(on(false), on(true)),
-            Control::Budget(budget) => self.budgets(*budget, Some(MAX_ALIBABA), |tokens| {
-                settings(json!({"enableThinking": true, "thinkingBudget": tokens}))
-            }),
-        }
-    }
-
-    fn alibaba_levels(&self) -> &'static [&'static str] {
-        if self.mentions(&["glm", "deepseek"]) { &["high", "max"] } else { &["low", "medium", "xhigh"] }
-    }
-
-    fn alibaba_messages(&self, control: &Control<'_>) -> Vec<Variant> {
-        match control {
-            Control::Effort(given) => levels(*given, self.alibaba_levels(), |level| match level {
-                "none" => thinking("disabled"),
-                level => settings(json!({"thinking": {"type": "enabled"}, "effort": level})),
-            }),
-            Control::Toggle => toggle(thinking("disabled"), thinking("enabled")),
-            Control::Budget(budget) => self.budgets(*budget, Some(MAX_ALIBABA), thinking_budget),
-        }
-    }
-
-    fn baseten(&self, control: &Control<'_>) -> Vec<Variant> {
-        let template = |on: bool| body(json!({"chat_template_args": {"enable_thinking": on}}));
-        match control {
-            Control::Effort(given) => levels(*given, &EFFORTS, |level| {
-                let mut overlay = effort(level);
-                if self.mentions(&["glm-5.2", "glm-5-2", "glm-5p2"]) {
-                    overlay.add(&template(level != "none"));
-                }
-                if self.mentions(&["deepseek-v4-pro-0813"]) && level != "none" {
-                    overlay.add(&body(json!({"thinking": {"type": "enabled"}})));
-                }
-                overlay
-            }),
-            Control::Toggle => toggle(template(false), template(true)),
-            Control::Budget(_) => vec![],
-        }
-    }
-
-    fn deepinfra(&self, control: &Control<'_>) -> Vec<Variant> {
-        match control {
-            _ if self.mentions(&["kimi-k2.7-code", "kimi-k2-7-code", "kimi.k2.7-code"]) => vec![],
-            Control::Toggle => {
-                let on = |on: bool| body(json!({"reasoning": {"enabled": on}}));
-                toggle(on(false), on(true))
-            }
-            control => chat(control),
-        }
-    }
-
-    fn minimax(&self, control: &Control<'_>) -> Vec<Variant> {
-        static SECOND: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)minimax[-.]?m2(?:[.-]|$)").unwrap());
-        match control {
-            _ if SECOND.is_match(self.id()) => vec![],
-            Control::Toggle | Control::Effort(None) => toggle(thinking("disabled"), thinking("adaptive")),
-            _ => vec![],
-        }
-    }
-
-    fn moonshot_chat(&self, control: &Control<'_>) -> Vec<Variant> {
+    fn moonshot(&self, control: &Control<'_>) -> Vec<Variant> {
         let can_toggle = self.mentions(&["k2.5", "k2-5", "k2.6", "k2-6"]);
         match control {
             _ if self.mentions(&["k2-thinking", "k2.7-code", "k2-7-code"]) => vec![],
             Control::Toggle | Control::Effort(None) if can_toggle => toggle(thinking("disabled"), thinking("enabled")),
             Control::Effort(given) if !can_toggle => levels(*given, &DEEP, effort),
             _ => vec![],
-        }
-    }
-
-    fn nvidia(&self, control: &Control<'_>) -> Vec<Variant> {
-        if self.mentions(&["deepseek-v4"]) {
-            return match control {
-                Control::Toggle => template_toggle("thinking"),
-                Control::Effort(given) => levels(*given, &["none", "high", "max"], |level| match level {
-                    "none" => template(json!({"thinking": false})),
-                    level => template(json!({"thinking": true, "reasoning_effort": level})),
-                }),
-                Control::Budget(_) => vec![],
-            };
-        }
-        if self.mentions(&["kimi-k2.6", "kimi-k2-6"]) {
-            return template_toggle("thinking");
-        }
-        if self.mentions(&["kimi-k3"]) {
-            return match control {
-                Control::Toggle => template_toggle("thinking"),
-                Control::Effort(given) => levels(*given, &DEEP, effort),
-                Control::Budget(_) => vec![],
-            };
-        }
-        if self.mentions(&["minimax-m3"]) {
-            let mode = |mode: &str| template(json!({"thinking_mode": mode}));
-            return toggle(mode("disabled"), mode("enabled"));
-        }
-        if self.mentions(&["glm"]) {
-            let on = template(json!({"enable_thinking": true, "clear_thinking": false}));
-            return toggle(template(json!({"enable_thinking": false})), on);
-        }
-        match control {
-            Control::Toggle => template_toggle("enable_thinking"),
-            Control::Effort(None) if self.mentions(&["qwen", "gemma", "nemotron"]) => {
-                template_toggle("enable_thinking")
-            }
-            Control::Budget(budget) => self.budgets(*budget, None, |tokens| {
-                body(json!({"chat_template_kwargs": {"enable_thinking": true}, "reasoning_budget": tokens}))
-            }),
-            control => chat(control),
         }
     }
 
@@ -442,35 +300,34 @@ impl Dialect<'_> {
         }
     }
 
-    fn vercel(&self, api: &str, control: &Control<'_>) -> Vec<Variant> {
+    fn vercel(&self, control: &Control<'_>) -> Vec<Variant> {
         let id = self.id();
-        let gpt = id.starts_with("openai/gpt-");
-        match api {
-            "responses" if gpt => openai_responses(control),
-            "responses" => open_responses(control),
-            "messages" if gpt && self.package.path == "vercel-ai-gateway" => openai_responses(control),
-            "messages" if id.starts_with("spacexai/grok-") && self.package.path == "vercel-ai-gateway" => {
-                open_responses(control)
+        if id.starts_with("openai/gpt-") {
+            return openai_responses(control);
+        }
+        if id.starts_with("spacexai/grok-") {
+            return open_responses(control);
+        }
+        if id.starts_with("anthropic/") {
+            return self.anthropic(control);
+        }
+        match control {
+            Control::Toggle => toggle(thinking("disabled"), thinking("adaptive")),
+            Control::Budget(budget) => {
+                let ceiling = id.starts_with("alibaba/").then_some(MAX_ALIBABA);
+                self.budgets(*budget, ceiling, thinking_budget)
             }
-            "messages" if id.starts_with("anthropic/") => self.anthropic(control),
-            _ => match control {
-                Control::Toggle => toggle(thinking("disabled"), thinking("adaptive")),
-                Control::Budget(budget) => {
-                    let ceiling = id.starts_with("alibaba/").then_some(MAX_ALIBABA);
-                    self.budgets(*budget, ceiling, thinking_budget)
-                }
-                control => chat(control),
-            },
+            control => chat(control),
         }
     }
 
-    fn zai_chat(&self, control: &Control<'_>) -> Vec<Variant> {
+    fn zai(&self, control: &Control<'_>) -> Vec<Variant> {
         static VERSION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"glm-?(\d+)(?:(?:[.-]|p)(\d+))?").unwrap());
         let id = self.id().to_lowercase();
         let number = |found: Option<regex::Match<'_>>| found.and_then(|found| found.as_str().parse::<u32>().ok());
         let version =
             VERSION.captures(&id).and_then(|found| Some((number(found.get(1))?, number(found.get(2)).unwrap_or(0))));
-        let latest = self.package.provider == "zai-coding-plan" || version.is_none_or(|version| version >= (5, 3));
+        let latest = version.is_none_or(|version| version >= (5, 3));
         let on = json!({"type": "enabled", "clear_thinking": false});
         match control {
             Control::Toggle | Control::Effort(None) if !latest && (version != Some((5, 2)) || is_toggle(control)) => {
@@ -483,21 +340,6 @@ impl Dialect<'_> {
                     level => settings(json!({"thinking": on, "reasoningEffort": level})),
                 })
             }
-            _ => vec![],
-        }
-    }
-
-    fn zai_messages(&self, control: &Control<'_>) -> Vec<Variant> {
-        let forced = self.mentions(&["glm-5.3", "glm-5-3", "glm-5p3"]);
-        match control {
-            Control::Effort(given) => {
-                let usual: &[&str] = if forced { &DEEP } else { &["high", "max"] };
-                levels(*given, usual, |level| {
-                    let kind = if ["none", "minimal"].contains(&level) { "disabled" } else { "enabled" };
-                    settings(json!({"thinking": {"type": kind}, "effort": level}))
-                })
-            }
-            Control::Toggle if !forced => toggle(thinking("disabled"), thinking("enabled")),
             _ => vec![],
         }
     }
@@ -525,51 +367,6 @@ impl Dialect<'_> {
             // Models with a budget do not take "minimal" for off.
             Control::Toggle if self.only_toggle => toggle(settings(json!({"thinkingLevel": "minimal"})), on("high")),
             _ => vec![],
-        }
-    }
-
-    fn bedrock(&self, control: &Control<'_>) -> Vec<Variant> {
-        let id = self.id();
-        let is_claude = id.contains("anthropic");
-        let fields = |fields: Value| body(json!({"additionalModelRequestFields": fields}));
-        match control {
-            Control::Effort(given) => levels(*given, &EFFORTS, |level| {
-                fields(if is_claude {
-                    let mut extra = Fields::new();
-                    if !Claude::of(id).manual {
-                        extra.insert("thinking".to_owned(), adaptive());
-                    }
-                    extra.insert("output_config".to_owned(), json!({"effort": level}));
-                    extra.into()
-                } else if id.contains("openai.gpt-oss") {
-                    json!({"reasoning_effort": level})
-                } else if id.contains("openai.") || id.contains("xai.") {
-                    json!({"reasoning": {"effort": level}})
-                } else {
-                    json!({"reasoningConfig": {"type": "enabled", "maxReasoningEffort": level}})
-                })
-            }),
-            Control::Toggle if is_claude => {
-                toggle(fields(json!({"thinking": {"type": "disabled"}})), fields(json!({"thinking": adaptive()})))
-            }
-            Control::Toggle => {
-                let config = |kind: &str| fields(json!({"reasoningConfig": {"type": kind}}));
-                toggle(config("disabled"), config("enabled"))
-            }
-            Control::Budget(budget) if is_claude => self.budgets(*budget, Some(MAX_CLAUDE), thinking_budget),
-            Control::Budget(budget) => self.budgets(*budget, None, |tokens| {
-                fields(json!({"reasoningConfig": {"type": "enabled", "budgetTokens": tokens}}))
-            }),
-        }
-    }
-
-    fn cohere(&self, control: &Control<'_>) -> Vec<Variant> {
-        match control {
-            Control::Effort(_) => vec![],
-            Control::Toggle => toggle(thinking("disabled"), thinking("enabled")),
-            Control::Budget(budget) => self.budgets(*budget, None, |tokens| {
-                settings(json!({"thinking": {"type": "enabled", "tokenBudget": tokens}}))
-            }),
         }
     }
 }
@@ -616,19 +413,6 @@ fn deepseek(control: &Control<'_>) -> Vec<Variant> {
             }
         }),
         Control::Toggle => toggle(on("disabled"), on("enabled")),
-        Control::Budget(_) => vec![],
-    }
-}
-
-/// The templates of the models look at different names, so both are sent.
-fn workers_ai(control: &Control<'_>) -> Vec<Variant> {
-    let on = |on: bool| template(json!({"enable_thinking": on, "thinking": on}));
-    match control {
-        Control::Effort(given) => levels(*given, &EFFORTS, |level| match level {
-            "none" => on(false),
-            level => effort(level),
-        }),
-        Control::Toggle => toggle(on(false), on(true)),
         Control::Budget(_) => vec![],
     }
 }

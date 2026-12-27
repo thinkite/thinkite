@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::convert::Infallible;
+use std::env;
 use std::fmt;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -18,7 +19,7 @@ use serde_json::{Value, json};
 use serde_with::skip_serializing_none;
 use sse_stream::SseStream;
 
-use crate::account::method::{self, Method};
+use crate::account::method::Method;
 use crate::account::store::{Secret, Store};
 use crate::account::{Connection, Integration};
 use crate::config::Entry;
@@ -200,10 +201,7 @@ pub fn integrations() -> impl Iterator<Item = Integration> {
         id: provider.id.to_owned(),
         name: provider.name.to_owned(),
         metadata: None,
-        methods: vec![
-            Method::Key { label: None, form: None },
-            Method::Env { names: vec![provider.variable.to_owned()] },
-        ],
+        methods: vec![Method::Key { label: None }, Method::Env { names: vec![provider.variable.to_owned()] }],
     })
 }
 
@@ -218,7 +216,7 @@ impl Search {
         let secret = own.map(|own| Connection::Account(own.clone())).and_then(|own| own.secret());
         match secret {
             Some(Secret::Key { key, .. }) => Some(key).filter(|key| !key.is_empty()),
-            _ => method::variable(&[provider.variable]),
+            _ => env::var(provider.variable).ok().filter(|key| !key.is_empty()),
         }
     }
 

@@ -461,7 +461,7 @@
         },
         "max_completion_tokens": 32000
        },
-       "cacheOf": "none none none",
+       "cacheOf": "none",
        "tools": [
         "edit",
         "glob",

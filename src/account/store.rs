@@ -1,4 +1,4 @@
-//! The accounts themselves: keys, tokens, and references to logins that are kept elsewhere.
+//! The accounts themselves: keys and tokens.
 
 use std::sync::{Arc, RwLock};
 
@@ -26,13 +26,6 @@ pub struct Credential {
 pub enum Secret {
     Key {
         key: String,
-        metadata: Option<Map<String, Value>>,
-    },
-    /// The secret itself is elsewhere, for instance in the files of the AWS tools.
-    External {
-        #[serde(rename = "methodID")]
-        method: String,
-        metadata: Option<Map<String, Value>>,
     },
     OAuth {
         #[serde(rename = "methodID")]
@@ -49,15 +42,8 @@ impl Secret {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::Key { .. } => "key",
-            Self::External { .. } => "external",
             Self::OAuth { .. } => "oauth",
         }
-    }
-
-    /// What the user filled in besides the secret.
-    pub fn answer(&self, field: &str) -> Option<&str> {
-        let (Self::Key { metadata, .. } | Self::External { metadata, .. } | Self::OAuth { metadata, .. }) = self;
-        metadata.as_ref()?.get(field)?.as_str().filter(|answer| !answer.is_empty())
     }
 }
 
