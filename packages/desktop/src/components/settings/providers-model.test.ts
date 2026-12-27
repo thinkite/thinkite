@@ -6,7 +6,6 @@ import {
   connectedOf,
   customId,
   envDetected,
-  keysPage,
   externalMethod,
   keyMethod,
   loginProblem,
@@ -117,13 +116,11 @@ describe("providers model", () => {
     expect(addableOf(all).map((i) => i.id)).toEqual(["anthropic", "zai"]);
   });
 
-  it("calls an offered provider by its common name and knows its key page", () => {
+  it("calls an offered provider by its common name", () => {
     const kimi = integration("moonshotai", "Moonshot AI");
     expect(nameOf(kimi)).toBe("Kimi");
-    expect(keysPage(kimi)).toContain("platform.kimi.ai");
     const groq = integration("groq", "Groq");
     expect(nameOf(groq)).toBe("Groq");
-    expect(keysPage(groq)).toBeNull();
   });
 
   it("names how a provider is connected and keeps the active account first", () => {

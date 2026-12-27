@@ -13,57 +13,30 @@ export type Account = Extract<Connection, { type: "credential" }>;
 
 /** The providers one can add, in the order they are listed. Kimi and GLM have
  *  separate addresses, with separate keys, inside and outside China. */
-const OFFERED: Readonly<
-  Record<string, { name?: string; about: string; keys: string }>
-> = {
-  "opencode-go": {
-    about: "A subscription for open coding models",
-    keys: "https://opencode.ai/auth",
-  },
-  anthropic: {
-    about: "Claude models",
-    keys: "https://platform.claude.com/settings/keys",
-  },
-  openai: {
-    about: "GPT models",
-    keys: "https://platform.openai.com/api-keys",
-  },
-  google: {
-    about: "Gemini models",
-    keys: "https://aistudio.google.com/apikey",
-  },
-  deepseek: {
-    about: "DeepSeek models",
-    keys: "https://platform.deepseek.com/api_keys",
-  },
+const OFFERED: Readonly<Record<string, { name?: string; about: string }>> = {
+  "opencode-go": { about: "A subscription for open coding models" },
+  anthropic: { about: "Claude models" },
+  openai: { about: "GPT models" },
+  google: { about: "Gemini models" },
+  deepseek: { about: "DeepSeek models" },
   moonshotai: {
     name: "Kimi",
     about: "Kimi models, with a key from platform.kimi.ai",
-    keys: "https://platform.kimi.ai/console/api-keys",
   },
   "moonshotai-cn": {
     name: "Kimi (China)",
     about: "Kimi models, with a key from platform.kimi.com",
-    keys: "https://platform.kimi.com/console/api-keys",
   },
   zai: {
     name: "GLM (Z.AI)",
     about: "GLM models, with a key from z.ai",
-    keys: "https://z.ai/manage-apikey/apikey-list",
   },
   zhipuai: {
     name: "GLM (Zhipu AI, China)",
     about: "GLM models, with a key from bigmodel.cn",
-    keys: "https://bigmodel.cn/usercenter/proj-mgmt/apikeys",
   },
-  openrouter: {
-    about: "Models of many providers with one key",
-    keys: "https://openrouter.ai/settings/keys",
-  },
-  vercel: {
-    about: "Models of many providers with one key",
-    keys: "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys",
-  },
+  openrouter: { about: "Models of many providers with one key" },
+  vercel: { about: "Models of many providers with one key" },
 };
 
 /** What the provider is called here: the name its users know it by. */
@@ -74,11 +47,6 @@ export function nameOf(integration: IntegrationInfo): string {
 /** What one gets from the provider, in a few words. */
 export function aboutOf(integration: IntegrationInfo): string | null {
   return OFFERED[integration.id]?.about ?? null;
-}
-
-/** The page where the provider hands out API keys, if we know it. */
-export function keysPage(integration: IntegrationInfo): string | null {
-  return OFFERED[integration.id]?.keys ?? null;
 }
 
 /** Providers the user added by their address have IDs of this kind. */

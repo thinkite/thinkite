@@ -6,7 +6,6 @@ import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { HStack } from "@astryxdesign/core/HStack";
 import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
-import { Link } from "@astryxdesign/core/Link";
 import { List, ListItem } from "@astryxdesign/core/List";
 import { StackItem } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
@@ -29,7 +28,6 @@ import {
   isConnected,
   isCustom,
   keyMethod,
-  keysPage,
   loginProblem,
   nameOf,
   sourceLabel,
@@ -152,7 +150,6 @@ function ProviderList({
                 {addableOf(data).map((i) => row(i))}
                 <ListItem
                   label="Compatible endpoint"
-                  description="A relay, a local server or any other address"
                   startContent={<ProviderIcon id="custom" />}
                   onClick={() => onPick("custom")}
                 />
@@ -269,7 +266,6 @@ function KeyForm({
 
   const detected = envDetected(target);
   const name = nameOf(target);
-  const page = keysPage(target);
   const status =
     error === null ? undefined : { type: "error" as const, message: error };
 
@@ -326,11 +322,6 @@ function KeyForm({
                   answer={answer}
                   onChange={setAnswer}
                 />
-              ) : null}
-              {page !== null ? (
-                <Link href={page} isExternalLink>
-                  {`Get a key from ${name}`}
-                </Link>
               ) : null}
             </FormLayout>
           </LayoutContent>
