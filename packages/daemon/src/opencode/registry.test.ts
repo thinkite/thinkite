@@ -49,8 +49,8 @@ describe("opencode registry discovery", () => {
   });
 
   it("looks for Thinkite's own server when THINKITE_SERVER names one", () => {
-    const env = { XDG_STATE_HOME: "/x/state", THINKITE_SERVER: "/x/oc-slim" };
-    expect(registryPath(env)).toBe("/x/state/oc-slim/service.json");
+    const env = { XDG_STATE_HOME: "/x/state", THINKITE_SERVER: "/x/thinkite" };
+    expect(registryPath(env)).toBe("/x/state/thinkite/service.json");
     // It has version numbers of its own.
     expect(isSupportedOpencodeVersion("0.1.0", env)).toBe(true);
     expect(isSupportedOpencodeVersion("0.1.0", {})).toBe(false);
