@@ -48,9 +48,10 @@ this repository does the same.
 | Command | What it does |
 |---|---|
 | `thinkite serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
+| `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for a user: a newer program takes the place of an older server, which leaves its work to it, and an older program uses the newer server |
 | `thinkite stop` | stops it, however it was started |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
-| `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. The server has to run |
+| `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. |
 | `thinkite mcp auth [name]` | signs in to one of them with the browser, and `thinkite mcp logout <name>` forgets it |
 
 There is one server for a database. While it runs, `~/.local/state/thinkite/service.json` says where it listens, which version it is,

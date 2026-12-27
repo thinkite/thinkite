@@ -34,10 +34,8 @@ async function auth(code: string, ...args: string[]) { const child = start(["aut
 
 let server: Bun.Subprocess | undefined
 try {
-  let said = await mcp("list"); check("without a server it says so", said.code === 1 && said.said.includes("does not run"), said)
   server = Bun.spawn([program, "serve", "--port", "0"], { cwd: home, env, stdin: "ignore", stdout: "ignore", stderr: "ignore" })
-  await until("the server", () => fs.existsSync(`${home}/state/thinkite/service.json`)); await until("an answer", async () => !(await mcp("list")).code)
-
+  await until("the server", () => fs.existsSync(`${home}/state/thinkite/service.json`)); let said: { code: number; said: string }
   said = await mcp("list")
   check("the list waits until the servers have started or failed", said.said.includes("! docs    needs a sign-in: thinkite mcp auth docs") && /✗ broken  failed: ./.test(said.said), said)
   said = await end(start(["list"], home)); check("another folder has other servers", said.code === 0 && said.said.includes("no MCP servers"), said)

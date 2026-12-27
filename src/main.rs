@@ -78,6 +78,8 @@ const PATIENCE: Duration = Duration::from_secs(5);
 enum Task {
     /// Run the server, until Ctrl+C. It goes on with whatever was cut off.
     Serve(Serve),
+    /// Make sure that a server runs in the background which is at least as new as this program.
+    Start,
     /// Stop the running server. Work that is cut off goes on with the next one.
     Stop,
     /// Give the agent one task and print what it does, without a server. `run --help` says more.
@@ -86,7 +88,7 @@ enum Task {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         rest: Vec<String>,
     },
-    /// See the MCP servers of the current folder, and sign in to them. The server has to run.
+    /// See the MCP servers of the current folder, and sign in to them.
     #[command(subcommand)]
     Mcp(mcp::command::Action),
 }
@@ -110,6 +112,10 @@ async fn main() -> Result<()> {
 
     let Serve { hostname, port } = match task {
         Task::Serve(serve) => serve,
+        Task::Start => {
+            service::start(&Paths::from_env()?.registration, VERSION, &client().no_proxy().build()?).await?;
+            return Ok(());
+        }
         Task::Stop => {
             let is_stopped = service::stop(&Paths::from_env()?.registration, &client().no_proxy().build()?).await?;
             println!("thinkite {}", if is_stopped { "has stopped" } else { "is not running" });
@@ -125,7 +131,8 @@ async fn main() -> Result<()> {
         }
         Task::Mcp(action) => {
             let client = client().no_proxy().build()?;
-            let server = service::Server::find(&Paths::from_env()?.registration, client, env::current_dir()?).await?;
+            let file = Paths::from_env()?.registration;
+            let server = service::Server::find(&file, VERSION, client, env::current_dir()?).await?;
             // Does not wait for a thread that still reads what the user types.
             std::process::exit(match mcp::command::run(action, &server).await {
                 Ok(()) => 0,
