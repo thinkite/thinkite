@@ -17,9 +17,9 @@ import {
   useQueued,
   useSession,
 } from "@thinkite/oc-client/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ApprovalCard } from "@/components/chat/ApprovalCard";
-import { ChatTitle } from "@/components/chat/ChatTitle";
+import { ChatTitle, type ChatTitleHandle } from "@/components/chat/ChatTitle";
 import { Composer, type SendInfo } from "@/components/chat/Composer";
 import {
   type Draft,
@@ -286,8 +286,9 @@ function ChatPage({ session }: { session: SessionInfo }) {
   const restore = () => {
     ocStore.unrevert(sessionId).catch(fail);
   };
-  const fork = (messageId: string) => {
-    const before = draftBefore(messageId);
+  /** A new chat with what came before the message, or with all of it. */
+  const fork = (messageId?: string) => {
+    const before = messageId !== undefined ? draftBefore(messageId) : undefined;
     ocStore.fork(sessionId, messageId).then((forked) => {
       if (before !== undefined) handDraft(forked.id, before);
       void navigate({
@@ -297,6 +298,15 @@ function ChatPage({ session }: { session: SessionInfo }) {
     }, fail);
   };
 
+  const history = () =>
+    visibleMessages(
+      ocStore.session.message.get()[sessionId] ?? [],
+      session.revert,
+    )
+      .flatMap((m) => (m.type === "user" ? [draftOf(m)] : []))
+      .reverse();
+
+  const title = useRef<ChatTitleHandle>(null);
   const builtins: Builtin[] = [
     {
       name: "new",
@@ -326,6 +336,21 @@ function ChatPage({ session }: { session: SessionInfo }) {
       run: () => {
         if (session.revert !== undefined) restore();
       },
+    },
+    {
+      name: "fork",
+      description: "Continue in a copy of this chat",
+      run: () => fork(),
+    },
+    {
+      name: "rename",
+      description: "Rename this chat",
+      run: () => title.current?.rename(),
+    },
+    {
+      name: "terminal",
+      description: "Open the terminal",
+      run: () => show("terminal"),
     },
   ];
 
@@ -378,7 +403,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
   return (
     <div className="flex h-svh flex-col">
       <TopBar className="border-b">
-        <ChatTitle session={session} />
+        <ChatTitle ref={title} session={session} />
         <div className="flex items-center gap-2 max-md:hidden">
           <OpenIn directory={directory} />
           <Separator
@@ -410,6 +435,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
             editing={editing}
             error={error}
             builtins={builtins}
+            history={history}
             onSend={send}
             onCommand={(name, args, parts) => {
               setError(null);

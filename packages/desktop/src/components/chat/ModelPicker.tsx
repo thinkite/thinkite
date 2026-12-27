@@ -28,7 +28,7 @@ import {
 import { InputGroupButton } from "@/components/ui/input-group";
 import { findModel, isVisible, useModels } from "@/lib/models";
 import { ocStore } from "@/lib/oc";
-import { prefs } from "@/lib/prefs";
+import { modelMenuOpen, prefs } from "@/lib/prefs";
 
 /** No variant: the model's own setting. */
 export const DEFAULT_VARIANT = "default";
@@ -91,6 +91,7 @@ export function ModelPicker({
 }) {
   const models = useModels();
   const visibility = useSelector(prefs, (p) => p.models);
+  const isOpen = useSelector(modelMenuOpen);
   const used = useRecentModels();
   // As it was when the menu opened: a pick must not move the rows while it
   // closes.
@@ -164,7 +165,9 @@ export function ModelPicker({
       }}
     >
       <DropdownMenu
+        open={isOpen}
         onOpenChange={(open) => {
+          modelMenuOpen.set(open);
           if (open) setRecent(used);
         }}
       >

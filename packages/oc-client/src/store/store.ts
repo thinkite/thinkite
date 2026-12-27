@@ -244,8 +244,9 @@ export interface OcStore {
    */
   revert(sessionID: string, messageID: string): Promise<void>;
   unrevert(sessionID: string): Promise<void>;
-  /** A new session with the history before `before`, added to the list. */
-  fork(sessionID: string, before: string): Promise<SessionInfo>;
+  /** A new session with the history, or what of it is before `before`, added
+   *  to the list. */
+  fork(sessionID: string, before?: string): Promise<SessionInfo>;
   /** Create a session and add it to the list right away. Without a model
    *  it gets the last used one, else the directory's default — pinned. */
   createSession(options: {
@@ -1009,7 +1010,7 @@ export function createOcStore({
     });
   }
 
-  async function fork(sessionID: string, before: string) {
+  async function fork(sessionID: string, before?: string) {
     const info = await client.fork(sessionID, before);
     stage(() => session.info.set((all) => put(all, info.id, info)));
     flush();

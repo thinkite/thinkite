@@ -2,6 +2,7 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import type { SessionInfo } from "@thinkite/oc-client";
 import { ArchiveIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type ComponentProps, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type {
   ContextMenuItem,
@@ -31,6 +32,17 @@ export function useChatMenu(session: SessionInfo) {
   const input = useRef<HTMLInputElement>(null);
   // Enter, Escape and the blur that follows each must end it once.
   const editing = useRef(false);
+
+  function startRename() {
+    editing.current = true;
+    setRenaming(true);
+  }
+
+  /** From outside the menu, which else gives the field the focus. */
+  function rename() {
+    flushSync(startRename);
+    input.current?.focus();
+  }
 
   function endRename(next?: string) {
     if (!editing.current) return;
@@ -66,12 +78,7 @@ export function useChatMenu(session: SessionInfo) {
     Separator: typeof DropdownMenuSeparator | typeof ContextMenuSeparator,
   ) => (
     <>
-      <Item
-        onClick={() => {
-          editing.current = true;
-          setRenaming(true);
-        }}
-      >
+      <Item onClick={startRename}>
         <PencilIcon /> Rename
       </Item>
       <Item
@@ -106,5 +113,5 @@ export function useChatMenu(session: SessionInfo) {
     />
   );
 
-  return { title, renaming, inputProps, items, finalFocus, dialog };
+  return { title, renaming, rename, inputProps, items, finalFocus, dialog };
 }

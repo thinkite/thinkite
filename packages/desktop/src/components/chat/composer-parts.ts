@@ -147,6 +147,28 @@ function occurrences(text: string, value: string): number[] {
   return out;
 }
 
+/** `text` cut where it names a mention. */
+export function splitMentions(
+  text: string,
+  mentions: Iterable<string>,
+): { text: string; isMention: boolean }[] {
+  const found = [...mentions]
+    .flatMap((value) => occurrences(text, value).map((at) => ({ at, value })))
+    // Of two at one place, the longer.
+    .sort((a, b) => a.at - b.at || b.value.length - a.value.length);
+  const parts: { text: string; isMention: boolean }[] = [];
+  let end = 0;
+  for (const { at, value } of found) {
+    if (at < end) continue;
+    if (at > end) parts.push({ text: text.slice(end, at), isMention: false });
+    parts.push({ text: value, isMention: true });
+    end = at + value.length;
+  }
+  if (end < text.length)
+    parts.push({ text: text.slice(end), isMention: false });
+  return parts;
+}
+
 /** `/name args` → its parts; null when the text isn't a slash command. */
 export function parseSlash(
   text: string,

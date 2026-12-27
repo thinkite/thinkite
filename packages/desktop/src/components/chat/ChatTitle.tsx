@@ -1,5 +1,6 @@
 import type { SessionInfo } from "@thinkite/oc-client";
 import { EllipsisIcon } from "lucide-react";
+import { type Ref, useImperativeHandle } from "react";
 import { useChatMenu } from "@/components/sidebar/use-chat-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,10 +12,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 
+export interface ChatTitleHandle {
+  rename: () => void;
+}
+
 /** The chat's title in the top row, with the menu its row in the list has. */
-export function ChatTitle({ session }: { session: SessionInfo }) {
-  const { title, renaming, inputProps, items, finalFocus, dialog } =
+export function ChatTitle({
+  ref,
+  session,
+}: {
+  ref: Ref<ChatTitleHandle>;
+  session: SessionInfo;
+}) {
+  const { title, renaming, rename, inputProps, items, finalFocus, dialog } =
     useChatMenu(session);
+  useImperativeHandle(ref, () => ({ rename }));
   return (
     <div className="flex min-w-0 flex-1 items-center gap-1">
       {renaming ? (

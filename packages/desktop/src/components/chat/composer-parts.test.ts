@@ -6,6 +6,7 @@ import {
   fileUri,
   type Mention,
   parseSlash,
+  splitMentions,
   tokenAt,
 } from "./composer-parts";
 
@@ -47,6 +48,32 @@ describe("buildParts", () => {
     expect(buildParts("look", mentions, "/repo", [image]).files).toEqual([
       { uri: "data:image/png;base64,AAAA", name: "shot.png" },
     ]);
+  });
+});
+
+describe("splitMentions", () => {
+  const split = (text: string, ...mentions: string[]) =>
+    splitMentions(text, mentions).map((p) =>
+      p.isMention ? `[${p.text}]` : p.text,
+    );
+
+  it("cuts out each mention that stands by itself", () => {
+    expect(split("ask @General, then @General now", "@General")).toEqual([
+      "ask @General, then ",
+      "[@General]",
+      " now",
+    ]);
+  });
+
+  it("takes the longer of two that begin alike", () => {
+    expect(split("read @a b.ts", "@a", "@a b.ts")).toEqual([
+      "read ",
+      "[@a b.ts]",
+    ]);
+  });
+
+  it("gives nothing for an empty line", () => {
+    expect(split("", "@a")).toEqual([]);
   });
 });
 

@@ -71,6 +71,9 @@ export function updatePrefs(update: (current: Prefs) => Prefs): void {
  *  while there is no model to send to. */
 export const addKeyOpen = createAtom(false);
 
+/** Whether the composer's menu of models is open. */
+export const modelMenuOpen = createAtom(false);
+
 /** Whether the settings dialog is open (⌘, or the sidebar's gear). */
 export const settingsOpen = createAtom(false);
 

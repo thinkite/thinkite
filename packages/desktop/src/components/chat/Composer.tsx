@@ -6,15 +6,7 @@ import {
   SquareIcon,
   XIcon,
 } from "lucide-react";
-import {
-  type KeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
 import {
   AttachmentAction,
@@ -25,7 +17,6 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
-  InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
 import {
@@ -34,7 +25,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { findModel, inputsOf, useModels, useNeedsKey } from "@/lib/models";
-import { addKeyOpen } from "@/lib/prefs";
+import { addKeyOpen, modelMenuOpen } from "@/lib/prefs";
 import { queryClient } from "@/lib/query";
 import {
   type Attachment,
@@ -50,6 +41,7 @@ import {
   tokenAt,
 } from "./composer-parts";
 import { FileCard } from "./FileCard";
+import { MessageField, type MessageFieldHandle } from "./MessageField";
 import { ModelPicker } from "./ModelPicker";
 import { optionId, SuggestionList } from "./SuggestionList";
 import {
@@ -97,7 +89,8 @@ export function Composer({
   draft,
   editing,
   error,
-  builtins = [],
+  builtins: ownBuiltins = [],
+  history,
   onSend,
   onCommand,
   onCancelEdit,
@@ -121,6 +114,8 @@ export function Composer({
   /** What went wrong outside the composer. */
   error?: string | null;
   builtins?: readonly Builtin[];
+  /** What was sent before, latest first, for ↑ to bring back. */
+  history?: () => Draft[];
   /** Reject to have text and files put back. */
   onSend: (text: string, parts: PromptParts, info: SendInfo) => Promise<void>;
   /** Runs a command of the service. */
@@ -135,7 +130,16 @@ export function Composer({
   /** On the composer's upper edge. */
   children?: ReactNode;
 }) {
-  const [text, setText] = useState(draft?.text ?? "");
+  // `content` is what the field was last given, `text` what is in it now.
+  const [{ text, content }, setField] = useState(() => {
+    const text = draft?.text ?? "";
+    return { text, content: { text } };
+  });
+  const setText = (next: string | ((now: string) => string)) =>
+    setField((now) => {
+      const text = typeof next === "string" ? next : next(now.text);
+      return { text, content: { text } };
+    });
   const [files, setFiles] = useState<readonly Attachment[]>(draft?.files ?? []);
   // `@…` → what it names. Kept: a mention is only sent while its text is in
   // the message.
@@ -143,7 +147,7 @@ export function Composer({
     () => draft?.mentions ?? new Map(),
   );
   const [problem, setProblem] = useState<string | null>(null);
-  const input = useRef<HTMLTextAreaElement>(null);
+  const input = useRef<MessageFieldHandle>(null);
   const picker = useRef<HTMLInputElement>(null);
 
   const [seenDraft, setSeenDraft] = useState(draft);
@@ -220,25 +224,31 @@ export function Composer({
 
   // ---- suggestions ----
 
+  const builtins: Builtin[] = [
+    ...ownBuiltins,
+    {
+      name: "model",
+      description: "Choose another model",
+      run: () => (needsKey ? addKeyOpen : modelMenuOpen).set(true),
+    },
+    {
+      name: "connect",
+      description: "Add a provider",
+      run: () => addKeyOpen.set(true),
+    },
+  ];
   const listId = useId();
   const [token, setToken] = useState<Token | null>(null);
   const [active, setActive] = useState(0);
   const suggestions = useSuggestions(directory, token, builtins);
   const isSuggesting = suggestions.length > 0;
   const current = Math.min(active, suggestions.length - 1);
-  // Where the caret goes once the new text is in the field.
-  const nextCaret = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    if (nextCaret.current === null) return;
-    input.current?.setSelectionRange(nextCaret.current, nextCaret.current);
-    nextCaret.current = null;
-  }, [text]);
 
-  function readToken(field: HTMLTextAreaElement) {
+  function readToken(around: { before: string; after: string } | null) {
     const next =
-      field.selectionStart === field.selectionEnd
-        ? tokenAt(field.value, field.selectionStart)
-        : null;
+      around === null
+        ? null
+        : tokenAt(around.before + around.after, around.before.length);
     if (next?.query === token?.query && next?.start === token?.start) return;
     setToken(next);
     setActive(0);
@@ -254,10 +264,30 @@ export function Composer({
     }
     if (mention !== undefined)
       setMentions(new Map([...mentions, [label, mention]]));
-    const after = text.slice(token.start + token.query.length + 1);
-    const inserted = after.startsWith(" ") ? label : `${label} `;
-    nextCaret.current = token.start + label.length + 1;
-    setText(text.slice(0, token.start) + inserted + after);
+    input.current?.insert(label, token.query.length + 1, mention !== undefined);
+  }
+
+  // ---- what was sent before ----
+
+  // Which message ↑ brought back; over once its text is changed.
+  const recalled = useRef({ index: -1, text: "" });
+
+  /** One message back (1) or forward (-1), as in a shell. */
+  function recall(step: 1 | -1): boolean {
+    const at = recalled.current.text === text ? recalled.current.index : -1;
+    if (at === -1 && (step === -1 || text !== "" || files.length > 0))
+      return false;
+    const all = history?.() ?? [];
+    const index = Math.min(at + step, all.length - 1);
+    if (index === at) return at !== -1;
+    const back = all[index] ?? { text: "", files: [], mentions };
+    recalled.current = { index, text: back.text };
+    setText(back.text);
+    setFiles(back.files);
+    setMentions(new Map([...mentions, ...back.mentions]));
+    setProblem(null);
+    setToken(null);
+    return true;
   }
 
   // ---- sending ----
@@ -328,9 +358,7 @@ export function Composer({
     });
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    // Enter and the arrows choose in an input method's own list.
-    if (e.nativeEvent.isComposing) return;
+  function onKeyDown(e: KeyboardEvent) {
     if (isSuggesting) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (step !== undefined) {
@@ -349,6 +377,14 @@ export function Composer({
         return;
       }
     }
+    const back = { ArrowUp: 1 as const, ArrowDown: -1 as const }[e.key];
+    if (
+      back !== undefined &&
+      !isEditing &&
+      !(e.shiftKey || e.metaKey || e.altKey || e.ctrlKey) &&
+      recall(back)
+    )
+      e.preventDefault();
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       submit(canSendNow && e.metaKey);
@@ -411,14 +447,11 @@ export function Composer({
               </AttachmentGroup>
             </InputGroupAddon>
           )}
-          <InputGroupTextarea
+          <MessageField
             ref={input}
-            aria-label="Message"
-            aria-autocomplete="list"
-            aria-controls={isSuggesting ? listId : undefined}
-            aria-activedescendant={
-              isSuggesting ? optionId(listId, current) : undefined
-            }
+            content={content}
+            mentions={mentions}
+            isEmpty={text === ""}
             placeholder={
               needsKey
                 ? "Add a provider to start"
@@ -426,20 +459,16 @@ export function Composer({
                   ? "Queue a message"
                   : "Ask anything, / for commands, @ for context"
             }
-            className="max-h-60 p-3"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
+            listId={isSuggesting ? listId : undefined}
+            optionId={isSuggesting ? optionId(listId, current) : undefined}
+            onChange={(next) => {
+              setField((now) => ({ ...now, text: next }));
               setProblem(null);
             }}
-            onSelect={(e) => readToken(e.currentTarget)}
+            onCaret={readToken}
             onBlur={() => setToken(null)}
-            onPaste={(e) => {
-              if (e.clipboardData.files.length === 0) return;
-              e.preventDefault();
-              void addFiles(e.clipboardData.files);
-            }}
             onKeyDown={onKeyDown}
+            onFiles={(files) => void addFiles(files)}
           />
           <InputGroupAddon align="block-end">
             <Tooltip>
