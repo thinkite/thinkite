@@ -1,3 +1,4 @@
+import { isPtyNotFoundError } from "@thinkite/oc-client";
 import { FitAddon } from "@xterm/addon-fit";
 import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import type { ITheme } from "@xterm/xterm";
@@ -60,17 +61,20 @@ const GONE = 4404;
 
 export function TerminalPane({
   start,
+  address,
   onExit,
 }: {
   /** The terminal's ID on the server; starts its shell at this size. */
   start: (size: { cols: number; rows: number }) => Promise<string>;
+  /** Where to connect to it, good for one connection. */
+  address: (id: string) => Promise<string>;
   /** The shell exited; the pane stops re-attaching. */
   onExit: () => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const latest = useRef({ start, onExit });
+  const latest = useRef({ start, address, onExit });
   useLayoutEffect(() => {
-    latest.current = { start, onExit };
+    latest.current = { start, address, onExit };
   });
 
   useEffect(() => {
@@ -130,14 +134,23 @@ export function TerminalPane({
       if (controls) send(JSON.stringify({ cols: term.cols, rows: term.rows }));
     };
 
-    const connect = (id: string) => {
+    const reconnect = (id: string) => {
+      clearTimeout(retry);
+      retry = setTimeout(connect, 800, id);
+    };
+    const connect = async (id: string) => {
       if (disposed) return;
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      // Relative host: same-origin in packaged mode, Vite proxy in dev; the
-      // main process adds the server's password (server/oc-proxy.ts).
-      const socket = new WebSocket(
-        `${proto}://${location.host}/oc/api/experimental/persistent-pty/${id}/connect`,
-      );
+      let url: string;
+      try {
+        url = await latest.current.address(id);
+      } catch (error) {
+        if (disposed) return;
+        if (isPtyNotFoundError(error)) return latest.current.onExit();
+        reconnect(id);
+        return;
+      }
+      if (disposed) return;
+      const socket = new WebSocket(url);
       ws = socket;
       let exited = false;
       socket.binaryType = "arraybuffer";
@@ -169,13 +182,12 @@ export function TerminalPane({
         if (disposed || ws !== socket) return;
         if (exited || ev.code === GONE) return latest.current.onExit();
         // Otherwise the server still has it; re-attach shortly.
-        retry = setTimeout(connect, 800, id);
+        reconnect(id);
       };
       takeOver = () => {
         if (controls) return;
         controls = true;
-        connect(id);
-        socket.close();
+        void connect(id).then(() => socket.close());
       };
     };
     let takeOver = () => {};

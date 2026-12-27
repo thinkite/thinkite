@@ -78,17 +78,13 @@ const formAnswer = (answer: FormInput): FormAnswer =>
   ) as FormAnswer;
 
 export interface OcClientOptions {
-  /** Origin (or direct opencode URL). The generated client resolves every
-   *  route with `new URL("/api/…", baseUrl)`, so a path on `baseUrl` is
-   *  dropped — use `pathPrefix` for the Electron `/oc` proxy instead. */
+  /** The server's origin; a path on it is dropped. */
   baseUrl: string;
-  /** Mount prefix inserted before `/api/…` (desktop passes `/oc`). */
-  pathPrefix?: string;
-  /** Defaults to the global `fetch` (the phone injects its iroh shim). */
+  /** Defaults to the global `fetch`. The desktop's finds the server, the
+   *  phone's goes through iroh. */
   fetch?: typeof globalThis.fetch;
-  /** Basic-auth password for a direct connection (tests, E2E, daemon). The
-   *  desktop proxy injects credentials server-side, so the renderer passes
-   *  none. Username is always `opencode`. */
+  /** Basic-auth password, unless `fetch` sees to it. Username is always
+   *  `opencode`. */
   password?: string;
   /** Extra headers on every request. */
   headers?: Record<string, string>;
@@ -332,27 +328,8 @@ function base64(input: string): string {
   return btoa(input);
 }
 
-function prefixedFetch(
-  fetchImpl: typeof globalThis.fetch,
-  prefix: string,
-): typeof globalThis.fetch {
-  const rewrite = (url: string): string => {
-    const parsed = new URL(url);
-    if (parsed.pathname.startsWith("/api/") || parsed.pathname === "/api") {
-      parsed.pathname = `${prefix}${parsed.pathname}`;
-    }
-    return parsed.toString();
-  };
-  return (input, init) => {
-    if (typeof input === "string") return fetchImpl(rewrite(input), init);
-    if (input instanceof URL) return fetchImpl(rewrite(input.toString()), init);
-    return fetchImpl(new Request(rewrite(input.url), input), init);
-  };
-}
-
 export function createOcClient(options: OcClientOptions): OcClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
-  const prefix = options.pathPrefix?.replace(/\/+$/, "") ?? "";
   const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
   const headers: Record<string, string> = { ...options.headers };
   if (options.password !== undefined) {
@@ -360,7 +337,7 @@ export function createOcClient(options: OcClientOptions): OcClient {
   }
   const raw = OpenCode.make({
     baseUrl,
-    fetch: prefix === "" ? fetchImpl : prefixedFetch(fetchImpl, prefix),
+    fetch: fetchImpl,
     headers,
   });
 
@@ -373,7 +350,7 @@ export function createOcClient(options: OcClientOptions): OcClient {
     provider?: CustomProvider,
   ) => {
     const reply = await fetchImpl(
-      `${baseUrl}${prefix}/api/experimental/provider/${encodeURIComponent(id)}`,
+      `${baseUrl}/api/experimental/provider/${encodeURIComponent(id)}`,
       {
         method,
         headers: { ...headers, "content-type": "application/json" },

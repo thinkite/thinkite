@@ -13,6 +13,7 @@ import {
   openTerminal,
   selectTerminal,
   type Terminals,
+  terminalAddress,
   terminalOf,
   terminals,
 } from "../lib/terminals";
@@ -99,6 +100,7 @@ function Tabs({ sessionId, known }: { sessionId: string; known: Terminals }) {
               >
                 <TerminalPane
                   start={(size) => terminalOf(sessionId, tab, size)}
+                  address={terminalAddress}
                   onExit={() => dropTerminal(sessionId, tab.n)}
                 />
               </div>

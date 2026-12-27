@@ -82,11 +82,10 @@ export interface Daemon {
    *  `enable(ownerId)`; see remote-control.ts. */
   remoteControl: RemoteControl;
   /**
-   * Address + Basic credentials of the user's server, for the Electron main
-   * `/oc` reverse proxy and the phone's iroh HTTP tunnel. It is started if it
-   * doesn't run (opencode/service.ts). Rejects when it can't be, or is too
-   * new for this app. Credentials stay in the main process — the proxies
-   * inject them, clients never see them.
+   * Address + Basic credentials of the user's server, for the desktop's page,
+   * which talks to it directly, and the phone's iroh HTTP tunnel, which adds
+   * them itself. It is started if it doesn't run (opencode/service.ts).
+   * Rejects when it can't be, or is too new for this app.
    */
   opencode: ResolveOpencode;
   /**
@@ -123,7 +122,7 @@ export async function start(options: DaemonOptions = {}): Promise<Daemon> {
     ACCOUNT_SERVICE_KEYS
   ).map(publicKeyFromB64);
 
-  // The user's one server, for the desktop `/oc` proxy and the phone's iroh
+  // The user's one server, for the desktop's page and the phone's iroh
   // HTTP tunnel. Another program may replace it with a newer one at any
   // time, which the next probe picks up.
   const discovery = createOpencodeDiscovery({

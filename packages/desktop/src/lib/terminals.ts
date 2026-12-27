@@ -1,5 +1,6 @@
 import { createAtom } from "@tanstack/store";
 import { ocClient } from "./oc";
+import { server } from "./server";
 
 // Each chat session's terminals, as tabs. The shells live in Thinkite's own
 // server and end with the session, not with the window: a session's tabs
@@ -58,6 +59,17 @@ export function terminalOf(
     .create({ sessionID, args: [], title: `Terminal ${tab.n}`, env: {}, size })
     .then(({ id }) => id);
   return tab.id;
+}
+
+/** Where to connect to a terminal. The ticket in it works once: a page can't
+ *  send a password along with a WebSocket. */
+export async function terminalAddress(ptyID: string): Promise<string> {
+  const { ticket } = await persistentPty.connectToken({
+    ptyID,
+    "x-opencode-ticket": "1",
+  });
+  const { url } = await server.address();
+  return `${url.replace(/^http/, "ws")}/api/experimental/persistent-pty/${ptyID}/connect?ticket=${ticket}`;
 }
 
 /** Open a new terminal after the others and switch to it. */

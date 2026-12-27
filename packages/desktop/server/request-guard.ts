@@ -2,8 +2,8 @@
 // page. The server listens on a fixed loopback port, and loopback is not a
 // boundary for a browser: any page the user opens (a tab in their browser,
 // a site in the session panel's browser) can send a POST there, and a
-// WebSocket isn't held to CORS at all. Without this, any page could open a
-// shell or drive the agent through `/oc`.
+// WebSocket isn't held to CORS at all. Without this, any page could read the
+// server's password from `/api/server` and drive the agent.
 //
 //   - `Host` must name this server, so a domain rebound to 127.0.0.1
 //     can't pass its own pages off as ours.

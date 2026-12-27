@@ -10,9 +10,8 @@
  *   THINKITE_E2E_IROH_HTTP=1 bunx vitest run packages/daemon/src/iroh-http-tunnel.e2e.test.ts
  *
  * Speaks raw HTTP/1.1 over iroh bi-streams on purpose (the phone's fetch
- * does the same) so the test covers the tunnel, not `@thinkite/oc-client`
- * — the desktop `oc-proxy.e2e.test.ts` covers the client. Run under Node:
- * bun's node:http ignores `createConnection`.
+ * does the same) so the test covers the tunnel, not `@thinkite/oc-client`.
+ * Run under Node: bun's node:http ignores `createConnection`.
  */
 
 import { randomBytes } from "node:crypto";

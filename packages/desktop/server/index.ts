@@ -1,7 +1,7 @@
 // Electron main (node process; bundled to dist-electron/index.js by
 // vite-plugin-electron — externals resolve from node_modules at runtime).
-// Serves the Vite-built SPA from dist/ and mounts our own routes (opencode
-// proxy, account, browser) on one fixed-port node http server —
+// Serves the Vite-built SPA from dist/ and mounts our own routes (where
+// the server is, account, browser) on one fixed-port node http server —
 // same port and routes as the electrobun and deno predecessors, so the
 // renderer never noticed a runtime change.
 //
@@ -42,7 +42,6 @@ import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
 import { computerKind } from "./computer-kind";
-import { handleOcProxy, handleOcUpgrade } from "./oc-proxy";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { createRequestGuard } from "./request-guard";
 import {
@@ -95,7 +94,7 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 // Same identity, same ~/.thinkite home, same iroh endpoint the iOS app
 // connects to. `start()` only writes the liveness lock, so check it first:
 // if another daemon owns the home (`thinkite-daemon up`), the GUI keeps working
-// without one (the `/oc` proxy needs it) rather than publishing a twin
+// without one (it can't reach the server then) rather than publishing a twin
 // identity to discovery.
 //
 // The daemon is external in the main bundle, resolved from node_modules at
@@ -224,12 +223,7 @@ agentBrowser.attach({
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", BASE);
   try {
-    if (
-      (url.pathname.startsWith("/api/") ||
-        url.pathname === "/oc" ||
-        url.pathname.startsWith("/oc/")) &&
-      !fromApp(req.headers)
-    ) {
+    if (url.pathname.startsWith("/api/") && !fromApp(req.headers)) {
       res.writeHead(403, { "content-type": "text/plain" });
       res.end("forbidden");
       return;
@@ -391,24 +385,21 @@ const server = createServer(async (req, res) => {
       res.end(outcome.isError ? outcome.text : undefined);
       return;
     }
-    if (url.pathname === "/oc" || url.pathname.startsWith("/oc/")) {
-      // The server, same-origin (see server/oc-proxy.ts): strip + forward
-      // with its Basic credentials, which stay here; 502 if it can't be
-      // started.
-      if (daemon === null) {
-        res.writeHead(503, { "content-type": "text/plain" });
-        res.end("daemon not running in this process — server unavailable");
-        return;
-      }
-      let upstream: { baseUrl: string; username: string; password: string };
+    // Where the server is, which the page talks to itself (src/lib/server.ts).
+    // Asking starts it if it doesn't run.
+    if (url.pathname === "/api/server") {
       try {
-        upstream = await daemon.opencode();
+        if (daemon === null) throw new Error("another daemon is running");
+        const { baseUrl, password } = await daemon.opencode();
+        res.writeHead(200, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        });
+        res.end(JSON.stringify({ url: baseUrl, password }));
       } catch (e) {
         res.writeHead(502, { "content-type": "text/plain" });
-        res.end(`server unavailable: ${e}`);
-        return;
+        res.end(e instanceof Error ? e.message : String(e));
       }
-      handleOcProxy(req, res, upstream);
       return;
     }
     if (url.pathname.startsWith("/api/")) {
@@ -447,20 +438,7 @@ const server = createServer(async (req, res) => {
 server.on("upgrade", (req, socket, head) => {
   // The browser paths take the extension and the agent's client too, so
   // they have their own checks.
-  if (browser.upgrade(req, socket, head)) return;
-  if (!fromApp(req.headers)) {
-    socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
-    return;
-  }
-  // A session's terminals (server/oc-proxy.ts).
-  if (daemon === null || !req.url?.startsWith("/oc/")) {
-    socket.destroy();
-    return;
-  }
-  daemon.opencode().then(
-    (upstream) => handleOcUpgrade(req, socket, head, upstream),
-    () => socket.destroy(),
-  );
+  if (!browser.upgrade(req, socket, head)) socket.destroy();
 });
 
 await new Promise<void>((resolve, reject) => {
@@ -470,7 +448,7 @@ await new Promise<void>((resolve, reject) => {
   console.error(`[desktop] port ${PORT} unavailable:`, e);
   app.exit(1);
 });
-console.log(`[desktop] serving ${DIST} + /api /oc /browser on ${BASE}`);
+console.log(`[desktop] serving ${DIST} + /api /browser on ${BASE}`);
 
 // ─── Windows ────────────────────────────────────────────────────────────────
 let mainWin: BrowserWindow | null = null;

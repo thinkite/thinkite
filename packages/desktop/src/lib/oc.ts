@@ -5,15 +5,14 @@ import {
   subscribeEvents,
 } from "@thinkite/oc-client";
 import { invalidateCatalog, invalidateExtensions } from "./query";
+import { SERVER_URL, server } from "./server";
 
-// Renderer-wide opencode 2 access. Same-origin `/oc` (the Electron main
-// reverse proxy injects Basic auth — credentials never reach this process),
-// so one client and one store serve the whole app. `pathPrefix` because the
-// generated client resolves routes against the origin and would drop `/oc`.
+// One client and one store serve the whole window.
 
 export const ocClient: OcClient = createOcClient({
-  baseUrl: location.origin,
-  pathPrefix: "/oc",
+  baseUrl: SERVER_URL,
+  // The client never passes a `Request`.
+  fetch: server.ask as typeof fetch,
 });
 
 export const ocStore = createOcStore({ client: ocClient });

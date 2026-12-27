@@ -98,7 +98,6 @@ export default defineConfig({
       // agent's client connect to the server's port itself.
       "/browser": { target: "http://127.0.0.1:5199", ws: true },
       "/api": { target: "http://127.0.0.1:5199" },
-      "/oc": { target: "http://127.0.0.1:5199", ws: true },
     },
   },
 });

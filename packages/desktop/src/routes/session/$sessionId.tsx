@@ -54,7 +54,7 @@ import { useGitEvents } from "../../lib/git-events";
 import { ocClient, ocReady, ocStore } from "../../lib/oc";
 
 // Session screen: transcript center column with a live composer (opencode
-// v2 `session.prompt` through the same-origin `/oc` proxy), and a right
+// v2 `session.prompt`), and a right
 // panel laid out after Claude Code's: buttons at the end of the title bar
 // each open one view in it — the session's info cards (shown at first),
 // the terminal or the diff — and clicking the open one closes the panel

@@ -1,8 +1,6 @@
 /**
- * Client wrapper tests: the `/oc` path prefix is inserted on every route
- * (the generated client resolves against the origin), Basic auth is
- * derived from the password, and paging arguments follow the server's
- * "cursor xor order" rule.
+ * Client wrapper tests: Basic auth is derived from the password, and paging
+ * arguments follow the server's "cursor xor order" rule.
  */
 
 import { describe, expect, it } from "vite-plus/test";
@@ -31,16 +29,15 @@ function capture(body: unknown = { data: [], cursor: {} }) {
 }
 
 describe("oc client", () => {
-  it("keeps the mount prefix on routes and injects Basic auth", async () => {
+  it("sends Basic auth", async () => {
     const { fetchImpl, calls } = capture({ version: "2.1.2" });
     const client = createOcClient({
       baseUrl: "http://localhost:5183",
-      pathPrefix: "/oc",
       password: "pw",
       fetch: fetchImpl,
     });
     await client.info();
-    expect(calls[0]?.url).toMatch(/^http:\/\/localhost:5183\/oc\/api\//);
+    expect(calls[0]?.url).toMatch(/^http:\/\/localhost:5183\/api\//);
     expect(calls[0]?.auth).toBe(`Basic ${btoa("opencode:pw")}`);
   });
 
