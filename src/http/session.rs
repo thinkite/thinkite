@@ -65,7 +65,11 @@ pub async fn update(
 ) -> Result<StatusCode> {
     // An empty title asks for a new one.
     let think = update.title.as_deref() == Some("");
+    let archives = update.archived == Some(true);
     app.sessions.update(id.clone(), update).await?;
+    if archives {
+        app.engine.terminals.remove_all(&id).await;
+    }
     if think {
         app.engine.think_of_title(&id).await?;
     }

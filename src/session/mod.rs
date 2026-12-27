@@ -220,7 +220,7 @@ pub struct Update {
     pub title: Option<String>,
     metadata: Option<Metadata>,
     permissions: Option<Rules>,
-    archived: Option<bool>,
+    pub archived: Option<bool>,
 }
 
 pub struct Sessions {

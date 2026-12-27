@@ -117,6 +117,8 @@ try {
   {
     const other = await session(), made = await loop(other), one = watch(made.id); await one.shows("ready"); await call("DELETE", `/api/session/${other}`)
     await until("gone with its session", () => one.closed); check("its shell too", !lives(made.pid))
+    const put = await session(), shelved = await loop(put); await call("PATCH", `/api/session/${put}`, { archived: true })
+    check("an archived session has none", !lives(shelved.pid) && !(await list(put)).length)
     const pids = (await list(id)).map((one) => one.pid), open = watch((await list(id))[0].id); await open.ready(); server.kill("SIGTERM"); await server.exited
     check("a server that stops leaves nothing behind", pids.length && !pids.some(lives), pids)
   }
