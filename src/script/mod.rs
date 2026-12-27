@@ -1,5 +1,5 @@
 //! Scripts that the model writes to use many tools at once. They run in an engine of their own that reaches nothing but
-//! what it is given here: the tools, a search over them, and `fetch`.
+//! what it is given here: the tools, a search over them, `fetch`, and `image` to show the model a picture.
 
 mod blocks;
 pub mod book;
@@ -143,8 +143,9 @@ impl World {
         })
     }
 
-    fn globals(self: &Arc<Self>) -> [(&'static str, HostValue); 3] {
+    fn globals(self: &Arc<Self>) -> [(&'static str, HostValue); 4] {
         let (lister, resolver, searcher, fetcher) = (self.clone(), self.clone(), self.clone(), self.clone());
+        let book = self.book.clone();
         let keys = move |path: &[HostString]| {
             let path = steps(path);
             let keys = lister.catalog.keys(&path.iter().map(String::as_str).collect::<Vec<_>>())?;
@@ -158,10 +159,20 @@ impl World {
             let input = request.shown();
             fetcher.call("fetch", Callee::Fetch(request), input)
         });
+        let image = HostFunction::new(move |arguments, _: &Call| -> Reply {
+            for what in arguments.iter().map(value::json).collect::<Result<Vec<_>, _>>()?.into_iter().flatten() {
+                book.want(&what).map_err(value::type_error)?;
+            }
+            if arguments.is_empty() {
+                book.want(&Value::Null).map_err(value::type_error)?
+            }
+            Ok(HostValue::Undefined)
+        });
         [
             ("tools", Namespace::new(keys, resolve).into()),
             ("search", search.into()),
             ("fetch", fetch.takes_functions().into()),
+            ("image", image.into()),
         ]
     }
 }

@@ -4,6 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
 use futures_util::future::BoxFuture;
 use futures_util::stream::FuturesUnordered;
 use futures_util::{FutureExt, StreamExt};
@@ -17,7 +19,7 @@ use tokio_util::sync::CancellationToken;
 use super::web::site;
 use super::{Call, Failure, INTERRUPTED, Output, Target, Tool, diff};
 use crate::permission::{Refusal, Wish};
-use crate::script::book::{Book, Status};
+use crate::script::book::{Book, Picture, Status};
 use crate::script::report::report;
 use crate::script::{Callee, Reply, Script, Wanted, World, fetch, thrown};
 use crate::session::Effect;
@@ -25,6 +27,8 @@ use crate::session::message::{Content, Problem};
 
 /// How often clients hear what a script is doing.
 const PACE: Duration = Duration::from_millis(100);
+/// How many of the pictures that the model did not see are listed.
+const LISTED: usize = 10;
 
 #[derive(Deserialize)]
 #[serde(rename = "object")]
@@ -93,11 +97,35 @@ impl Tool for Execute {
             }
             return Err(Problem::aborted(INTERRUPTED).into());
         };
-        let mut content = vec![Content::text(report(&outcome, &book.rows()))];
-        content.extend(book.pictures());
+        let (pictures, others) = book.pictures();
+        let parts = [report(&outcome, &book.rows()), put_aside(call, others).await];
+        let mut content =
+            vec![Content::text(parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n\n"))];
+        content.extend(pictures);
         let output = Output { content, metadata: book.metadata(), ..Output::default() };
         Ok(if outcome.result.is_err() { output.with("error", true) } else { output })
     }
+}
+
+/// Saves the pictures that the script did not show, because some cannot be made again. Returns where they are.
+async fn put_aside(call: &Call<'_>, pictures: Vec<(usize, Picture)>) -> String {
+    let limits = &call.turn.engine.tools.limits;
+    let mut lines = vec![];
+    for (number, picture) in &pictures {
+        let ending = mime_guess::get_mime_extensions_str(picture.mime()).and_then(|endings| endings.first());
+        let Ok(bytes) = BASE64_STANDARD.decode(picture.data()) else { continue };
+        let place = match limits.keep(&bytes, ending.copied()).await {
+            Ok(file) => format!("saved to {}", file.display()),
+            Err(error) => format!("could not be saved: {error}"),
+        };
+        lines.push(format!("[Picture {number} was not shown to you: {}, {place}]", picture.about()));
+    }
+    if lines.len() > LISTED {
+        let more = lines.len() - LISTED;
+        lines.truncate(LISTED);
+        lines.push(format!("[{more} more pictures are in {}]", limits.folder.display()));
+    }
+    lines.join("\n")
 }
 
 fn settle(done: Running, book: &Book) {
@@ -153,7 +181,7 @@ async fn run(
             .into_iter()
             .for_each(|file| book.change(file));
     }
-    let value = output.value.unwrap_or_else(|| {
+    let mut value = output.value.unwrap_or_else(|| {
         let texts = output.content.iter().filter_map(|part| match part {
             Content::Text { text } => Some(text.as_str()),
             Content::File { .. } => None,
@@ -162,7 +190,14 @@ async fn run(
         if text.is_empty() { Value::Null } else { text.into() }
     });
     book.describe(row, &input, &output.metadata);
-    book.keep(row, output.content);
+    let notes = book.keep(output.content).join("\n");
+    // Data keeps its form. Its pictures are mentioned when the script is over.
+    match &mut value {
+        _ if notes.is_empty() => {}
+        Value::Null => value = notes.into(),
+        Value::String(text) => *text = format!("{text}\n{notes}"),
+        _ => {}
+    }
     Ok(Ok(HostValue::from_json(&value)))
 }
 
