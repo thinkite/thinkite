@@ -52,7 +52,8 @@ bun conformance/official.ts --record
 
 ## Where oc-slim differs on purpose
 
-What `execute` tells the model, and pictures only being shown when a script asks for them with `image()`, are oc-slim's own.
+What `execute` tells the model, pictures only being shown when a script asks for them with `image()`, and one system prompt for
+every model are oc-slim's own.
 These recordings therefore come from oc-slim: `model request`, `what tools give a script`, `a script finds its tools` and
 `what the model hears of a script` in `golden/`, and `tools and prompts by model` in `official/answers.json`. To record them anew:
 

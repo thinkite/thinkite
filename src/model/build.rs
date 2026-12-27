@@ -143,7 +143,6 @@ pub fn build(
         reference: wanted.clone().full(),
         account: None,
         name: model.name.clone(),
-        family: model.family.clone(),
         patches: patches(wanted, model),
         capabilities: model.capabilities.clone(),
         cache: life,

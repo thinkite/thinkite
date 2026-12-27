@@ -30,7 +30,7 @@ pub fn system(turn: &Turn, model: &Chosen, tools: &[Definition], instructions: &
     let reference = &model.reference;
     format!(
         "{}\n\n# Your Model\n- Name: {}\n- Provider ID: {}\n- Model ID: {}\n{instructions}",
-        turn.agent.system.clone().unwrap_or_else(|| prompt::base(model, tools)),
+        turn.agent.system.clone().unwrap_or_else(|| prompt::base(tools)),
         model.name,
         reference.provider,
         reference.id,

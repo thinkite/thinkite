@@ -445,7 +445,7 @@
   "fake/gpt-5.1": {
    "tools": "patch",
    "system": [
-    "owgxm",
+    "nqcsh",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
    "defs": "1cjfm",
@@ -455,7 +455,7 @@
   "fake/claude-sonnet-4-5": {
    "tools": "edit,write",
    "system": [
-    "3vx1w",
+    "18rej",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
    "defs": "3v90e",
@@ -465,7 +465,7 @@
   "fake/kimi-k2": {
    "tools": "edit,write",
    "system": [
-    "9g83i",
+    "3fygb",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
    "defs": "3v90e",
@@ -475,7 +475,7 @@
   "openai/gpt-5.1": {
    "tools": "patch",
    "system": [
-    "29e8t",
+    "2maqx",
     "You are an AI agent running in OpenCode, a coding agent harn"
    ],
    "defs": "1cjfm",
