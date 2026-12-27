@@ -23,7 +23,8 @@ use crate::paths::Paths;
 use crate::session::Model;
 
 const ADDRESS: &str = "https://models.opencode.ai/experimental/v2.0/api.json?type=chat";
-const PAUSE: Duration = Duration::from_secs(5 * 60);
+/// The list is large and changes many times a day, mostly for providers that are not offered here.
+const PAUSE: Duration = Duration::from_secs(30 * 60);
 
 /// Everything that decides which models there are.
 pub struct Models {
