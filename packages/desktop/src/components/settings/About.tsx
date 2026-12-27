@@ -9,7 +9,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 import { serviceInfoKey } from "@/lib/query";
 import {
   checkForUpdate,
@@ -75,7 +75,7 @@ function Updates({ update }: { update: UpdateInfo }) {
 export function About() {
   const { data: server } = useQuery({
     queryKey: serviceInfoKey,
-    queryFn: () => ocClient.info(),
+    queryFn: () => client.info(),
   });
   const update = useUpdate();
   return (

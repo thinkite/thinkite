@@ -20,8 +20,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { client } from "@/lib/client";
 import { handDraft, NEW_CHAT, textDraft } from "@/lib/drafts";
-import { ocClient } from "@/lib/oc";
 import { settingsOpen } from "@/lib/prefs";
 import { projectName, useCurrentProject } from "@/lib/projects";
 import { extensionKeys, invalidateExtensions } from "@/lib/query";
@@ -36,7 +36,7 @@ const at = (directory: string | null) =>
   directory === null ? {} : { location: { directory } };
 
 type McpServer = Awaited<
-  ReturnType<typeof ocClient.raw.mcp.list>
+  ReturnType<typeof client.raw.mcp.list>
 >["data"][number];
 
 interface Lists<T> {
@@ -125,7 +125,7 @@ function McpRow({
   const change = (isOn: boolean) => {
     setAsked(isOn);
     setError(null);
-    ocClient
+    client
       .switchMcpServer(name, isOn, directory)
       .then(invalidateExtensions)
       .catch((err: unknown) => setError(messageOf(err)))
@@ -219,7 +219,7 @@ function McpServers({ directory }: { directory: string | null }) {
   const { data, error } = useLists(
     extensionKeys.mcp,
     directory,
-    (dir) => ocClient.raw.mcp.list(at(dir)).then((r) => r.data),
+    (dir) => client.raw.mcp.list(at(dir)).then((r) => r.data),
     (server) => server.name,
   );
   return (
@@ -239,7 +239,7 @@ function Skills({ directory }: { directory: string | null }) {
   const { data, error } = useLists(
     extensionKeys.skills,
     directory,
-    (dir) => ocClient.raw.skill.list(at(dir)).then((r) => r.data),
+    (dir) => client.raw.skill.list(at(dir)).then((r) => r.data),
     (skill) => skill.path,
   );
   return (

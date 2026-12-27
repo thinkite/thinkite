@@ -217,8 +217,8 @@ export class AgentBrowser {
     this.idleMs = options.idleMs ?? DEFAULT_IDLE_MS;
   }
 
-  /** The relay exists only once the app's server does; the tools are handed
-   *  to the daemon before that. */
+  /** The relay exists only once the app's own http server does; the tools
+   *  are handed over before that. */
   attach(link: BrowserLink): void {
     this.link = link;
   }

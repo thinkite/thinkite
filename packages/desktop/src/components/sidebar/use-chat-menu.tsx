@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
-import type { SessionInfo } from "@thinkite/oc-client";
+import type { SessionInfo } from "@thinkite/client";
 import { ArchiveIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type ComponentProps, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -12,7 +12,7 @@ import type {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 
 /** What a chat without a title is called: one whose first reply runs. */
 export const UNTITLED = "New chat";
@@ -51,7 +51,7 @@ export function useChatMenu(session: SessionInfo) {
     const value = next?.trim();
     // The bus brings the new title.
     if (value && value !== session.title)
-      ocClient.renameSession(session.id, value).catch(warn("rename"));
+      client.renameSession(session.id, value).catch(warn("rename"));
   }
 
   // The bus takes the row out of the list.
@@ -83,7 +83,7 @@ export function useChatMenu(session: SessionInfo) {
       </Item>
       <Item
         onClick={() =>
-          void leave("archive", () => ocClient.archiveSession(session.id))
+          void leave("archive", () => client.archiveSession(session.id))
         }
       >
         <ArchiveIcon /> Archive
@@ -108,7 +108,7 @@ export function useChatMenu(session: SessionInfo) {
       description={`“${title}” and all of its history will be deleted. This can't be undone.`}
       action="Delete"
       onConfirm={() =>
-        void leave("delete", () => ocClient.deleteSession(session.id))
+        void leave("delete", () => client.deleteSession(session.id))
       }
     />
   );

@@ -5,10 +5,10 @@ import {
   toolImages,
   toolOutput,
   toolSummary,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 
 /**
- * Turn opencode's transcript (`SessionMessageInfo` rows, oldest first) into
+ * Turn the server's transcript (`SessionMessageInfo` rows, oldest first) into
  * the flat rows the list renders: one row per text part and one per tool
  * call, each with a stable id, so the row components dispatch on `kind`
  * without re-discriminating the protocol union.
@@ -50,9 +50,9 @@ export interface TextRenderBlock {
 export interface ToolRenderBlock {
   kind: "tool";
   id: string;
-  /** opencode's tool call id. */
+  /** The tool call's id. */
   callId: string;
-  /** opencode tool name (`bash`, `edit`, `read`, …). */
+  /** The tool's name (`bash`, `edit`, `read`, …). */
   name: string;
   /** Row object label — a path, command or pattern. Rendered after the verb. */
   summary: string;
@@ -73,7 +73,7 @@ export interface NoteRenderBlock {
   text: string;
 }
 
-/** The tool sheet's view of a call, per family of opencode's built-in tools. */
+/** The tool sheet's view of a call, per family of built-in tools. */
 export type ToolDetail =
   | { type: "bash"; command: string; description?: string; output: string }
   | { type: "read"; filePath: string; content: string }
@@ -108,7 +108,7 @@ export type ToolDetail =
       content: string;
     }
   | {
-      /** opencode's Code Mode `execute`: JS that calls tools. */
+      /** Code Mode's `execute`: JS that calls tools. */
       type: "code";
       code: string;
       /** The tools the code called, in order (`search`, `browser.screenshot`). */
@@ -212,7 +212,7 @@ function metadataOf(tool: ToolItem): Record<string, unknown> {
     : {};
 }
 
-/** The text inside the `<tag …>…</tag>` opencode wraps some outputs in
+/** The text inside the `<tag …>…</tag>` the server wraps some outputs in
  *  (a subagent's reply, a loaded skill). */
 function unwrap(output: string, tag: string): string {
   const match = new RegExp(`^<${tag}[^>]*>\\n?([\\s\\S]*?)\\n?</${tag}>$`).exec(

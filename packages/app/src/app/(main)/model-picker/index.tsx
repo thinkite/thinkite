@@ -17,7 +17,7 @@ import {
   tag,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { variantLabel, displayName } from "@thinkite/oc-client";
+import { variantLabel, displayName } from "@thinkite/client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { PlatformColor } from "react-native";
 import {

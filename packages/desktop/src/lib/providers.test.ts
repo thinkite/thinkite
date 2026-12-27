@@ -1,4 +1,4 @@
-import type { IntegrationInfo } from "@thinkite/oc-client";
+import type { IntegrationInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
 import {
   accountsOf,

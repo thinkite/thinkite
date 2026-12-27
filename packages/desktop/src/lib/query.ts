@@ -4,7 +4,7 @@ import { focusManager, QueryClient } from "@tanstack/react-query";
 // the model catalog, what Settings shows — cached by key, so a screen that
 // mounts again (each session screen is keyed by its id) shows the last
 // answer while it reads again instead of starting empty. Sessions, their
-// messages and their requests are pushed, and live in the oc-client store.
+// messages and their requests are pushed, and live in the client store.
 export const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 0, retry: 1 } },
 });

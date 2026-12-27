@@ -27,7 +27,7 @@ jobs:
         run: bun run lint
 
       # Every package's typecheck script, through `vp run`: dependency order
-      # (tsc -b project refs: protocol before daemon), the rest in parallel.
+      # (protocol's writes the types the others read), the rest in parallel.
       # The app's script runs its own expo-managed TS 6; the others run TS 7.
       # expo-env.d.ts is expo-generated and gitignored per expo's own
       # guidance; recreate its documented one-line content (the expo/types

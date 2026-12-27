@@ -2,7 +2,7 @@ import type {
   PromptFile,
   PromptParts,
   SessionMessageInfo,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 
 // What the composer sends besides its text, after opencode desktop's
 // `composer/request.ts` (v2.1.2, MIT): an @-picked file goes as a `file://`

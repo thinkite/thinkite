@@ -1,11 +1,11 @@
-import { variantLabel, visibleMessages } from "@thinkite/oc-client";
+import { variantLabel, visibleMessages } from "@thinkite/client";
 import {
   useIsRunning,
   useMessages,
   usePaging,
   useQueued,
   useSession,
-} from "@thinkite/oc-client/react";
+} from "@thinkite/client/react";
 import { SplitIcon, Undo2Icon } from "lucide-react";
 import {
   memo,
@@ -34,8 +34,8 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { TraceDescription, TraceLine, TraceTitle } from "@/components/ui/trace";
+import { chatStore } from "@/lib/client";
 import { modelName, useModels } from "@/lib/models";
-import { ocStore } from "@/lib/oc";
 import { EarlierMessages } from "./EarlierMessages";
 import { FileCard } from "./FileCard";
 import { Markdown } from "./Markdown";
@@ -293,14 +293,14 @@ export function Transcript({
   /** What a card below waits for. */
   waiting: "approval" | "answer" | null;
 }) {
-  const all = useMessages(ocStore, sessionId);
-  const queued = useQueued(ocStore, sessionId);
-  const paging = usePaging(ocStore, sessionId);
-  const isRunning = useIsRunning(ocStore, sessionId);
-  const revert = useSession(ocStore, sessionId)?.revert;
+  const all = useMessages(chatStore, sessionId);
+  const queued = useQueued(chatStore, sessionId);
+  const paging = usePaging(chatStore, sessionId);
+  const isRunning = useIsRunning(chatStore, sessionId);
+  const revert = useSession(chatStore, sessionId)?.revert;
   const actions = useStableActions(handlers);
   useEffect(() => {
-    void ocStore.open(sessionId);
+    void chatStore.open(sessionId);
   }, [sessionId]);
 
   // What was undone goes away; what waits its turn shows in the composer.
@@ -329,7 +329,7 @@ export function Transcript({
     hasOlder && rows.filter((row) => row.kind === "user").length < 2;
   useEffect(() => {
     if (paging.hydrated && isFilling && !paging.loadingOlder)
-      void ocStore.loadOlder(sessionId);
+      void chatStore.loadOlder(sessionId);
   }, [paging.hydrated, paging.loadingOlder, isFilling, sessionId]);
 
   // Opening the steps of a turn is to read them, so the list stays where it
@@ -349,7 +349,7 @@ export function Transcript({
           {hasOlder && (
             <EarlierMessages
               key={rows[0]?.key}
-              onLoad={() => void ocStore.loadOlder(sessionId)}
+              onLoad={() => void chatStore.loadOlder(sessionId)}
             />
           )}
           <MessageScrollerContent

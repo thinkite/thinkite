@@ -7,7 +7,7 @@ import {
   parseModelRef,
   type SessionInfo,
   visibleMessages,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 import {
   useConnectionStatus,
   useForms,
@@ -16,7 +16,7 @@ import {
   usePermissions,
   useQueued,
   useSession,
-} from "@thinkite/oc-client/react";
+} from "@thinkite/client/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ApprovalCard } from "@/components/chat/ApprovalCard";
 import { ChatTitle, type ChatTitleHandle } from "@/components/chat/ChatTitle";
@@ -53,10 +53,10 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { showBrowserPage } from "@/lib/browser";
+import { client, chatsReady, chatStore } from "@/lib/client";
 import { draftTaken, handDraft, handedDrafts } from "@/lib/drafts";
 import { useGitEvents } from "@/lib/git-events";
 import { useDefaultModel } from "@/lib/models";
-import { ocClient, ocReady, ocStore } from "@/lib/oc";
 import { openSettings } from "@/lib/prefs";
 
 // A chat: its messages, the composer below them, and a panel beside them.
@@ -68,10 +68,10 @@ import { openSettings } from "@/lib/prefs";
 // what runs stay current.
 export const Route = createFileRoute("/session/$sessionId")({
   loader: async ({ params }) => {
-    await ocReady.catch(() => {});
+    await chatsReady.catch(() => {});
     if (
-      ocStore.session.info.get()[params.sessionId] === undefined &&
-      (await ocStore.loadSession(params.sessionId).catch(() => undefined)) ===
+      chatStore.session.info.get()[params.sessionId] === undefined &&
+      (await chatStore.loadSession(params.sessionId).catch(() => undefined)) ===
         undefined
     ) {
       throw redirect({ to: "/" });
@@ -87,7 +87,7 @@ function ChatRoute() {
 }
 
 function Chat({ sessionId }: { sessionId: string }) {
-  const session = useSession(ocStore, sessionId);
+  const session = useSession(chatStore, sessionId);
   const isMissing = useIsMissing(sessionId, session === undefined);
   if (session !== undefined) return <ChatPage session={session} />;
   // Deleted, or away until the read brings it back.
@@ -128,14 +128,14 @@ function ChatNotFound() {
  * is asked again once the connection is back.
  */
 function useIsMissing(sessionId: string, isAway: boolean): boolean {
-  const isConnected = useConnectionStatus(ocStore) === "ready";
+  const isConnected = useConnectionStatus(chatStore) === "ready";
   const [isMissing, setMissing] = useState(false);
   useEffect(() => {
     if (!isAway || !isConnected) return;
     let isCurrent = true;
-    ocClient.getSession(sessionId).then(
+    client.getSession(sessionId).then(
       () => {
-        if (isCurrent) void ocStore.loadSession(sessionId);
+        if (isCurrent) void chatStore.loadSession(sessionId);
       },
       (err: unknown) => {
         if (!isCurrent) return;
@@ -156,7 +156,7 @@ function useMarkViewed({ id, time }: SessionInfo) {
   useEffect(() => {
     if (time.idle === undefined) return;
     const mark = () => {
-      if (document.hasFocus()) ocStore.markViewed(id);
+      if (document.hasFocus()) chatStore.markViewed(id);
     };
     mark();
     window.addEventListener("focus", mark);
@@ -185,7 +185,7 @@ function useChatModel(session: SessionInfo, onError: (err: unknown) => void) {
     if (nextModel === model && nextVariant === variant) return;
     const previous = picked;
     setPicked({ model: nextModel, variant: nextVariant });
-    ocClient
+    client
       .switchModel(session.id, {
         ...parseModelRef(nextModel),
         ...(nextVariant !== DEFAULT_VARIANT ? { variant: nextVariant } : {}),
@@ -200,8 +200,8 @@ function useChatModel(session: SessionInfo, onError: (err: unknown) => void) {
 
 /** The messages that wait for the turn to end, as drafts. */
 function useQueue(sessionId: string): QueuedMessage[] {
-  const messages = useMessages(ocStore, sessionId);
-  const ids = useQueued(ocStore, sessionId);
+  const messages = useMessages(chatStore, sessionId);
+  const ids = useQueued(chatStore, sessionId);
   return useMemo(
     () =>
       ids.flatMap((id) => {
@@ -222,7 +222,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
   const { id: sessionId } = session;
   const { directory } = session.location;
   const navigate = useNavigate();
-  const isRunning = useIsRunning(ocStore, sessionId);
+  const isRunning = useIsRunning(chatStore, sessionId);
   const isMobile = useIsMobile();
   // Keeps the panel's changes current.
   useGitEvents(directory);
@@ -260,10 +260,10 @@ function ChatPage({ session }: { session: SessionInfo }) {
     setError(null);
     if (editing !== undefined) {
       // There is no changing one: the new text goes to the queue's end.
-      await ocStore.withdraw(sessionId, editing.id);
+      await chatStore.withdraw(sessionId, editing.id);
       setEditing(undefined);
     }
-    await ocStore.prompt(sessionId, text, {
+    await chatStore.prompt(sessionId, text, {
       ...parts,
       delivery: isRunning && !isNow ? "queue" : "steer",
     });
@@ -272,24 +272,24 @@ function ChatPage({ session }: { session: SessionInfo }) {
   // ---- what can be done to the messages ----
 
   const draftBefore = (messageId: string): Draft | undefined => {
-    const message = ocStore.session.message
+    const message = chatStore.session.message
       .get()
       [sessionId]?.find((m) => m.id === messageId);
     return message?.type === "user" ? draftOf(message) : undefined;
   };
   const undo = (messageId: string) => {
     const before = draftBefore(messageId);
-    ocStore.revert(sessionId, messageId).then(() => {
+    chatStore.revert(sessionId, messageId).then(() => {
       if (before !== undefined) handDraft(sessionId, before);
     }, fail);
   };
   const restore = () => {
-    ocStore.unrevert(sessionId).catch(fail);
+    chatStore.unrevert(sessionId).catch(fail);
   };
   /** A new chat with what came before the message, or with all of it. */
   const fork = (messageId?: string) => {
     const before = messageId !== undefined ? draftBefore(messageId) : undefined;
-    ocStore.fork(sessionId, messageId).then((forked) => {
+    chatStore.fork(sessionId, messageId).then((forked) => {
       if (before !== undefined) handDraft(forked.id, before);
       void navigate({
         to: "/session/$sessionId",
@@ -300,7 +300,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
 
   const history = () =>
     visibleMessages(
-      ocStore.session.message.get()[sessionId] ?? [],
+      chatStore.session.message.get()[sessionId] ?? [],
       session.revert,
     )
       .flatMap((m) => (m.type === "user" ? [draftOf(m)] : []))
@@ -316,7 +316,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
     {
       name: "compact",
       description: "Summarize the chat to free up context",
-      run: () => void ocClient.compact(sessionId).catch(fail),
+      run: () => void client.compact(sessionId).catch(fail),
     },
     {
       name: "undo",
@@ -324,7 +324,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
       run: () => {
         // The last one still showing: again and again walks back.
         const last = visibleMessages(
-          ocStore.session.message.get()[sessionId] ?? [],
+          chatStore.session.message.get()[sessionId] ?? [],
           session.revert,
         ).findLast((m) => m.type === "user");
         if (last !== undefined) undo(last.id);
@@ -356,8 +356,8 @@ function ChatPage({ session }: { session: SessionInfo }) {
 
   // ---- what waits for the user, in the composer's place ----
 
-  const permission = usePermissions(ocStore, sessionId)[0];
-  const form = useForms(ocStore, sessionId)[0];
+  const permission = usePermissions(chatStore, sessionId)[0];
+  const form = useForms(chatStore, sessionId)[0];
   const waiting =
     permission !== undefined
       ? "approval"
@@ -439,10 +439,10 @@ function ChatPage({ session }: { session: SessionInfo }) {
             onSend={send}
             onCommand={(name, args, parts) => {
               setError(null);
-              return ocStore.command(sessionId, name, args, parts);
+              return chatStore.command(sessionId, name, args, parts);
             }}
             onCancelEdit={() => setEditing(undefined)}
-            onStop={() => void ocClient.interrupt(sessionId).catch(fail)}
+            onStop={() => void client.interrupt(sessionId).catch(fail)}
           >
             {queue.length > 0 && (
               <MessageQueue
@@ -450,10 +450,10 @@ function ChatPage({ session }: { session: SessionInfo }) {
                 editing={editing?.id}
                 onEdit={setEditing}
                 onSendNow={(id) =>
-                  void ocStore.sendNow(sessionId, id).catch(fail)
+                  void chatStore.sendNow(sessionId, id).catch(fail)
                 }
                 onRemove={(id) =>
-                  void ocStore.withdraw(sessionId, id).catch(fail)
+                  void chatStore.withdraw(sessionId, id).catch(fail)
                 }
               />
             )}

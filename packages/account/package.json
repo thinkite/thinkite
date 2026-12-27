@@ -29,7 +29,6 @@
   "devDependencies": {
     "@neon/config": "^1.19.0",
     "@number0/iroh": "^1.2.0",
-    "@thinkite/daemon": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "^8.11.0",
     "typescript": "^7.0.2"

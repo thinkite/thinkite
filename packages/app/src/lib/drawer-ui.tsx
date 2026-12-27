@@ -1,6 +1,6 @@
-import { useSession } from "@thinkite/oc-client/react";
+import { useSession } from "@thinkite/client/react";
 import { createContext, useContext } from "react";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
 
 /**
  * UI state for the session-list drawer (bare react-native-drawer-layout —
@@ -54,6 +54,6 @@ export function useDrawerUI(): DrawerUI {
 export function useScreenTitle(sessionId: string | null): string {
   const { transitioningSessionId: next } = useDrawerUI();
   const id = next === undefined ? sessionId : next;
-  const session = useSession(ocStore, id);
+  const session = useSession(chatStore, id);
   return id === null ? "" : session?.title || "New session";
 }

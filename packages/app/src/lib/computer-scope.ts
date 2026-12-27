@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { clearNewSessionPick } from "@/hooks/use-model-choice";
 import { useAccount } from "./account-instance";
-import { resetOcRuntime } from "./oc";
+import { resetRuntime } from "./client";
 import { clearForwardedPorts } from "./port-forward";
 import { queryClient } from "./query-client";
 import { THEME_QUERY_KEY } from "./theme-preference";
@@ -17,7 +17,7 @@ export function ComputerScope(): null {
   useEffect(() => {
     if (publicKey === null) return;
     return () => {
-      resetOcRuntime();
+      resetRuntime();
       clearNewSessionPick();
       clearForwardedPorts();
       void queryClient.resetQueries({

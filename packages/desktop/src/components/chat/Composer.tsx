@@ -1,4 +1,4 @@
-import type { PromptParts } from "@thinkite/oc-client";
+import type { PromptParts } from "@thinkite/client";
 import {
   ArrowUpIcon,
   CheckIcon,

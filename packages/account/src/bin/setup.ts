@@ -1,5 +1,5 @@
 // Prepares local development: writes `.env.local` with fresh secrets if
-// there is none, and prints the public key a daemon must trust to accept
+// there is none, and prints the public key a computer must trust to accept
 // credentials from this local service. Run with `bun run setup`.
 
 import { randomBytes } from "node:crypto";
@@ -31,7 +31,7 @@ if (!seed) throw new Error(".env.local has no CONNECT_SIGNING_KEY");
 console.log(
   [
     "",
-    "For a local daemon to accept this service's credentials, start it with:",
+    "For a local desktop app to accept this service's credentials, start it with:",
     "",
     `  THINKITE_ACCOUNT_KEYS=${createSigner(seed.trim()).publicKey}`,
     "",

@@ -26,10 +26,10 @@ import {
 import { SessionRow } from "@/components/session-row";
 import { useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
 import {
-  type OcSessionRow as SessionRowData,
+  type SessionListRow as SessionRowData,
   useSessions,
 } from "@/hooks/use-sessions";
-import { useDaemonClient } from "@/lib/daemon-client-context";
+import { useComputerClient } from "@/lib/computer-client-context";
 import { useDrawerUI } from "@/lib/drawer-ui";
 import { type DaySection, groupSessionsByDay } from "@/lib/session-sections";
 
@@ -234,7 +234,7 @@ function Body({
   // Not `useDrawerUI`: it would render the whole list at the tap on a row, in
   // the commit the drawer starts to move from. The rows read it themselves.
   const query = useSessions();
-  const { computer, connectionStatus } = useDaemonClient();
+  const { computer, connectionStatus } = useComputerClient();
   // Memoized so the `[]` fallback keeps its identity between renders.
   const sessions = useMemo(() => query.data ?? [], [query.data]);
 

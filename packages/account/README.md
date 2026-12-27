@@ -5,7 +5,7 @@ The Thinkite account service. It does four things:
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
 - **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
 - **The list of devices** the account is signed in on, each of which can be signed out from another.
-- **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer's daemon checks offline before it lets a device in.
+- **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer checks offline before it lets a device in.
 
 The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts). The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
 
@@ -22,7 +22,7 @@ bun run dev       # serves http://localhost:8787 with hot reload
 
 With `EMAIL_MODE=console` (what `setup` writes) verification codes are printed in the `dev` terminal instead of being emailed.
 
-For a local daemon or desktop app to accept this service's credentials, start it with the `THINKITE_ACCOUNT_KEYS=…` line that `setup` prints. A development build of the desktop app looks for the service at `http://localhost:8787`; `THINKITE_ACCOUNT_URL` points it elsewhere.
+For a local desktop app to accept this service's credentials, start it with the `THINKITE_ACCOUNT_KEYS=…` line that `setup` prints. A development build of the desktop app looks for the service at `http://localhost:8787`; `THINKITE_ACCOUNT_URL` points it elsewhere.
 
 ## Tests
 
@@ -32,7 +32,7 @@ Tests that need Postgres are skipped unless `ACCOUNT_TEST_DATABASE_URL` is set. 
 bun run test:db
 ```
 
-Each test file works in its own schema and drops it afterwards. `daemon.e2e.test.ts` runs the service against the real daemon: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses.
+Each test file works in its own schema and drops it afterwards. `computer.e2e.test.ts` runs the service against the real server: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses.
 
 ## Limits on verification emails
 
@@ -48,5 +48,5 @@ The service runs as a Neon Function at `account.thinkite.dev`, described by `neo
 
 `.env.example` lists what a deployment needs. Two values deserve care:
 
-- `CONNECT_SIGNING_KEY` is the root of who may connect to users' computers. Its public half is built into the daemon (`ACCOUNT_SERVICE_KEYS` in `packages/daemon/src/index.ts`).
+- `CONNECT_SIGNING_KEY` is the root of who may connect to users' computers. Its public half is built into the server (`SERVICE_KEY` in `packages/server/src/remote`).
 - `CLIENT_IP_HEADER` must name a header the hosting platform sets itself. The per-IP limit is the only limit on sending codes: if clients can set the header they can sidestep it, and if the header is missing every client shares one bucket. Neon overwrites `x-forwarded-for`, the default (checked 2026-12-25, on its own address and on the custom domain).

@@ -6,7 +6,7 @@ import {
   displayName,
   newestOfFamilies,
   refOf,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 import { BoxIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
@@ -22,8 +22,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { client } from "@/lib/client";
 import { isVisible, useModels } from "@/lib/models";
-import { ocClient } from "@/lib/oc";
 import { prefs, updatePrefs } from "@/lib/prefs";
 import {
   accountsOf,
@@ -92,8 +92,8 @@ function Connection({
   const disconnect = () => {
     setError(null);
     const work = isOwn
-      ? ocClient.removeCustomProvider(provider.id)
-      : Promise.all(accounts.map((a) => ocClient.removeCredential(a.id)));
+      ? client.removeCustomProvider(provider.id)
+      : Promise.all(accounts.map((a) => client.removeCredential(a.id)));
     work
       .then(() => {
         void invalidateCatalog();

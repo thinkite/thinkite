@@ -14,11 +14,11 @@ import {
   displayName,
   isFreeModel,
   refOf,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { pickModel, useModelChoice } from "@/hooks/use-model-choice";
-import { useOcProviders } from "@/hooks/use-oc-models";
+import { useServerProviders } from "@/hooks/use-server-models";
 import { modelSections } from "@/lib/model-catalog";
 
 /**
@@ -35,7 +35,7 @@ export default function ModelListScreen() {
   }>();
   const sessionID = params.session ?? null;
   const choice = useModelChoice(sessionID, params.directory);
-  const providers = useOcProviders();
+  const providers = useServerProviders();
   const [query, setQuery] = useState("");
   const sections = useMemo(
     () => modelSections(choice.models, providers, choice.model, query),

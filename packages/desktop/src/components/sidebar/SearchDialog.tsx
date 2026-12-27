@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { useSessions } from "@thinkite/oc-client/react";
+import { useSessions } from "@thinkite/client/react";
 import { useState } from "react";
 import {
   Command,
@@ -12,17 +12,17 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { ocClient, ocStore } from "@/lib/oc";
+import { client, chatStore } from "@/lib/client";
 import { searchOpen } from "@/lib/prefs";
 import { UNTITLED } from "./use-chat-menu";
 
 /** The chats of the list, which match at once, and the older ones the
  *  service finds. */
 function useChats(query: string) {
-  const listed = useSessions(ocStore);
+  const listed = useSessions(chatStore);
   const { data, isFetching } = useQuery({
     queryKey: ["find-chats", query],
-    queryFn: () => ocClient.listSessions({ search: query }),
+    queryFn: () => client.listSessions({ search: query }),
     enabled: query !== "",
     // The last matches stay until the next ones are in.
     placeholderData: keepPreviousData,

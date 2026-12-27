@@ -7,7 +7,7 @@ import { QueryClient } from "@tanstack/react-query";
  * QueryClient at construction time, outside any React tree — can share
  * the exact same instance the `<QueryClientProvider>` uses.
  *
- * Defaults are deliberately quiet: V0 fetches are cheap and daemon push
+ * Defaults are deliberately quiet: V0 fetches are cheap and computer push
  * events (W3) will eventually drive cache freshness, so polling-style
  * refetch isn't needed.
  */

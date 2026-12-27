@@ -1,5 +1,5 @@
-import type { usePermissions } from "@thinkite/oc-client/react";
-import { useReplying } from "@thinkite/oc-client/react";
+import type { usePermissions } from "@thinkite/client/react";
+import { useReplying } from "@thinkite/client/react";
 import {
   FolderOpenIcon,
   GlobeIcon,
@@ -19,7 +19,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Kbd } from "@/components/ui/kbd";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
 
 type PermissionRequest = ReturnType<typeof usePermissions>[number];
 
@@ -69,7 +69,7 @@ export function ApprovalCard({ request }: { request: PermissionRequest }) {
   const card = useRef<HTMLDivElement>(null);
   const readyAt = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  const isReplying = useReplying(ocStore, request.id);
+  const isReplying = useReplying(chatStore, request.id);
   const { icon: Icon, title } = questionOf(request);
   // "*": anything, which the title says.
   const shown = request.resources.filter((r) => r !== "*");
@@ -86,7 +86,7 @@ export function ApprovalCard({ request }: { request: PermissionRequest }) {
   const reply = (decision: "once" | "reject") => {
     if (isReplying) return;
     setError(null);
-    ocStore.replyPermission(request, decision).catch((err: unknown) => {
+    chatStore.replyPermission(request, decision).catch((err: unknown) => {
       console.warn("[approval] answer failed:", err);
       setError("Couldn't send your answer. Try again.");
     });

@@ -1,4 +1,4 @@
-import type { SessionInfo } from "@thinkite/oc-client";
+import type { SessionInfo } from "@thinkite/client";
 import { EllipsisIcon } from "lucide-react";
 import { type Ref, useImperativeHandle } from "react";
 import { useChatMenu } from "@/components/sidebar/use-chat-menu";

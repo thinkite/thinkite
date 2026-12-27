@@ -3,7 +3,7 @@ import {
   queryOptions,
   useQuery,
 } from "@tanstack/react-query";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 import { extensionKeys } from "@/lib/query";
 import type { Mention, Token } from "./composer-parts";
 
@@ -33,9 +33,9 @@ export const listsQuery = (directory: string) =>
     queryKey: extensionKeys.suggestions(directory),
     queryFn: async () => {
       const [agents, skills, commands] = await Promise.all([
-        ocClient.listAgents(directory),
-        ocClient.listSkills(directory),
-        ocClient.listCommands(directory),
+        client.listAgents(directory),
+        client.listSkills(directory),
+        client.listCommands(directory),
       ]);
       return { agents, skills, commands };
     },
@@ -60,7 +60,7 @@ export function useSuggestions(
   const searches = token?.kind === "mention" && query !== "";
   const { data: paths } = useQuery({
     queryKey: ["find-files", directory, query],
-    queryFn: () => ocClient.findFiles(directory as string, query, MAX_PATHS),
+    queryFn: () => client.findFiles(directory as string, query, MAX_PATHS),
     enabled: directory !== null && searches,
     // The last matches stay until the next ones are in.
     placeholderData: keepPreviousData,

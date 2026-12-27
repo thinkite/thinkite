@@ -1,4 +1,4 @@
-import type { SessionMessageInfo } from "@thinkite/oc-client";
+import type { SessionMessageInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
 import { toolVerb } from "./tool-verbs";
 import { flattenToBlocks, type ToolRenderBlock } from "./transcript-blocks";

@@ -66,13 +66,13 @@ opencode runs the agents. On your Mac it runs as a shared local service (`openco
 
 The **daemon** inside the Mac app is the phone's way in. It holds the Mac's identity, accepts the phone's iroh connection while remote control is on, carries its HTTP and event-stream requests to the opencode service, and answers a small RPC for git status, diffs, and the folder picker. Sessions, prompts, and transcripts are opencode's own.
 
-The **desktop app** and the **iOS app** share one client data layer, `@thinkite/oc-client`, built on opencode's official client.
+The **desktop app** and the **iOS app** share one client data layer, `@thinkite/client`, built on opencode's official client.
 
 ### Under the hood
 
 - **An account for finding, not for relaying** — the [account service](packages/account) keeps your list of Macs by Ed25519 public key, and that key *is* a Mac's QUIC endpoint identity, so the TLS handshake itself proves the phone reached the right one. To get in, the phone presents a credential the service signed for that phone and that Mac, good for ten minutes; the Mac checks it offline. Your sessions never pass through the service.
 - **opencode over iroh** — the daemon carries opencode's HTTP API on its own ALPN (`thinkite/http/1`), and the phone reaches it through [`react-native-iroh-ffi`](https://www.npmjs.com/package/react-native-iroh-ffi), our React Native binding for iroh, using opencode's API as if it were local.
-- **One store for two apps** — `@thinkite/oc-client` mirrors opencode's own client data layer in TanStack Store atoms: streaming deltas are folded into the transcript and committed once per frame, prompts show instantly and roll back if the send fails, and every reconnect re-reads the sessions and their newest messages.
+- **One store for two apps** — `@thinkite/client` mirrors opencode's own client data layer in TanStack Store atoms: streaming deltas are folded into the transcript and committed once per frame, prompts show instantly and roll back if the send fails, and every reconnect re-reads the sessions and their newest messages.
 - **Native transcript on the phone** — prose renders as native, selectable attributed text with native syntax highlighting ([`react-native-enriched-markdown`](https://github.com/software-mansion/enriched-markdown)), virtualized with [Legend List](https://legendapp.com/open-source/list/).
 - **Pre-warmed diff view** — a resident WebView hosting [`@pierre/diffs`](https://diffs.com) stays warm behind a native bottom sheet, so tool diffs open in well under a second.
 
@@ -131,10 +131,9 @@ This is a bun monorepo:
 | `packages/desktop` | Mac app — Electron + Vite + React; window, menu bar, terminals, sign-in, updates |
 | `packages/browser-extension` | Chrome / Edge extension (Manifest V3) — streams the tabs of the Thinkite tab group to the Mac app and carries input and the agent's commands back |
 | `packages/server` | The agent server of the next version, in Rust — replaces opencode; the Mac app brings it along |
-| `packages/daemon` | Runs inside the Mac app — the Mac's identity, iroh peer server, HTTP tunnel to opencode, git and folder RPC |
-| `packages/oc-client` | opencode 2 client, transcript reducers, and the TanStack Store data layer shared by both apps |
+| `packages/client` | Client of the server, transcript reducers, and the TanStack Store data layer shared by both apps |
 | `packages/account` | Account service — email sign-in, the list of Macs, connect credentials (Hono, Better Auth, Postgres) |
-| `packages/protocol` | Wire protocol between the daemon and its clients — zod schemas, version negotiation, framing |
+| `packages/protocol` | Wire protocol between a Mac and the devices that connect to it — zod schemas, version negotiation, framing |
 | `packages/website` | Landing page (Astro) |
 
 ---
@@ -151,9 +150,6 @@ bun run test         # vitest (on node)
 
 # run the desktop app in dev (Vite HMR)
 bun run --cwd packages/desktop dev
-
-# run the daemon on its own
-bun run --cwd packages/daemon dev
 
 # run the iOS app
 cd packages/app && bun run ios

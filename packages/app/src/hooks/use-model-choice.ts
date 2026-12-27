@@ -4,15 +4,18 @@ import {
   type ModelInfo,
   type ModelRef,
   parseModelRef,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 import {
   useLastUsedModel,
   useMessages,
   useSession,
-} from "@thinkite/oc-client/react";
+} from "@thinkite/client/react";
 import { useEffect } from "react";
-import { useOcDefaultModel, useOcModels } from "@/hooks/use-oc-models";
-import { getOcClient, ocStore } from "@/lib/oc";
+import {
+  useServerDefaultModel,
+  useServerModels,
+} from "@/hooks/use-server-models";
+import { getClient, chatStore } from "@/lib/client";
 
 // The model and reasoning effort a composer runs on, shared by the composer's
 // chip and the model-picker sheet (a route of its own, so the pick lives
@@ -69,18 +72,18 @@ export function useModelChoice(
   sessionID: string | null,
   directory?: string,
 ): ModelChoice {
-  const models = useOcModels();
-  const session = useSession(ocStore, sessionID);
+  const models = useServerModels();
+  const session = useSession(chatStore, sessionID);
   const pick = useSelector(picks, (all) => all[keyOf(sessionID)]);
-  const lastUsed = useLastUsedModel(ocStore);
-  const lastVariant = useSelector(ocStore.lastUsedModel, (m) => m?.variant);
+  const lastUsed = useLastUsedModel(chatStore);
+  const lastVariant = useSelector(chatStore.lastUsedModel, (m) => m?.variant);
   const sessionModel =
     session?.model !== undefined
       ? formatModelRef(session.model.providerID, session.model.id)
       : null;
   const sessionVariant = session?.model?.variant ?? "default";
   const pinned = sessionID === null ? lastUsed : sessionModel;
-  const defaultModel = useOcDefaultModel(
+  const defaultModel = useServerDefaultModel(
     (pick?.model ?? pinned) === null
       ? (session?.location.directory ?? directory)
       : undefined,
@@ -128,7 +131,7 @@ export function pickModel(
   const previous = picks.get()[key];
   setPick(key, { model: ref, variant });
   if (sessionID === null) return;
-  getOcClient()
+  getClient()
     .switchModel(sessionID, modelRef(ref, variant))
     .catch((err: unknown) => {
       console.error("model switch failed", err);
@@ -149,7 +152,7 @@ export function useContextUsage(
   sessionID: string | null,
   max: number | undefined,
 ): ContextUsage | undefined {
-  const messages = useMessages(ocStore, sessionID);
+  const messages = useMessages(chatStore, sessionID);
   if (sessionID === null || max === undefined || max <= 0) return undefined;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];

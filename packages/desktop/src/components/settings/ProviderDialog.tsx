@@ -3,7 +3,7 @@ import {
   type CustomProvider,
   OwnServerError,
   type IntegrationInfo,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 import {
   accountsOf,
   addableOf,
@@ -59,7 +59,7 @@ export const CUSTOM_NAME = "Compatible endpoint";
 
 export const integrationsQuery = {
   queryKey: catalogKeys.integrations,
-  queryFn: () => ocClient.listIntegrations(),
+  queryFn: () => client.listIntegrations(),
 };
 
 /** One save at a time, and what went wrong with the last. */
@@ -131,13 +131,13 @@ function KeyForm({
     const previous = accountsOf(provider);
     // A replaced key keeps its name. The new one is in use from now on, so
     // the others can go.
-    await ocClient.connectKey(
+    await client.connectKey(
       provider.id,
       key.trim(),
       undefined,
       previous[0]?.label,
     );
-    await Promise.all(previous.map((a) => ocClient.removeCredential(a.id)));
+    await Promise.all(previous.map((a) => client.removeCredential(a.id)));
   };
   return (
     <Form
@@ -199,7 +199,7 @@ const NEW: Saved = { name: "", api: "chat-completions", url: "", models: [] };
 /** What is saved of an address of one's own. */
 export const customQuery = (id: string) => ({
   queryKey: [...catalogKeys.all, "custom", id],
-  queryFn: () => ocClient.customProvider(id),
+  queryFn: () => client.customProvider(id),
 });
 
 /** An address of one's own. The service reads its models before it saves, so
@@ -232,9 +232,9 @@ function CustomForm({
       provider?.id ??
       customId(
         name,
-        (await ocClient.listIntegrations()).map((i) => i.id),
+        (await client.listIntegrations()).map((i) => i.id),
       );
-    await ocClient.saveCustomProvider(id, {
+    await client.saveCustomProvider(id, {
       name: name.trim(),
       api,
       url: url.trim(),

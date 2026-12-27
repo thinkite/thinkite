@@ -24,11 +24,11 @@ import type {
 
 /**
  * iroh implementation of `WireTransport`: one QUIC connection to the
- * daemon's `IrohPeerServer`, one client-opened bi-stream carrying
+ * computer's `IrohPeerServer`, one client-opened bi-stream carrying
  * length-prefix-framed JSON (see protocol/wire-frame.ts). Everything
  * the retired WebRTC wire did out-of-band comes free here:
  *
- *   - no signaling worker / SDP / ICE — we dial the daemon's
+ *   - no signaling worker / SDP / ICE — we dial the computer's
  *     EndpointId (its public key in the account's list of computers) via
  *     relays + pkarr discovery;
  *   - no fpSig dance — the QUIC handshake proves both identities; ours is
@@ -75,7 +75,7 @@ export function getEndpoint(identity: ClientIdentity): Promise<EndpointLike> {
  * One long-lived `thinkite/http/1` QUIC connection per app process,
  * opened lazily and shared by every `openHttpStream()` bi-stream. A
  * connection per request would pay discovery + QUIC handshake on every
- * opencode call; the daemon's tunnel accepts any number of bi-streams
+ * call; the computer's tunnel accepts any number of bi-streams
  * (one per HTTP exchange) on one connection.
  */
 let httpConnectionPromise: Promise<ConnectionLike> | null = null;
@@ -100,13 +100,13 @@ function clearHttpConnection(): void {
 
 async function getHttpConnection(
   identity: ClientIdentity,
-  daemonPubkey: string,
+  computerPubkey: string,
 ): Promise<ConnectionLike> {
-  if (httpConnectionPeer !== daemonPubkey) clearHttpConnection();
+  if (httpConnectionPeer !== computerPubkey) clearHttpConnection();
   if (httpConnectionPromise !== null) return httpConnectionPromise;
   const promise = (async () => {
     const remote = EndpointId.fromBytes(
-      toArrayBuffer(base64UrlToBytes(daemonPubkey)),
+      toArrayBuffer(base64UrlToBytes(computerPubkey)),
     );
     const ep = await getEndpoint(identity);
     const conn = await ep.connect(
@@ -126,7 +126,7 @@ async function getHttpConnection(
     return conn;
   })();
   httpConnectionPromise = promise;
-  httpConnectionPeer = daemonPubkey;
+  httpConnectionPeer = computerPubkey;
   promise.catch(() => {
     if (httpConnectionPromise === promise) httpConnectionPromise = null;
   });
@@ -134,7 +134,7 @@ async function getHttpConnection(
 }
 
 /**
- * Open one bi-stream to the daemon's HTTP tunnel (one HTTP/1.1 exchange
+ * Open one bi-stream to the computer's HTTP tunnel (one HTTP/1.1 exchange
  * per stream). Reuses the identity-keyed endpoint and the cached
  * `thinkite/http/1` connection; a failed `openBi` drops the cache and
  * retries once on a fresh dial, so a connection that died between
@@ -142,14 +142,14 @@ async function getHttpConnection(
  */
 export async function openHttpStream(
   identity: ClientIdentity,
-  daemonPubkey: string,
+  computerPubkey: string,
 ): Promise<BiStreamLike> {
   try {
-    const conn = await getHttpConnection(identity, daemonPubkey);
+    const conn = await getHttpConnection(identity, computerPubkey);
     return await conn.openBi();
   } catch {
     clearHttpConnection();
-    const conn = await getHttpConnection(identity, daemonPubkey);
+    const conn = await getHttpConnection(identity, computerPubkey);
     return await conn.openBi();
   }
 }
@@ -165,7 +165,7 @@ class IrohWireTransport implements WireTransport {
   private closeFired = false;
   private closed = false;
   /** Serializes writeAll calls — concurrent writes on one QUIC stream
-   *  would interleave bytes mid-frame (same rule as the daemon side). */
+   *  would interleave bytes mid-frame (same rule as the computer side). */
   private writeChain: Promise<void> = Promise.resolve();
   // uniffi exposes BiStream halves as METHODS (napi has getters) —
   // grab each wrapper once instead of re-materializing per call.
@@ -185,7 +185,7 @@ class IrohWireTransport implements WireTransport {
   install(): void {
     void this.readLoop().catch(() => this.fireClose());
     // Transport-level death watch: peer crash, network loss past QUIC's
-    // idle timeout, daemon-initiated close. Idempotent with the read
+    // idle timeout, computer-initiated close. Idempotent with the read
     // loop's error path racing it.
     this.conn
       .closed()
@@ -271,15 +271,15 @@ class IrohWireTransport implements WireTransport {
 
 /**
  * Establish the iroh wire: bind (or reuse) the identity-keyed endpoint,
- * dial the daemon's EndpointId, open the RPC bi-stream. Rejects on
+ * dial the computer's EndpointId, open the RPC bi-stream. Rejects on
  * `deadlineAt`. The wire-version handshake is NOT part of this — the
  * caller runs `helloHandshake` next, under the same deadline; the
- * daemon's acceptBi only resolves when our first frame (the hello)
+ * computer's acceptBi only resolves when our first frame (the hello)
  * arrives, so the stream is proven end-to-end by then.
  */
 export async function connectIrohWire(
   identity: ClientIdentity,
-  daemonPubkey: string,
+  computerPubkey: string,
   deadlineAt: number,
   timeoutMessage: string,
 ): Promise<WireTransport> {
@@ -287,7 +287,7 @@ export async function connectIrohWire(
     Uint8Array.from(IROH_RPC_ALPN, (c) => c.charCodeAt(0)),
   );
   const remote = EndpointId.fromBytes(
-    toArrayBuffer(base64UrlToBytes(daemonPubkey)),
+    toArrayBuffer(base64UrlToBytes(computerPubkey)),
   );
 
   let timeoutId: ReturnType<typeof setTimeout> | undefined;

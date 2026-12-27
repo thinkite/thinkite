@@ -24,12 +24,12 @@ import { router } from "expo-router";
 import { useColorScheme } from "react-native";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import { account, useAccount } from "@/lib/account-instance";
-import { computerIcon, offlineComputerIcon } from "@/lib/computer-icon";
 import {
   statusColor,
   statusLabel,
-  useDaemonClient,
-} from "@/lib/daemon-client-context";
+  useComputerClient,
+} from "@/lib/computer-client-context";
+import { computerIcon, offlineComputerIcon } from "@/lib/computer-icon";
 
 /** Of the sidebar's three buttons. */
 export const SIDEBAR_BUTTON_HEIGHT = 44;
@@ -41,7 +41,7 @@ export const SIDEBAR_BUTTON_HEIGHT = 44;
  * Adding and removing them is in Settings.
  */
 export function ComputerSwitcher() {
-  const { computer, connectionStatus } = useDaemonClient();
+  const { computer, connectionStatus } = useComputerClient();
   const computers = useAccount((s) => s.computers) ?? [];
   const offline = useOfflineComputers(
     computers.filter((c) => c.publicKey !== computer?.publicKey),

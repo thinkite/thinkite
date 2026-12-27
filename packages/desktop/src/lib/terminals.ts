@@ -1,5 +1,5 @@
 import { createAtom } from "@tanstack/store";
-import { ocClient } from "./oc";
+import { client } from "./client";
 import { server } from "./server";
 
 // Each chat session's terminals, as tabs. The shells live in Thinkite's own
@@ -24,7 +24,7 @@ export interface Terminals {
 
 export const terminals = createAtom<Record<string, Terminals>>({});
 
-const persistentPty = ocClient.raw.experimental.persistentPty;
+const persistentPty = client.raw.experimental.persistentPty;
 
 function update(sessionID: string, next: (t: Terminals) => Terminals) {
   terminals.set((all) => {

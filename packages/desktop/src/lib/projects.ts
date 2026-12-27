@@ -1,8 +1,8 @@
 import { useParams } from "@tanstack/react-router";
-import type { SessionInfo } from "@thinkite/oc-client";
-import { useSession, useSessions } from "@thinkite/oc-client/react";
+import type { SessionInfo } from "@thinkite/client";
+import { useSession, useSessions } from "@thinkite/client/react";
 import { useMemo, useState } from "react";
-import { ocStore } from "./oc";
+import { chatStore } from "./client";
 
 // The project a new chat is about: a folder. The last one chosen, else the
 // latest chat's.
@@ -37,7 +37,7 @@ function recentOf(
 }
 
 export function useProject() {
-  const sessions = useSessions(ocStore);
+  const sessions = useSessions(chatStore);
   const [picked, setPicked] = useState(load);
   const directory = picked ?? sessions[0]?.location.directory ?? null;
   const recent = useMemo(
@@ -73,7 +73,7 @@ export function useCurrentProject(): string | null {
     strict: false,
     select: (params) => params.sessionId,
   });
-  const session = useSession(ocStore, sessionId ?? null);
+  const session = useSession(chatStore, sessionId ?? null);
   const { directory } = useProject();
   return session?.location.directory ?? directory;
 }

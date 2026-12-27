@@ -8,11 +8,9 @@ import pkg from "./package.json" with { type: "json" };
 
 // Anything resolved through `dependencies` is left as a runtime require()
 // instead of being inlined into dist-electron/index.js (menubar's recipe).
-// Native modules (@number0/iroh via the daemon) must
-// NOT be bundled — the bundler rewrites the .node require path and the
-// binary can't be found. External-by-name is also the property that lets a
-// daemon rebuild land without re-bundling the desktop main, and bun's
-// hoisted linker puts every name where Node can resolve it.
+// Native modules must NOT be bundled — the bundler rewrites the .node require
+// path and the binary can't be found. Bun's hoisted linker puts every name
+// where Node can resolve it.
 const externalDeps = Object.keys(pkg.dependencies ?? {});
 
 // Pierre diffs ships two highlighter backends and picks one at runtime with

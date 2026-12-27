@@ -1,4 +1,4 @@
-import type { ModelInfo } from "@thinkite/oc-client";
+import type { ModelInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
 import { modelSections } from "./model-catalog";
 

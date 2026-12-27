@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { getOcClient } from "@/lib/oc";
+import { getClient } from "@/lib/client";
 import { vcsKey } from "./use-git-status";
 
 /**
- * The folder's diff for the status bar's tap target: opencode's `vcs.diff`
+ * The folder's diff for the status bar's tap target: the server's `vcs.diff`
  * in branch mode, the same changes the bar counts and the desktop's diff
  * panel shows, one patch per file joined into one unified diff.
  *
@@ -12,7 +12,7 @@ import { vcsKey } from "./use-git-status";
  * screen.
  *
  * staleTime: Infinity: `useGitStatus` invalidates every `vcs` query of the
- * folder when the daemon's git watcher sees a change, which refetches this
+ * folder when the computer's git watcher sees a change, which refetches this
  * one iff it is active (sheet open). Closed → marked stale → fresh on next
  * open. structuralSharing (on by default) keeps `data` referentially stable
  * across byte-identical refetches, so an unchanged refetch never
@@ -30,10 +30,10 @@ export function useWorkingTreeDiff(
       fileCount: number;
     }> => {
       if (!cwd) throw new Error("cwd required");
-      const oc = getOcClient();
+      const oc = getClient();
       if ((await oc.vcs(cwd)).provider === undefined)
         return { isRepo: false, diff: "", fileCount: 0 };
-      // Three lines of context, as `git diff` gives: opencode's default is
+      // Three lines of context, as `git diff` gives: the server's default is
       // the whole file, too much to render on a phone (a lockfile).
       const files = await oc.vcsDiff(cwd, "branch", 3);
       return {

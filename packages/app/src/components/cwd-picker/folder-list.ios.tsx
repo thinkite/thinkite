@@ -13,14 +13,14 @@ import { font, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
 import { router } from "expo-router";
 import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
 import { useListDirectory } from "@/hooks/use-list-directory";
-import { useDaemonClient } from "@/lib/daemon-client-context";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 /**
  * iOS folder list for the cwd picker. Two modes:
  *
  *   1. Root (`path === undefined`) — Files-app "Browse" layout:
- *      Locations section (home + desktop + documents from daemon roots)
- *      followed by Recent section (daemon-reported recentCwds). Tapping
+ *      Locations section (home + desktop + documents from computer roots)
+ *      followed by Recent section (computer-reported recentCwds). Tapping
  *      any row pushes into that path via the standard cwd-picker URL.
  *   2. Browse (`path` defined) — listDirectory of that folder,
  *      same Files-app row visual as Locations/Recent for consistency.
@@ -50,7 +50,7 @@ export function FolderList({ path }: { path: string | undefined }) {
 
 /**
  * Root mode — two-section list of starting points the user can drill into.
- * Both sections pull from the single `getFilesystemRoots` daemon call.
+ * Both sections pull from the single `getFilesystemRoots` call.
  *
  * Recent rows show only the basename for now; if real-world use surfaces
  * basename collisions (e.g. two projects each with a `src` cwd), add a
@@ -59,13 +59,13 @@ export function FolderList({ path }: { path: string | undefined }) {
  */
 function LocationsAndRecents() {
   const query = useFilesystemRoots();
-  const { connectionStatus } = useDaemonClient();
+  const { connectionStatus } = useComputerClient();
 
   if (query.isPending) {
     // Offline → getFilesystemRoots hangs on the facade readyPromise
     // (auto-resumes on reconnect), so isPending alone would read as
     // "Loading…" forever. Distinguish on connection: online = genuinely
-    // loading, otherwise = offline (it loads when the daemon reconnects).
+    // loading, otherwise = offline (it loads when the computer reconnects).
     return (
       <StatusText>
         {connectionStatus === "online" ? "Loading…" : "Offline"}
@@ -127,7 +127,7 @@ function LocationsAndRecents() {
  */
 function BrowseFolder({ path }: { path: string }) {
   const query = useListDirectory(path);
-  const { connectionStatus } = useDaemonClient();
+  const { connectionStatus } = useComputerClient();
 
   if (query.isPending) {
     // Same offline handling as the root list — see LocationsAndRecents.

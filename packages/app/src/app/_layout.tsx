@@ -1,5 +1,5 @@
 // Must be first: installs the global crypto polyfills (getRandomValues +
-// randomUUID) before any consumer — ed25519 identity, oc-client ids — runs.
+// randomUUID) before any consumer — ed25519 identity, client ids — runs.
 import "@/lib/polyfills";
 import "@/global.css";
 import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
@@ -22,18 +22,18 @@ import {
 } from "react-native-safe-area-context";
 import { Uniwind } from "uniwind";
 import { useAccountSync } from "@/lib/account-instance";
-import { ComputerScope } from "@/lib/computer-scope";
+import { RuntimeGate } from "@/lib/client";
 import {
-  DaemonClientProvider,
-  useDaemonClient,
-} from "@/lib/daemon-client-context";
-import { OcRuntimeGate } from "@/lib/oc";
+  ComputerClientProvider,
+  useComputerClient,
+} from "@/lib/computer-client-context";
+import { ComputerScope } from "@/lib/computer-scope";
 import { PortForwarder } from "@/lib/port-forward";
 import { queryClient } from "@/lib/query-client";
 import { SafeAreaView } from "@/lib/styled";
 import { getThemePreference } from "@/lib/theme-preference";
 
-// Hold the native splash open through the daemon handshake. Per Expo docs,
+// Hold the native splash open through the computer handshake. Per Expo docs,
 // preventAutoHideAsync MUST run in module scope (not inside a hook) — by the
 // time a useEffect fires, the splash has already auto-hidden.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -57,11 +57,11 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
-            <DaemonClientProvider>
-              {/* Headless: starts/tears down the opencode-over-iroh
+            <ComputerClientProvider>
+              {/* Headless: starts/tears down the server-over-iroh
                   runtime (sessions collection + shared bus) off the
-                  daemon connection status. */}
-              <OcRuntimeGate />
+                  computer connection status. */}
+              <RuntimeGate />
               {/* Headless: the Mac's dev servers on the phone's
                   localhost while the app is in the foreground. */}
               <PortForwarder />
@@ -74,7 +74,7 @@ export default function RootLayout() {
                 <ThemeProvider
                   value={scheme === "dark" ? DarkTheme : DefaultTheme}
                 >
-                  <DaemonGate>
+                  <ComputerGate>
                     {/* BottomSheetProvider hosts the portal that the tool-call
                         `ModalBottomSheet` renders into. It MUST sit ABOVE the
                         navigator (Stack) so the portal — and its scrim —
@@ -91,10 +91,10 @@ export default function RootLayout() {
                         <Stack.Screen name="(main)" />
                       </Stack>
                     </BottomSheetProvider>
-                  </DaemonGate>
+                  </ComputerGate>
                 </ThemeProvider>
               </SafeAreaListener>
-            </DaemonClientProvider>
+            </ComputerClientProvider>
           </QueryClientProvider>
         </KeyboardProvider>
       </SafeAreaProvider>
@@ -114,12 +114,12 @@ export default function RootLayout() {
 //     native splash covers the pre-init window so the sub-second happy
 //     path never flashes a connecting screen. Past the grace, if we're
 //     still pre-init, we hand the splash off to a rendered Connecting
-//     view so a daemon-down boot shows live feedback instead of sitting
+//     view so a computer-down boot shows live feedback instead of sitting
 //     on a frozen splash / blank screen for the whole CONNECT_TIMEOUT_MS.
 //
 // Which screen to show is NOT decided here: see `(main)/_layout`.
-function DaemonGate({ children }: { children: React.ReactNode }) {
-  const { isInitialized, isLoading, error, reset } = useDaemonClient();
+function ComputerGate({ children }: { children: React.ReactNode }) {
+  const { isInitialized, isLoading, error, reset } = useComputerClient();
   const [graceElapsed, setGraceElapsed] = useState(false);
 
   // Short grace so the happy path (sub-second connect) stays behind the
@@ -160,7 +160,7 @@ function DaemonGate({ children }: { children: React.ReactNode }) {
 // Pre-init connecting screen, shown once the splash-grace elapses and the
 // initial handshake is still in flight — most visibly when the Mac is
 // asleep / Thinkite is not running there, where the handshake runs the full
-// CONNECT_TIMEOUT_MS before the boot path falls to `offline`. The daemon
+// CONNECT_TIMEOUT_MS before the boot path falls to `offline`. The computer
 // hint appears after a few seconds so a slightly-slow-but-fine connect
 // doesn't flash it.
 function Connecting() {

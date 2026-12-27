@@ -15,12 +15,12 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-native";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
-import type { TransportDiagnostics } from "@/lib/daemon-client";
+import type { TransportDiagnostics } from "@/lib/computer-client";
 import {
   statusColor,
   statusLabel,
-  useDaemonClient,
-} from "@/lib/daemon-client-context";
+  useComputerClient,
+} from "@/lib/computer-client-context";
 
 /**
  * One computer of the account, iOS-only. See settings/index.ios.tsx for why
@@ -36,7 +36,7 @@ export default function SettingsComputerScreen() {
   const computer = useAccount((s) =>
     s.computers?.find((c) => c.publicKey === key),
   );
-  const { computer: current, connectionStatus, client } = useDaemonClient();
+  const { computer: current, connectionStatus, client } = useComputerClient();
   const isCurrent = current?.publicKey === key;
   const offline =
     useOfflineComputers(computer === undefined || isCurrent ? [] : [computer])

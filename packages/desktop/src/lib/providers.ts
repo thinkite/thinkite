@@ -1,4 +1,4 @@
-import type { IntegrationInfo } from "@thinkite/oc-client";
+import type { IntegrationInfo } from "@thinkite/client";
 
 // The model providers one can use, worked out from the service's integration
 // list: pick a provider, paste its API key.

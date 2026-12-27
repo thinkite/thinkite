@@ -3,8 +3,8 @@ import {
   toolImages,
   toolOutput,
   toolSummary,
-} from "@thinkite/oc-client";
-import { useMessages, usePaging } from "@thinkite/oc-client/react";
+} from "@thinkite/client";
+import { useMessages, usePaging } from "@thinkite/client/react";
 import {
   BotIcon,
   FileTextIcon,
@@ -27,7 +27,7 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
 import { Diff, FileText, Output, Script } from "./Code";
 import { ImagePreview } from "./ImagePreview";
 import { Markdown } from "./Markdown";
@@ -189,13 +189,13 @@ export function Answers({ tool }: { tool: ToolPart }) {
 function SubagentSteps({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     // Its row first, so the store knows whose subagent it is.
-    void ocStore
+    void chatStore
       .loadSession(sessionId)
-      .then(() => ocStore.open(sessionId))
+      .then(() => chatStore.open(sessionId))
       .catch((err) => console.warn("[subagent] read failed:", err));
   }, [sessionId]);
-  const messages = useMessages(ocStore, sessionId);
-  const { hydrated } = usePaging(ocStore, sessionId);
+  const messages = useMessages(chatStore, sessionId);
+  const { hydrated } = usePaging(chatStore, sessionId);
   const rows = useMemo(() => rowsOf(messages, true), [messages]);
   if (!hydrated) return <Spinner />;
   return rows.map((row) => (

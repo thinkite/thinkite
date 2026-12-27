@@ -29,8 +29,8 @@ import {
   useThemePreference,
 } from "@/hooks/use-theme-preference";
 import { account, useAccount } from "@/lib/account-instance";
+import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { computerIcon } from "@/lib/computer-icon";
-import { statusColor, useDaemonClient } from "@/lib/daemon-client-context";
 import { clearLastUsedCwd } from "@/lib/last-used-cwd";
 import type { ThemePref } from "@/lib/theme-preference";
 
@@ -57,7 +57,7 @@ import type { ThemePref } from "@/lib/theme-preference";
  * up `/settings` (it scans bare-extension files only, no platform suffix).
  */
 export default function SettingsIndexScreen() {
-  const { computer: current, connectionStatus } = useDaemonClient();
+  const { computer: current, connectionStatus } = useComputerClient();
   const computers = useAccount((s) => s.computers) ?? [];
   const offline = useOfflineComputers(
     computers.filter((c) => c.publicKey !== current?.publicKey),

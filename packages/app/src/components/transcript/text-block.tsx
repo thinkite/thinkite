@@ -13,7 +13,7 @@ import { imageUri, type TextRenderBlock } from "@/lib/transcript-blocks";
  * See its header for the design.
  *
  * `streaming` comes from ChatPanel's derivation (last block && assistant
- * && turn running — there is no protocol-level settle signal; daemon
+ * && turn running — there is no protocol-level settle signal; computer
  * ignores content_block_stop). It gates two things downstream: remend
  * repair of unterminated inline syntax, and — performance-critical —
  * enriched's streamingAnimation, which must be FALSE for settled messages

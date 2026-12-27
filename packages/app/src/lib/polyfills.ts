@@ -3,7 +3,7 @@
  *
  * Import this FIRST in app/_layout.tsx (before anything else) so the
  * standards-based crypto globals exist before any consumer touches them —
- * `@noble/ed25519` identity key gen and oc-client's message ids.
+ * `@noble/ed25519` identity key gen and client's message ids.
  *
  * Why global rather than calling expo-crypto at each call site: those
  * call sites live inside libraries we don't control.

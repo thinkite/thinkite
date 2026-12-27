@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 import { prefs, updatePrefs } from "@/lib/prefs";
 import { queryClient } from "@/lib/query";
 import { messageOf, Row, Section } from "./parts";
@@ -47,8 +47,8 @@ const AUTO = "auto";
 
 async function loadShells() {
   const [shells, config] = await Promise.all([
-    ocClient.raw.config.shells(),
-    ocClient.raw.config.get(),
+    client.raw.config.shells(),
+    client.raw.config.get(),
   ]);
   let configured = AUTO;
   for (const entry of config)
@@ -77,7 +77,7 @@ function Shell() {
     const before = picked;
     setPicked(next);
     setProblem(null);
-    ocClient.raw.config
+    client.raw.config
       .update({ shell: next === AUTO ? null : next })
       .catch((err: unknown) => {
         setPicked(before);

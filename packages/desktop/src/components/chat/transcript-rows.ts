@@ -3,9 +3,9 @@ import {
   type SessionMessageInfo,
   toolDiffs,
   toolSummary,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 
-// The transcript's row model: opencode's messages turned into the rows the
+// The transcript's row model: the server's messages turned into the rows the
 // list renders. Kept apart from the view so it can be tested on recorded
 // transcripts.
 

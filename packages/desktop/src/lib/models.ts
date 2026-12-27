@@ -5,8 +5,8 @@ import {
   refOf,
   type ModelInfo,
   type ModelRef,
-} from "@thinkite/oc-client";
-import { ocClient } from "./oc";
+} from "@thinkite/client";
+import { client } from "./client";
 import { connectedOf } from "./providers";
 import { catalogKeys } from "./query";
 
@@ -27,8 +27,8 @@ export const modelsQuery = queryOptions({
   queryKey: catalogKeys.models,
   queryFn: async (): Promise<ModelList> => {
     const [providers, models] = await Promise.all([
-      ocClient.listProviders(),
-      ocClient.listModels(),
+      client.listProviders(),
+      client.listModels(),
     ]);
     return {
       providers: new Map(providers.map((p) => [p.id, p.name])),
@@ -54,7 +54,7 @@ export function useNeedsKey(): boolean | null | undefined {
   const models = useQuery(modelsQuery);
   const providers = useQuery({
     queryKey: catalogKeys.integrations,
-    queryFn: () => ocClient.listIntegrations(),
+    queryFn: () => client.listIntegrations(),
   });
   if (models.isPending || providers.isPending) return undefined;
   if (models.data === undefined || providers.data === undefined) return null;
@@ -73,7 +73,7 @@ export function useDefaultModel(directory: string | null): string | null {
   const { data } = useQuery({
     queryKey: catalogKeys.defaultModel(directory ?? ""),
     queryFn: async () => {
-      const m = await ocClient.defaultModel(directory as string);
+      const m = await client.defaultModel(directory as string);
       return m ? formatModelRef(m.providerID, m.id) : null;
     },
     enabled: directory !== null,

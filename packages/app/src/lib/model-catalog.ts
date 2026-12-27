@@ -4,7 +4,7 @@ import {
   providerRank,
   refOf,
   type ModelInfo,
-} from "@thinkite/oc-client";
+} from "@thinkite/client";
 
 // How the model picker lays out the catalog, after the desktop's
 // (packages/desktop/src/components/chat/ModelPicker.tsx): providers in opencode desktop's order, then by name; by default

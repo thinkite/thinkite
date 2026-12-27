@@ -7,7 +7,7 @@
 //
 // Dev:   bun run dev        (vite — the plugin builds this file, spawns
 //        Electron with VITE_DEV_SERVER_URL, and rebuild+restarts on main
-//        changes; NOTE: a main-file save bounces the daemon, deliberate
+//        changes; NOTE: a main-file save restarts the app, deliberate
 //        trade for the auto-restart loop)
 //        bun run dev:static (vite build + electron; no dev server —
 //        exercises the built dist)
@@ -19,7 +19,6 @@ import { hostname } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { resolveThinkiteHome, start as startDaemon } from "@thinkite/daemon";
 import {
   app,
   BrowserWindow,
@@ -41,6 +40,8 @@ import { computerKind } from "./computer-kind";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { keepsRunning, mayQuit, setKeepRunning } from "./quit";
 import { createRequestGuard } from "./request-guard";
+import { resolveThinkiteHome } from "./thinkite/home.ts";
+import { connectServer } from "./thinkite/index.ts";
 import {
   checkForUpdates,
   getUpdateInfo,
@@ -51,12 +52,12 @@ import {
 
 // ─── Single instance ────────────────────────────────────────────────────────
 // The port-conflict guard alone made a second launch die AFTER booting a
-// twin daemon; the lock stops it before any of that, and hands the gesture
+// twin; the lock stops it before any of that, and hands the gesture
 // to the running instance (which raises its window).
 if (!app.requestSingleInstanceLock()) {
   app.exit(0);
   // exit() tears the process down asynchronously — stop evaluating so the
-  // daemon/server boot below never starts in the doomed instance.
+  // boot below never starts in the doomed instance.
   await new Promise<never>(() => {});
 }
 app.on("second-instance", () => openMain());
@@ -89,13 +90,11 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 
 // ─── The server, and what this process gives it ─────────────────────────────
 // Thinkite's server does the work and outlives the app: sessions, and the
-// user's other devices when remote control is on. The daemon finds it or
+// user's other devices when remote control is on. `thinkite/` finds it or
 // starts it, and offers its sessions the browser tools.
 //
-// The daemon is external in the main bundle, resolved from node_modules at
-// runtime — a daemon rebuild needs no desktop re-bundle.
 // The agent's side of the browser panel: tools on the same tabs, handed to
-// the daemon here and joined to the relay once the server below exists.
+// the server here and joined to the relay once the server below exists.
 const agentBrowser = new AgentBrowser({
   ownHosts: [
     `127.0.0.1:${PORT}`,
@@ -109,7 +108,7 @@ const agentBrowser = new AgentBrowser({
   showActionsMs: process.env.THINKITE_BROWSER_CURSOR === "0" ? 0 : 400,
   log: (message) => console.log(`[browser] ${message}`),
 });
-const daemon = startDaemon({
+const link = connectServer({
   tools: browserTools(agentBrowser),
   // In development the one built in packages/server.
   server: app.isPackaged
@@ -117,7 +116,7 @@ const daemon = startDaemon({
     : join(app.getAppPath(), "../server/target/release/thinkite"),
 });
 // Opening the app starts the server; the window's first reads wait on it.
-daemon.opencode().catch((e: unknown) => {
+link.server().catch((e: unknown) => {
   console.warn(`[desktop] the server didn't start: ${e}`);
 });
 
@@ -132,7 +131,7 @@ const account = createAccount({
   serviceUrl:
     process.env.THINKITE_ACCOUNT_URL ??
     (app.isPackaged ? "https://account.thinkite.dev" : "http://localhost:8787"),
-  host: daemon.remoteControl,
+  host: link.remoteControl,
   vault: {
     seal: async (text) =>
       (await safeStorage.encryptStringAsync(text)).toString("base64"),
@@ -323,7 +322,7 @@ const server = createServer(async (req, res) => {
     // Asking starts it if it doesn't run.
     if (url.pathname === "/api/server") {
       try {
-        const { baseUrl, password } = await daemon.opencode();
+        const { baseUrl, password } = await link.server();
         res.writeHead(200, {
           "content-type": "application/json",
           "cache-control": "no-store",
@@ -561,7 +560,7 @@ function setupTray(): void {
 }
 
 // ─── Lifecycle: tray-resident ───────────────────────────────────────────────
-// Closing every window keeps the app (and daemon) alive in the tray/dock —
+// Closing every window keeps the app alive in the tray/dock —
 // the electrobun `exitOnLastWindowClosed:false` semantics, natively.
 // Registering the (no-op) handler is what overrides Electron's default
 // quit-on-last-window.
@@ -596,7 +595,7 @@ async function quitByHand(): Promise<void> {
   }
   if (!keepsRunning()) {
     mainWin?.hide();
-    await daemon.stopWithServer().catch((e: unknown) => {
+    await link.stopWithServer().catch((e: unknown) => {
       console.warn("[desktop] the server didn't stop:", e);
     });
   }
@@ -606,13 +605,13 @@ function leave(): void {
   account.stop();
   void agentBrowser.close();
   browser.close();
-  daemon.stop();
+  link.stop();
   app.exit(0);
 }
 // NOT `await app.whenReady()`: with an ESM entry Electron delays `ready`
 // until the module's top-level evaluation (including every await above)
 // finishes — a top-level await on whenReady is therefore a DEADLOCK (the
-// daemon and server booted, no window ever appeared). The .then() lets
+// server booted, no window ever appeared). The .then() lets
 // evaluation complete; ready fires right after.
 void app.whenReady().then(() => {
   // Not earlier: Electron would put its own handlers over these, which quit
@@ -623,7 +622,7 @@ void app.whenReady().then(() => {
   powerMonitor.on("shutdown", () => {
     isLoggingOut = true;
   });
-  // Here and not with the daemon: safeStorage needs the app ready.
+  // Here and not with the server: safeStorage needs the app ready.
   void account.start().catch((e: unknown) => {
     console.error("[desktop] account:", e);
   });

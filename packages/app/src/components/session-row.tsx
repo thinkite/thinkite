@@ -11,9 +11,9 @@ import { Text, View } from "react-native";
 // cleanly. It takes no `className`, and the long-press menu leaves a fill of
 // its own out of the lifted picture, so the View inside it has the styles.
 import { Pressable } from "react-native-gesture-handler";
-import type { OcSessionRow as SessionRowData } from "@/hooks/use-sessions";
+import type { SessionListRow as SessionRowData } from "@/hooks/use-sessions";
+import { getClient } from "@/lib/client";
 import { useDrawerUI } from "@/lib/drawer-ui";
-import { getOcClient } from "@/lib/oc";
 
 export interface SessionRowProps {
   session: SessionRowData;
@@ -45,7 +45,7 @@ const ICON_SIZE = 16;
 const ROW_HEIGHT = 44;
 
 /**
- * One row in the day-sectioned opencode session list. Aligned with Claude
+ * One row in the day-sectioned session list. Aligned with Claude
  * Desktop: a leading status indicator + the title on a single line. NO
  * model, NO per-row timestamp (the day section header owns time context),
  * NO cwd (the detail screen's git-status bar owns project context).
@@ -81,7 +81,7 @@ export function SessionRow({ session, onPress }: SessionRowProps) {
 
   // The session.deleted bus event removes the row.
   const onDelete = () => {
-    void getOcClient()
+    void getClient()
       .deleteSession(session.id)
       .catch((err) => {
         console.warn("[session-row] delete failed:", err);

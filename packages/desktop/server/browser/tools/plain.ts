@@ -1,4 +1,4 @@
-// The browser tools as opencode sees them: `thinkite_browser_<name>`, called
+// The browser tools as the server sees them: `thinkite_browser_<name>`, called
 // in Code Mode as `tools.thinkite.browser_<name>(…)`. One small tool per
 // action, on the tabs of the user's own browser that Thinkite holds
 // (./agent-browser.ts).
@@ -11,11 +11,11 @@
 // - A tool that changes the page answers with what changed (a diff against
 //   the last snapshot, or a snapshot of the new page after a navigation),
 //   never with the whole page.
-// - The table is the same whether or not a browser is connected: opencode
+// - The table is the same whether or not a browser is connected: the server
 //   compares a session's tools turn to turn. A call with no browser says so.
 
-import type { AgentTool } from "@thinkite/daemon";
 import type { Locator, Page } from "playwright-core";
+import type { AgentTool } from "../../thinkite/mcp-connection.ts";
 import type { AgentBrowser, Handler, SnapshotRequest } from "./agent-browser";
 import { DEFAULT_MAX_LINES, MAX_MAX_LINES } from "./snapshot";
 
@@ -772,7 +772,7 @@ const HANDLERS: Record<string, Handler> = {
   },
 };
 
-/** The tools for the daemon's tool table (`DaemonOptions.extraTools`). */
+/** The tools as `connectServer` takes them (`ServerLinkOptions.tools`). */
 export function browserTools(browser: AgentBrowser): AgentTool[] {
   return DEFINITIONS.map((definition) => {
     const handler = HANDLERS[definition.name];

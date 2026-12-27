@@ -1,6 +1,6 @@
 import { MenuView } from "@expo/ui/community/menu";
-import { type ModelRef, variantLabel } from "@thinkite/oc-client";
-import { useIsRunning } from "@thinkite/oc-client/react";
+import { type ModelRef, variantLabel } from "@thinkite/client";
+import { useIsRunning } from "@thinkite/client/react";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -19,8 +19,8 @@ import {
   useContextUsage,
   useModelChoice,
 } from "@/hooks/use-model-choice";
-import { statusColor, useDaemonClient } from "@/lib/daemon-client-context";
-import { getOcClient, ocStore } from "@/lib/oc";
+import { getClient, chatStore } from "@/lib/client";
+import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { Image } from "@/lib/styled";
 import type { ImageAttachment } from "@/lib/transcript-blocks";
 import { ComposerGlass } from "./composer-glass";
@@ -105,7 +105,7 @@ async function compressToAttachment(
  * pill row + text input + action row (plus + model chip | spacer | send).
  *
  * Self-sourcing: pass `sessionID` and InputBar derives the model picker,
- * the context meter and the running state from the oc-client store (or a
+ * the context meter and the running state from the client store (or a
  * local draft model when `sessionID` is null = new-session), and owns
  * interrupt. The ONLY other prop is `onSend` — the screen-specific "what
  * does sending mean here" action (new-session: createSession + navigate;
@@ -148,7 +148,7 @@ export function InputBar({
     model: ModelRef | null,
   ) => void;
 }) {
-  const { connectionStatus } = useDaemonClient();
+  const { connectionStatus } = useComputerClient();
   // Write gate: only an established tunnel (online) accepts sends /
   // interrupts. connecting / offline / error all gate. Disabling the
   // affordance here is the primary prevention — no optimistic bubble, no
@@ -161,7 +161,7 @@ export function InputBar({
   // What the composer runs on (hooks/use-model-choice): a session's model,
   // or the new session's draft. The chip opens the model-picker sheet,
   // which picks through the same hook.
-  const isRunning = useIsRunning(ocStore, sessionID);
+  const isRunning = useIsRunning(chatStore, sessionID);
   const { info, model, variant, isPicked } = useModelChoice(
     sessionID,
     directory,
@@ -253,7 +253,7 @@ export function InputBar({
     if (!canSend) {
       // Empty composer during a turn = the stop button.
       if (isRunning && sessionID) {
-        getOcClient()
+        getClient()
           .interrupt(sessionID)
           .catch((err: unknown) => {
             console.error("interrupt failed", err);

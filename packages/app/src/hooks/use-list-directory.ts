@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useDaemonClient } from "@/lib/daemon-client-context";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 /**
  * One level of directory listing for the cwd picker. Folders only by
@@ -16,7 +16,7 @@ import { useDaemonClient } from "@/lib/daemon-client-context";
  * a loading placeholder during that window.
  */
 export function useListDirectory(path: string | undefined) {
-  const { client } = useDaemonClient();
+  const { client } = useComputerClient();
   return useQuery({
     queryKey: ["listDirectory", path],
     queryFn: () => {

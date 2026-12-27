@@ -2,7 +2,7 @@ import { Host, Icon } from "@expo/ui";
 import { Linking, PlatformColor, Pressable, Text, View } from "react-native";
 import { CtaButton } from "@/components/cta-button";
 import { account } from "@/lib/account-instance";
-import { useDaemonClient } from "@/lib/daemon-client-context";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 // Website redirect, not a hardcoded App Store id — the site can point at
 // TestFlight today and the store listing later without an app release.
@@ -19,20 +19,20 @@ const IOS_UPDATE_URL = "https://thinkite.dev/ios";
  *   - `"app"`    → this app is too old. Primary = open the update page
  *     (the one direction we can never self-heal — iOS apps can't update
  *     themselves). Conceptually this branch is the screen's terminal
- *     identity: in a multi-daemon future, the `"daemon"` branch leaves
- *     the route gate (per-daemon badge + daemon self-update) and this
+ *     identity: in a multi-computer future, the `"computer"` branch leaves
+ *     the route gate (per-computer badge + computer self-update) and this
  *     route narrows to the app-outdated force-update screen.
- *   - `"daemon"` → the Mac app is too old. Primary = Try Again, for
+ *   - `"computer"` → the Mac app is too old. Primary = Try Again, for
  *     after the user updates the Mac side (menu bar → Check for
  *     updates). Becomes a transient "Mac is updating…" state once
- *     daemon self-update-on-mismatch lands.
- *   - `"unknown"` → no usable daemon version (shouldn't happen against
- *     a real daemon) — neutral both-sides copy, Retry.
+ *     computer self-update-on-mismatch lands.
+ *   - `"unknown"` → no usable computer version (shouldn't happen against
+ *     a real computer) — neutral both-sides copy, Retry.
  *
  * RN owns layout/text/theming; only the buttons are `@expo/ui`.
  */
 export default function UpdateRequiredRoute() {
-  const { protocolError, computer, isLoading, reset } = useDaemonClient();
+  const { protocolError, computer, isLoading, reset } = useComputerClient();
 
   // Guard-unmount race: the route can render one frame after a successful
   // retry cleared the error. Render nothing; the gate is about to flip.
@@ -65,11 +65,11 @@ export default function UpdateRequiredRoute() {
             versions. Useful in a bug report screenshot. */}
         <Text className="mt-3 text-xs text-gray-400 dark:text-gray-500">
           App protocol {protocolError.appProtocolVersion} · Mac protocol{" "}
-          {protocolError.daemonProtocolVersion ?? "unknown"}
+          {protocolError.computerProtocolVersion ?? "unknown"}
         </Text>
       </View>
 
-      {side === "daemon" ? (
+      {side === "computer" ? (
         <Text className="mb-3 text-sm text-gray-500 dark:text-gray-400 text-center">
           On your Mac: Thinkite menu → Check for updates.
         </Text>

@@ -21,7 +21,6 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
-import type { RemoteControl } from "@thinkite/daemon";
 import {
   type AccountApiError,
   type ComputerKind,
@@ -30,6 +29,7 @@ import {
   type RegisterComputerRequest,
   thinkiteUserAgent,
 } from "@thinkite/protocol";
+import type { RemoteControl } from "./thinkite/remote-control.ts";
 
 /** What can go wrong, for the window to put into words. */
 export type AccountErrorCode =

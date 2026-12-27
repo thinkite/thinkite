@@ -1,28 +1,28 @@
-import { isSessionNotFoundError } from "@thinkite/oc-client";
+import { isSessionNotFoundError } from "@thinkite/client";
 import {
   useConnectionStatus,
   useMessages,
   usePaging,
   useSession,
-} from "@thinkite/oc-client/react";
+} from "@thinkite/client/react";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { DrawerCover } from "@/components/drawer-cover";
 import { ChatPanel } from "@/components/transcript/chat-panel";
 import { TranscriptLoading } from "@/components/transcript/transcript-loading";
+import { getClient, chatStore } from "@/lib/client";
 import { useDrawerUI, useScreenTitle } from "@/lib/drawer-ui";
-import { getOcClient, ocStore } from "@/lib/oc";
 import { flattenToBlocks } from "@/lib/transcript-blocks";
 
 /**
- * Detail route. Renders the opencode transcript flattened into per-part
+ * Detail route. Renders the transcript flattened into per-part
  * rows (text + tool).
  *
  * Route: /session/<sessionID>
- *  - sessionID: path slug — the opencode `ses_*` id
+ *  - sessionID: path slug — the `ses_*` id
  *  - header title comes from the session in the store, NOT a route param —
- *    so it stays correct as opencode's title lands; falls back to
+ *    so it stays correct as the server's title lands; falls back to
  *    "Session" until the list has it (e.g. cold deeplink)
  *
  * This screen opens the transcript in the store (newest page, then live
@@ -44,12 +44,12 @@ export default function SessionDetailScreen() {
   }>();
 
   useEffect(() => {
-    void ocStore.open(sessionID);
+    void chatStore.open(sessionID);
   }, [sessionID]);
-  const session = useSession(ocStore, sessionID);
-  // The daemon serves its tools where a client watches: the next turn's.
-  const messages = useMessages(ocStore, sessionID);
-  const { hydrated } = usePaging(ocStore, sessionID);
+  const session = useSession(chatStore, sessionID);
+  // The computer serves its tools where a client watches: the next turn's.
+  const messages = useMessages(chatStore, sessionID);
+  const { hydrated } = usePaging(chatStore, sessionID);
 
   // The session can leave the store while the screen is open: deleted here
   // (the sidebar's Delete doesn't navigate) or elsewhere (opencode desktop,
@@ -59,16 +59,16 @@ export default function SessionDetailScreen() {
   // the screen into SessionNotFound. A service that can't be reached leaves
   // the screen as it is, to ask again once the connection is back.
   const gone = session === undefined;
-  const connected = useConnectionStatus(ocStore) === "ready";
+  const connected = useConnectionStatus(chatStore) === "ready";
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     if (!gone || !connected) return;
     let live = true;
-    getOcClient()
+    getClient()
       .getSession(sessionID)
       .then(
         () => {
-          if (live) void ocStore.loadSession(sessionID);
+          if (live) void chatStore.loadSession(sessionID);
         },
         (err: unknown) => {
           if (!live) return;

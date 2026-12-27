@@ -1,15 +1,15 @@
-import { useConnectionStatus } from "@thinkite/oc-client/react";
+import { useConnectionStatus } from "@thinkite/client/react";
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
 import { server } from "@/lib/server";
 
 /** The server while it can't be reached; nothing once it can. The store
  *  keeps looking for it, so a server that was started shows up by itself. */
 export function ServerStatus() {
-  const status = useConnectionStatus(ocStore);
+  const status = useConnectionStatus(chatStore);
   const [starting, setStarting] = useState(false);
   if (status === "ready") return null;
   const down = status === "error" && !starting;

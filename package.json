@@ -9,9 +9,8 @@
       "packages/desktop",
       "packages/app",
       "packages/account",
-      "packages/daemon",
       "packages/protocol",
-      "packages/oc-client",
+      "packages/client",
       "packages/website"
     ],
     "catalog": {
@@ -31,7 +30,7 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "typecheck": "vp run -F './packages/*' typecheck",
-    "build": "vp run -F '@thinkite/daemon...' build",
+    "build": "vp run -F '@thinkite/protocol' build",
     "lint": "vp check",
     "format": "vp check --fix"
   },

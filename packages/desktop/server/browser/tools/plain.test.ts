@@ -27,7 +27,7 @@ describe("browser tools", () => {
     ]);
   });
 
-  // opencode's Code Mode catalog shows only the first line of a description,
+  // The Code Mode catalog shows only the first line of a description,
   // cut at 120 characters.
   it.each(tools.map((t) => [t.name, t.description.split("\n")[0] ?? ""]))(
     "%s keeps its first line under 120 characters",

@@ -21,7 +21,7 @@ const TITLE_MAX_WIDTH = 240;
 
 /**
  * cwd picker page — single screen reused at every folder level via the
- * `?path=…` query param. Root (no param) defaults to the daemon-reported
+ * `?path=…` query param. Root (no param) defaults to the computer-reported
  * home directory.
  *
  * Toolbar layout mirrors mobile Safari's bottom UIToolbar:

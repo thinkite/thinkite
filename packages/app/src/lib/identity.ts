@@ -26,7 +26,7 @@ export interface ClientIdentity {
   /**
    * The raw 32-byte ed25519 seed — doubles as the iroh secret key, so
    * the iroh wire's EndpointId IS `publicKeyB64`, the key a connect
-   * credential is issued to (mirrors the daemon-side `seedFromPrivateKey`
+   * credential is issued to (mirrors the computer-side `seedFromPrivateKey`
    * derivation).
    */
   privateKeySeed: Uint8Array;

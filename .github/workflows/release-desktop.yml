@@ -150,7 +150,7 @@ jobs:
           PUBLISH_FLAG: ${{ github.ref_type == 'tag' && 'always' || 'never' }}
         working-directory: packages/desktop
         run: |
-          bunx vp run -F '@thinkite/daemon...' build
+          bunx vp run -F '@thinkite/protocol' build
           bunx vp build
           bunx electron-builder --mac --arm64 --publish "$PUBLISH_FLAG"
 

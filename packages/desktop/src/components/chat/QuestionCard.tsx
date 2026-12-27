@@ -1,5 +1,5 @@
-import type { FormAnswer } from "@thinkite/oc-client";
-import { type useForms, useReplying } from "@thinkite/oc-client/react";
+import type { FormAnswer } from "@thinkite/client";
+import { type useForms, useReplying } from "@thinkite/client/react";
 import { ChevronLeftIcon, ExternalLinkIcon } from "lucide-react";
 import { type MouseEvent, useRef, useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
@@ -17,7 +17,7 @@ import {
   QuestionnaireSubmit,
   QuestionnaireTitle,
 } from "@/components/ui/questionnaire";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
 
 type FormInfo = ReturnType<typeof useForms>[number];
 type Field = FormInfo["fields"][number];
@@ -68,7 +68,7 @@ export function QuestionCard({ form }: { form: FormInfo }) {
   const [current, setCurrent] = useState(names[0] ?? "");
   const [answered, setAnswered] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
-  const isReplying = useReplying(ocStore, form.id);
+  const isReplying = useReplying(chatStore, form.id);
   const element = useRef<HTMLFormElement>(null);
 
   const settle = (reply: Promise<void>) => {
@@ -117,8 +117,8 @@ export function QuestionCard({ form }: { form: FormInfo }) {
           );
           settle(
             isRefused
-              ? ocStore.cancelForm(form)
-              : ocStore.replyForm(form, answer),
+              ? chatStore.cancelForm(form)
+              : chatStore.replyForm(form, answer),
           );
         }}
       >
@@ -213,7 +213,7 @@ export function QuestionCard({ form }: { form: FormInfo }) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => settle(ocStore.cancelForm(form))}
+                      onClick={() => settle(chatStore.cancelForm(form))}
                     >
                       Cancel
                     </Button>

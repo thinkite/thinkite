@@ -153,7 +153,7 @@ export function ToolCallSheetProvider({ children }: { children: ReactNode }) {
   const awaitingOpen = useRef(false); // tool open waits on first paint
   const awaitingDiffPaint = useRef(false); // gitDiff reveal waits on paint
 
-  // The folder's diff (opencode's vcs.diff) via react-query, fetched only while
+  // The folder's diff (the server's vcs.diff) via react-query, fetched only while
   // the git-diff sheet is open. structuralSharing keeps `data` referentially
   // stable across byte-identical refetches → the effect below no-ops (no
   // re-tokenize). useGitStatus invalidates it on git changes.

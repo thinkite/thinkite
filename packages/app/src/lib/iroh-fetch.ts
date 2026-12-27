@@ -5,7 +5,7 @@ import type {
 } from "react-native-iroh-ffi";
 
 /**
- * `fetch` over the daemon's iroh HTTP tunnel (`thinkite/http/1`, stage 3a):
+ * `fetch` over the computer's iroh HTTP tunnel (`thinkite/http/1`, stage 3a):
  * one bi-stream per request carrying a plain HTTP/1.1 exchange. Shaped as a
  * real `fetch` so `@opencode-ai/sdk`'s client — and its SSE parser —
  * run unchanged: the SDK builds `new Request(url, init)`, hands it to us,
@@ -14,7 +14,7 @@ import type {
  *
  * The baseUrl is a placeholder origin (`http://daemon.iroh`); only the path
  * (+ query) is written on the wire. Credentials never cross the tunnel —
- * the daemon injects its own Basic auth toward opencode.
+ * the server there needs no other sign-in.
  *
  * Ported from the spike (`spike/iroh-http-client:packages/app/src/lib/
  * iroh-http.ts`), reshaped around a streaming body instead of a buffered
@@ -23,7 +23,7 @@ import type {
 
 export interface IrohFetchOptions {
   /**
-   * Open one fresh bi-stream to the daemon's `thinkite/http/1` endpoint.
+   * Open one fresh bi-stream to the computer's `thinkite/http/1` endpoint.
    * `iroh-wire.ts` owns the shared QUIC connection and reuses it across
    * requests; errors thrown here surface to the caller as `fetch`'s
    * network `TypeError`.
@@ -281,7 +281,7 @@ export function createIrohFetch({
     };
     const finishQuietly = (): void => {
       // Do NOT finish() before the response is consumed: a half-closed
-      // stream reads as a closed socket to some HTTP servers (the daemon's
+      // stream reads as a closed socket to some HTTP servers (the computer's
       // proxy sets httpAllowHalfOpen precisely because of this).
       send.finish().catch(() => {});
       recv.stop(0n).catch(() => {});

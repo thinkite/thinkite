@@ -18,7 +18,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 import { chooseFolder, projectName } from "@/lib/projects";
 import { vcsKeys } from "@/lib/query";
 
@@ -127,7 +127,7 @@ function ProjectPicker({
 function BranchButton({ directory }: { directory: string }) {
   const { data } = useQuery({
     queryKey: vcsKeys.info(directory),
-    queryFn: () => ocClient.vcs(directory),
+    queryFn: () => client.vcs(directory),
   });
   // `git rev-parse --abbrev-ref` says `heads/x` when a tag is named x too.
   const branch = data?.branch.current?.replace(/^heads\//, "");

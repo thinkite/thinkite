@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { parseModelRef } from "@thinkite/oc-client";
-import { useLastUsedModel } from "@thinkite/oc-client/react";
+import { parseModelRef } from "@thinkite/client";
+import { useLastUsedModel } from "@thinkite/client/react";
 import { useEffect, useState } from "react";
 import { Composer } from "@/components/chat/Composer";
 import type { Draft } from "@/components/chat/composer-parts";
@@ -15,9 +15,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { chatStore } from "@/lib/client";
 import { draftTaken, handDraft, handedDrafts, NEW_CHAT } from "@/lib/drafts";
 import { useDefaultModel } from "@/lib/models";
-import { ocStore } from "@/lib/oc";
 import { useProject } from "@/lib/projects";
 
 // The page that starts a chat. Nothing exists on the service until the first
@@ -39,8 +39,8 @@ function NewChat() {
     model: string;
     variant: string;
   } | null>(null);
-  const lastUsed = useLastUsedModel(ocStore);
-  const lastVariant = useSelector(ocStore.lastUsedModel, (m) => m?.variant);
+  const lastUsed = useLastUsedModel(chatStore);
+  const lastVariant = useSelector(chatStore.lastUsedModel, (m) => m?.variant);
   const defaultModel = useDefaultModel(lastUsed === null ? directory : null);
   const model = picked?.model ?? lastUsed ?? defaultModel;
   const variant =
@@ -67,7 +67,7 @@ function NewChat() {
     if (directory === null) return;
     setError(null);
     project.pick(directory);
-    const session = await ocStore.createSession({
+    const session = await chatStore.createSession({
       directory,
       ...(picked !== null
         ? {
@@ -108,10 +108,10 @@ function NewChat() {
         draft={draft}
         error={error}
         onSend={(text, parts, { draft }) =>
-          start((id) => ocStore.prompt(id, text, parts), draft)
+          start((id) => chatStore.prompt(id, text, parts), draft)
         }
         onCommand={(name, args, parts, { draft }) =>
-          start((id) => ocStore.command(id, name, args, parts), draft)
+          start((id) => chatStore.command(id, name, args, parts), draft)
         }
       >
         <ProjectTray

@@ -8,7 +8,7 @@ on:
     branches: [main]
     paths: &paths
       - "packages/server/**"
-      - "packages/daemon/**"
+      - "packages/desktop/server/thinkite/**"
       - "packages/account/**"
       - "packages/desktop/server/account*"
       - ".github/workflows/server.yml"
@@ -100,5 +100,5 @@ jobs:
         env:
           THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/debug/thinkite
         run: |
-          bunx vp run -F '@thinkite/daemon...' build
+          bunx vp run -F '@thinkite/protocol' build
           bun run --cwd packages/account test:db

@@ -7,7 +7,7 @@ import {
 
 /**
  * Byte-layer seam between `Transport` (the RPC/frame layer in
- * daemon-client.ts) and a concrete transport — today only
+ * computer-client.ts) and a concrete transport — today only
  * `iroh-wire.ts` (QUIC bi-stream, length-prefix framing), but the seam
  * stays: both sides of the interface deal in whole, parsed protocol
  * frames, so the RPC layer above is transport-blind and future wires
@@ -65,25 +65,25 @@ export interface WireTransport {
 }
 
 /**
- * Wire-version mismatch between app and daemon (each side's frames
+ * Wire-version mismatch between app and computer (each side's frames
  * carry its PROTOCOL_VERSION, so `outdatedSide` names the stale one).
  *
- * Unlike a transient unreachable-daemon failure, this is TERMINAL: no
- * amount of retrying changes the version check. `DaemonClientProvider`
+ * Unlike a transient unreachable-computer failure, this is TERMINAL: no
+ * amount of retrying changes the version check. `ComputerClientProvider`
  * routes it to a terminal `error` state and stops the auto-reconnect
  * loop (the user re-attempts via `reset()` after updating).
  */
 export class IncompatibleProtocolError extends Error {
   readonly appProtocolVersion = PROTOCOL_VERSION;
-  readonly daemonProtocolVersion: string | null;
-  /** Which side is too old. `"daemon"` → update the Mac app, `"app"` →
-   *  update this app, `"unknown"` → no usable daemon version, update both. */
-  readonly outdatedSide: "app" | "daemon" | "unknown";
-  constructor(daemonProtocolVersion: string | null = null) {
+  readonly computerProtocolVersion: string | null;
+  /** Which side is too old. `"computer"` → update the Mac app, `"app"` →
+   *  update this app, `"unknown"` → no usable computer version, update both. */
+  readonly outdatedSide: "app" | "computer" | "unknown";
+  constructor(computerProtocolVersion: string | null = null) {
     const side =
-      daemonProtocolVersion === null
+      computerProtocolVersion === null
         ? null
-        : outdatedSide(daemonProtocolVersion);
+        : outdatedSide(computerProtocolVersion);
     super(
       side === "remote"
         ? "The Mac app is out of date. Update Thinkite on your Mac, then try again."
@@ -92,9 +92,9 @@ export class IncompatibleProtocolError extends Error {
           : "Thinkite is out of date. Update both the iPhone app and the Mac app to the latest version, then try again.",
     );
     this.name = "IncompatibleProtocolError";
-    this.daemonProtocolVersion = daemonProtocolVersion;
+    this.computerProtocolVersion = computerProtocolVersion;
     this.outdatedSide =
-      side === "remote" ? "daemon" : side === "local" ? "app" : "unknown";
+      side === "remote" ? "computer" : side === "local" ? "app" : "unknown";
   }
 }
 
@@ -113,7 +113,7 @@ export class CredentialRefusedError extends Error {
 /**
  * The opening handshake, shared by every transport: send `hello` with the
  * connect credential, resolve on a compatible `server_info`, reject on the
- * daemon's `incompatible_protocol` error (or an incompatible server_info —
+ * computer's `incompatible_protocol` error (or an incompatible server_info —
  * defense in depth against asymmetric compat-rule drift), a refused
  * credential, transport close, or the deadline.
  *
@@ -158,12 +158,12 @@ export function helloHandshake(
         return;
       }
       if (frame.type === "error" && frame.code === "incompatible_protocol") {
-        // Keep the daemon's diagnostic text (which version it wanted,
+        // Keep the computer's diagnostic text (which version it wanted,
         // which we sent) in a console.warn for debugging; user-facing
         // copy comes from IncompatibleProtocolError.
         if (frame.message) {
           console.warn(
-            `daemon reported incompatible_protocol: ${frame.message}`,
+            `computer reported incompatible_protocol: ${frame.message}`,
           );
         }
         finish(() =>

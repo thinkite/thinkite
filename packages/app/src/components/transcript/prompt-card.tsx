@@ -1,9 +1,5 @@
-import type { FormAnswer } from "@thinkite/oc-client";
-import {
-  useForms,
-  usePermissions,
-  useReplying,
-} from "@thinkite/oc-client/react";
+import type { FormAnswer } from "@thinkite/client";
+import { useForms, usePermissions, useReplying } from "@thinkite/client/react";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useState } from "react";
 import {
@@ -15,7 +11,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
 import { ComposerGlass } from "./composer-glass";
 
 // Permission requests and questions (opencode "forms") for the open session.
@@ -44,12 +40,12 @@ function report(err: unknown) {
 const ACCENT = "#007aff";
 
 function PermissionCard({ request }: { request: PermissionRequest }) {
-  const busy = useReplying(ocStore, request.id);
+  const busy = useReplying(chatStore, request.id);
   const [instead, setInstead] = useState("");
   const scheme = useColorScheme();
   const reply = (decision: "once" | "always" | "reject") => {
     const message = decision === "reject" ? instead.trim() : "";
-    ocStore
+    chatStore
       .replyPermission(request, decision, message === "" ? undefined : message)
       .catch(report);
   };
@@ -171,7 +167,7 @@ const isAnswered = (value: Value | undefined) =>
   !(Array.isArray(value) && value.length === 0);
 
 function FormCard({ form }: { form: FormInfo }) {
-  const busy = useReplying(ocStore, form.id);
+  const busy = useReplying(chatStore, form.id);
   const [answer, setAnswer] = useState<FormAnswer>(() =>
     initialAnswer(form.fields),
   );
@@ -206,7 +202,7 @@ function FormCard({ form }: { form: FormInfo }) {
   const type = (key: string, text: string) =>
     setTyped((prev) => ({ ...prev, [key]: text }));
   const submit = () => {
-    if (canSubmit) ocStore.replyForm(form, answer).catch(report);
+    if (canSubmit) chatStore.replyForm(form, answer).catch(report);
   };
 
   return (
@@ -219,7 +215,7 @@ function FormCard({ form }: { form: FormInfo }) {
           {heading}
         </Text>
         <Pressable
-          onPress={() => ocStore.cancelForm(form).catch(report)}
+          onPress={() => chatStore.cancelForm(form).catch(report)}
           disabled={busy}
           hitSlop={8}
           accessibilityRole="button"
@@ -580,8 +576,8 @@ function CustomRow({
  * they arrive. Keyed by id so a new request starts with fresh state.
  */
 export function usePendingPrompt(sessionID: string | null): ReactNode | null {
-  const permissions = usePermissions(ocStore, sessionID);
-  const forms = useForms(ocStore, sessionID);
+  const permissions = usePermissions(chatStore, sessionID);
+  const forms = useForms(chatStore, sessionID);
   const permission = permissions[0];
   const form = forms[0];
   if (permission === undefined && form === undefined) return null;

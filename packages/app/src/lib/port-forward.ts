@@ -7,14 +7,14 @@ import {
   type TcpForwarderLike,
 } from "react-native-iroh-ffi/extras";
 import { base64UrlToBytes } from "./base64";
-import { useDaemonClient } from "./daemon-client-context";
+import { useComputerClient } from "./computer-client-context";
 import { loadOrCreateIdentity } from "./identity";
 import { getEndpoint } from "./iroh-wire";
 import { settlePort } from "./port-wait";
 
 // The Mac's dev servers on the phone's own localhost . While the app
 // is in the foreground, the port of every server the agent shows to the user
-// (the daemon's forward-port list) gets a listener on
+// (the computer's forward-port list) gets a listener on
 // 127.0.0.1:<same port>, tunnelled over thinkite/tcp/1 to that port on the
 // Mac: a page's origin stays `localhost:<port>`, and it reaches its API on
 // another port the same way. The listeners ride the app's one iroh
@@ -26,7 +26,7 @@ import { settlePort } from "./port-wait";
 // forward-tcp spike.
 
 export interface ForwardState {
-  /** The daemon's list, as last heard (kept while in the background). */
+  /** The computer's list, as last heard (kept while in the background). */
   ports: readonly ForwardPort[];
   /** Ports with a listener up now. */
   listening: ReadonlySet<number>;
@@ -86,17 +86,17 @@ const toBuf = (bytes: Uint8Array): ArrayBuffer =>
 const ALPN = toBuf(Uint8Array.from(IROH_TCP_ALPN, (c) => c.charCodeAt(0)));
 
 /**
- * Headless: keeps the listeners in step with the daemon's forward-port
- * list while the app is in the foreground and the daemon is online.
- * Mounted once, inside the DaemonClientProvider.
+ * Headless: keeps the listeners in step with the computer's forward-port
+ * list while the app is in the foreground and the computer is online.
+ * Mounted once, inside the ComputerClientProvider.
  */
 export function PortForwarder(): null {
-  const { client, connectionStatus, computer } = useDaemonClient();
-  const daemonKey = computer?.publicKey;
-  const online = connectionStatus === "online" && daemonKey !== undefined;
+  const { client, connectionStatus, computer } = useComputerClient();
+  const computerKey = computer?.publicKey;
+  const online = connectionStatus === "online" && computerKey !== undefined;
 
   useEffect(() => {
-    if (!online || daemonKey === undefined) return;
+    if (!online || computerKey === undefined) return;
     let alive = true;
     let foreground = AppState.currentState !== "background";
     let wanted: readonly ForwardPort[] = state.ports;
@@ -123,7 +123,7 @@ export function PortForwarder(): null {
         if (toOpen.length > 0) {
           const endpoint = await getEndpoint(await loadOrCreateIdentity());
           const remote = new EndpointAddr(
-            EndpointId.fromBytes(toBuf(base64UrlToBytes(daemonKey))),
+            EndpointId.fromBytes(toBuf(base64UrlToBytes(computerKey))),
             undefined,
             [],
           );
@@ -150,8 +150,8 @@ export function PortForwarder(): null {
       });
     };
 
-    // The list comes from the daemon only while in the foreground: the
-    // subscription is also what keeps the daemon looking up ports.
+    // The list comes from the computer only while in the foreground: the
+    // subscription is also what keeps the computer looking up ports.
     const follow = async () => {
       if (!alive || !foreground || unsubscribe !== null) return;
       try {
@@ -204,7 +204,7 @@ export function PortForwarder(): null {
       unfollow();
       reconcile();
     };
-  }, [client, online, daemonKey]);
+  }, [client, online, computerKey]);
 
   return null;
 }

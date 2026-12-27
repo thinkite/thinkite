@@ -1,15 +1,15 @@
 import { useSelector } from "@tanstack/react-store";
 import {
-  useSessions as useOcSessions,
+  useSessions as useStoreSessions,
   useRunning,
   useWaiting,
-} from "@thinkite/oc-client/react";
+} from "@thinkite/client/react";
 import { useMemo } from "react";
-import { useDaemonClient } from "@/lib/daemon-client-context";
-import { ocStore } from "@/lib/oc";
+import { chatStore } from "@/lib/client";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 /** What a session list row shows. */
-export interface OcSessionRow {
+export interface SessionListRow {
   id: string;
   title: string;
   directory: string;
@@ -20,25 +20,25 @@ export interface OcSessionRow {
 }
 
 /**
- * Flat list of opencode sessions, most recently updated first — recency
+ * Flat list of sessions, most recently updated first — recency
  * wins, no project grouping per [[project_v0_session_list_design]].
  *
- * Backed by the oc-client store (the `/api/session` list plus the shared
+ * Backed by the client store (the `/api/session` list plus the shared
  * `/api/event` bus, both through the iroh HTTP tunnel), which only runs
- * while the daemon connection is online (`OcRuntimeGate`). `data` is
+ * while the computer connection is online (`RuntimeGate`). `data` is
  * undefined while offline.
  */
 export function useSessions(): {
-  data: OcSessionRow[] | undefined;
+  data: SessionListRow[] | undefined;
   isLoading: boolean;
   isError: boolean;
 } {
-  const { connectionStatus } = useDaemonClient();
+  const { connectionStatus } = useComputerClient();
   const online = connectionStatus === "online";
-  const sessions = useOcSessions(ocStore);
-  const running = useRunning(ocStore);
-  const waiting = useWaiting(ocStore);
-  const status = useSelector(ocStore.status, (s) => s.status);
+  const sessions = useStoreSessions(chatStore);
+  const running = useRunning(chatStore);
+  const waiting = useWaiting(chatStore);
+  const status = useSelector(chatStore.status, (s) => s.status);
   const data = useMemo(
     () =>
       sessions.map((s) => ({

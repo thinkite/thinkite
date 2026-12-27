@@ -1,6 +1,6 @@
 import { createRootRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { useConnectionStatus, useWaiting } from "@thinkite/oc-client/react";
+import { useConnectionStatus, useWaiting } from "@thinkite/client/react";
 import { useEffect, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
 import { AppSidebar } from "@/components/sidebar/AppSidebar";
@@ -19,9 +19,9 @@ import { PierrePool } from "../components/PierrePool";
 import { ProviderDialog } from "../components/settings/ProviderDialog";
 import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { SignInDialog } from "../components/settings/SignInDialog";
+import { chatStore } from "../lib/client";
 import { isDesktopShell } from "../lib/desktop-shell";
 import { useNeedsKey } from "../lib/models";
-import { ocStore } from "../lib/oc";
 import {
   addKeyOpen,
   prefs,
@@ -78,11 +78,11 @@ const FIRST_CONNECT_MAX_MS = 15_000;
 const SPINNER_DELAY_MS = 600;
 
 /** True until the store's first connection settles — ready, or failed
- *  after the main process tried to start opencode — so the window opens on
+ *  after the main process tried to start the server — so the window opens on
  *  a blank page rather than flashing an empty list, as OpenCode desktop
  *  holds its splash. Never true again after that. */
 function useFirstConnect(): boolean {
-  const status = useConnectionStatus(ocStore);
+  const status = useConnectionStatus(chatStore);
   const [settled, setSettled] = useState(false);
   // Latched during render (React's "adjusting state" pattern), so the
   // splash drops in the same render that sees the connection settle.
@@ -134,7 +134,7 @@ function useAppShortcuts() {
 /** The Dock badge counts the sessions waiting for an answer from the user
  *  (a permission request or a question, theirs or a subagent's). */
 function useDockBadge() {
-  const waiting = useWaiting(ocStore).size;
+  const waiting = useWaiting(chatStore).size;
   useEffect(() => {
     if (!isDesktopShell) return;
     void fetch(`/api/badge?count=${waiting}`, { method: "POST" }).catch(

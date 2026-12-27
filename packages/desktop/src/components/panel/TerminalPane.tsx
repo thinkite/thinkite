@@ -1,4 +1,4 @@
-import { isPtyNotFoundError } from "@thinkite/oc-client";
+import { isPtyNotFoundError } from "@thinkite/client";
 import { FitAddon } from "@xterm/addon-fit";
 import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
 import type { ITheme } from "@xterm/xterm";

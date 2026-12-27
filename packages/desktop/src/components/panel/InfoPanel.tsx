@@ -9,8 +9,8 @@ import {
   lastAssistantWithUsage,
   type SessionInfo,
   type VcsInfo,
-} from "@thinkite/oc-client";
-import { useMessages } from "@thinkite/oc-client/react";
+} from "@thinkite/client";
+import { useMessages } from "@thinkite/client/react";
 import {
   ChevronRightIcon,
   FileDiffIcon,
@@ -28,8 +28,8 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
+import { client, chatStore } from "@/lib/client";
 import { findModel, useModels } from "@/lib/models";
-import { ocClient, ocStore } from "@/lib/oc";
 import { prefs, updatePrefs } from "@/lib/prefs";
 import { projectName } from "@/lib/projects";
 import { vcsKeys } from "@/lib/query";
@@ -63,18 +63,18 @@ const dollars = (n: number) => (n > 0 && n < 0.01 ? "<$0.01" : usd.format(n));
 
 /**
  * What the session cost, its subagents' sessions included, and whether it
- * has any. opencode keeps each session's cost on its own row, so the rows
+ * has any. The server keeps each session's cost on its own row, so the rows
  * below this one are read once (lib/query); the bus adds new subagents and
  * keeps every row's cost current from then on.
  */
 function useCost(sessionID: string) {
   useQuery({
     queryKey: ["session", sessionID, "descendants"],
-    queryFn: () => ocStore.loadDescendants(sessionID),
+    queryFn: () => chatStore.loadDescendants(sessionID),
     staleTime: Number.POSITIVE_INFINITY,
   });
   return useSelector(
-    ocStore.session.info,
+    chatStore.session.info,
     (all) => ({
       total: costWithin(sessionID, all),
       hasSubagents: descendantsOf(sessionID, all).length > 0,
@@ -165,7 +165,7 @@ function Environment({
 }
 
 function Context({ session }: { session: SessionInfo }) {
-  const rows = useMessages(ocStore, session.id);
+  const rows = useMessages(chatStore, session.id);
   const models = useModels();
   const cost = useCost(session.id);
   const last = lastAssistantWithUsage(rows, session.revert);
@@ -337,21 +337,21 @@ function Servers({
  * The repository state of `directory`, cached per folder (lib/query), so
  * the panel of another session in it — a subagent's, say — opens with it.
  * Read again on mount, when the window comes back to the front, when a
- * turn ends, and whenever the daemon's git watcher sees the folder change
- * (lib/git-events, wired by the session screen): opencode pushes no event
+ * turn ends, and whenever the git watcher sees the folder change
+ * (lib/git-events, wired by the session screen): the server pushes no event
  * for file changes.
  */
 function useVcs(directory: string, isRunning: boolean) {
   const queryClient = useQueryClient();
   const vcs = useQuery({
     queryKey: vcsKeys.info(directory),
-    queryFn: () => ocClient.vcs(directory),
+    queryFn: () => client.vcs(directory),
   });
   // The diff panel's view, counted: the whole branch. No context lines, as
   // only the counts are read.
   const status = useQuery({
     queryKey: vcsKeys.diff(directory, 0),
-    queryFn: () => ocClient.vcsDiff(directory, "branch", 0),
+    queryFn: () => client.vcsDiff(directory, "branch", 0),
   });
   const wasRunning = useRef(isRunning);
   useEffect(() => {

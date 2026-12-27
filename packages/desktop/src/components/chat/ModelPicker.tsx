@@ -8,8 +8,8 @@ import {
   newestOfFamilies,
   providerRank,
   refOf,
-} from "@thinkite/oc-client";
-import { useSessions } from "@thinkite/oc-client/react";
+} from "@thinkite/client";
+import { useSessions } from "@thinkite/client/react";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SearchMenuContent } from "@/components/SearchMenu";
@@ -26,8 +26,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InputGroupButton } from "@/components/ui/input-group";
+import { chatStore } from "@/lib/client";
 import { findModel, isVisible, useModels } from "@/lib/models";
-import { ocStore } from "@/lib/oc";
 import { modelMenuOpen, prefs } from "@/lib/prefs";
 
 /** No variant: the model's own setting. */
@@ -39,7 +39,7 @@ const RECENT_NEEDS = 8;
 
 /** The models of the latest chats, latest first. */
 function useRecentModels(): string[] {
-  const sessions = useSessions(ocStore);
+  const sessions = useSessions(chatStore);
   return useMemo(() => {
     const refs = new Set<string>();
     for (const { model } of sessions) {

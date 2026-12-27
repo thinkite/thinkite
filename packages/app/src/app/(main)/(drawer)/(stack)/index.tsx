@@ -1,4 +1,4 @@
-import type { ModelRef } from "@thinkite/oc-client";
+import type { ModelRef } from "@thinkite/client";
 import { router, Stack } from "expo-router";
 import { useCallback, useLayoutEffect } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -12,8 +12,8 @@ import { InputBar } from "@/components/transcript/input-bar";
 import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
 import { useLastUsedCwd, useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
 import { clearNewSessionPick } from "@/hooks/use-model-choice";
+import { chatStore } from "@/lib/client";
 import { useDrawerUI, useScreenTitle } from "@/lib/drawer-ui";
-import { ocStore } from "@/lib/oc";
 import { type ImageAttachment, toPromptFiles } from "@/lib/transcript-blocks";
 
 /**
@@ -31,16 +31,16 @@ import { type ImageAttachment, toPromptFiles } from "@/lib/transcript-blocks";
  *   1. `lastUsedCwd` (SecureStore) — what the user picked or opened
  *      most recently on THIS device. Set on session-row tap (sidebar)
  *      and on send below.
- *   2. `recentCwds[0]` from daemon `getFilesystemRoots` — server's
+ *   2. `recentCwds[0]` from the computer's `getFilesystemRoots` — server's
  *      best guess across all activity, used as the initial bootstrap
  *      default before the user has picked anything on this device.
  *   3. `undefined` — first launch with no session history. GitStatusBar
  *      shows a "Select a project" placeholder + chevron; tap opens the
  *      cwd picker. Send button stays disabled until cwd resolves.
  *
- * Flow on first send (opencode over the iroh HTTP tunnel):
- *   1. `ocStore.createSession({ directory: cwd })` on the daemon's
- *      opencode — it mints the canonical `ses_*` id.
+ * Flow on first send (over the iroh HTTP tunnel):
+ *   1. `chatStore.createSession({ directory: cwd })` on the computer's
+ *      server — it mints the canonical `ses_*` id.
  *   2. Send the first prompt through the store, which shows it at once
  *      under a client-minted `msg_*` id. A failed prompt still leaves a
  *      valid empty session to type into.
@@ -58,7 +58,7 @@ export default function NewSessionScreen() {
   const { data: lastUsedCwd } = useLastUsedCwd();
   const { data: roots } = useFilesystemRoots();
   const cwd = lastUsedCwd ?? roots?.recentCwds[0]?.path ?? undefined;
-  // The daemon's tools for the first turn: up before the prompt lands.
+  // The computer's tools for the first turn: up before the prompt lands.
   const setLastUsedCwd = useSetLastUsedCwd();
 
   const rawSend = useCallback(
@@ -75,18 +75,18 @@ export default function NewSessionScreen() {
         return;
       }
       // Refresh "last used" so subsequent new-session opens default
-      // to this same cwd even before opencode records the activity.
+      // to this same cwd even before the server records the activity.
       setLastUsedCwd.mutate(cwd);
       void (async () => {
         try {
-          const session = await ocStore.createSession({
+          const session = await chatStore.createSession({
             directory: cwd,
             // No pick = the store pins the folder's default model.
             ...(model !== null ? { model } : {}),
           });
           // The draft is the new session's now; the next starts fresh.
           clearNewSessionPick();
-          ocStore
+          chatStore
             .prompt(session.id, text, { files: toPromptFiles(images) })
             .catch((err: unknown) => {
               console.warn("[new-session] first prompt failed:", err);

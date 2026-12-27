@@ -20,7 +20,7 @@ import {
 import {
   createRemoteControl,
   type RemoteControl,
-} from "../../../daemon/src/remote-control.ts";
+} from "../../../desktop/server/thinkite/remote-control.ts";
 
 /** The server's program, as in development. */
 export const SERVER = process.env.THINKITE_SERVER;

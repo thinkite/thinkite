@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { useColorScheme } from "react-native";
 import { useAccount } from "@/lib/account-instance";
-import { useDaemonClient } from "@/lib/daemon-client-context";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 /**
  * The app's routes and what it takes to see them. One of four is open at
@@ -17,7 +17,7 @@ import { useDaemonClient } from "@/lib/daemon-client-context";
  */
 export default function MainLayout() {
   const signedIn = useAccount((s) => s.user !== null);
-  const { computer, protocolError } = useDaemonClient();
+  const { computer, protocolError } = useComputerClient();
   const onComputer = signedIn && computer !== null;
   const blocked = protocolError !== null;
   const scheme = useColorScheme() ?? "light";

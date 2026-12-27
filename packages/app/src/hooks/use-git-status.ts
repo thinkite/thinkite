@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useDaemonClient } from "@/lib/daemon-client-context";
-import { getOcClient } from "@/lib/oc";
+import { getClient } from "@/lib/client";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 /** What the status bar shows for a folder. */
 export interface RepoStatus {
@@ -15,18 +15,18 @@ export interface RepoStatus {
   deletions: number;
 }
 
-/** Every opencode `vcs` read of a folder: one invalidation refreshes all. */
+/** Every `vcs` read of a folder: one invalidation refreshes all. */
 export const vcsKey = (cwd: string) => ["vcs", cwd] as const;
 
 const basename = (cwd: string) => cwd.split("/").filter(Boolean).at(-1) ?? cwd;
 
 /**
  * The folder's repository as the desktop's Changes card shows it, from
- * opencode's `vcs` (the branch) and `vcs.diff` in branch mode (everything
+ * The server's `vcs` (the branch) and `vcs.diff` in branch mode (everything
  * the branch changed since it left the default branch, uncommitted and
  * untracked files included), counted without context lines.
  *
- * opencode pushes no event for file changes, so the daemon's git watcher
+ * The server's bus has no event for file changes, so its git watcher
  * is the change signal, as on the desktop (lib/git-events): each
  * `gitStatus` push reads every `vcs` query of the folder again (the diff
  * sheet's too, if open). It is a pass-through to the current transport, so
@@ -34,21 +34,21 @@ const basename = (cwd: string) => cwd.split("/").filter(Boolean).at(-1) ?? cwd;
  * reconnect.
  */
 export function useGitStatus(cwd: string | undefined): RepoStatus | null {
-  const { client, connectionStatus } = useDaemonClient();
+  const { client, connectionStatus } = useComputerClient();
   const queryClient = useQueryClient();
   const online = connectionStatus === "online";
   const enabled = cwd !== undefined && online;
 
   const info = useQuery({
     queryKey: [...vcsKey(cwd ?? ""), "info"],
-    queryFn: () => getOcClient().vcs(cwd as string),
+    queryFn: () => getClient().vcs(cwd as string),
     enabled,
   });
   const isRepo =
     info.data === undefined ? undefined : info.data.provider !== undefined;
   const counts = useQuery({
     queryKey: [...vcsKey(cwd ?? ""), "diff", 0],
-    queryFn: () => getOcClient().vcsDiff(cwd as string, "branch", 0),
+    queryFn: () => getClient().vcsDiff(cwd as string, "branch", 0),
     enabled: enabled && isRepo === true,
   });
 

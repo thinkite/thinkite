@@ -30,7 +30,6 @@
       "devDependencies": {
         "@neon/config": "^1.19.0",
         "@number0/iroh": "^1.2.0",
-        "@thinkite/daemon": "workspace:*",
         "@types/node": "catalog:",
         "@types/pg": "^8.11.0",
         "typescript": "^7.0.2",
@@ -51,7 +50,7 @@
         "@swmansion/react-native-bottom-sheet": "0.17.1",
         "@tanstack/react-query": "^5.101.0",
         "@tanstack/react-store": "catalog:",
-        "@thinkite/oc-client": "workspace:*",
+        "@thinkite/client": "workspace:*",
         "@thinkite/protocol": "workspace:*",
         "expo": "~58.1.2",
         "expo-asset": "~58.0.21",
@@ -101,23 +100,27 @@
         "typescript": "~6.0.3",
       },
     },
-    "packages/daemon": {
-      "name": "@thinkite/daemon",
+    "packages/client": {
+      "name": "@thinkite/client",
       "version": "0.0.0",
       "dependencies": {
         "@opencode/client": "2.5.0",
-        "@thinkite/protocol": "workspace:*",
+        "@tanstack/react-store": "catalog:",
+        "@tanstack/store": "catalog:",
       },
       "devDependencies": {
         "@types/node": "catalog:",
-        "typescript": "^7.0.2",
+        "@types/react": "~19.2.0",
+        "react": "catalog:",
+      },
+      "peerDependencies": {
+        "react": ">=19",
       },
     },
     "packages/desktop": {
       "name": "@thinkite/desktop",
       "version": "0.6.0",
       "dependencies": {
-        "@thinkite/daemon": "workspace:*",
         "electron-updater": "^6.8.11",
         "playwright-core": "1.66.0",
         "ws": "^8.23.1",
@@ -125,6 +128,7 @@
       "devDependencies": {
         "@base-ui/react": "^1.10.0",
         "@fontsource-variable/inter": "^6.0.1",
+        "@opencode/client": "2.5.0",
         "@pierre/diffs": "catalog:",
         "@pierre/highlights": "0.7.0",
         "@pierre/words": "0.3.0",
@@ -135,7 +139,7 @@
         "@tanstack/react-store": "catalog:",
         "@tanstack/router-plugin": "^1.170.1",
         "@tanstack/store": "catalog:",
-        "@thinkite/oc-client": "workspace:*",
+        "@thinkite/client": "workspace:*",
         "@thinkite/protocol": "workspace:*",
         "@tiptap/core": "3.35.3",
         "@tiptap/extension-document": "3.35.3",
@@ -168,23 +172,6 @@
         "vite": "catalog:",
         "vite-plugin-electron": "^1.2.0",
         "vite-plus": "catalog:",
-      },
-    },
-    "packages/oc-client": {
-      "name": "@thinkite/oc-client",
-      "version": "0.0.0",
-      "dependencies": {
-        "@opencode/client": "2.5.0",
-        "@tanstack/react-store": "catalog:",
-        "@tanstack/store": "catalog:",
-      },
-      "devDependencies": {
-        "@types/node": "catalog:",
-        "@types/react": "~19.2.0",
-        "react": "catalog:",
-      },
-      "peerDependencies": {
-        "react": ">=19",
       },
     },
     "packages/protocol": {
@@ -1022,11 +1009,9 @@
 
     "@thinkite/app": ["@thinkite/app@workspace:packages/app"],
 
-    "@thinkite/daemon": ["@thinkite/daemon@workspace:packages/daemon"],
+    "@thinkite/client": ["@thinkite/client@workspace:packages/client"],
 
     "@thinkite/desktop": ["@thinkite/desktop@workspace:packages/desktop"],
-
-    "@thinkite/oc-client": ["@thinkite/oc-client@workspace:packages/oc-client"],
 
     "@thinkite/protocol": ["@thinkite/protocol@workspace:packages/protocol"],
 
@@ -2850,11 +2835,9 @@
 
     "@thinkite/account/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 
-    "@thinkite/daemon/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
+    "@thinkite/client/@types/react": ["@types/react@19.2.17", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-MXfmqaVPEVgkBT/aY0aGCkRWWtByiYQXo3xdQ8r5RzuFrPiRn8Gar2tQdXSUQ2GKV3bkXckek89V8wQBY2Q/Aw=="],
 
     "@thinkite/desktop/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
-
-    "@thinkite/oc-client/@types/react": ["@types/react@19.2.17", "", { "dependencies": { "csstype": "^3.2.2" } }, "sha512-MXfmqaVPEVgkBT/aY0aGCkRWWtByiYQXo3xdQ8r5RzuFrPiRn8Gar2tQdXSUQ2GKV3bkXckek89V8wQBY2Q/Aw=="],
 
     "@thinkite/protocol/typescript": ["typescript@7.0.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.0.2", "@typescript/typescript-darwin-arm64": "7.0.2", "@typescript/typescript-darwin-x64": "7.0.2", "@typescript/typescript-freebsd-arm64": "7.0.2", "@typescript/typescript-freebsd-x64": "7.0.2", "@typescript/typescript-linux-arm": "7.0.2", "@typescript/typescript-linux-arm64": "7.0.2", "@typescript/typescript-linux-loong64": "7.0.2", "@typescript/typescript-linux-mips64el": "7.0.2", "@typescript/typescript-linux-ppc64": "7.0.2", "@typescript/typescript-linux-riscv64": "7.0.2", "@typescript/typescript-linux-s390x": "7.0.2", "@typescript/typescript-linux-x64": "7.0.2", "@typescript/typescript-netbsd-arm64": "7.0.2", "@typescript/typescript-netbsd-x64": "7.0.2", "@typescript/typescript-openbsd-arm64": "7.0.2", "@typescript/typescript-openbsd-x64": "7.0.2", "@typescript/typescript-sunos-x64": "7.0.2", "@typescript/typescript-win32-arm64": "7.0.2", "@typescript/typescript-win32-x64": "7.0.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
 

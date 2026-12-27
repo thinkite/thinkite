@@ -9,10 +9,10 @@ import { account } from "./account-instance";
  *
  * Why client-side (not server-side):
  *   - Multi-device semantics: each iOS should remember its own user's
- *     current focus; merging across devices on the daemon would force
+ *     current focus; merging across devices on the computer would force
  *     a single shared "recent" that's wrong on both.
  *   - Decouples "current intent" (a UX concept) from "session activity"
- *     (a record-keeping concept). Daemon's recentCwds stays the
+ *     (a record-keeping concept). Computer's recentCwds stays the
  *     candidate LIST for the picker; client's lastUsedCwd is the
  *     DEFAULT selection out of that list.
  *   - Works around a known V0 gap: sidecode-created sessions don't
@@ -20,7 +20,7 @@ import { account } from "./account-instance";
  *     sidecode-sessions.ts), so server's recentCwds[0] is stale for
  *     active sidecode sessions. The client value, set on each send /
  *     session open, stays fresh.
- *   - Survives daemon restart; lost only on iOS reinstall — at which
+ *   - Survives computer restart; lost only on iOS reinstall — at which
  *     point the new-session screen falls back to server's
  *     recentCwds[0] (still a sensible default).
  *

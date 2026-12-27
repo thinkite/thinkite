@@ -1,12 +1,12 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
-import { isUnread, rootOf, type SessionInfo } from "@thinkite/oc-client";
+import { isUnread, rootOf, type SessionInfo } from "@thinkite/client";
 import {
   useFailed,
   useRunning,
   useSessions,
   useWaiting,
-} from "@thinkite/oc-client/react";
+} from "@thinkite/client/react";
 import {
   DownloadIcon,
   SearchIcon,
@@ -35,8 +35,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { chatStore } from "@/lib/client";
 import { isDesktopShell } from "@/lib/desktop-shell";
-import { ocStore } from "@/lib/oc";
 import { openSettings, searchOpen } from "@/lib/prefs";
 import { UNREAD_SINCE } from "@/lib/unread";
 import { installUpdate, readyVersion, useUpdate } from "@/lib/update";
@@ -118,17 +118,17 @@ function UpdateButton() {
 
 export function AppSidebar() {
   const navigate = useNavigate();
-  const sessions = useSessions(ocStore);
-  const running = useRunning(ocStore);
-  const waiting = useWaiting(ocStore);
-  const failed = useFailed(ocStore);
+  const sessions = useSessions(chatStore);
+  const running = useRunning(chatStore);
+  const waiting = useWaiting(chatStore);
+  const failed = useFailed(chatStore);
   const { isMobile, setOpenMobile } = useSidebar();
   // The sidebar sits outside the route tree, so the open session comes off
   // the location rather than route params.
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const openId = pathname.match(/^\/session\/([^/]+)$/)?.[1];
   // A subagent's session isn't listed: its root's row stays selected.
-  const selectedId = useSelector(ocStore.session.info, (all) =>
+  const selectedId = useSelector(chatStore.session.info, (all) =>
     openId === undefined ? undefined : rootOf(openId, all),
   );
 

@@ -3,7 +3,7 @@
   "version": "0.5.1",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Wire protocol between the Thinkite daemon and its clients",
+  "description": "Wire protocol between a computer and the devices that connect to it",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -22,7 +22,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json",
     "clean": "rm -rf dist tsconfig.tsbuildinfo"
   },
   "dependencies": {

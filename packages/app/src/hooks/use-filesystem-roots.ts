@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useDaemonClient } from "@/lib/daemon-client-context";
+import { useComputerClient } from "@/lib/computer-client-context";
 
 /**
  * Bootstrap roots + recents for the cwd picker. Single round-trip on
@@ -15,7 +15,7 @@ import { useDaemonClient } from "@/lib/daemon-client-context";
  * until the transport handshake completes. No `enabled` gate needed.
  */
 export function useFilesystemRoots() {
-  const { client } = useDaemonClient();
+  const { client } = useComputerClient();
   return useQuery({
     queryKey: ["filesystemRoots"],
     queryFn: () => client.getFilesystemRoots(),

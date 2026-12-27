@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { useDark } from "@/hooks/use-dark";
-import { ocClient } from "@/lib/oc";
+import { client } from "@/lib/client";
 import { vcsKeys } from "@/lib/query";
 import "./diff-panel.css";
 
@@ -62,7 +62,7 @@ export function DiffPanel({ directory }: { directory: string }) {
   // window gets the focus or git changes; the old one stays until then.
   const { data, error } = useQuery({
     queryKey: vcsKeys.diff(directory),
-    queryFn: () => ocClient.vcsDiff(directory, "branch"),
+    queryFn: () => client.vcsDiff(directory, "branch"),
   });
   const files = useMemo(
     () =>

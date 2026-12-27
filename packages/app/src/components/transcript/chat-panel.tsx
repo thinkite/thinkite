@@ -6,8 +6,8 @@ import {
   useKeyboardScrollToEnd,
 } from "@legendapp/list/keyboard";
 import type { LegendListRef } from "@legendapp/list/react-native";
-import type { ModelRef } from "@thinkite/oc-client";
-import { useIsRunning } from "@thinkite/oc-client/react";
+import type { ModelRef } from "@thinkite/client";
+import { useIsRunning } from "@thinkite/client/react";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import {
   type ComponentRef,
@@ -38,8 +38,8 @@ import { TextBlock } from "@/components/transcript/text-block";
 import { ThinkingIndicator } from "@/components/transcript/thinking-indicator";
 import { ToolBlock } from "@/components/transcript/tool-block";
 import { useToolCallSheet } from "@/components/transcript/tool-call-sheet";
+import { chatStore } from "@/lib/client";
 import { haptics } from "@/lib/haptics";
-import { ocStore } from "@/lib/oc";
 import {
   type ImageAttachment,
   type RenderBlock,
@@ -163,7 +163,7 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
 
   // isThinking: the turn is running but the last block isn't the agent's text
   // yet — the initial think window + tool gaps. Drives the resident footer.
-  const isRunning = useIsRunning(ocStore, sessionID);
+  const isRunning = useIsRunning(chatStore, sessionID);
   // A permission request or question takes the InputBar's place.
   const pendingPrompt = usePendingPrompt(sessionID);
   const lastBlock = blocks[blocks.length - 1];
@@ -243,7 +243,7 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
     ) => {
       // The store shows the prompt at once and replaces it in place when the
       // service echoes it; a failed send takes it back.
-      ocStore
+      chatStore
         .prompt(sessionID, text, {
           ...(model !== null ? { model } : {}),
           files: toPromptFiles(images),
