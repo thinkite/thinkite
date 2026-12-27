@@ -185,6 +185,33 @@ body {
   background: transparent;
 }
 
+/* The chat list lets the window's frosted glass through (server/index.ts):
+   the page behind it is transparent, and its own colors are partly so. In a
+   narrow window it lies over the chat and stays opaque. */
+html[data-desktop-shell]:has([data-window-glass]) body {
+  background: transparent;
+}
+html[data-desktop-shell] [data-window-glass] {
+  --sidebar-accent: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --sidebar-border: color-mix(in oklab, var(--foreground) 10%, transparent);
+  background: color-mix(in oklab, var(--sidebar) 50%, transparent);
+}
+/* The blur of what lies over the page leaves text on a transparent ground
+   readable, so the list blurs itself. */
+[data-window-glass] > * {
+  transition: filter 100ms;
+}
+html[data-desktop-shell]:has(
+    :is(
+      [data-slot="dialog-overlay"],
+      [data-slot="alert-dialog-overlay"]
+    )[data-open]
+  )
+  [data-window-glass]
+  > * {
+  filter: blur(4px);
+}
+
 /* Window dragging in the Electron shell (lib/desktop-shell), after
    DeepSeek Harness's base.css: a chrome row marks itself
    `data-window-drag`, and the controls inside it, and anything that floats

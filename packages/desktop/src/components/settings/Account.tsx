@@ -2,7 +2,6 @@ import type { Device } from "@thinkite/protocol";
 import { SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -104,9 +103,8 @@ function DeviceRow({ device }: { device: Device }) {
       }
       footer={error !== null && <ErrorLine message={error} />}
     >
-      {device.current ? (
-        <Badge variant="secondary">This Mac</Badge>
-      ) : (
+      {/* This Mac signs out above. */}
+      {!device.current && (
         <ConfirmButton
           variant="outline"
           aria-label={`Revoke ${name}, signed in ${dayOf(device)}`}

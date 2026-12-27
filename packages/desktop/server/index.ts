@@ -26,6 +26,7 @@ import {
   dialog,
   Menu,
   nativeImage,
+  nativeTheme,
   powerSaveBlocker,
   safeStorage,
   shell,
@@ -218,6 +219,16 @@ const server = createServer(async (req, res) => {
       res.end();
       return;
     }
+    if (url.pathname === "/api/appearance" && req.method === "POST") {
+      // The mode chosen in settings: the material behind the chat list and
+      // the system's menus and dialogs are light or dark with the page.
+      const mode = url.searchParams.get("mode");
+      if (mode === "system" || mode === "light" || mode === "dark")
+        nativeTheme.themeSource = mode;
+      res.writeHead(204);
+      res.end();
+      return;
+    }
     if (url.pathname === "/api/pick-directory") {
       // Landing-page directory picker: native Electron dialog (renderer
       // has no fs access). Remembers nothing server-side — the renderer
@@ -382,6 +393,9 @@ function openMain(): void {
     // regions (lib/desktop-shell) — no preload needed.
     titleBarStyle: "hiddenInset",
     trafficLightPosition: { x: 16, y: 18 },
+    // macOS's frosted glass, seen wherever the page is transparent: behind
+    // the chat list (`data-window-glass` in styles.css).
+    vibrancy: "sidebar",
     // Shown once the page has painted, so it never opens blank white.
     show: false,
   });

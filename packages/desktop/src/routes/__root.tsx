@@ -185,7 +185,7 @@ function SidebarPanel({
       </ResizablePanel>
       <ResizableHandle
         aria-label="Resize chat list"
-        className={open ? "bg-sidebar-border" : "bg-transparent"}
+        className={open ? "bg-sidebar-border" : "bg-background"}
       />
     </>
   );

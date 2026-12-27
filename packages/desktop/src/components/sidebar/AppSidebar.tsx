@@ -144,6 +144,7 @@ export function AppSidebar() {
     // Settings stays at the bottom.
     <Sidebar
       collapsible={isMobile ? "offcanvas" : "none"}
+      data-window-glass={isMobile ? undefined : ""}
       className="h-svh w-full"
     >
       {/* The window's top row, where the traffic lights are. */}
