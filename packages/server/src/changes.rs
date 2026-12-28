@@ -14,7 +14,8 @@ use crate::git::real;
 
 /// An edit or a checkout writes many files at once.
 const QUIET: Duration = Duration::from_millis(500);
-/// Something is said this often in any case, for what cannot be watched: a worktree has its `.git` somewhere else.
+/// Something is said this often in any case, for what is not watched: a worktree has its `.git` somewhere else, and any
+/// folder can become a repository.
 const BEAT: Duration = Duration::from_mins(1);
 
 /// Whether a file never matters by itself. Git writes the index and locks whenever somebody only looks.
@@ -27,9 +28,15 @@ fn is_noise(path: &Path) -> bool {
     path.components().any(|part| part.as_os_str() == "node_modules")
 }
 
+/// Whether git has something to say about `folder`. A repository that holds the home folder is too much to watch.
+fn is_worth_watching(folder: &Path, home: &Path) -> bool {
+    folder.ancestors().take_while(|above| !home.starts_with(above)).any(|above| above.join(".git").exists())
+}
+
 /// Ends the watching when it is dropped.
-pub fn of(folder: &Path) -> impl Stream<Item = ()> + Send + use<> {
+pub fn of(folder: &Path, home: &Path) -> impl Stream<Item = ()> + Send + use<> {
     let folder = real(folder);
+    let is_watched = is_worth_watching(&folder, &real(home));
     let (tell, changes) = mpsc::channel(1);
     let root = folder.clone();
     let watcher = new_debouncer(QUIET, move |events: DebounceEventResult| {
@@ -42,7 +49,9 @@ pub fn of(folder: &Path) -> impl Stream<Item = ()> + Send + use<> {
         }
     });
     let watcher = watcher.and_then(|mut watcher| {
-        watcher.watcher().watch(&folder, RecursiveMode::Recursive)?;
+        if is_watched {
+            watcher.watcher().watch(&folder, RecursiveMode::Recursive)?;
+        }
         Ok(watcher)
     });
     if let Err(error) = &watcher {
@@ -89,5 +98,21 @@ mod tests {
         ] {
             assert!(!is_noise(Path::new(path)), "{path}");
         }
+    }
+
+    #[test]
+    fn only_repositories_are_watched() {
+        let home = std::env::temp_dir().join(crate::id::ascending("thinkite-home"));
+        for folder in ["project/.git", "project/src", "notes"] {
+            std::fs::create_dir_all(home.join(folder)).unwrap();
+        }
+        let is_watched = |folder: &str| is_worth_watching(&home.join(folder), &home);
+        assert!(is_watched("project") && is_watched("project/src"));
+        assert!(!is_watched("notes") && !is_watched(""));
+        // Some keep their settings in a repository that is the home folder.
+        std::fs::create_dir(home.join(".git")).unwrap();
+        assert!(!is_watched("notes") && !is_watched(""));
+        assert!(is_watched("project"));
+        std::fs::remove_dir_all(home).unwrap();
     }
 }

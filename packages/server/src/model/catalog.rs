@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::info::{self, Activation, CacheCost, Capabilities, Cost, Fields, Overlay, Provider, Tier, Variant};
 use super::lists::{Api, Found, Listed, Place};
-use super::shelf::{Models, Shelf};
+use super::shelf::{Models, OFFERED, Shelf};
 use super::variants::{self, Reasoning};
 use super::{Chosen, Missing, package};
 use crate::account::method::Method;
@@ -415,7 +415,8 @@ impl Catalog {
     pub fn usual(&self) -> Option<info::Model> {
         let named = [&self.default, &self.recent].into_iter().flatten();
         let named = named.filter_map(|model| self.model(&model.provider, &model.id)).next();
-        named.or_else(|| self.models().into_iter().find(info::Model::knows_text))
+        let first = || OFFERED.iter().find_map(|(provider, model)| self.model(provider, model));
+        named.or_else(first).or_else(|| self.models().into_iter().find(info::Model::knows_text))
     }
 
     /// The model `wanted`, or the usual one.

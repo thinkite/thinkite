@@ -23,19 +23,20 @@ const VERSION: u32 = 2;
 /// The catalog this server was built with, for the first start and for machines without internet.
 static BUNDLED: &[u8] = include_bytes!("catalog.bin");
 
-/// The providers one can have a key for. Any other can be added by its address.
-const OFFERED: [&str; 11] = [
-    "opencode-go",
-    "anthropic",
-    "openai",
-    "google",
-    "deepseek",
-    "moonshotai",
-    "moonshotai-cn",
-    "zai",
-    "zhipuai",
-    "openrouter",
-    "vercel",
+/// The providers one can have a key for, each with the model for those who have not chosen one. With several keys the
+/// first provider here counts. Any other provider can be added by its address.
+pub(super) const OFFERED: [(&str, &str); 11] = [
+    ("opencode-go", "deepseek-v4.1-flash"),
+    ("anthropic", "claude-sonnet-5-6"),
+    ("openai", "gpt-6.2-sol"),
+    ("google", "gemini-helium"),
+    ("deepseek", "deepseek-flash"),
+    ("moonshotai", "kimi-k3.1-pro"),
+    ("moonshotai-cn", "kimi-k3.1-pro"),
+    ("zai", "glm-5.4"),
+    ("zhipuai", "glm-5.4"),
+    ("openrouter", "deepseek/deepseek-v4.1-flash-1214"),
+    ("vercel", "deepseek/deepseek-v4.1-flash-1214"),
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -101,7 +102,7 @@ impl Shelf {
         let (mut heads, mut packed) = (vec![], vec![]);
         for provider in listed.values() {
             let Ok(provider) = serde_json::from_str::<Listed>(provider.get()) else { continue };
-            if !OFFERED.contains(&provider.id.as_str()) {
+            if !OFFERED.iter().any(|(id, _)| *id == provider.id) {
                 continue;
             }
             let (mut chat, mut routes) = (vec![], vec![]);
@@ -240,5 +241,15 @@ mod tests {
             shelf.read(head).unwrap_or_else(|error| panic!("{}: {error}", head.id));
         }
         assert!(shelf.models("anthropic").len() > 5);
+    }
+
+    #[test]
+    fn every_provider_has_its_first_model() {
+        let shelf = Shelf::bundled();
+        for (provider, model) in OFFERED {
+            let model =
+                shelf.models(provider).get(model).cloned().unwrap_or_else(|| panic!("{provider} has no {model}"));
+            assert!(model.knows_text() && model.enabled, "{provider}");
+        }
     }
 }

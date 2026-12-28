@@ -56,7 +56,7 @@ pub async fn info(State(app): super::State, Here(location): Here) -> Result<Json
 
 /// Says so whenever the other questions may have new answers.
 pub async fn changes(State(app): super::State, Here(location): Here) -> Response {
-    let changes = changes::of(Path::new(&location.directory));
+    let changes = changes::of(Path::new(&location.directory), &app.engine.paths.home);
     let changes = changes.map(move |()| Event::new("vcs.changed", json!({})).at(location.clone()));
     feed(changes, app.stop.clone()).into_response()
 }

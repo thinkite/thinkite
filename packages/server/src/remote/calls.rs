@@ -208,7 +208,8 @@ impl Calls {
                     json!({"type": "credential_renewed"})
                 }
                 Ok(Message::SubscribeGitStatus { request_id, cwd }) => {
-                    folders.insert(cwd.clone(), Box::pin(changes::of(Path::new(&cwd))));
+                    let changes = changes::of(Path::new(&cwd), &self.engine.paths.home);
+                    folders.insert(cwd.clone(), Box::pin(changes));
                     let mut answer = done("subscribeGitStatus", request_id);
                     answer["cwd"] = cwd.into();
                     answer
