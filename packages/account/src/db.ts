@@ -22,8 +22,8 @@ import type { Pool } from "pg";
  *
  * `circle` — the encrypted box of an account, and `circle_device` — the
  * devices that may ask for it (circle.ts). One without `user_id` waits to
- * be let into an account; `lookup` to `ask_expires_at` are for as long as a
- * device asks for the key.
+ * be let into the account with this `email`, if there is one; `message` to
+ * `ask_expires_at` are for as long as a device asks for the key.
  */
 const OWN_SCHEMA = `
 create table if not exists computer (
@@ -59,10 +59,11 @@ create table if not exists circle_device (
   session_id uuid references session (id) on delete cascade,
   letter text,
   letter_from text,
-  lookup text unique,
+  email text,
   message text,
   answer text,
   answer_user uuid references "user" (id) on delete cascade,
+  ignored boolean not null default false,
   ask_expires_at timestamptz
 );
 create index if not exists circle_device_user on circle_device (user_id);

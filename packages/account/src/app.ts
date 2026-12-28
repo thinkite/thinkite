@@ -23,8 +23,8 @@ import {
   ASK_TTL_SECONDS,
   ask,
   enterDevice,
-  findAsking,
   hearAnswer,
+  ignoreAsking,
   leaveCircle,
   readCircle,
   requestMessage,
@@ -94,6 +94,10 @@ const askBody = v.object({
   name: registerBody.entries.name,
   kind: registerBody.entries.kind,
   message: text(100),
+  /** Whose account a computer that is in none wants to be in. */
+  email: v.optional(
+    v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email(), v.maxLength(254)),
+  ),
 });
 
 const boxBody = v.object({
@@ -284,14 +288,18 @@ export function createApp(deps: AppDeps) {
   app.post("/v1/circle/ask", async (c) => {
     const body = v.safeParse(askBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
+    const { email = null, ...device } = body.output;
     const publicKey = c.get("device");
-    const asked = await ask(
+    const isAsked = await ask(
       pool,
-      { ...body.output, publicKey },
+      { ...device, publicKey },
+      email,
       new Date(now()),
     );
-    if (!asked) return Response.json({ error: "busy" }, { status: 429 });
-    return c.json({ ...asked, expiresIn: ASK_TTL_SECONDS });
+    if (isAsked) return c.json({ expiresIn: ASK_TTL_SECONDS });
+    return email === null
+      ? fail("unauthenticated", 401)
+      : Response.json({ error: "busy" }, { status: 429 });
   });
 
   app.get("/v1/circle/ask", async (c) => {
@@ -359,10 +367,9 @@ export function createApp(deps: AppDeps) {
       : Response.json({ error: "outdated" }, { status: 409 });
   });
 
-  app.get("/v1/circle/ask/:lookup", async (c) => {
-    const lookup = readCode(c.req.param("lookup"));
-    const asking = await findAsking(pool, lookup, new Date(now()));
-    return asking ? c.json(asking) : unknown();
+  app.delete("/v1/circle/ask/:publicKey", async (c) => {
+    await ignoreAsking(pool, c.get("userId"), c.req.param("publicKey"));
+    return c.body(null, 204);
   });
 
   app.post("/v1/circle/answer", async (c) => {

@@ -259,13 +259,25 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       ]);
       await addKey(a, "from a");
       const account = await signIn(a, "box@example.com", "a");
-      const login = box.run("login", real.url);
+      const login = box.run("login", real.url, "Box@Example.com");
       const done = finish(login);
       let said = "";
       login.stdout!.on("data", (part) => (said += part));
       const code = await until("a code", async () => {
-        return said.match(/[A-Z]{4}-\d{6}/)?.[0] ?? false;
+        return said.match(/^ {2}\d{6}$/m)?.[0].trim() ?? false;
       });
+      // Somebody else typed the same address.
+      const nosy = await makeHost(real.url);
+      await nosy.ask("POST", `${CIRCLE}/code`, {
+        name: "nosy",
+        kind: "server",
+        email: "box@example.com",
+      });
+      const unsure = await finish(a.run("approve", real.url, code));
+      expect(unsure.code).not.toBe(0);
+      expect(unsure.said).toMatch(/1 {2}\S+\n {2}2 {2}/);
+      await a.ask("DELETE", `${CIRCLE}/waiting/${nosy.publicKey}`);
+      expect((await view(a)).waiting).toHaveLength(1);
       const approved = await finish(a.run("approve", real.url, code));
       expect(approved).toMatchObject({ code: 0 });
       expect(await done).toMatchObject({ code: 0 });
@@ -278,6 +290,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         ownerID: account.userId,
         listening: true,
       });
+      const twice = await finish(box.run("login", real.url, "a@example.com"));
+      expect(twice.said).toContain("already");
+      expect(await view(nosy)).toMatchObject({ state: "signedOut" });
       const listed = await finish(box.run("devices", real.url));
       expect(listed.said).toContain("(this computer)");
       const out = await finish(box.run("logout", real.url));

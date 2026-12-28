@@ -1,4 +1,4 @@
-import { createHash, randomInt } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { ComputerKind } from "@thinkite/protocol";
 import type { Pool, PoolClient } from "pg";
 
@@ -13,16 +13,9 @@ export const ASK_TTL_SECONDS = 15 * 60;
 /** Computers in no account can ask too, so this bounds what they store. */
 export const MAX_STRANGERS = 1000;
 
-/** Like the letters in pairing.ts, but few: they only find the computer
- *  that asks. What lets it in are the six digits, which stay with the
- *  devices. */
-const LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
-const LENGTH = 4;
-
-const newLookup = () =>
-  Array.from({ length: LENGTH }, () => LETTERS[randomInt(LETTERS.length)]).join(
-    "",
-  );
+/** Anybody can ask with the address of somebody else, whose devices then
+ *  show it. This many in the time that a request lives. */
+export const MAX_STRANGERS_PER_EMAIL = 5;
 
 /** The exact bytes a device signs with every request. Must match
  *  `circle/service.rs` in packages/server. */
@@ -100,7 +93,8 @@ export async function enterDevice(
            user_id = excluded.user_id,
            letter = case when circle_device.user_id = excluded.user_id then circle_device.letter end,
            letter_from = case when circle_device.user_id = excluded.user_id then circle_device.letter_from end,
-           lookup = null, message = null, answer = null, answer_user = null, ask_expires_at = null`,
+           email = null, message = null, answer = null, answer_user = null,
+           ignored = false, ask_expires_at = null`,
     [
       device.publicKey,
       device.address,
@@ -120,7 +114,7 @@ export async function adoptDevice(
   userId: string,
 ): Promise<void> {
   await pool.query(
-    `update circle_device set user_id = $2, lookup = null, answer = null, answer_user = null
+    `update circle_device set user_id = $2, email = null, answer = null, answer_user = null
      where public_key = $1`,
     [publicKey, userId],
   );
@@ -146,9 +140,10 @@ export async function leaveCircle(
   ]);
 }
 
-const ASKING = `select public_key as "publicKey", address, name, kind, message
-  from circle_device
-  where message is not null and answer is null and ask_expires_at > $2`;
+/** Devices that ask to be let into the account $1: those signed in to it,
+ *  and computers that were given its address. */
+const ASKS_FOR = `(user_id = $1 or (user_id is null and
+  email = (select lower(u.email) from "user" u where u.id = $1)))`;
 
 /** The box is left out if the device has this version already. */
 export async function readCircle(
@@ -171,7 +166,11 @@ export async function readCircle(
     [userId, publicKey, known],
   );
   const waiting = await pool.query<Asking>(
-    `${ASKING} and user_id = $1 and public_key <> $3 order by public_key`,
+    `select public_key as "publicKey", address, name, kind, message
+     from circle_device
+     where ${ASKS_FOR} and message is not null and answer is null
+       and not ignored and ask_expires_at > $2 and public_key <> $3
+     order by public_key`,
     [userId, now, publicKey],
   );
   const row = rows[0];
@@ -257,68 +256,66 @@ export async function writeCircle(
 
 /**
  * Asks to be let in, or asks again after an answer that did not fit. A
- * computer that is in no account gets letters by which a device of the
- * account finds it, and keeps them while it asks. Null when too many wait.
+ * computer that is in no account says whose it wants to be in. The result
+ * is the same whether there is such an account or not. False when too many
+ * wait. Who was ignored stays so until the time of the request is up.
  */
 export async function ask(
   pool: Pool,
   device: Asking,
+  email: string | null,
   now: Date,
-): Promise<{ lookup: string | null } | null> {
+): Promise<boolean> {
   await pool.query(
     "delete from circle_device where user_id is null and ask_expires_at <= $1",
     [now],
   );
-  const expires = new Date(now.getTime() + ASK_TTL_SECONDS * 1000);
-  const again = await pool.query<{ lookup: string | null }>(
-    `update circle_device
-     set address = $2, name = $3, kind = $4, message = $5, ask_expires_at = $6,
-         answer = null, answer_user = null
-     where public_key = $1 returning lookup`,
+  const { rowCount } = await pool.query(
+    `insert into circle_device as d
+       (public_key, address, name, kind, message, ask_expires_at, email)
+     select $1::text, $2, $3, $4, $5, $6::timestamptz, $7::text
+     where exists (select 1 from circle_device where public_key = $1 and user_id is not null)
+       or ($7 is not null
+         and (select count(*) from circle_device
+              where user_id is null and public_key <> $1) < $9
+         and (select count(*) from circle_device
+              where user_id is null and public_key <> $1 and email = $7) < $10)
+     on conflict (public_key) do update
+       set address = excluded.address, name = excluded.name,
+           kind = excluded.kind, message = excluded.message,
+           email = case when d.user_id is null then excluded.email end,
+           answer = null, answer_user = null,
+           ignored = d.ignored and d.ask_expires_at > $8,
+           ask_expires_at = case when d.ignored and d.ask_expires_at > $8
+             then d.ask_expires_at else excluded.ask_expires_at end`,
     [
       device.publicKey,
       device.address,
       device.name,
       device.kind,
       device.message,
-      expires,
+      new Date(now.getTime() + ASK_TTL_SECONDS * 1000),
+      email,
+      now,
+      MAX_STRANGERS,
+      MAX_STRANGERS_PER_EMAIL,
     ],
   );
-  if (again.rows[0]) return again.rows[0];
-  // Two that got the same letters cannot both wait.
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { rows } = await pool.query<{ lookup: string }>(
-      `insert into circle_device (public_key, address, name, kind, message, ask_expires_at, lookup)
-       select $1, $2, $3, $4, $5, $6, $7
-       where (select count(*) from circle_device where user_id is null) < $8
-       on conflict do nothing returning lookup`,
-      [
-        device.publicKey,
-        device.address,
-        device.name,
-        device.kind,
-        device.message,
-        expires,
-        newLookup(),
-        MAX_STRANGERS,
-      ],
-    );
-    if (rows[0]) return rows[0];
-  }
-  return null;
+  return rowCount === 1;
 }
 
-/** The computer in no account that asks with these letters. */
-export async function findAsking(
+/** Somebody of the account says that the device is not theirs. It is not
+ *  told: that would say whether there is an account with this address. */
+export async function ignoreAsking(
   pool: Pool,
-  lookup: string,
-  now: Date,
-): Promise<Asking | null> {
-  const { rows } = await pool.query<Asking>(
-    `${ASKING} and user_id is null and lookup = $1`,
-    [lookup, now],
+  userId: string,
+  publicKey: string,
+): Promise<void> {
+  await pool.query(
+    `update circle_device set ignored = true
+     where ${ASKS_FOR} and public_key = $2 and message is not null`,
+    [userId, publicKey],
   );
-  return rows[0] ?? null;
 }
 
 /** Whether the device still asks with this message. It gets one answer for
@@ -331,7 +328,7 @@ export async function answerAsking(
   const { rowCount } = await pool.query(
     `update circle_device set answer = $4, answer_user = $1
      where public_key = $2 and message = $3 and answer is null
-       and ask_expires_at > $5 and (user_id = $1 or user_id is null)`,
+       and not ignored and ask_expires_at > $5 and ${ASKS_FOR}`,
     [answer.userId, answer.publicKey, answer.message, answer.text, now],
   );
   return rowCount === 1;
@@ -369,7 +366,7 @@ export async function acceptAnswer(
     const row = rows[0];
     if (!row) return null;
     await client.query(
-      `update circle_device set user_id = $2, lookup = null, message = null,
+      `update circle_device set user_id = $2, email = null, message = null,
          answer = null, answer_user = null, ask_expires_at = null
        where public_key = $1`,
       [publicKey, userId],

@@ -115,8 +115,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         return ((await res.json()) as ComputerList).computers;
       };
       /** What it said by the end. */
-      function run(command: string) {
-        const child = host.run(command, web.url);
+      function run(command: string, ...rest: string[]) {
+        const child = host.run(command, web.url, ...rest);
         const heard = { text: "" };
         const hear = (part: Buffer) => void (heard.text += part);
         child.stdout?.on("data", hear);
@@ -127,7 +127,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         return { heard, ended };
       }
 
-      const login = run("login");
+      const login = run("login", "headless@e2e.example");
       const code = await vi.waitFor(() => {
         const found = /web\.example\/device\?code=(\S+)/.exec(
           login.heard.text,

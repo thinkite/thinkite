@@ -96,7 +96,10 @@ enum Task {
         rest: Vec<String>,
     },
     /// Put this computer into your account: it uses the API keys there, and your other devices can reach it.
-    Login,
+    Login {
+        /// The address of your account. Without it you are asked.
+        email: Option<String>,
+    },
     /// Take this computer out of your account, and turn remote control off.
     Logout,
     /// The devices that share the API keys of your account.
@@ -150,13 +153,13 @@ async fn main() -> Result<()> {
             let file = Paths::from_env()?.registration;
             return remote::command::status(service::Server::running(&file, client().no_proxy().build()?).await).await;
         }
-        task @ (Task::Mcp(_) | Task::Login | Task::Logout | Task::Devices | Task::Approve { .. }) => {
+        task @ (Task::Mcp(_) | Task::Login { .. } | Task::Logout | Task::Devices | Task::Approve { .. }) => {
             let server = client().no_proxy().build()?;
             let file = Paths::from_env()?.registration;
             let server = service::Server::find(&file, VERSION, server, env::current_dir()?).await?;
             let result = match task {
                 Task::Mcp(action) => mcp::command::run(action, &server).await,
-                Task::Login => remote::command::log_in(&server, client().build()?).await,
+                Task::Login { email } => remote::command::log_in(&server, client().build()?, email).await,
                 Task::Devices => remote::command::devices(&server).await,
                 Task::Approve { code } => remote::command::approve(&server, &code).await,
                 _ => remote::command::log_out(&server, client().build()?).await,

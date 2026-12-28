@@ -1,8 +1,10 @@
-//! `thinkite login`, `logout`, `status`, `devices` and `approve`, for computers without a screen. This computer shows a code,
-//! which the user types on a device that is in the account already (`sharing/`). If there is none, somebody allows it on a
+//! `thinkite login`, `logout`, `status`, `devices` and `approve`, for computers without a screen. The user says whose
+//! account it is. The devices in there show that this computer asks to be let in, and on one of them the user types the code
+//! that it shows (`sharing/`). If there is none, somebody allows it on a
 //! web page, where they sign in. It learns only which account that was: a sign-in could do everything in the account, which
 //! is more than a server that others may break into should hold.
 
+use std::io::{IsTerminal as _, Write as _, stdin, stdout};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -86,14 +88,33 @@ async fn circle(server: &Server, method: Method, rest: &[&str], body: Option<Val
     Ok(serde_json::from_value(server.ask(method, &[&CIRCLE[..], rest].concat(), body).await?)?)
 }
 
+/// Asks whoever sits at the terminal.
+fn prompt(question: &str) -> Result<String> {
+    if !stdin().is_terminal() {
+        bail!("nobody is there to answer: {question}");
+    }
+    print!("{question}: ");
+    stdout().flush()?;
+    let mut line = String::new();
+    stdin().read_line(&mut line)?;
+    Ok(line.trim().to_owned())
+}
+
 async fn proof(server: &Server, purpose: Purpose) -> Result<Value> {
     server.ask(Method::POST, &[&REMOTE[..], &["proof"]].concat(), Some(json!({"purpose": purpose}))).await
 }
 
-pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
+pub async fn log_in(server: &Server, client: reqwest::Client, email: Option<String>) -> Result<()> {
     let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
-    if status.owner.is_some() {
+    if status.owner.is_some() || circle(server, Method::GET, &[], None).await?.account.is_some() {
         bail!("this computer is in an account already. `thinkite logout` takes it out");
+    }
+    let email = match email {
+        Some(email) => email,
+        None => prompt("The email address of your Thinkite account")?,
+    };
+    if !email.contains('@') {
+        bail!("this is not an email address: {email}");
     }
     let service = Service { url: url(), client };
     let name: String = gethostname::gethostname().to_string_lossy().chars().take(100).collect();
@@ -108,12 +129,16 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         bail!("the account service cannot do this now ({status}). Try again later");
     }
     let opened: Opened = serde_json::from_value(told).context("the account service gave a strange answer")?;
-    let who = json!({"name": name, "kind": "server"});
-    let shown = circle(server, Method::POST, &["code"], Some(who)).await?;
-
-    println!("On a device that is in your account already, open Thinkite and enter this code:\n");
-    println!("  {}\n", shown.code.unwrap_or_default());
-    println!("Or, if this is your first one, open this page to sign in:\n");
+    let who = json!({"name": name, "kind": "server", "email": email});
+    match circle(server, Method::POST, &["code"], Some(who)).await {
+        Ok(shown) => {
+            println!("\nOpen Thinkite on a device that is in your account already. It asks for this code:\n");
+            println!("  {}\n", shown.code.unwrap_or_default());
+            println!("No other device yet, or it does not ask? Open this page and sign in:\n");
+        }
+        // Somebody may ask in the user's name all the time. The page works all the same.
+        Err(error) => println!("\nYour other devices cannot let it in now: {error}.\nOpen this page and sign in:\n"),
+    }
     println!("  {}\n", opened.url);
     println!("Waiting …");
     let entrance = wait(server, &service, &opened).await?;
@@ -203,7 +228,21 @@ pub async fn devices(server: &Server) -> Result<()> {
 }
 
 pub async fn approve(server: &Server, code: &str) -> Result<()> {
-    let body = json!({"code": code});
+    let waiting = circle(server, Method::POST, &["sync"], None).await?.waiting;
+    let device = match &waiting[..] {
+        [] => bail!("no device asks to be let into your account"),
+        [only] => only,
+        several => {
+            println!("Several devices ask to be let in:\n");
+            for (number, device) in (1..).zip(several) {
+                println!("  {number}  {}", device.name);
+            }
+            let chosen = prompt("\nThe number of the one that shows this code")?;
+            let chosen = chosen.parse::<usize>().ok().and_then(|number| several.get(number.checked_sub(1)?));
+            chosen.context("there is no such device")?
+        }
+    };
+    let body = json!({"code": code, "publicKey": device.public_key});
     let member = server.ask(Method::POST, &[&CIRCLE[..], &["approve"]].concat(), Some(body)).await?;
     let member: Device = serde_json::from_value(member)?;
     println!("{} now has the API keys of your account, and may control your computers.", member.name);

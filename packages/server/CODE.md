@@ -81,7 +81,7 @@ the app on this computer can, and reach every port of `localhost`. The server go
 Once the devices of the account share their keys (below), the credential is not enough: the server also has to find the device in the
 list that they share. So the account service alone cannot let anybody in.
 
-`thinkite login` works without the app. It shows a code to type on a device that is in the account. If there is none, somebody signs in on
+`thinkite login` works without the app. It asks for the address of the account and shows a code to type on a device that is in there. If there is none, somebody signs in on
 a web page of the service, sees the name of the computer and a code, and allows it. The computer then learns which account that was. It
 never gets a session, with which whoever breaks into it could reach the other computers of the account.
 
@@ -94,8 +94,9 @@ the key of the box is only on the devices. `circle.json` in the data folder has 
 
 **A new device** shows a code of six digits, and the user types it on any device that is in. From the code both make a common secret with
 SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. It can neither read them nor
-try codes at home: each guess costs one of three answers, and then the code is void. A computer that is in no account shows four letters
-before the digits. By these the service finds it. It never hears of the digits.
+try codes at home: each guess costs one of three answers, and then the code is void. For a computer without a screen
+the user types the address of the account, so that the service knows whose devices to show the request to. Anybody could type it, so only
+a few may ask at a time, and one can ignore a request. The service gives no hint whether an address has an account. It never hears of the digits.
 
 **While a device is in**, it uses the keys of the account, and its own are left alone until it signs out. Three things stay on
 each computer: keys of providers that were added by their address, logins of tool servers, and keys in environment variables.

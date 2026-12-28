@@ -21,21 +21,12 @@ const PATIENCE: Duration = Duration::from_secs(30);
 /// How many wrong codes one may type for a device in the time that a code lives.
 const MISSES: u32 = 5;
 
-/// The code that this device shows.
+/// A computer that is in no account: what it is, and by which address the service finds those who can let it in.
 #[derive(Clone)]
-pub struct Joining {
-    code: String,
-    /// By these others find it, as long as it is in no account.
-    pub letters: Option<String>,
-}
-
-impl Joining {
-    pub fn shown(&self) -> String {
-        match &self.letters {
-            Some(letters) => format!("{letters}-{}", self.code),
-            None => self.code.clone(),
-        }
-    }
+pub struct Stranger {
+    pub name: String,
+    pub kind: String,
+    pub email: String,
 }
 
 pub struct Misses {
@@ -44,19 +35,22 @@ pub struct Misses {
 }
 
 impl Sharing {
-    /// Shows a new code, and waits until somebody types it on another device. A computer that is in no account says how it
-    /// is called and what it is.
-    pub async fn start_joining(self: &Arc<Self>, as_who: Option<(String, String)>) -> Result<()> {
+    /// Shows a new code, and waits until somebody types it on another device.
+    pub async fn start_joining(self: &Arc<Self>, stranger: Option<Stranger>) -> Result<()> {
         self.device()?;
-        if let Some((name, kind)) = as_who {
-            self.update(|state| (state.saved.name, state.saved.kind) = (name, kind))?;
-        }
+        let email = match stranger {
+            Some(Stranger { name, kind, email }) => {
+                self.update(|state| (state.saved.name, state.saved.kind) = (name, kind))?;
+                Some(email)
+            }
+            None => None,
+        };
         let code = Newcomer::code();
-        let (newcomer, letters) = self.ask(&code).await.map_err(trouble)?;
-        self.state.lock().unwrap().joining = Some(Joining { code: code.clone(), letters });
+        let newcomer = self.ask(&code, email.as_deref()).await.map_err(trouble)?;
+        self.state.lock().unwrap().joining = Some(code.clone());
         let sharing = self.clone();
         tokio::spawn(async move {
-            match sharing.wait(&code, newcomer).await {
+            match sharing.wait(&code, email.as_deref(), newcomer).await {
                 Ok(true) => {}
                 Ok(false) => sharing.stop_joining(&code),
                 Err(error) => {
@@ -70,27 +64,31 @@ impl Sharing {
 
     fn stop_joining(&self, code: &str) {
         let mut state = self.state.lock().unwrap();
-        if state.joining.as_ref().is_some_and(|joining| joining.code == code) {
+        if state.joining.as_ref().is_some_and(|shown| shown == code) {
             state.joining = None;
         }
     }
 
     fn shows(&self, code: &str) -> bool {
-        self.state.lock().unwrap().joining.as_ref().is_some_and(|joining| joining.code == code)
+        self.state.lock().unwrap().joining.as_ref().is_some_and(|shown| shown == code)
     }
 
-    async fn ask(&self, code: &str) -> Result<(Newcomer, Option<String>), Trouble> {
+    async fn ask(&self, code: &str, email: Option<&str>) -> Result<Newcomer, Trouble> {
         let Ok((device, me)) = self.device().and_then(|device| Ok((device, self.myself()?))) else {
             return Err(Trouble::Unknown);
         };
         let address = Correspondent::of(&device.to_bytes()).address();
         let (newcomer, message) = Newcomer::new(code, Who { device: device.public().as_bytes(), address: &address });
-        let ask = json!({"address": me.address, "name": me.name, "kind": me.kind, "message": text(message)});
-        Ok((newcomer, self.service.ask(device, ask).await?))
+        let mut ask = json!({"address": me.address, "name": me.name, "kind": me.kind, "message": text(message)});
+        if let Some(email) = email {
+            ask["email"] = email.into();
+        }
+        self.service.ask(device, ask).await?;
+        Ok(newcomer)
     }
 
     /// Whether somebody let us in. Each answer that does not fit used up a try, whoever it was from.
-    async fn wait(self: &Arc<Self>, code: &str, mut newcomer: Newcomer) -> Result<bool> {
+    async fn wait(self: &Arc<Self>, code: &str, email: Option<&str>, mut newcomer: Newcomer) -> Result<bool> {
         let device = self.device()?;
         let until = Instant::now() + LIFE;
         for left in (0..TRIES).rev() {
@@ -113,7 +111,7 @@ impl Sharing {
             if left == 0 {
                 break;
             }
-            newcomer = self.ask(code).await.map_err(trouble)?.0;
+            newcomer = self.ask(code, email).await.map_err(trouble)?;
         }
         tracing::warn!("too many answers did not fit the code");
         Ok(false)
@@ -140,16 +138,21 @@ impl Sharing {
         Ok(true)
     }
 
-    /// Hands the key to the device that shows this code: six digits, after letters if it is in no account yet.
+    /// Somebody else typed the user's address, or the user does not know the device.
+    pub async fn ignore(&self, device: &str) -> Result<()> {
+        self.service.ignore(self.device()?, device).await.map_err(trouble)?;
+        self.sync().await
+    }
+
+    /// Hands the key to the device that shows this code.
     pub async fn approve(&self, typed: &str, device: Option<&str>) -> Result<Member> {
-        let letters: String = typed.chars().filter(char::is_ascii_alphabetic).collect();
         let digits: String = typed.chars().filter(char::is_ascii_digit).collect();
         if digits.len() != 6 {
             return Err(refused("malformed_code", "a code has six digits"));
         }
         self.sync().await?;
         let (account, known) = self.taking_part()?;
-        let asking = self.find(&letters, device).await?;
+        let asking = self.find(device)?;
         self.may_type_for(&asking.public_key)?;
 
         let key_of_box = key(known.key.as_deref().unwrap_or_default())?;
@@ -173,7 +176,7 @@ impl Sharing {
                 return Ok(member);
             }
             // It asks again, so what we answered did not fit.
-            let now = self.find(&letters, Some(&asking.public_key)).await;
+            let now = self.find(Some(&asking.public_key));
             if now.is_ok_and(|now| now.message != asking.message) {
                 break;
             }
@@ -183,10 +186,7 @@ impl Sharing {
         Err(refused("wrong_code", "the device did not accept this code. Compare it with the one it shows now"))
     }
 
-    async fn find(&self, letters: &str, device: Option<&str>) -> Result<Asking> {
-        if !letters.is_empty() {
-            return self.service.find(self.device()?, letters).await.map_err(trouble);
-        }
+    fn find(&self, device: Option<&str>) -> Result<Asking> {
         let state = self.state.lock().unwrap();
         let mut fitting = state.waiting.iter().filter(|one| device.is_none_or(|device| one.public_key == device));
         match (fitting.next(), fitting.next()) {

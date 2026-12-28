@@ -23,7 +23,7 @@ use serde_json::json;
 use tokio::sync::{Notify, watch};
 use tokio_util::sync::CancellationToken;
 
-use self::join::Joining;
+pub use self::join::Stranger;
 use self::secrets::Secrets;
 pub use self::secrets::{ApiKey, Change, Member};
 use self::service::Trouble;
@@ -73,7 +73,8 @@ struct State {
     saved: Saved,
     /// The open box, with our changes. There is none unless we were let in.
     secrets: Option<Secrets>,
-    joining: Option<Joining>,
+    /// The code that this device shows.
+    joining: Option<String>,
     waiting: Vec<Asking>,
     /// The box has a new key that nobody gave us: somebody started over, or took this computer out.
     is_left_behind: bool,
@@ -228,7 +229,7 @@ impl Sharing {
             account: state.saved.account.clone(),
             public_key: me.public_key,
             address: me.address,
-            code: state.joining.as_ref().map(Joining::shown),
+            code: state.joining.clone(),
             members: state.secrets.as_ref().map(|secrets| secrets.members.clone()).unwrap_or_default(),
             waiting: state.waiting.iter().map(shown).collect(),
         })
@@ -290,9 +291,6 @@ impl Sharing {
         self.update(|state| {
             state.saved = Saved { account: Some(account), name, kind, known: std::mem::take(&mut state.saved.known) };
             state.is_left_behind = false;
-            if let Some(joining) = &mut state.joining {
-                joining.letters = None;
-            }
         })?;
         self.sync().await?;
         let is_waiting = {
@@ -609,6 +607,7 @@ fn trouble(trouble: Trouble) -> Error {
         Trouble::SignedOut => signed_out(),
         Trouble::Unknown => refused("not_asking", "no device asks with this code"),
         Trouble::TooMany => refused("too_many_computers", trouble.to_string()),
+        Trouble::Busy => refused("too_many_ask", trouble.to_string()),
         Trouble::Clock => refused("clock", trouble.to_string()),
         Trouble::Unreachable | Trouble::Outdated | Trouble::Other(_) => {
             Error::Unavailable { message: trouble.to_string(), service: "account" }
