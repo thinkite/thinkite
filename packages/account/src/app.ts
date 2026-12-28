@@ -95,8 +95,12 @@ const credentialBody = v.object({
   client: v.string(),
 });
 
+/** Phones share the keys as well, but nobody can reach them. */
+const deviceKind = v.picklist([...COMPUTER_KINDS, "phone"]);
+
 const enterBody = v.object({
   ...registerBody.entries,
+  kind: deviceKind,
   address: keyText,
   /** To the session that brings it in. */
   isTied: v.optional(v.boolean(), true),
@@ -105,7 +109,7 @@ const enterBody = v.object({
 const askBody = v.object({
   address: keyText,
   name: registerBody.entries.name,
-  kind: registerBody.entries.kind,
+  kind: deviceKind,
   message: text(100),
 });
 

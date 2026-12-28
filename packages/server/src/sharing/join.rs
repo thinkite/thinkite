@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use anyhow::Context;
 use circle::{Correspondent, Forged, Gift, Joining as Who, Newcomer};
-use iroh::{PublicKey, Signature};
 use serde_json::json;
 use tokio::time::{Instant, sleep};
 
@@ -30,14 +29,10 @@ pub struct Joining {
 /// The address of a device that we do not know, if one that we know let it in since we heard from the others last.
 pub fn vouched(letter: &Letter, account: &str, known: &Known) -> Option<[u8; 32]> {
     let by = letter.vouched_by.as_deref().filter(|by| known.members.iter().any(|member| member.public_key == *by))?;
-    let (epoch, signature) = letter.voucher.as_deref()?.split_once('.')?;
-    // Of an older epoch it may be about a device that was removed.
-    let epoch = epoch.parse().ok().filter(|epoch| *epoch >= known.epoch)?;
     let (device, address) = (key(&letter.from).ok()?, key(letter.address.as_deref()?).ok()?);
-    let signed = circle::voucher(account, epoch, Who { device: &device, address: &address });
-    let signature = Signature::from_bytes(&bytes(signature).ok()?.try_into().ok()?);
-    PublicKey::from_bytes(&key(by).ok()?).ok()?.verify(&signed, &signature).ok()?;
-    Some(address)
+    let (voucher, by) = (bytes(letter.voucher.as_deref()?).ok()?, key(by).ok()?);
+    let who = Who { device: &device, address: &address };
+    circle::is_vouched(&voucher, &by, account, known.epoch, who).then_some(address)
 }
 
 impl Sharing {
@@ -163,8 +158,7 @@ impl Sharing {
         let (pass, epoch) = (known.pass(&account)?, known.epoch);
         let who = (key(&asking.public_key)?, key(&asking.address)?);
         let who = Who { device: &who.0, address: &who.1 };
-        let voucher = self.device()?.sign(&circle::voucher(&account, epoch, who)).to_bytes();
-        let voucher = format!("{epoch}.{}", text(voucher));
+        let voucher = text(circle::vouch(&self.device()?.to_bytes(), &account, epoch, who));
         let key = known.key()?.context("there is no key")?;
         let gift = Gift { account, key, epoch, version: known.version };
         let answer = circle::answer(&digits, who, &bytes(&asking.message)?, &gift).map_err(anyhow::Error::from)?;
@@ -203,47 +197,5 @@ impl Sharing {
             (None, _) => Err(refused("not_asking", "no device asks to be let in")),
             _ => Err(refused("several_ask", "several devices ask to be let in. Say which one")),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use iroh::SecretKey;
-
-    use super::*;
-
-    #[test]
-    fn a_device_is_known_by_what_one_we_know_signed() {
-        let [old, new, stranger] = [1, 2, 3].map(|seed| SecretKey::from_bytes(&[seed; 32]));
-        let public = |device: &SecretKey| text(device.public().as_bytes());
-        let member = Member { public_key: public(&old), ..Member::default() };
-        let known = Known { epoch: 5, members: vec![member], ..Known::default() };
-        let address = [7; 32];
-        let letter = |by: &SecretKey, claimed: &SecretKey, account: &str, epoch: u64| {
-            let signed = circle::voucher(account, epoch, Who { device: new.public().as_bytes(), address: &address });
-            Letter {
-                from: public(&new),
-                text: String::new(),
-                address: Some(text(address)),
-                vouched_by: Some(public(claimed)),
-                voucher: Some(format!("{epoch}.{}", text(by.sign(&signed).to_bytes()))),
-            }
-        };
-        let is_vouched = |letter: &Letter| vouched(letter, "ada", &known) == Some(address);
-        assert!(is_vouched(&letter(&old, &old, "ada", 5)));
-        assert!(is_vouched(&letter(&old, &old, "ada", 6)));
-        // It may have been removed since.
-        assert!(!is_vouched(&letter(&old, &old, "ada", 4)));
-        assert!(!is_vouched(&letter(&stranger, &stranger, "ada", 5)));
-        assert!(!is_vouched(&letter(&stranger, &old, "ada", 5)));
-        assert!(!is_vouched(&letter(&old, &old, "bob", 5)));
-        let good = || letter(&old, &old, "ada", 5);
-        assert!(!is_vouched(&Letter { address: Some(text([8; 32])), ..good() }));
-        assert!(!is_vouched(&Letter { from: public(&stranger), ..good() }));
-        assert!(!is_vouched(&Letter {
-            voucher: good().voucher.map(|voucher| voucher.replacen('5', "6", 1)),
-            ..good()
-        }));
-        assert!(!is_vouched(&Letter { voucher: None, ..good() }));
     }
 }

@@ -38,9 +38,9 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `switch.rs` turns it on and off and compares that with the list of the account, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in and asks the account once about a device that it does not know, `switch.rs` turns it on and off and compares that with the list of the account, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
 | `sharing/` | the account that this computer is in, and the API keys that all its devices share: `login.rs` signs in and out, `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
-| [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that |
+| [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that. `circle/phone` is how the phone app calls it, with JSON in and out |
 | `computer.rs` | what other devices call this computer, and what they draw it as |
 | `autostart.rs` | starts the server together with a Linux computer |
 | `changes.rs` | tells when git may say something new about a folder |
@@ -113,7 +113,9 @@ the key of the box is only on the devices. `circle.json` in the data folder has 
 **A new device** shows a code of six digits, and the user types it on any device that is in. From the code both make a common secret with
 SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. The service can neither read them nor
 try codes at home: each guess costs one of three answers, and then the code is void. The first device of an
-account needs no code. It makes the box.
+account needs no code. It makes the box, and a computer puts its keys in. If a phone made it, which has none, the first computer does that when it joins.
+
+**A phone** is a device like the others: it can let new ones in and take devices out. It keeps the key of the box, but no API keys.
 
 `thinkite login` asks in the same way once the web page has let the computer into the account. The page shows the code, so that nobody has
 to go back to the terminal. It gets it from the part of the link behind the `#`, which browsers do not send. So the code is in no
@@ -141,8 +143,8 @@ an account with a click on a page, and somebody else may have sent the link.
 Whoever controls the service can still hold things back or delete them, and sign devices out. They can also start over in the user's name, which
 gives them an empty box. Together with a device that was taken out, they can fool one that has yet to hear of that, and get into it. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
 
-`circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats, and `login.e2e.test.ts`
-the sign-in.
+`circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats, `login.e2e.test.ts`
+the sign-in, and `phone.e2e.test.ts` in [`packages/app`](../app) the phone's side. That one needs `CIRCLE_LINES`, the path of the example `lines` of `circle-phone`.
 
 ## Compare with the reference
 

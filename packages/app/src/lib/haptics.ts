@@ -3,9 +3,7 @@ import * as Haptics from "expo-haptics";
 /**
  * Centralized conversation haptics — the moments and their feels:
  *   - `send`         — user taps send (immediate input confirmation)
- *   - `genStart`     — Claude's first assistant text block opens (the turn's
- *                      first live `append { assistant_message }`, after any
- *                      thinking / tool wait — see transcript-collection-factory)
+ *   - `genStart`     — a text of the agent appears, each one of a turn
  *   - `genEnd`       — the turn completes
  *   - `drawerToggle` — the session drawer commits to opening/closing (tap or
  *                      gesture release — the `open` flip, see (drawer)/_layout)

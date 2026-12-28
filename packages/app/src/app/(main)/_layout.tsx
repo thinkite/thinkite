@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { useColorScheme } from "react-native";
+import { useAsking } from "@/hooks/use-asking";
 import { useAccount } from "@/lib/account-instance";
 import { useComputerClient } from "@/lib/computer-client-context";
 
@@ -21,6 +22,7 @@ export default function MainLayout() {
   const onComputer = signedIn && computer !== null;
   const blocked = protocolError !== null;
   const scheme = useColorScheme() ?? "light";
+  useAsking();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn}>

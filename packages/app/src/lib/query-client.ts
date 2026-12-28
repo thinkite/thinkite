@@ -1,15 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 
 /**
- * One QueryClient for the app's lifetime. Lives in its own module (not
- * inside _layout) so module-scope consumers — notably the sessions
- * TanStack DB collection in `sessions-collection.ts`, which needs a
- * QueryClient at construction time, outside any React tree — can share
- * the exact same instance the `<QueryClientProvider>` uses.
- *
- * Defaults are deliberately quiet: V0 fetches are cheap and computer push
- * events (W3) will eventually drive cache freshness, so polling-style
- * refetch isn't needed.
+ * One QueryClient for the app's lifetime, in its own module so that code
+ * outside of React can share it. Chats are not in it: they are in the chat
+ * store (client.ts), which follows the server's events.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {

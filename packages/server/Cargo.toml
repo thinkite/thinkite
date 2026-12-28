@@ -9,6 +9,7 @@ publish = false
 
 # With `circle`, which phones use too.
 [workspace]
+members = ["circle/phone"]
 
 [dependencies]
 anyhow = "1"

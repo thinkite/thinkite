@@ -8,5 +8,8 @@
     },
     "allowImportingTsExtensions": true
   },
+  // Those start programs with the test helpers of packages/account, whose
+  // types are for Node.
+  "exclude": ["node_modules", "src/**/*.e2e.test.ts"],
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

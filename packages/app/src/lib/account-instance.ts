@@ -4,7 +4,9 @@ import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
+import { circle } from "../../modules/circle";
 import { type AccountState, createAccount } from "./account";
+import { loadOrCreateIdentity } from "./identity";
 
 // EXPO_PUBLIC_ACCOUNT_URL points a build at another service: a phone in
 // development needs the Mac's address there, localhost being the phone.
@@ -30,6 +32,8 @@ export const account = createAccount({
   // Apps no longer get the name the user gave the phone (iOS 16).
   deviceName: Device.modelName ?? "Phone",
   platform: Platform.OS === "ios" ? "iOS" : "Android",
+  device: loadOrCreateIdentity,
+  circle,
 });
 
 export function useAccount<T>(select: (state: AccountState) => T): T {
@@ -38,19 +42,19 @@ export function useAccount<T>(select: (state: AccountState) => T): T {
 
 /**
  * Mounted once, in the root layout: reads the stored sign-in, then the
- * account's list now and whenever the app comes back to the foreground, so
- * a computer whose remote control went off elsewhere is gone from here too.
+ * account's state now and whenever the app comes back to the foreground, so
+ * a computer whose remote control went off elsewhere is gone from here too,
+ * and a device that wants to be let in shows up.
  */
 export function useAccountSync(): void {
   useEffect(() => {
-    const refresh = () => {
-      if (account.state.get().user === null) return;
+    const resume = () => {
       // A failure keeps the last list; the connection says what is wrong.
-      account.refresh().catch(() => undefined);
+      account.resume().catch(() => undefined);
     };
-    void account.load().then(refresh);
+    void account.load().then(resume);
     const sub = AppState.addEventListener("change", (next) => {
-      if (next === "active") refresh();
+      if (next === "active") resume();
     });
     return () => sub.remove();
   }, []);

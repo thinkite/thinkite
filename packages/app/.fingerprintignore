@@ -11,3 +11,5 @@
 # package.json.
 ../../node_modules/react-native-enriched-markdown/cpp/highlight/vendor/**
 ../../node_modules/react-native-enriched-markdown/ios/vendor/**
+# Built from ../server/circle, which is hashed itself.
+modules/circle/ios/CircleRust.xcframework/**

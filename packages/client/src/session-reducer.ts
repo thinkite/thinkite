@@ -3,7 +3,7 @@
  * and `session.get` return. Mirrors the `session.*` cases of `handleEvent`
  * in `packages/client/src/solid/data.ts` on anomalyco/opencode `v2.1.2`
  * (MIT). Creation (which needs a `session.get`) and deletion belong to the
- * collection.
+ * chat store.
  *
  * One deliberate difference: the service bumps `time.updated` without an
  * event, so new input and turn boundaries bump it here too, which keeps the

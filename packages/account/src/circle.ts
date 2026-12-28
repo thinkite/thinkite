@@ -15,6 +15,8 @@ import type { Pool, PoolClient } from "pg";
  */
 export const PASS_HEADER = "x-thinkite-pass";
 
+export type DeviceKind = ComputerKind | "phone";
+
 export const ASK_TTL_SECONDS = 15 * 60;
 
 /** The exact bytes a device signs with every request. Must match
@@ -40,7 +42,7 @@ export interface Asking {
   publicKey: string;
   address: string;
   name: string;
-  kind: ComputerKind;
+  kind: DeviceKind;
   message: string;
 }
 
@@ -90,7 +92,7 @@ export async function enterDevice(
     publicKey: string;
     address: string;
     name: string;
-    kind: ComputerKind;
+    kind: DeviceKind;
     userId: string;
     sessionId: string | null;
   },

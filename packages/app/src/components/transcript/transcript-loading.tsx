@@ -2,21 +2,9 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { useComputerClient } from "@/lib/computer-client-context";
 
 /**
- * Loading placeholder for the session detail transcript.
- *
- * The transcript subscribe is a READ that keeps `await this.readyPromise`
- * at the facade — so when the computer is offline it hangs (and auto-resumes
- * on reconnect) rather than rejecting. `useLiveQuery.isLoading` therefore
- * stays true the whole time offline, and a bare spinner would spin forever
- * with no signal. This component distinguishes the two cases on
- * `connectionStatus`:
- *   - online  → spinner (genuinely loading the snapshot)
- *   - not online → an offline message; the transcript loads automatically
- *     when the transport reattaches (facade replays the subscription).
- *
- * Lives in its own component (not inlined in `session/[sessionID].tsx`)
- * so the detail screen stays free of `useComputerClient` — the same split as
- * `SessionBridgeToolbar`. See the screen's header note.
+ * In place of a chat until its messages are there. Without a connection they
+ * do not come, and the read goes on by itself once there is one. A spinner
+ * would say nothing about that, so this tells the two apart.
  */
 export function TranscriptLoading() {
   const { connectionStatus } = useComputerClient();

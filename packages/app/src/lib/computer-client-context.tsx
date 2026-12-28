@@ -31,8 +31,8 @@ const reconnectDelayMs = (attempt: number): number =>
 // reconnect. The Transport comes and goes (one per successful connect); the
 // Provider swaps it via _attachTransport / _detachTransport without changing
 // the facade identity. Consumers bind to this object and never see a null /
-// re-identified `client`. Held at module scope (not a useRef) so non-React
-// consumers — TanStack DB collections — can import it directly.
+// re-identified `client`. Held at module scope (not a useRef) so code outside
+// of React can import it directly.
 const facade = computerClient;
 
 /**

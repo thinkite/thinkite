@@ -6,7 +6,7 @@ use hkdf::Hkdf;
 use sha2::Sha256;
 
 use crate::seal::{open, seal};
-use crate::{Forged, Joining, Key, fields};
+use crate::{Forged, Key, fields};
 
 /// The side of a device that writes and reads letters.
 #[derive(Clone)]
@@ -47,12 +47,6 @@ impl Correspondent {
         let key = open(&common, &about(account, epoch), letter)?;
         Ok(Key::from_bytes(key.try_into().map_err(|_| Forged)?))
     }
-}
-
-/// What a device signs about one that it lets in, for those that do not know the new one yet and get a letter from it. It
-/// holds for devices that know no later epoch: when a device is removed there is a new one, and nobody vouches for it there.
-pub fn voucher(account: &str, epoch: u64, new: Joining<'_>) -> Vec<u8> {
-    fields("thinkite voucher 1", &[account.as_bytes(), &epoch.to_be_bytes(), new.device, new.address])
 }
 
 fn about(account: &str, epoch: u64) -> Vec<u8> {

@@ -457,11 +457,24 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "curve25519-dalek 5.0.0",
+ "ed25519-dalek",
  "hkdf 0.13.0",
  "rand 0.10.5",
  "sha2 0.11.3",
  "spake2",
  "thiserror 2.0.24",
+]
+
+[[package]]
+name = "circle-phone"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.23.1",
+ "circle",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
 ]
 
 [[package]]

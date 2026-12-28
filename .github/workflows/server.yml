@@ -11,6 +11,9 @@ on:
       - "packages/desktop/server/thinkite/**"
       - "packages/account/**"
       - "packages/desktop/server/account*"
+      - "packages/app/src/lib/account*"
+      - "packages/app/src/lib/sharing.ts"
+      - "packages/app/src/lib/phone.e2e.test.ts"
       - ".github/workflows/server.yml"
   pull_request:
     paths: *paths
@@ -87,7 +90,9 @@ jobs:
 
       - name: Build the server
         working-directory: packages/server
-        run: cargo build --locked
+        run: |
+          cargo build --locked
+          cargo build --locked -p circle-phone --example lines
 
       - name: Compare with the recordings
         working-directory: packages/server
@@ -96,6 +101,7 @@ jobs:
       - name: Account tests
         env:
           THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/debug/thinkite
+          CIRCLE_LINES: ${{ github.workspace }}/packages/server/target/debug/examples/lines
         run: |
           bunx vp run -F '@thinkite/protocol' build
           bun run --cwd packages/account test:db

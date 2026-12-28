@@ -34,7 +34,7 @@ Tests that need Postgres are skipped unless `ACCOUNT_TEST_DATABASE_URL` is set. 
 bun run test:db
 ```
 
-Each test file works in its own schema and drops it afterwards. `computer.e2e.test.ts` runs the service against the real server: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses. `circle.e2e.test.ts` has several servers share keys, also through a service that cheats.
+Each test file works in its own schema and drops it afterwards. `computer.e2e.test.ts` runs the service against the real server: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses. `circle.e2e.test.ts` has several servers share keys, also through a service that cheats, and `phone.e2e.test.ts` in [`packages/app`](../app) adds the phone.
 
 ## Limits on verification emails
 

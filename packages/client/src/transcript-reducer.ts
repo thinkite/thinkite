@@ -7,14 +7,13 @@
  * projection: step / text / reasoning / tool lifecycle, retries, and the
  * user inbox. Everything else (compaction, revert, agent/model switches,
  * shells, instruction updates, message edits) is settled by re-reading the
- * projection tail — see `STREAMING_EVENT_TYPES` and the transcript
- * collection. Once a turn ends the server's projection replaces whatever
+ * projection tail — see `STREAMING_EVENT_TYPES` and the chat store. Once a turn ends the server's projection replaces whatever
  * this reducer built, so its only job is to be right *during* a turn.
  *
  * Ported case by case from `handleEvent` in
  * `packages/client/src/solid/data.ts` on anomalyco/opencode `v2.1.2` (MIT),
  * rewritten as immutable updates: untouched rows keep their identity, so a
- * `!==` check is the whole diff for the collection mirror.
+ * `!==` check is the whole diff.
  */
 
 import type {
@@ -61,7 +60,7 @@ export const STREAMING_EVENT_TYPES: ReadonlySet<string> = new Set([
   "session.retry.scheduled",
 ]);
 
-/** Turn boundaries: the collection re-reads the projection tail on these. */
+/** Turn boundaries: the chat store re-reads the projection tail on these. */
 export const TURN_END_EVENT_TYPES: ReadonlySet<string> = new Set([
   "session.execution.succeeded",
   "session.execution.failed",

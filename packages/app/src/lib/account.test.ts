@@ -28,6 +28,8 @@ function makeService() {
     sessions: new Set<string>(),
     issued: 0,
     deleted: false,
+    /** What the devices share. */
+    box: null as { epoch: number; version: number; box: string } | null,
     requests: [] as { path: string; init: RequestInit }[],
     fetch: (async (input: string, init: RequestInit = {}) => {
       const path = new URL(input).pathname;
@@ -54,6 +56,19 @@ function makeService() {
           { headers: { "set-auth-token": next } },
         );
       }
+      // A phone signs these itself. It is in as long as its session.
+      if (path.startsWith("/v1/circle/") && service.sessions.size > 0) {
+        if (path !== "/v1/circle/box") return Response.json({ answer: null });
+        if (init.method === "PUT") {
+          service.box = body;
+          return new Response(null, { status: 204 });
+        }
+        return Response.json({
+          ...(service.box ?? { epoch: 0, version: 0, box: null }),
+          letter: null,
+          waiting: [],
+        });
+      }
       if (token === undefined || !service.sessions.has(token))
         return Response.json({ error: "unauthenticated" }, { status: 401 });
       if (path === "/api/auth/sign-out") {
@@ -69,6 +84,8 @@ function makeService() {
         service.sessions.clear();
         return Response.json({ success: true });
       }
+      if (path.startsWith("/v1/devices/"))
+        return new Response(null, { status: 204 });
       if (path === "/v1/computers")
         return Response.json({ computers: service.computers });
       if (path.startsWith("/v1/computers/")) {
@@ -105,6 +122,17 @@ function makeStorage() {
   } satisfies Storage & { values: Map<string, string> };
 }
 
+/** Encrypts nothing. phone.e2e.test.ts has the real one. */
+const circle = async (question: string) => {
+  const { do: what, secrets, sealed } = JSON.parse(question);
+  const answers: Record<string, unknown> = {
+    seal: { box: secrets, passHash: "hash" },
+    open: sealed,
+    ask: { code: "123456", message: "message" },
+  };
+  return JSON.stringify({ ok: answers[what] ?? what });
+};
+
 function make(
   service = makeService(),
   storage: Storage = makeStorage(),
@@ -116,6 +144,12 @@ function make(
     appVersion: "0.5.1",
     deviceName: "iPhone 18 Pro Max",
     platform: "iOS",
+    device: async () => ({
+      publicKeyB64: PHONE,
+      privateKeySeed: new Uint8Array(32),
+      sign: async () => "signature",
+    }),
+    circle,
     fetch: service.fetch,
     now,
   });
@@ -216,7 +250,7 @@ describe("signing in", () => {
 });
 
 describe("signing out", () => {
-  it("leaves nothing on the phone, network or not", async () => {
+  it("leaves only the key of the box on the phone, network or not", async () => {
     const { service, storage, account } = await signedIn([MINI]);
     service.online = false;
     await account.signOut();
@@ -226,7 +260,7 @@ describe("signing out", () => {
       selected: null,
       notice: null,
     });
-    expect(storage.values.size).toBe(0);
+    expect([...storage.values.keys()]).toEqual(["thinkite_circle_v1"]);
   });
 
   it("follows when the phone was signed out from another device", async () => {
@@ -240,7 +274,7 @@ describe("signing out", () => {
       selected: null,
       notice: { type: "signed_out" },
     });
-    expect(storage.values.size).toBe(0);
+    expect([...storage.values.keys()]).toEqual(["thinkite_circle_v1"]);
   });
 
   it("drops a list that arrives after it", async () => {
@@ -383,6 +417,6 @@ describe("deleting the account", () => {
     await account.deleteAccount("123456");
     expect(service.deleted).toBe(true);
     expect(account.state.get()).toMatchObject({ user: null, notice: null });
-    expect(storage.values.size).toBe(0);
+    expect([...storage.values.keys()]).toEqual(["thinkite_circle_v1"]);
   });
 });

@@ -4,6 +4,7 @@ import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { CodeForm } from "@/components/code-form";
 import { CtaButton } from "@/components/cta-button";
+import { JoinStep } from "@/components/join-step";
 import { ThinkiteMark } from "@/components/thinkite-mark";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
 
@@ -11,10 +12,23 @@ import { account, messageOf, useAccount } from "@/lib/account-instance";
  * `/sign-in`: all there is until someone is signed in (see
  * `(main)/_layout.tsx`). An email address, then the code sent to it; an
  * address the service hasn't seen becomes a new account, so there is no
- * separate sign-up. Signing in flips the route gate, which leaves this
+ * separate sign-up. If the account has other devices, one of them has to
+ * let this one in. Signing in flips the route gate, which leaves this
  * screen by itself.
  */
 export default function SignInRoute() {
+  const joining = useAccount((s) => s.joining);
+  return (
+    <KeyboardAvoidingView
+      behavior="padding"
+      className="flex-1 bg-white dark:bg-black"
+    >
+      {joining ? <JoinStep {...joining} /> : <EmailSteps />}
+    </KeyboardAvoidingView>
+  );
+}
+
+function EmailSteps() {
   const signedOut = useAccount((s) => s.notice?.type === "signed_out");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
@@ -37,10 +51,7 @@ export default function SignInRoute() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior="padding"
-      className="flex-1 bg-white dark:bg-black"
-    >
+    <>
       {step === "code" ? (
         <Stack.Toolbar placement="left">
           <Stack.Toolbar.Button
@@ -61,7 +72,7 @@ export default function SignInRoute() {
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
             {step === "email"
               ? signedOut
-                ? "You've been signed out. Sign in again to reach your computers."
+                ? "This phone was signed out. Another device may have removed it."
                 : "Control the coding agent on your computer from your phone."
               : `Enter the 6-digit code sent to ${address}.`}
           </Text>
@@ -130,6 +141,6 @@ export default function SignInRoute() {
           </Pressable>
         ) : null}
       </View>
-    </KeyboardAvoidingView>
+    </>
   );
 }

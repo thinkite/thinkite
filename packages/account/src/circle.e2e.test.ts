@@ -696,7 +696,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           other: b.publicKey,
           itself: a.publicKey,
         }[writer];
-        const voucher = `9.${randomBytes(64).toString("base64url")}`;
+        const voucher = randomBytes(72).fill(0, 0, 7).toString("base64url");
         const letter = { from, text, address, vouchedBy: b.publicKey, voucher };
         proxy.evil = (path, answer) =>
           path.includes("/box?")

@@ -15,7 +15,7 @@
     "migrate": "node --conditions=source --env-file-if-exists=.env.local src/bin/migrate.ts",
     "deploy": "vpx neon@9.15.3 deploy --env .env.production --no-env-pull --project-id twilight-brook-82630375 --branch production",
     "dev": "vpx neon@9.15.3 dev --source src/function.ts --port 8787",
-    "test:db": "ACCOUNT_TEST_DATABASE_URL=postgres://thinkite:thinkite@127.0.0.1:54319/thinkite_account vp test run --root ../.. packages/account packages/desktop/server/account",
+    "test:db": "ACCOUNT_TEST_DATABASE_URL=postgres://thinkite:thinkite@127.0.0.1:54319/thinkite_account vp test run --root ../.. packages/account packages/desktop/server/account packages/app/src/lib/phone",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

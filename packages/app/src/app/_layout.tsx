@@ -59,7 +59,7 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <ComputerClientProvider>
               {/* Headless: starts/tears down the server-over-iroh
-                  runtime (sessions collection + shared bus) off the
+                  runtime (the chat store and its event stream) off the
                   computer connection status. */}
               <RuntimeGate />
               {/* Headless: the Mac's dev servers on the phone's

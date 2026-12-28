@@ -169,6 +169,10 @@ impl Sharing {
         let _ = self.own.set(Box::new(own));
     }
 
+    fn own_keys(&self) -> Vec<ApiKey> {
+        self.own.get().map(|own| own()).unwrap_or_default()
+    }
+
     /// Whether this computer ever took part. If not, there is no need to have a key for it.
     pub fn is_used(&self) -> bool {
         let saved = &self.state.lock().unwrap().saved;
@@ -412,6 +416,10 @@ impl Sharing {
         }
         // Whoever has the key was let in.
         secrets.enter(me);
+        if secrets.keys.is_empty() {
+            // Phones have none, and one may have made the box.
+            secrets.keys = self.own_keys();
+        }
         self.put_next(&account, &known, &secrets).await
     }
 
@@ -419,8 +427,7 @@ impl Sharing {
     async fn found(&self, account: &str, known: Known) -> Result<bool> {
         let key = known.key()?.unwrap_or_else(Key::new);
         self.keep(account, &Known { key: Some(text(key.to_bytes())), epoch: 1, ..Known::default() })?;
-        let keys = self.own.get().map(|own| own()).unwrap_or_default();
-        let secrets = Secrets { members: vec![self.myself()?], keys, ..Secrets::default() };
+        let secrets = Secrets { members: vec![self.myself()?], keys: self.own_keys(), ..Secrets::default() };
         self.put(account, Right::First, &key, (1, 1), &secrets, Next::nobody()).await
     }
 
@@ -526,7 +533,7 @@ impl Sharing {
     pub async fn start_over(&self, code: &str) -> Result<()> {
         let _turn = self.turn.lock().await;
         let account = self.account().ok_or_else(signed_out)?;
-        let keys = self.keys().or_else(|| self.own.get().map(|own| own())).unwrap_or_default();
+        let keys = self.keys().unwrap_or_else(|| self.own_keys());
         let secrets = Secrets { members: vec![self.myself()?], keys, ..Secrets::default() };
         for _ in 0..ATTEMPTS {
             let stored = self.service.read(self.device()?, "", 0).await.map_err(trouble)?;

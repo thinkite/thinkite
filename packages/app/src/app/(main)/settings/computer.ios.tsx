@@ -13,6 +13,7 @@ import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { Alert } from "react-native";
+import { useDevices } from "@/hooks/use-devices";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
 import type { TransportDiagnostics } from "@/lib/computer-client";
@@ -21,6 +22,7 @@ import {
   statusLabel,
   useComputerClient,
 } from "@/lib/computer-client-context";
+import { confirmRemoval } from "@/lib/confirm-removal";
 
 /**
  * One computer of the account, iOS-only. See settings/index.ios.tsx for why
@@ -61,22 +63,28 @@ export default function SettingsComputerScreen() {
     void account.select(key);
   };
 
+  const device = useDevices().data?.find((one) => one.publicKey === key);
+
   const onRemove = () => {
+    const leave = () => {
+      if (!isCurrent) router.back();
+    };
+    if (device) return confirmRemoval(device, leave);
+    // One with an older Thinkite.
     Alert.alert(
       `Remove ${computer?.name ?? "this computer"}?`,
-      "This switches its remote control off. To add it back, switch on “Allow remote control” in Thinkite on that computer.",
+      "This switches its remote control off. To add it back, switch on “Remote control” in Thinkite on that computer.",
       [
         { text: "Cancel", style: "cancel" },
         {
           text: "Remove",
           style: "destructive",
           onPress: () => {
-            account.remove(key).then(
-              () => {
-                if (!isCurrent) router.back();
-              },
-              (err: unknown) => Alert.alert("Not removed", messageOf(err)),
-            );
+            account
+              .remove(key)
+              .then(leave, (err: unknown) =>
+                Alert.alert("Not removed", messageOf(err)),
+              );
           },
         },
       ],

@@ -35,7 +35,7 @@ export default function ComputersRoute() {
     const poll = async () => {
       if (AppState.currentState !== "background") {
         try {
-          await account.refresh();
+          await account.resume();
           if (alive) setError(null);
         } catch (err) {
           if (alive) setError(messageOf(err));
@@ -83,7 +83,7 @@ export default function ComputersRoute() {
             <Step n={2} title="Sign in with the same email">
               {email}
             </Step>
-            <Step n={3} title="Switch on “Allow remote control”">
+            <Step n={3} title="Switch on “Remote control”">
               It is in Settings, under Account. Your Mac then opens here by
               itself.
             </Step>

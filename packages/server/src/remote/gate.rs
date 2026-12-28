@@ -62,8 +62,20 @@ impl Gate {
         self.0.sharing.admits(&self.0.owner, &text(device.as_bytes()))
     }
 
+    /// Like `admit`, but another device may have let it in just now.
+    pub async fn welcome(&self, device: PublicKey, credential: Option<&str>) -> Result<(), Refusal> {
+        match self.admit(device, credential) {
+            Err(Refusal::NotLetIn) => {}
+            other => return other,
+        }
+        if let Err(error) = self.0.sharing.sync().await {
+            tracing::warn!(%error, "cannot ask whether a device was let in");
+        }
+        self.admit(device, credential)
+    }
+
     /// Lets a device in, or stay longer.
-    pub fn admit(&self, device: PublicKey, credential: Option<&str>) -> Result<(), Refusal> {
+    fn admit(&self, device: PublicKey, credential: Option<&str>) -> Result<(), Refusal> {
         let Inner { owner, host, trusted, .. } = &*self.0;
         let expected = Expected { trusted, owner, host, client: &text(device.as_bytes()) };
         let until = check(credential, &expected, id::now())?;

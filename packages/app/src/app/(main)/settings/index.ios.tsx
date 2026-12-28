@@ -8,6 +8,7 @@ import {
   Section,
   Spacer,
   Text,
+  VStack,
 } from "@expo/ui/swift-ui";
 import {
   font,
@@ -22,13 +23,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
-import { useEffect } from "react";
+import { useDevices } from "@/hooks/use-devices";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import {
   useSetThemePreference,
   useThemePreference,
 } from "@/hooks/use-theme-preference";
-import { account, useAccount } from "@/lib/account-instance";
+import type { AccountDevice } from "@/lib/account";
+import { useAccount } from "@/lib/account-instance";
+import { askToLetIn } from "@/lib/ask-to-let-in";
 import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { computerIcon } from "@/lib/computer-icon";
 import { clearLastUsedCwd } from "@/lib/last-used-cwd";
@@ -62,14 +65,23 @@ export default function SettingsIndexScreen() {
   const offline = useOfflineComputers(
     computers.filter((c) => c.publicKey !== current?.publicKey),
   );
+  const waiting = useAccount((s) => s.waiting);
+  const { data: devices = [] } = useDevices();
   const email = useAccount((s) => s.user?.email ?? "");
   const queryClient = useQueryClient();
   const version = Constants.expoConfig?.version ?? "—";
 
-  // A computer switched on or off since the app came to the foreground.
-  useEffect(() => {
-    account.refresh().catch(() => undefined);
-  }, []);
+  // Those above have a row already. An older Thinkite does not say which
+  // computer it is on, only its name.
+  const others = devices.filter(
+    (device) =>
+      !waiting.some((one) => one.publicKey === device.publicKey) &&
+      !computers.some((one) =>
+        device.publicKey === null
+          ? device.platform === "macOS" && one.name === device.name
+          : one.publicKey === device.publicKey,
+      ),
+  );
 
   // Wipe the persisted "last used cwd" so the next New-session lands on the
   // empty placeholder again — lets you toggle that state without a Metro
@@ -96,7 +108,30 @@ export default function SettingsIndexScreen() {
           <Section title="General">
             <AppearanceMenu />
           </Section>
-          <Section title="Computers">
+          <Section title="Devices">
+            {waiting.map(({ publicKey, name }) => (
+              <Button
+                key={publicKey}
+                onPress={() => void askToLetIn({ publicKey, name })}
+              >
+                <HStack alignment="center" spacing={8}>
+                  <VStack alignment="leading">
+                    <Text
+                      modifiers={[foregroundStyle("primary"), lineLimit(1)]}
+                    >
+                      {name}
+                    </Text>
+                    <Text
+                      modifiers={[font({ size: 13 }), foregroundStyle(GRAY)]}
+                    >
+                      Wants to join your account
+                    </Text>
+                  </VStack>
+                  <Spacer />
+                  <Text>Enter code</Text>
+                </HStack>
+              </Button>
+            ))}
             {computers.map((computer) => (
               <Button
                 key={computer.publicKey}
@@ -137,6 +172,9 @@ export default function SettingsIndexScreen() {
                   <Image systemName="chevron.right" size={14} color="#8E8E93" />
                 </HStack>
               </Button>
+            ))}
+            {others.map((device) => (
+              <DeviceRow key={device.id} device={device} />
             ))}
           </Section>
           <Section
@@ -190,6 +228,47 @@ export default function SettingsIndexScreen() {
         </Form>
       </Host>
     </>
+  );
+}
+
+const GRAY = "#8E8E93";
+
+/** A phone, or a computer that cannot be used from here now. */
+function DeviceRow({ device }: { device: AccountDevice }) {
+  const { id, name, platform, current } = device;
+  const row = (
+    <HStack alignment="center" spacing={8}>
+      <Image
+        systemName={
+          platform === "iOS" || platform === "Android"
+            ? "iphone"
+            : "desktopcomputer"
+        }
+        size={18}
+        color={GRAY}
+        modifiers={[frame({ width: 26, height: 26 })]}
+      />
+      <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
+        {name ?? "Unknown device"}
+      </Text>
+      <Spacer />
+      {current ? (
+        <Text modifiers={[foregroundStyle(GRAY)]}>This phone</Text>
+      ) : (
+        <Image systemName="chevron.right" size={14} color={GRAY} />
+      )}
+    </HStack>
+  );
+  // This phone signs out under Account.
+  if (current) return row;
+  return (
+    <Button
+      onPress={() =>
+        router.push({ pathname: "/settings/device", params: { id } })
+      }
+    >
+      {row}
+    </Button>
   );
 }
 

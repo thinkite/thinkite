@@ -119,7 +119,7 @@ impl ProtocolHandler for Calls {
         let device = connection.remote_id();
         match message {
             Some(Message::Hello { protocol_version, credential }) if is_compatible(&protocol_version) => {
-                if let Err(refusal) = self.gate.admit(device, credential.as_deref()) {
+                if let Err(refusal) = self.gate.welcome(device, credential.as_deref()).await {
                     farewell(wire, unauthenticated(refusal)).await;
                     refuse(&connection, refusal);
                     return Ok(());
@@ -202,7 +202,7 @@ impl Calls {
                 Ok(Message::Hello { .. }) => continue,
                 Ok(Message::Ping { t }) => json!({"type": "pong", "t": id::now(), "echoT": t}),
                 Ok(Message::Renew { credential }) => {
-                    if let Err(refusal) = self.gate.admit(connection.remote_id(), Some(&credential)) {
+                    if let Err(refusal) = self.gate.welcome(connection.remote_id(), Some(&credential)).await {
                         return Some(refusal);
                     }
                     json!({"type": "credential_renewed"})
