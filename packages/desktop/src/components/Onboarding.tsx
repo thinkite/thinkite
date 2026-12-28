@@ -60,7 +60,7 @@ function SignIn({ onSkip }: { onSkip: () => void }) {
   return (
     <Page
       title="Welcome to Thinkite"
-      description="Sign in to use the API keys in your account, and to work on this Mac from your phone."
+      description="Sign in to use the API keys in your account."
     >
       <div className="flex w-full max-w-xs flex-col gap-2">
         <Button onClick={() => signInOpen.set(true)}>Sign in</Button>
