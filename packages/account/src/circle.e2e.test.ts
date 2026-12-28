@@ -934,7 +934,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           : answer;
       await a.signIn(first);
       expect((await view(a)).state).toBe("waiting");
-      expect(await a.remote("PUT")).toMatchObject({
+      await expect(a.remote("PUT")).rejects.toThrow();
+      expect(await a.remote()).toMatchObject({
         ownerID: null,
         listening: false,
       });

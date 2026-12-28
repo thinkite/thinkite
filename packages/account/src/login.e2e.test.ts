@@ -25,6 +25,7 @@ import {
  */
 
 interface View {
+  accountID: string | null;
   state: string;
   email: string | null;
   code: string | null;
@@ -98,7 +99,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     return said;
   }
 
-  it("needs no session, and the remote control switch is the account's list", async () => {
+  it("needs no session, and turns remote control on", async () => {
     const mac = await makeMac("悦’s MacBook (Pro)");
     expect(await signIn(mac, "mac@x.example")).toMatchObject({
       state: "in",
@@ -109,8 +110,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
       `select 1 from session s join "user" u on u.id = s."userId" where u.email = 'mac@x.example'`,
     );
     expect(rows).toEqual([]);
-    expect(await mac.remote()).toMatchObject({ ownerID: null });
-    expect((await mac.remote("PUT")).listening).toBe(true);
+    expect((await mac.remote()).listening).toBe(true);
     expect(await listed("mac@x.example")).toMatchObject([
       { publicKey: mac.publicKey, name: "悦’s MacBook (Pro)" },
     ]);
@@ -121,8 +121,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
   it("is the same for the app and the command line", async () => {
     const mac = await makeMac();
     await signIn(mac, "both@x.example");
+    expect(await run(mac, "status")).toMatch(/both@x\.example[^]*on/);
+    await mac.remote("DELETE");
     expect(await run(mac, "status")).toMatch(/both@x\.example[^]*off/);
-    // The app leaves remote control off, and logging in turns it on.
     expect(await run(mac, "login")).toContain("can reach it again");
     expect((await mac.remote()).listening).toBe(true);
     expect(await run(mac, "login")).toContain("already");
@@ -155,27 +156,21 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect(await run(mac, "status")).toContain("none");
   }, 30_000);
 
-  it("has remote control on again after signing out and in, unless it was off", async () => {
+  it("has remote control on again after signing out and in", async () => {
     const mac = await makeMac();
     await signIn(mac, "back@x.example");
-    await mac.remote("PUT");
     await mac.ask("DELETE", CIRCLE);
     expect(await mac.remote()).toMatchObject({
       ownerID: null,
       listening: false,
     });
     expect(await listed("back@x.example")).toEqual([]);
-    // Not for somebody else.
-    await signIn(mac, "guest@x.example");
-    expect((await mac.remote()).ownerID).toBeNull();
-    await mac.ask("DELETE", CIRCLE);
     await signIn(mac, "back@x.example");
     expect((await mac.remote()).listening).toBe(true);
     expect(await listed("back@x.example")).toHaveLength(1);
-
+    // Off stays off as long as the user is signed in.
     await mac.remote("DELETE");
-    await mac.ask("DELETE", CIRCLE);
-    await signIn(mac, "back@x.example");
+    await mac.ask("POST", `${CIRCLE}/sync`);
     expect((await mac.remote()).ownerID).toBeNull();
   });
 
@@ -188,7 +183,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     };
     await signIn(old, "wait@x.example");
     await letIn((await signIn(mac, "wait@x.example")).code);
-    await mac.remote("PUT");
     await mac.ask("DELETE", CIRCLE);
     // The key that the Mac has kept is worth nothing from here on.
     await old.ask("DELETE", `${CIRCLE}/device/${mac.publicKey}`);
@@ -221,17 +215,19 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     const mac = await makeMac("Mac");
     await signIn(old, "early@x.example");
     const { code } = await signIn(mac, "early@x.example");
-    expect(await mac.remote("PUT")).toMatchObject({
+    // Not even if somebody asks for it.
+    await expect(mac.remote("PUT")).rejects.toThrow();
+    expect(await mac.remote()).toMatchObject({
       ownerID: null,
       listening: false,
     });
-    expect(await listed("early@x.example")).toEqual([]);
+    expect(await listed("early@x.example")).toMatchObject([{ name: "Old" }]);
     await old.ask("POST", `${CIRCLE}/approve`, { code });
     // Then it goes on by itself.
     await vi.waitFor(async () =>
       expect((await mac.remote()).listening).toBe(true),
     );
-    expect(await listed("early@x.example")).toMatchObject([{ name: "Mac" }]);
+    expect(await listed("early@x.example")).toHaveLength(2);
   }, 30_000);
 
   it("says what is wrong with an address or a code", async () => {
@@ -363,7 +359,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect((await view(box)).state).toBe("signedOut");
     await old.ask("POST", `${CIRCLE}/sync`);
     expect((await devices(old)).map((one) => one.name)).not.toContain("Box");
-    expect(await listed("oops@x.example")).toEqual([]);
+    expect(await listed("oops@x.example")).toMatchObject([{ name: "Old" }]);
   }, 30_000);
 
   it("waits with one code, however often somebody asks for one", async () => {
@@ -394,7 +390,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
   it("ends here at once without a network, and there later", async () => {
     const mac = await makeMac();
     await signIn(mac, "offline@x.example");
-    await mac.remote("PUT");
     const down = vi
       .spyOn(service.app, "request")
       .mockImplementation(async () => new Response(null, { status: 503 }));
@@ -414,17 +409,16 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
 
   it("moves to another account without the keys of the first", async () => {
     const mac = await makeMac();
-    await signIn(mac, "one@x.example");
-    await mac.remote("PUT");
+    const { accountID } = await signIn(mac, "one@x.example");
+    expect((await mac.remote()).ownerID).toBe(accountID);
     await mac.ask("POST", "/integration/openai/connect/key", {
       key: "sk-secret-one",
       label: "one",
     });
-    await signIn(mac, "other@x.example");
+    const other = await signIn(mac, "other@x.example");
     expect(mac.read("circle.json")).not.toContain("sk-secret-one");
     expect(await listed("one@x.example")).toEqual([]);
-    await vi.waitFor(async () =>
-      expect(await mac.remote()).toMatchObject({ ownerID: null }),
-    );
+    expect(other.accountID).not.toBe(accountID);
+    expect((await mac.remote()).ownerID).toBe(other.accountID);
   });
 });

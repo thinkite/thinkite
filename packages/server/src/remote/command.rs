@@ -210,7 +210,7 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     println!("\n{name} is now in the account of {}.", user.email);
     let who = json!({"userID": user.id, "email": user.email, "joinCode": code});
     let mut shown = circle(server, Method::PUT, &[], Some(who)).await?;
-    let told = server.ask(Method::PUT, &REMOTE, None).await?;
+    let told = server.ask(Method::GET, &REMOTE, None).await?;
     let now: Status = serde_json::from_value(told)?;
     // Without the keys it goes on later.
     if now.owner.is_some() && !now.listening {

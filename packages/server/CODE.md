@@ -85,11 +85,8 @@ credentials to reach other computers with: those take a session, and only phones
 
 ## Other devices
 
-Off until the app or `thinkite login` turns it on (`PUT /api/experimental/remote`). It is on exactly while the account service has this
+Signing in turns it on, and the user can turn it off (`/api/experimental/remote`). It is on exactly while the account service has this
 computer on the list of those that can be reached. The server looks every half hour, and when the app asks for it.
-
-Signing out turns it off and takes the computer off the list. `remote.json` remembers that it was on, and for which account, so it is on
-again when the user signs in to the same one.
 
 While it is on, the server listens over iroh, which finds a way between two computers and encrypts it; relays help where there is none, and
 cannot read along. `remote.json` in the data folder holds the key of this
@@ -101,7 +98,7 @@ the app on this computer can, and reach every port of `localhost`. The server go
 
 The credential is not enough: the server also has to find the device in the list of those that share the keys of the account (below).
 So the account service alone cannot let anybody in. Until another device has let this computer in, it has no such list, and remote
-control stays off. If the user has turned it on by then, it goes on by itself.
+control stays off. Then it goes on by itself.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
 

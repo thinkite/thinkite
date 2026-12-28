@@ -56,16 +56,16 @@ struct Saved {
     key: String,
     /// The account whose devices may come in, while remote control is on.
     owner: Option<String>,
-    /// The account for which it goes on as soon as this computer has the account's keys: it was on when the user signed
-    /// out, or they turned it on before another device let this computer in.
+    /// The account that the user signed in to, until it is on for that one: another device may have to let this computer in
+    /// first.
     #[serde(default)]
-    paused: Option<String>,
+    pending: Option<String>,
 }
 
 struct State {
     secret: SecretKey,
     owner: Option<String>,
-    paused: Option<String>,
+    pending: Option<String>,
     /// There is none if it did not start.
     door: Option<iroh::protocol::Router>,
 }
@@ -145,30 +145,21 @@ impl Remote {
     }
 
     /// Lets in the devices of this account, or nobody. Those of another account are out at once.
-    async fn turn(&self, owner: Option<String>) -> Result<Status> {
+    pub async fn turn(&self, owner: Option<String>) -> Result<Status> {
         let mut state = self.state.lock().await;
         let state = self.load(&mut state)?;
-        if state.owner != owner || state.paused.is_some() {
+        if state.owner != owner || state.pending.is_some() {
             if state.owner != owner {
                 shut(state).await;
             }
             state.owner = owner;
-            state.paused = None;
+            state.pending = None;
             // Before anybody can come in, so that a crash does not bring back the last owner.
             self.save(state)?;
         }
+        self.was_removed.store(false, Relaxed);
         self.open(state).await;
         Ok(self.describe(state))
-    }
-
-    /// The user signs out: off, but only until they are back.
-    pub async fn pause(&self) -> Result<()> {
-        let mut state = self.state.lock().await;
-        let state = self.load(&mut state)?;
-        shut(state).await;
-        state.paused = state.owner.take().or(state.paused.take());
-        self.was_removed.store(false, Relaxed);
-        Ok(self.save(state)?)
     }
 
     async fn postpone(&self, account: String) -> Result<()> {
@@ -176,14 +167,14 @@ impl Remote {
         let state = self.load(&mut state)?;
         shut(state).await;
         state.owner = None;
-        state.paused = Some(account);
+        state.pending = Some(account);
         Ok(self.save(state)?)
     }
 
-    /// Whether it goes on for this account by itself.
-    async fn is_paused_for(&self, account: &str) -> Result<bool> {
+    /// Whether it goes on for this account as soon as it can.
+    async fn is_pending_for(&self, account: &str) -> Result<bool> {
         let mut state = self.state.lock().await;
-        Ok(self.load(&mut state)?.paused.as_deref() == Some(account))
+        Ok(self.load(&mut state)?.pending.as_deref() == Some(account))
     }
 
     pub async fn prove(&self) -> Result<Proof> {
@@ -237,11 +228,15 @@ impl Remote {
                 Ok(text) => {
                     let saved: Saved = serde_json::from_slice(&text).context("cannot understand remote.json")?;
                     let secret = SecretKey::from_bytes(&key(&saved.key).context("the key in remote.json is damaged")?);
-                    State { secret, owner: saved.owner, paused: saved.paused, door: None }
+                    State { secret, owner: saved.owner, pending: saved.pending, door: None }
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    let new =
-                        State { secret: SecretKey::from_bytes(&rand::random()), owner: None, paused: None, door: None };
+                    let new = State {
+                        secret: SecretKey::from_bytes(&rand::random()),
+                        owner: None,
+                        pending: None,
+                        door: None,
+                    };
                     self.save(&new)?;
                     new
                 }
@@ -254,7 +249,7 @@ impl Remote {
 
     fn save(&self, state: &State) -> anyhow::Result<()> {
         let saved =
-            Saved { key: text(state.secret.to_bytes()), owner: state.owner.clone(), paused: state.paused.clone() };
+            Saved { key: text(state.secret.to_bytes()), owner: state.owner.clone(), pending: state.pending.clone() };
         let draft = self.file.with_extension("json.tmp");
         let _ = fs::remove_file(&draft);
         let mut open = OpenOptions::new().create_new(true).write(true).mode(0o600).open(&draft)?;

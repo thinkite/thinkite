@@ -74,9 +74,9 @@ pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -
             app.sharing.sign_in(User { id: user, email }, session.as_deref(), code).await?;
         }
     }
-    if let Err(error) = app.remote.resume().await {
+    if let Err(error) = app.remote.welcome().await {
         // The next change or half hour tries again.
-        tracing::warn!(%error, "remote control is not on again yet");
+        tracing::warn!(%error, "remote control is not on yet");
     }
     view(State(app)).await
 }
@@ -84,7 +84,7 @@ pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -
 pub async fn sign_out(State(app): super::State) -> Result<Json<Shown>> {
     begin(&app).await?;
     // First, so that nobody gets in from here on.
-    app.remote.pause().await?;
+    app.remote.turn(None).await?;
     app.sharing.sign_out().await?;
     view(State(app)).await
 }

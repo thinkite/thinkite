@@ -11,35 +11,38 @@ use crate::error::Result;
 use crate::sharing::signed_out;
 
 impl Remote {
-    /// For the account that this computer is in. As long as it does not have the keys of the account, it stays off, and
-    /// goes on by itself once another device let this computer in (`resume`).
+    /// For the account that this computer is in.
     pub async fn allow(&self) -> Result<Status> {
         let _switch = self.switch.lock().await;
-        let account = self.sharing.account().ok_or_else(signed_out)?;
-        if !self.sharing.is_in() {
-            self.postpone(account.clone()).await?;
-            // Unless that happened just now.
-            if !self.sharing.is_in() {
-                return self.status().await;
-            }
-        }
+        self.go_on(self.sharing.account().ok_or_else(signed_out)?).await
+    }
+
+    async fn go_on(&self, account: String) -> Result<Status> {
         self.sharing.list().await?;
-        self.was_removed.store(false, Relaxed);
         self.turn(Some(account)).await
     }
 
-    /// Turns it on again after the user signed out and in, but not before this computer has the keys of the account.
-    pub async fn resume(&self) -> Result<()> {
+    /// The user signed in, which turns it on.
+    pub async fn welcome(&self) -> Result<()> {
+        if let Some(account) = self.sharing.account() {
+            self.postpone(account).await?;
+        }
+        self.resume().await
+    }
+
+    /// Turns it on if that is still to be done, but not before this computer has the keys of the account.
+    async fn resume(&self) -> Result<()> {
+        // Asked only once it is our turn, or it would go on again after the user turned it off.
+        let _switch = self.switch.lock().await;
         let Some(account) = self.sharing.account().filter(|_| self.sharing.is_in()) else { return Ok(()) };
-        if self.is_paused_for(&account).await? {
-            self.allow().await?;
+        if self.is_pending_for(&account).await? {
+            self.go_on(account).await?;
         }
         Ok(())
     }
 
     /// Off at once, whatever the network does.
     pub async fn forbid(&self) -> Result<Status> {
-        self.was_removed.store(false, Relaxed);
         let status = self.turn(None).await?;
         let _switch = self.switch.lock().await;
         // Perhaps it went on meanwhile.

@@ -26,7 +26,6 @@ import {
   startOver,
   useAccount,
 } from "@/lib/account";
-import { openSettings, prefs } from "@/lib/prefs";
 import { queryClient } from "@/lib/query";
 
 function Header({
@@ -166,14 +165,9 @@ function Steps() {
       <CodeForm
         send={() => sendCode(sentTo)}
         signIn={async (code) => {
-          const isWelcomed = prefs.get().welcomed;
           const status = await signIn(sentTo, code);
           // Else there is one more step.
           if (status.sharing?.state !== "waiting") signInOpen.set(false);
-          // The remote control switch is on that page. The welcome page goes
-          // straight to the app instead.
-          if (!status.remoteControl.enabled && isWelcomed)
-            openSettings("account");
         }}
       />
     </>

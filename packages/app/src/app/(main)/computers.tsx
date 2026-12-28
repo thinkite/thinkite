@@ -113,10 +113,10 @@ export default function ComputersRoute() {
             <Step n={2} title="Sign in with the same email">
               {email}
             </Step>
-            <Step n={3} title="Switch on “Remote control”">
-              It is in Settings, under Account. Your Mac then opens here by
-              itself.
-            </Step>
+            <Text className="text-base text-gray-500 dark:text-gray-400">
+              Your Mac then opens here by itself. If not, switch on “Remote
+              control” there, in Settings, under Account.
+            </Text>
           </View>
         ) : (
           <View className="mt-8 overflow-hidden rounded-2xl bg-gray-100 dark:bg-neutral-900">
