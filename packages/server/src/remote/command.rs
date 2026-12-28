@@ -1,9 +1,9 @@
-//! `thinkite signup`, `login`, `logout`, `status`, `devices` and `approve`, for computers without a screen.
+//! `thinkite login`, `logout`, `status`, `devices` and `approve`, for computers without a screen.
 //!
-//! To sign up, somebody signs in on a web page and allows this computer there. To log in, the user says whose account it is.
-//! The devices in there show that this computer asks to be let in, and on one of them the user types the code that it shows
-//! (`sharing/`). Either way it learns only which account that is: a sign-in could do everything in the account, which is
-//! more than a server that others may break into should hold.
+//! Somebody signs in on a web page and allows this computer there. If the account has other devices, the user then types on
+//! one of them the code that this computer shows (`sharing/`), and it gets the API keys. The page shows it as well: it is behind the `#` of the link, which
+//! browsers do not send to anybody. The computer learns only which account it is in: a sign-in could do everything in the account, which is more than a server
+//! that others may break into should hold.
 
 use std::io::{IsTerminal as _, Write as _, stdin, stdout};
 use std::time::Duration;
@@ -106,18 +106,12 @@ async fn proof(server: &Server, purpose: Purpose) -> Result<Value> {
     server.ask(Method::POST, &[&REMOTE[..], &["proof"]].concat(), Some(json!({"purpose": purpose}))).await
 }
 
-/// What this computer is called, if it is in no account yet.
-async fn newcomer(server: &Server) -> Result<String> {
+pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
     if status.owner.is_some() || circle(server, Method::GET, &[], None).await?.account.is_some() {
         bail!("this computer is in an account already. `thinkite logout` takes it out");
     }
-    Ok(gethostname::gethostname().to_string_lossy().chars().take(100).collect())
-}
-
-/// For the first device of an account.
-pub async fn sign_up(server: &Server, client: reqwest::Client) -> Result<()> {
-    let name = newcomer(server).await?;
+    let name: String = gethostname::gethostname().to_string_lossy().chars().take(100).collect();
     let service = Service { url: url(), client };
     let mut ask = proof(server, Purpose::Pairing).await?;
     ask["name"] = name.as_str().into();
@@ -130,26 +124,49 @@ pub async fn sign_up(server: &Server, client: reqwest::Client) -> Result<()> {
         bail!("the account service cannot do this now ({status}). Try again later");
     }
     let opened: Opened = serde_json::from_value(told).context("the account service gave a strange answer")?;
+    let Circle { address, code, .. } = circle(server, Method::POST, &["code"], None).await?;
     println!("Open this page on any device, sign in with your email address, and allow this computer:\n");
-    println!("  {}\n", opened.url);
+    println!("  {}#{}\n", opened.url, code.unwrap_or_default());
     println!("Waiting …");
-    let address = circle(server, Method::GET, &[], None).await?.address;
     let user = wait_for_page(&service, &opened, &address).await?;
     println!("\n{name} is now in the account of {}.", user.email);
-    settle(server, &user.id).await?;
+    let told = server.ask(Method::PUT, &REMOTE, Some(json!({"userID": user.id}))).await?;
+    let now: Status = serde_json::from_value(told)?;
+    if !now.listening {
+        println!("But remote control did not start. `thinkite stop` and `thinkite start` try it again.");
+    }
+    match autostart::enable() {
+        Ok(true) => println!("Thinkite starts together with this computer."),
+        Ok(false) => {}
+        Err(error) => println!("Thinkite does not start together with this computer: {error:#}."),
+    }
 
     let who = json!({"userID": user.id, "name": name, "kind": "server"});
     let shown = circle(server, Method::PUT, &[], Some(who)).await?;
-    if let Some(code) = shown.code {
-        println!(
-            "\nThe account has other devices already. To use its API keys here, enter the code {code} on one of them."
-        );
-        println!("You can also do that later: `thinkite devices` shows a code.");
-    } else {
-        println!("\nSign in to Thinkite on your phone or another computer next. It shows a code.");
-        println!("To let it in, run `thinkite approve <code>` here.");
+    let Some(code) = shown.code else {
+        if shown.members.len() < 2 {
+            println!("\nSign in to Thinkite on your phone or another computer next. It shows a code.");
+            println!("To let it in, run `thinkite approve <code>` here.");
+        }
+        return Ok(());
+    };
+    println!(
+        "\nOne more step, to use the API keys of your account here. Enter this code in Thinkite on another device:\n"
+    );
+    println!("  {code}\n");
+    println!("If that is a computer without a screen, run `thinkite approve {code}` there.\n");
+    println!("Waiting …");
+    loop {
+        sleep(PAUSE).await;
+        let now = circle(server, Method::GET, &[], None).await?;
+        if now.state == "in" {
+            println!("\n{name} now uses the API keys of your account.");
+            return Ok(());
+        }
+        if now.code.is_none() {
+            bail!("the code is void: it was not entered in time, or wrongly. `thinkite devices` shows a new one");
+        }
     }
-    Ok(())
 }
 
 async fn wait_for_page(service: &Service, opened: &Opened, address: &str) -> Result<User> {
@@ -175,69 +192,17 @@ async fn wait_for_page(service: &Service, opened: &Opened, address: &str) -> Res
             _ => {}
         }
     }
-    bail!("nobody allowed it in time. Run `thinkite signup` again")
-}
-
-/// For an account that has a device already.
-pub async fn log_in(server: &Server, email: Option<String>) -> Result<()> {
-    let name = newcomer(server).await?;
-    let email = match email {
-        Some(email) => email,
-        None => prompt("The email address of your Thinkite account")?,
-    };
-    if !email.contains('@') {
-        bail!("this is not an email address: {email}");
-    }
-    let who = json!({"name": name, "kind": "server", "email": email});
-    let shown = circle(server, Method::POST, &["code"], Some(who)).await?;
-    println!("\nEnter this code on a device that is in your account already:\n");
-    println!("  {}\n", shown.code.unwrap_or_default());
-    println!(
-        "On a phone or computer, Thinkite asks for it. On a computer without a screen, run `thinkite approve <code>`."
-    );
-    // The service must not tell which addresses have an account, so this is for everybody.
-    println!("No account yet, or no such device? Stop this and run `thinkite signup`.\n");
-    println!("Waiting …");
-    let account = loop {
-        sleep(PAUSE).await;
-        let now = circle(server, Method::GET, &[], None).await?;
-        match (now.account, now.code) {
-            (Some(account), _) => break account,
-            (None, Some(_)) => {}
-            (None, None) => {
-                bail!("the code is void: it was not entered in time, or wrongly. Run `thinkite login` again")
-            }
-        }
-    };
-    println!("\n{name} is now in your account, and uses its API keys.");
-    settle(server, &account).await
-}
-
-/// Lets the devices of the account reach this computer from now on.
-async fn settle(server: &Server, account: &str) -> Result<()> {
-    let told = server.ask(Method::PUT, &REMOTE, Some(json!({"userID": account}))).await?;
-    let now: Status = serde_json::from_value(told)?;
-    if now.listening {
-        println!("Your other devices can reach it in Thinkite.");
-    } else {
-        println!("But remote control did not start. `thinkite stop` and `thinkite start` try it again.");
-    }
-    match autostart::enable() {
-        Ok(true) => println!("Thinkite starts together with this computer."),
-        Ok(false) => {}
-        Err(error) => println!("Thinkite does not start together with this computer: {error:#}."),
-    }
-    Ok(())
+    bail!("nobody allowed it in time. Run `thinkite login` again")
 }
 
 /// Shows who shares the keys of the account, and a code if this computer does not yet.
 pub async fn devices(server: &Server) -> Result<()> {
     let mut now = circle(server, Method::POST, &["sync"], None).await?;
     if now.account.is_none() {
-        bail!("this computer is in no account. `thinkite login` or `thinkite signup` changes that");
+        bail!("this computer is in no account. `thinkite login` changes that");
     }
     if now.state != "in" && now.code.is_none() {
-        now = circle(server, Method::POST, &["code"], Some(json!({}))).await?;
+        now = circle(server, Method::POST, &["code"], None).await?;
     }
     if let Some(code) = &now.code {
         println!("This computer does not have the API keys of your account yet.");
@@ -309,7 +274,7 @@ pub async fn status(server: Option<Server>) -> Result<()> {
     println!("Server          running, version {}", server.version());
     let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
     let remote = match (&status.owner, status.listening) {
-        (None, _) => "off (`thinkite login` or `signup`)",
+        (None, _) => "off (`thinkite login`)",
         (Some(_), true) => "on",
         (Some(_), false) => "on, but it did not start",
     };

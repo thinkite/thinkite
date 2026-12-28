@@ -24,7 +24,7 @@ import {
   waitingComputer,
 } from "./api";
 
-// Where `thinkite signup` sends people: they sign in, see which computer
+// Where `thinkite login` sends people: they sign in, see which computer
 // waits with the code, and allow it or not. More ways to sign in belong
 // below the email address; the computer that waits does not notice.
 
@@ -67,7 +67,7 @@ function Page({
 }
 
 const Command = () => (
-  <code className="font-mono text-foreground">thinkite signup</code>
+  <code className="font-mono text-foreground">thinkite login</code>
 );
 
 const slots = (from: number, isInvalid: boolean) => (
@@ -123,28 +123,31 @@ function PairingCodeForm({
   );
 }
 
+const Shown = ({ children }: { children: string }) => (
+  <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
+    {children}
+  </div>
+);
+
 function ConfirmForm({
   code,
   onDone,
 }: {
   code: string;
-  onDone: (isAdded: boolean) => void;
+  onDone: (result: Result) => void;
 }) {
   const adding = useRequest();
   const refusing = useRequest();
   const isBusy = adding.isBusy || refusing.isBusy;
   return (
     <FieldGroup>
-      <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
-        {showCode(code)}
-      </div>
+      <Shown>{showCode(code)}</Shown>
       <Field>
         <Button
           disabled={isBusy}
           onClick={() =>
             void adding.run(async () => {
-              await allow(code);
-              onDone(true);
+              onDone((await allow(code)) ? "needsCode" : "added");
             })
           }
         >
@@ -157,7 +160,7 @@ function ConfirmForm({
           onClick={() =>
             void refusing.run(async () => {
               await refuse(code);
-              onDone(false);
+              onDone("refused");
             })
           }
         >
@@ -170,14 +173,23 @@ function ConfirmForm({
   );
 }
 
+type Result = "added" | "needsCode" | "refused";
+
 type Step =
   | { at: "code"; problem: string | null }
   | { at: "email" }
   | { at: "otp"; address: string }
   | { at: "confirm"; computer: string }
-  | { at: "done"; isAdded: boolean };
+  | { at: "done"; result: Result };
 
-export function AddComputer({ given }: { given: string }) {
+export function AddComputer({
+  given,
+  digits,
+}: {
+  given: string;
+  /** What another device has to be told, if the link had it. */
+  digits: string | null;
+}) {
   const [code, setCode] = useState(() => readCode(given));
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<Step>(
@@ -276,21 +288,41 @@ export function AddComputer({ given }: { given: string }) {
         >
           <ConfirmForm
             code={code}
-            onDone={(isAdded) => setStep({ at: "done", isAdded })}
+            onDone={(result) => setStep({ at: "done", result })}
           />
         </Page>
       );
     case "done":
-      return step.isAdded ? (
-        <Page
-          title="Computer added"
-          description="In a moment you can reach it in Thinkite on your phone. You can close this page."
-        />
-      ) : (
-        <Page
-          title="Not added"
-          description="If you didn't run the command yourself, somebody tried to get a computer of theirs into your account."
-        />
-      );
+      switch (step.result) {
+        case "needsCode":
+          return (
+            <Page
+              title="One more step"
+              description={
+                digits
+                  ? "Open Thinkite on your phone or another computer, and enter this code. Then the new one can use your API keys too."
+                  : "Open Thinkite on your phone or another computer, and enter the 6-digit code that the terminal shows now."
+              }
+            >
+              {digits && (
+                <Shown>{`${digits.slice(0, 3)} ${digits.slice(3)}`}</Shown>
+              )}
+            </Page>
+          );
+        case "added":
+          return (
+            <Page
+              title="Computer added"
+              description="It is the first in your account. Next, sign in to Thinkite on your phone or another computer. It shows a code, and the terminal says what to do with it."
+            />
+          );
+        case "refused":
+          return (
+            <Page
+              title="Not added"
+              description="If you didn't run the command yourself, somebody tried to get a computer of theirs into your account."
+            />
+          );
+      }
   }
 }

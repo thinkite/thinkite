@@ -7,7 +7,7 @@ use serde::Deserialize;
 use super::App;
 use super::input::{Item, Json as Input};
 use crate::error::Result;
-use crate::sharing::{Member, Stranger, View};
+use crate::sharing::{Member, View};
 
 /// Starts to keep up with the others, if this computer did not do so yet.
 async fn begin(app: &App) -> Result<()> {
@@ -42,20 +42,9 @@ pub async fn sign_out(State(app): super::State) -> Result<Json<View>> {
     view(State(app)).await
 }
 
-/// A computer that is in no account says who it is, and whose.
-#[derive(Deserialize)]
-#[serde(rename = "object")]
-pub struct Newcomer {
-    name: Option<String>,
-    kind: Option<String>,
-    email: Option<String>,
-}
-
-pub async fn new_code(State(app): super::State, Input(new): Input<Newcomer>) -> Result<Json<View>> {
+pub async fn new_code(State(app): super::State) -> Result<Json<View>> {
     begin(&app).await?;
-    let stranger = new.name.zip(new.kind).zip(new.email);
-    let stranger = stranger.map(|((name, kind), email)| Stranger { name, kind, email });
-    app.sharing.start_joining(stranger).await?;
+    app.sharing.new_code().await?;
     view(State(app)).await
 }
 
@@ -78,9 +67,9 @@ pub async fn approve(State(app): super::State, Input(typed): Input<Typed>) -> Re
     Ok(Json(app.sharing.approve(&typed.code, typed.device.as_deref()).await?))
 }
 
-pub async fn ignore(State(app): super::State, Item(device): Item) -> Result<Json<View>> {
+pub async fn refuse(State(app): super::State, Item(device): Item) -> Result<Json<View>> {
     begin(&app).await?;
-    app.sharing.ignore(&device).await?;
+    app.sharing.refuse(&device).await?;
     view(State(app)).await
 }
 

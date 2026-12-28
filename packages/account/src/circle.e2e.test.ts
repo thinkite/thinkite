@@ -252,35 +252,55 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       }
     });
 
+    /** `thinkite login`, up to where the page has allowed it. */
+    async function logIn(
+      host: TestComputer,
+      account: { token: string; userId: string },
+    ) {
+      const child = host.run("login", real.url);
+      const ended = finish(child);
+      const heard = { text: "" };
+      child.stdout!.on("data", (part) => (heard.text += part));
+      const hear = (what: RegExp) =>
+        until(String(what), async () => heard.text.match(what)?.[1] ?? false);
+      const page = await hear(/device\?code=([A-Z-]+)#/);
+      const digits = await hear(/#(\d{6})\s/);
+      const allowed = await service.request(`/v1/pairings/${page}/allow`, {
+        token: account.token,
+        method: "POST",
+      });
+      const { needsCode } = (await allowed.json()) as { needsCode: boolean };
+      return { ended, digits, needsCode, code: () => hear(/^ {2}(\d{6})$/m) };
+    }
+
     it("let in a computer without a screen by its code", async () => {
-      const [a, box] = await Promise.all([
+      const [a, box, thief] = await Promise.all([
+        makeHost(real.url),
         makeHost(real.url),
         makeHost(real.url),
       ]);
       await addKey(a, "from a");
       const account = await signIn(a, "box@example.com", "a");
-      const login = box.run("login", real.url, "Box@Example.com");
-      const done = finish(login);
-      let said = "";
-      login.stdout!.on("data", (part) => (said += part));
-      const code = await until("a code", async () => {
-        return said.match(/^ {2}\d{6}$/m)?.[0].trim() ?? false;
-      });
-      // Somebody else typed the same address.
-      const nosy = await makeHost(real.url);
-      await nosy.ask("POST", `${CIRCLE}/code`, {
-        name: "nosy",
-        kind: "server",
-        email: "box@example.com",
-      });
+      const login = await logIn(box, account);
+      expect(login.needsCode).toBe(true);
+      const code = await login.code();
+      // The page has shown the same one.
+      expect(code).toBe(login.digits);
+      expect(await keys(box)).toEqual([]);
+
+      // Two ask, and nobody is at the terminal to say which one it is.
+      await signIn(thief, "box@example.com", "thief");
       const unsure = await finish(a.run("approve", real.url, code));
       expect(unsure.code).not.toBe(0);
       expect(unsure.said).toMatch(/1 {2}\S+\n {2}2 {2}/);
-      await a.ask("DELETE", `${CIRCLE}/waiting/${nosy.publicKey}`);
+      await a.ask("DELETE", `${CIRCLE}/waiting/${thief.publicKey}`);
       expect((await view(a)).waiting).toHaveLength(1);
+      await sync(thief);
+      expect((await view(thief)).state).toBe("signedOut");
+
       const approved = await finish(a.run("approve", real.url, code));
-      expect(approved).toMatchObject({ code: 0 });
-      expect(await done).toMatchObject({ code: 0 });
+      expect(approved, approved.said).toMatchObject({ code: 0 });
+      expect(await login.ended).toMatchObject({ code: 0 });
       expect(await keys(box)).toEqual(["from a"]);
       expect(await view(box)).toMatchObject({
         state: "in",
@@ -290,9 +310,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         ownerID: account.userId,
         listening: true,
       });
-      const twice = await finish(box.run("login", real.url, "a@example.com"));
+      const twice = await finish(box.run("login", real.url));
       expect(twice.said).toContain("already");
-      expect(await view(nosy)).toMatchObject({ state: "signedOut" });
       const listed = await finish(box.run("devices", real.url));
       expect(listed.said).toContain("(this computer)");
       const out = await finish(box.run("logout", real.url));
@@ -307,20 +326,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       ]);
       await addKey(box, "from the box");
       const account = await service.signIn("first@example.com");
-      const signup = box.run("signup", real.url);
-      const done = finish(signup);
-      let said = "";
-      signup.stdout!.on("data", (part) => (said += part));
-      const code = await until("a link", async () => {
-        return said.match(/device\?code=(\S+)/)?.[1] ?? false;
-      });
-      await service.request(`/v1/pairings/${code}/allow`, {
-        token: account.token,
-        method: "POST",
-      });
-      const { code: exit, said: all } = await done;
-      expect(exit, all).toBe(0);
-      expect(all).toContain("thinkite approve <code>");
+      const { code: exit, said } = await (await logIn(box, account)).ended;
+      expect(exit, said).toBe(0);
+      expect(said).toContain("thinkite approve <code>");
       expect(await view(box)).toMatchObject({ state: "in", code: null });
 
       const second = await signIn(a, "first@example.com", "a");

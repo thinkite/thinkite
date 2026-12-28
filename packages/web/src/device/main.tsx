@@ -11,5 +11,7 @@ applyTheme();
 createRoot(document.getElementById("root")!).render(
   <AddComputer
     given={new URLSearchParams(location.search).get("code") ?? ""}
+    // Browsers do not send what is behind the #.
+    digits={/^#(\d{6})$/.exec(location.hash)?.[1] ?? null}
   />,
 );

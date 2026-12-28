@@ -47,8 +47,6 @@ pub enum Trouble {
     /// Another device was faster.
     #[error("another device changed it meanwhile")]
     Outdated,
-    #[error("too many computers ask to be let in. Try again in 15 minutes")]
-    Busy,
     #[error("the account has as many computers as it may")]
     TooMany,
     #[error("the account service did not believe this computer. Is its clock right?")]
@@ -133,7 +131,6 @@ impl Service {
             StatusCode::NOT_FOUND => Err(Trouble::Unknown),
             StatusCode::CONFLICT if told["error"] == "outdated" => Err(Trouble::Outdated),
             StatusCode::CONFLICT => Err(Trouble::TooMany),
-            StatusCode::TOO_MANY_REQUESTS => Err(Trouble::Busy),
             _ => Err(Trouble::Other(status)),
         }
     }
@@ -157,19 +154,13 @@ impl Service {
         Ok(told["answer"].as_str().map(str::to_owned))
     }
 
-    pub async fn ignore(&self, device: &SecretKey, asking: &str) -> Result<(), Trouble> {
+    pub async fn refuse(&self, device: &SecretKey, asking: &str) -> Result<(), Trouble> {
         self.call(device, Method::DELETE, &format!("/v1/circle/ask/{asking}"), None).await
     }
 
     pub async fn answer(&self, device: &SecretKey, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {
         let body = json!({"publicKey": asking.public_key, "message": asking.message, "answer": text(answer)});
         self.call(device, Method::POST, "/v1/circle/answer", Some(body)).await
-    }
-
-    pub async fn accept(&self, device: &SecretKey, account: &str) -> Result<(), Trouble> {
-        let body = json!({"userId": account});
-        self.call::<Value>(device, Method::POST, "/v1/circle/accept", Some(body)).await?;
-        Ok(())
     }
 
     pub async fn leave(&self, device: &SecretKey) -> Result<(), Trouble> {

@@ -38,7 +38,7 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite signup`, `login`, `logout`, `status`, `devices` and `approve` |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
 | `sharing/` | the API keys that all devices of an account share: `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
 | [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that |
 | `autostart.rs` | starts the server together with a Linux computer |
@@ -70,7 +70,7 @@ off, because it cannot tell it from the work of that run.
 
 ## Other devices
 
-Off until the app, `thinkite signup` or `login` turns it on for an account (`PUT /api/experimental/remote`). Then the server listens over iroh, which finds a way between
+Off until the app or `thinkite login` turns it on for an account (`PUT /api/experimental/remote`). Then the server listens over iroh, which finds a way between
 two computers and encrypts it; relays help where there is none, and cannot read along. `remote.json` in the data folder holds the key of this
 computer and the account, and only the user may read it.
 
@@ -81,9 +81,8 @@ the app on this computer can, and reach every port of `localhost`. The server go
 Once the devices of the account share their keys (below), the credential is not enough: the server also has to find the device in the
 list that they share. So the account service alone cannot let anybody in.
 
-Two commands work without the app. `thinkite signup` is for the first device of an account: somebody signs in on a web page of the
-service, sees the name of the computer and a code, and allows it. `thinkite login` is for an account that has a device: it asks for the
-address and shows a code to type on that device. Either way the computer learns only which account that is. It
+`thinkite login` works without the app. The computer asks the account service for a code and signs with its key. Somebody signs in on a
+web page of the service, sees the name of the computer and the code, and allows it. The computer then learns which account that was. It
 never gets a session, with which whoever breaks into it could reach the other computers of the account.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
@@ -94,10 +93,13 @@ The devices of an account share one box with the API keys and the list of device
 the key of the box is only on the devices. `circle.json` in the data folder has it, and only the user may read that file.
 
 **A new device** shows a code of six digits, and the user types it on any device that is in. From the code both make a common secret with
-SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. It can neither read them nor
-try codes at home: each guess costs one of three answers, and then the code is void. For a computer without a screen
-the user types the address of the account, so that the service knows whose devices to show the request to. Anybody could type it, so only
-a few may ask at a time, and one can ignore a request. The service gives no hint whether an address has an account. It never hears of the digits.
+SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. The service can neither read them nor
+try codes at home: each guess costs one of three answers, and then the code is void. The first device of an
+account needs no code. It makes the box.
+
+`thinkite login` asks in the same way once the web page has let the computer into the account. The page shows the code, so that nobody has
+to go back to the terminal. It gets it from the part of the link behind the `#`, which browsers do not send. So the code is in no
+database and no log. But whoever can change the page can read it, and with it get the keys of those who add a computer at that time.
 
 **While a device is in**, it uses the keys of the account, and its own are left alone until it signs out. Three things stay on
 each computer: keys of providers that were added by their address, logins of tool servers, and keys in environment variables.

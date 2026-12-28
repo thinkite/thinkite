@@ -95,14 +95,9 @@ enum Task {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         rest: Vec<String>,
     },
-    /// Create an account, or put the first device into one, on a web page.
-    Signup,
-    /// Put this computer into your account: it uses the API keys there, and your other devices can reach it. One of them lets
-    /// it in.
-    Login {
-        /// The address of your account. Without it you are asked.
-        email: Option<String>,
-    },
+    /// Put this computer into your account: it uses the API keys there, and your other devices can reach it. You sign in on
+    /// a web page, which also makes new accounts.
+    Login,
     /// Take this computer out of your account, and turn remote control off.
     Logout,
     /// The devices that share the API keys of your account.
@@ -156,19 +151,13 @@ async fn main() -> Result<()> {
             let file = Paths::from_env()?.registration;
             return remote::command::status(service::Server::running(&file, client().no_proxy().build()?).await).await;
         }
-        task @ (Task::Mcp(_)
-        | Task::Signup
-        | Task::Login { .. }
-        | Task::Logout
-        | Task::Devices
-        | Task::Approve { .. }) => {
+        task @ (Task::Mcp(_) | Task::Login | Task::Logout | Task::Devices | Task::Approve { .. }) => {
             let server = client().no_proxy().build()?;
             let file = Paths::from_env()?.registration;
             let server = service::Server::find(&file, VERSION, server, env::current_dir()?).await?;
             let result = match task {
                 Task::Mcp(action) => mcp::command::run(action, &server).await,
-                Task::Signup => remote::command::sign_up(&server, client().build()?).await,
-                Task::Login { email } => remote::command::log_in(&server, email).await,
+                Task::Login => remote::command::log_in(&server, client().build()?).await,
                 Task::Devices => remote::command::devices(&server).await,
                 Task::Approve { code } => remote::command::approve(&server, &code).await,
                 _ => remote::command::log_out(&server, client().build()?).await,

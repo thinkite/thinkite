@@ -16,14 +16,14 @@ import type { Pool } from "pg";
 import * as v from "valibot";
 import type { Auth } from "./auth.ts";
 import {
-  acceptAnswer,
   accountOf,
   answerAsking,
   ASK_TTL_SECONDS,
   ask,
   enterDevice,
+  hasCircle,
   hearAnswer,
-  ignoreAsking,
+  refuseAsking,
   leaveCircle,
   readCircle,
   requestMessage,
@@ -93,10 +93,6 @@ const askBody = v.object({
   name: registerBody.entries.name,
   kind: registerBody.entries.kind,
   message: text(100),
-  /** Whose account a computer that is in none wants to be in. */
-  email: v.optional(
-    v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email(), v.maxLength(254)),
-  ),
 });
 
 const boxBody = v.object({
@@ -296,46 +292,19 @@ export function createApp(deps: AppDeps) {
   app.post("/v1/circle/ask", async (c) => {
     const body = v.safeParse(askBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
-    const { email = null, ...device } = body.output;
-    const publicKey = c.get("device");
     const isAsked = await ask(
       pool,
-      { ...device, publicKey },
-      email,
+      { ...body.output, publicKey: c.get("device") },
       new Date(now()),
     );
-    if (isAsked) return c.json({ expiresIn: ASK_TTL_SECONDS });
-    return email === null
-      ? fail("unauthenticated", 401)
-      : Response.json({ error: "busy" }, { status: 429 });
+    return isAsked
+      ? c.json({ expiresIn: ASK_TTL_SECONDS })
+      : fail("unauthenticated", 401);
   });
 
   app.get("/v1/circle/ask", async (c) => {
     const heard = await hearAnswer(pool, c.get("device"), new Date(now()));
     return heard ? c.json(heard) : unknown();
-  });
-
-  app.post("/v1/circle/accept", async (c) => {
-    const body = v.safeParse(
-      v.object({ userId: v.pipe(v.string(), v.uuid()) }),
-      await c.req.json().catch(() => null),
-    );
-    if (!body.success) return fail("invalid_request", 400);
-    const { userId } = body.output;
-    const accepted = await acceptAnswer(pool, c.get("device"), userId);
-    if (!accepted) return unknown();
-    if (accepted.wasStranger) {
-      const computer = await registerComputer(pool, {
-        ...accepted.device,
-        userId,
-        max: MAX_COMPUTERS_PER_ACCOUNT,
-      });
-      if (!computer) {
-        await leaveCircle(pool, c.get("device"));
-        return fail("too_many_computers", 409);
-      }
-    }
-    return c.json({ user: { id: userId, email: accepted.email } });
   });
 
   app.delete("/v1/circle/device", async (c) => {
@@ -376,7 +345,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.delete("/v1/circle/ask/:publicKey", async (c) => {
-    await ignoreAsking(pool, c.get("userId"), c.req.param("publicKey"));
+    await refuseAsking(pool, c.get("userId"), c.req.param("publicKey"));
     return c.body(null, 204);
   });
 
@@ -488,7 +457,9 @@ export function createApp(deps: AppDeps) {
       c.get("userId"),
       new Date(now()),
     );
-    return isAllowed ? c.body(null, 204) : noPairing();
+    if (!isAllowed) return noPairing();
+    // With other devices, one of them has to let it in as well.
+    return c.json({ needsCode: await hasCircle(pool, c.get("userId")) });
   });
 
   app.post("/v1/pairings/:code/refuse", async (c) => {

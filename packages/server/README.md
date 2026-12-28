@@ -45,8 +45,7 @@ a copy of this repository.
 | `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for each user, the newest: a newer program replaces an older server and goes on with its work, and an older program uses a newer server |
 | `thinkite stop` | stops it, however it was started |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
-| `thinkite signup` | creates a Thinkite account, and puts this computer in as the first device. It shows a link to open on any device, where you sign in with your email address and allow it |
-| `thinkite login [email]` | puts this computer into an account that has a device already: it uses the API keys there, and your other devices can reach it. It shows a code to enter on one of them. After either command, the server on Linux with systemd also starts together with the computer |
+| `thinkite login` | puts this computer into your Thinkite account: it uses the API keys there, and your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with your email address and allow it. If you have other devices, it then shows a code to enter on one of them. On Linux with systemd, the server also starts together with the computer |
 | `thinkite logout` | takes it out again |
 | `thinkite devices` | shows which devices share the API keys of your account, and a code if this computer does not yet |
 | `thinkite approve <code>` | lets a new device in, with the code that it shows |

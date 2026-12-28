@@ -72,7 +72,7 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
       name: "ubuntu",
       kind: "server",
     });
-    expect((await page(token, typed, "/allow")).status).toBe(204);
+    expect((await page(token, typed, "/allow")).status).toBe(200);
     expect(await listed(token)).toEqual([]);
 
     // It learns the account, and nothing it could sign in with.
@@ -89,7 +89,7 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
   it("tells nobody else", async () => {
     const { token } = await service.signIn("quiet@example.com");
     const { code } = await open(makeComputer());
-    expect((await page(token, code, "/allow")).status).toBe(204);
+    expect((await page(token, code, "/allow")).status).toBe(200);
     expect((await collect(code, "guessed")).status).toBe(404);
     // Without a session the page's routes say nothing.
     expect((await service.request(`/v1/pairings/${code}`)).status).toBe(401);
@@ -99,7 +99,7 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     const first = await service.signIn("first@example.com");
     const second = await service.signIn("second@example.com");
     const { code, secret } = await open(makeComputer());
-    expect((await page(first.token, code, "/allow")).status).toBe(204);
+    expect((await page(first.token, code, "/allow")).status).toBe(200);
     expect((await page(second.token, code, "/allow")).status).toBe(404);
     const { user } = (await (await collect(code, secret)).json()) as {
       user: { id: string };

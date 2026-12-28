@@ -127,9 +127,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         return { heard, ended };
       }
 
-      const login = run("signup");
+      const login = run("login");
       const code = await vi.waitFor(() => {
-        const found = /web\.example\/device\?code=(\S+)/.exec(
+        const found = /web\.example\/device\?code=([A-Z-]+)#\d{6}\s/.exec(
           login.heard.text,
         )?.[1];
         if (!found) throw new Error(`no code yet: ${login.heard.text}`);
@@ -139,7 +139,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         token: account.token,
         method: "POST",
       });
-      expect(allowed.status).toBe(204);
+      expect(await allowed.json()).toEqual({ needsCode: false });
       expect(await login.ended, login.heard.text).toBe(0);
       expect(login.heard.text).toContain("headless@e2e.example");
       expect(await listed()).toMatchObject([

@@ -1,15 +1,7 @@
 import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
-import {
-  computerRegistrationMessage,
-  type ComputerList,
-} from "@thinkite/protocol";
+import { computerRegistrationMessage } from "@thinkite/protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import {
-  ASK_TTL_SECONDS,
-  type Circle,
-  MAX_STRANGERS_PER_EMAIL,
-  requestMessage,
-} from "./circle.ts";
+import { ASK_TTL_SECONDS, type Circle, requestMessage } from "./circle.ts";
 import {
   freshIp,
   makeTestService,
@@ -64,13 +56,12 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
           ...(text && { body: text }),
         });
       },
-      ask: (message = random(), email?: string) =>
+      ask: (message = random()) =>
         self.call("POST", "/v1/circle/ask", {
           address,
           name,
           kind: "laptop",
           message,
-          email,
         }),
       read: async (version = 0) =>
         (await (
@@ -217,88 +208,24 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     service.clock.now = null;
   });
 
-  it("lets a computer without an account in through a device", async () => {
-    const { token, userId, devices } = await makeAccount("in@example.com", "a");
-    const [a] = devices as [ReturnType<typeof makeDevice>];
-    const box = makeDevice("ubuntu");
-    await box.ask("hi", "in@example.com");
-    // People type their address in many ways.
-    expect((await box.ask("hello", " In@Example.com ")).status).toBe(200);
-    expect((await a.read()).waiting).toMatchObject([
-      { publicKey: box.publicKey, name: "ubuntu", message: "hello" },
-    ]);
-    const { devices: others } = await makeAccount("near@example.com", "b");
-    const [b] = others as [ReturnType<typeof makeDevice>];
-    expect((await b.read()).waiting).toEqual([]);
-    const early = { publicKey: box.publicKey, message: "hello", answer: "x" };
-    expect((await b.call("POST", "/v1/circle/answer", early)).status).toBe(404);
-    await a.call("POST", "/v1/circle/answer", {
-      publicKey: box.publicKey,
-      message: "hello",
-      answer: "x",
-    });
-
-    // The answer alone does not let it in: it has to fit.
-    const computers = async () =>
-      (
-        (await (
-          await service.request("/v1/computers", { token })
-        ).json()) as ComputerList
-      ).computers;
-    expect(await computers()).toEqual([]);
-    expect((await box.call("GET", "/v1/circle/box")).status).toBe(401);
-    const accept = (user: string) =>
-      box.call("POST", "/v1/circle/accept", { userId: user });
-    const stranger = await service.signIn("stranger@example.com");
-    expect((await accept(stranger.userId)).status).toBe(404);
-    expect(await (await accept(userId)).json()).toEqual({
-      user: { id: userId, email: "in@example.com" },
-    });
-    expect(await computers()).toMatchObject([{ publicKey: box.publicKey }]);
-    expect((await box.read()).version).toBe(0);
-    expect((await accept(userId)).status).toBe(404);
-  });
-
-  it("does not say whether an address has an account", async () => {
-    await makeAccount("known@example.com", "a");
-    for (const email of ["known@example.com", "nobody@example.com"]) {
-      const said = [];
-      for (let count = 0; count <= MAX_STRANGERS_PER_EMAIL; count++) {
-        const stranger = makeDevice();
-        const res = await stranger.ask("hi", email);
-        said.push([res.status, await res.json()]);
-        const heard = await stranger.call("GET", "/v1/circle/ask");
-        if (res.ok) expect(await heard.json()).toEqual({ answer: null });
-      }
-      // The others can go on asking, and one more cannot.
-      const { length } = said.filter(([status]) => status === 200);
-      expect(length, email).toBe(MAX_STRANGERS_PER_EMAIL);
-      expect(said.at(-1), email).toEqual([429, { error: "busy" }]);
-    }
-    expect((await makeDevice().ask("hi")).status).toBe(401);
-  });
-
-  it("shows a device no more once it is ignored", async () => {
-    const { devices } = await makeAccount("ignore@example.com", "a");
-    const [a] = devices as [ReturnType<typeof makeDevice>];
-    const stranger = makeDevice("stranger");
-    const ignore = (by: typeof a) =>
-      by.call("DELETE", `/v1/circle/ask/${stranger.publicKey}`);
-    await stranger.ask("hi", "ignore@example.com");
+  it("lets only devices of an account ask, and turns out one that is not known", async () => {
+    expect((await makeDevice().ask()).status).toBe(401);
+    const { devices } = await makeAccount("refuse@example.com", "a", "thief");
     const { devices: others } = await makeAccount("nosy@example.com", "b");
-    await ignore(others[0]!);
+    const [a, thief] = devices as [
+      ReturnType<typeof makeDevice>,
+      ReturnType<typeof makeDevice>,
+    ];
+    const refuse = (by: typeof a) =>
+      by.call("DELETE", `/v1/circle/ask/${thief.publicKey}`);
+    // Not while it does not ask, and not from another account.
+    await refuse(a);
+    expect((await thief.ask()).status).toBe(200);
+    await refuse(others[0]!);
     expect((await a.read()).waiting).toHaveLength(1);
-    expect((await ignore(a)).status).toBe(204);
+    expect((await refuse(a)).status).toBe(204);
     expect((await a.read()).waiting).toEqual([]);
-    // Nor when it asks again, and it does not hear of it.
-    expect((await stranger.ask("hey", "ignore@example.com")).status).toBe(200);
-    expect((await a.read()).waiting).toEqual([]);
-    const heard = await stranger.call("GET", "/v1/circle/ask");
-    expect(await heard.json()).toEqual({ answer: null });
-    service.clock.now = Date.now() + ASK_TTL_SECONDS * 1000 + 1;
-    await stranger.ask("later", "ignore@example.com");
-    expect((await a.read()).waiting).toHaveLength(1);
-    service.clock.now = null;
+    expect((await thief.ask()).status).toBe(401);
   });
 
   it("signs out a device that is removed, and gives the others a letter", async () => {

@@ -21,36 +21,36 @@ const PATIENCE: Duration = Duration::from_secs(30);
 /// How many wrong codes one may type for a device in the time that a code lives.
 const MISSES: u32 = 5;
 
-/// A computer that is in no account: what it is, and by which address the service finds those who can let it in.
-#[derive(Clone)]
-pub struct Stranger {
-    pub name: String,
-    pub kind: String,
-    pub email: String,
-}
-
 pub struct Misses {
     count: u32,
     since: Instant,
 }
 
+/// The code that this device shows.
+pub struct Joining {
+    pub code: String,
+    /// Not before the device is in an account.
+    pub is_asked: bool,
+}
+
 impl Sharing {
-    /// Shows a new code, and waits until somebody types it on another device.
-    pub async fn start_joining(self: &Arc<Self>, stranger: Option<Stranger>) -> Result<()> {
-        self.device()?;
-        let email = match stranger {
-            Some(Stranger { name, kind, email }) => {
-                self.update(|state| (state.saved.name, state.saved.kind) = (name, kind))?;
-                Some(email)
-            }
-            None => None,
-        };
+    /// Shows a new code. In no account yet, the device asks with it as soon as it is in one.
+    pub async fn new_code(self: &Arc<Self>) -> Result<()> {
         let code = Newcomer::code();
-        let newcomer = self.ask(&code, email.as_deref()).await.map_err(trouble)?;
-        self.state.lock().unwrap().joining = Some(code.clone());
+        if self.is_used() {
+            return self.start_joining(code).await;
+        }
+        self.state.lock().unwrap().joining = Some(Joining { code, is_asked: false });
+        Ok(())
+    }
+
+    /// Waits until somebody types the code on another device.
+    pub async fn start_joining(self: &Arc<Self>, code: String) -> Result<()> {
+        let newcomer = self.ask(&code).await.map_err(trouble)?;
+        self.state.lock().unwrap().joining = Some(Joining { code: code.clone(), is_asked: true });
         let sharing = self.clone();
         tokio::spawn(async move {
-            match sharing.wait(&code, email.as_deref(), newcomer).await {
+            match sharing.wait(&code, newcomer).await {
                 Ok(true) => {}
                 Ok(false) => sharing.stop_joining(&code),
                 Err(error) => {
@@ -64,31 +64,28 @@ impl Sharing {
 
     fn stop_joining(&self, code: &str) {
         let mut state = self.state.lock().unwrap();
-        if state.joining.as_ref().is_some_and(|shown| shown == code) {
+        if state.joining.as_ref().is_some_and(|joining| joining.code == code) {
             state.joining = None;
         }
     }
 
     fn shows(&self, code: &str) -> bool {
-        self.state.lock().unwrap().joining.as_ref().is_some_and(|shown| shown == code)
+        self.state.lock().unwrap().joining.as_ref().is_some_and(|joining| joining.code == code)
     }
 
-    async fn ask(&self, code: &str, email: Option<&str>) -> Result<Newcomer, Trouble> {
+    async fn ask(&self, code: &str) -> Result<Newcomer, Trouble> {
         let Ok((device, me)) = self.device().and_then(|device| Ok((device, self.myself()?))) else {
             return Err(Trouble::Unknown);
         };
         let address = Correspondent::of(&device.to_bytes()).address();
         let (newcomer, message) = Newcomer::new(code, Who { device: device.public().as_bytes(), address: &address });
-        let mut ask = json!({"address": me.address, "name": me.name, "kind": me.kind, "message": text(message)});
-        if let Some(email) = email {
-            ask["email"] = email.into();
-        }
+        let ask = json!({"address": me.address, "name": me.name, "kind": me.kind, "message": text(message)});
         self.service.ask(device, ask).await?;
         Ok(newcomer)
     }
 
     /// Whether somebody let us in. Each answer that does not fit used up a try, whoever it was from.
-    async fn wait(self: &Arc<Self>, code: &str, email: Option<&str>, mut newcomer: Newcomer) -> Result<bool> {
+    async fn wait(self: &Arc<Self>, code: &str, mut newcomer: Newcomer) -> Result<bool> {
         let device = self.device()?;
         let until = Instant::now() + LIFE;
         for left in (0..TRIES).rev() {
@@ -111,22 +108,20 @@ impl Sharing {
             if left == 0 {
                 break;
             }
-            newcomer = self.ask(code, email).await.map_err(trouble)?;
+            newcomer = self.ask(code).await.map_err(trouble)?;
         }
         tracing::warn!("too many answers did not fit the code");
         Ok(false)
     }
 
-    /// Takes the key. Only a device that was told the code can have sent it, so it also decides which account this is.
+    /// Takes the key, if it is for the account that we are in.
     async fn enter(&self, gift: Gift) -> Result<bool> {
         let Gift { account, key, epoch, version } = gift;
-        if self.state.lock().unwrap().saved.account.as_ref().is_some_and(|mine| *mine != account) {
+        let _turn = self.turn.lock().await;
+        if self.state.lock().unwrap().saved.account.as_ref() != Some(&account) {
             return Ok(false);
         }
-        self.service.accept(self.device()?, &account).await.map_err(trouble)?;
-        let _turn = self.turn.lock().await;
         self.update(|state| {
-            state.saved.account = Some(account);
             state.joining = None;
             state.is_left_behind = false;
             if let Some(known) = state.known() {
@@ -138,9 +133,9 @@ impl Sharing {
         Ok(true)
     }
 
-    /// Somebody else typed the user's address, or the user does not know the device.
-    pub async fn ignore(&self, device: &str) -> Result<()> {
-        self.service.ignore(self.device()?, device).await.map_err(trouble)?;
+    /// The user does not know a device that asks. It is signed out.
+    pub async fn refuse(&self, device: &str) -> Result<()> {
+        self.service.refuse(self.device()?, device).await.map_err(trouble)?;
         self.sync().await
     }
 
