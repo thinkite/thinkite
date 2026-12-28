@@ -41,24 +41,28 @@ export interface PairingComputer {
   kind: ComputerKind;
 }
 
+/** By account, the epoch of the box whose key the computer still has. */
+export type Epochs = Record<string, number>;
+
 /** Null when too many are waiting already. A computer that asks again gets
  *  a new code, and its old one is worth nothing any more. */
 export async function openPairing(
   pool: Pool,
-  computer: PairingComputer,
+  computer: PairingComputer & { epochs: Epochs },
   now: Date,
 ): Promise<{ code: string; secret: string } | null> {
   const code = newCode();
   const secret = randomBytes(32).toString("base64url");
   await pool.query("delete from pairing where expires_at <= $1", [now]);
   const { rowCount } = await pool.query(
-    `insert into pairing (code, public_key, secret_hash, name, kind, expires_at)
-     select $1, $2, $3, $4, $5, $6
+    `insert into pairing (code, public_key, secret_hash, name, kind, expires_at, epochs)
+     select $1, $2, $3, $4, $5, $6, $8
      where (select count(*) from pairing) < $7
      on conflict (public_key) do update
        set code = excluded.code, secret_hash = excluded.secret_hash,
            name = excluded.name, kind = excluded.kind,
-           expires_at = excluded.expires_at, user_id = null`,
+           expires_at = excluded.expires_at, epochs = excluded.epochs,
+           user_id = null`,
     [
       code,
       computer.publicKey,
@@ -67,6 +71,7 @@ export async function openPairing(
       computer.kind,
       new Date(now.getTime() + PAIRING_TTL_SECONDS * 1000),
       MAX_PAIRINGS,
+      computer.epochs,
     ],
   );
   return rowCount === 1 ? { code, secret } : null;
@@ -86,19 +91,24 @@ export async function waitingComputer(
   return rows[0] ?? null;
 }
 
-/** Whether there was still something to allow. */
+/** Null if there was nothing left to allow. The computer needs a code if
+ *  the account has a box (circle.ts) that it cannot open. */
 export async function allowPairing(
   pool: Pool,
   code: string,
   userId: string,
   now: Date,
-): Promise<boolean> {
-  const { rowCount } = await pool.query(
+): Promise<{ needsCode: boolean } | null> {
+  const { rows } = await pool.query<{ needsCode: boolean }>(
     `update pairing set user_id = $2
-     where code = $1 and user_id is null and expires_at > $3`,
+     where code = $1 and user_id is null and expires_at > $3
+     returning exists (
+       select 1 from circle c where c.user_id = $2
+         and c.epoch is distinct from (epochs ->> c.user_id::text)::integer
+     ) as "needsCode"`,
     [code, userId, now],
   );
-  return rowCount === 1;
+  return rows[0] ?? null;
 }
 
 export async function refusePairing(pool: Pool, code: string): Promise<void> {

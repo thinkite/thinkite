@@ -18,7 +18,8 @@ import type { Pool } from "pg";
  * row says "switched on", never "reachable".
  *
  * `pairing` — a computer that waits to be let into an account, for some
- * minutes (pairing.ts). `user_id` is who allowed it.
+ * minutes (pairing.ts). `user_id` is who allowed it, and `epochs` the
+ * accounts whose box it can open already.
  *
  * `circle` — the encrypted box of an account, and `circle_device` — the
  * devices that may ask for it (circle.ts). `message` to `ask_expires_at` are for as
@@ -43,6 +44,7 @@ create table if not exists pairing (
   user_id uuid references "user" (id) on delete cascade,
   expires_at timestamptz not null
 );
+alter table pairing add column if not exists epochs jsonb not null default '{}';
 create table if not exists circle (
   user_id uuid primary key references "user" (id) on delete cascade,
   epoch integer not null,

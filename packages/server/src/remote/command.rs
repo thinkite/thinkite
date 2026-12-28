@@ -77,6 +77,7 @@ struct Circle {
     code: Option<String>,
     members: Vec<Device>,
     waiting: Vec<Device>,
+    epochs: Value,
 }
 
 #[derive(Deserialize)]
@@ -107,15 +108,25 @@ async fn proof(server: &Server, purpose: Purpose) -> Result<Value> {
 }
 
 pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
-    let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
-    if status.owner.is_some() || circle(server, Method::GET, &[], None).await?.account.is_some() {
-        bail!("this computer is in an account already. `thinkite logout` takes it out");
-    }
     let name: String = gethostname::gethostname().to_string_lossy().chars().take(100).collect();
+    let mut now = circle(server, Method::GET, &[], None).await?;
+    if now.account.is_some() && now.state != "in" {
+        // The last time nobody entered the code.
+        if now.code.is_none() {
+            now = circle(server, Method::POST, &["code"], None).await?;
+        }
+        return wait_for_code(server, &name, &now.code.unwrap_or_default()).await;
+    }
+    // An older version may have logged in without the box. Then this puts it right.
+    if now.account.is_some() {
+        bail!("this computer is in your account already. To use another one, run `thinkite logout` first");
+    }
     let service = Service { url: url(), client };
     let mut ask = proof(server, Purpose::Pairing).await?;
     ask["name"] = name.as_str().into();
     ask["kind"] = "server".into();
+    // So that the page asks for no code if none is needed.
+    ask["epochs"] = now.epochs;
     let (status, told) = service.post("/v1/pairings", &ask).await?;
     if told["error"] == "invalid_proof" {
         bail!("the account service did not believe this computer. Is its clock right?");
@@ -150,6 +161,11 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         }
         return Ok(());
     };
+    wait_for_code(server, &name, &code).await
+}
+
+/// Until the user has entered it on another device.
+async fn wait_for_code(server: &Server, name: &str, code: &str) -> Result<()> {
     println!(
         "\nOne more step, to use the API keys of your account here. Enter this code in Thinkite on another device:\n"
     );

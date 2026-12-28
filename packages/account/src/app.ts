@@ -21,7 +21,6 @@ import {
   ASK_TTL_SECONDS,
   ask,
   enterDevice,
-  hasCircle,
   hearAnswer,
   refuseAsking,
   leaveCircle,
@@ -120,6 +119,13 @@ const pairingBody = v.object({
   ...ownBody.entries,
   name: registerBody.entries.name,
   kind: registerBody.entries.kind,
+  epochs: v.optional(
+    v.pipe(
+      v.record(v.pipe(v.string(), v.uuid()), count),
+      v.check((epochs) => Object.keys(epochs).length <= 100),
+    ),
+    {},
+  ),
 });
 
 /** The exact bytes a computer signs to ask for a code, or to be taken off
@@ -451,15 +457,13 @@ export function createApp(deps: AppDeps) {
 
   app.post("/v1/pairings/:code/allow", async (c) => {
     const code = readCode(c.req.param("code"));
-    const isAllowed = await allowPairing(
+    const allowed = await allowPairing(
       pool,
       code,
       c.get("userId"),
       new Date(now()),
     );
-    if (!isAllowed) return noPairing();
-    // With other devices, one of them has to let it in as well.
-    return c.json({ needsCode: await hasCircle(pool, c.get("userId")) });
+    return allowed ? c.json(allowed) : noPairing();
   });
 
   app.post("/v1/pairings/:code/refuse", async (c) => {

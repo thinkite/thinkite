@@ -103,6 +103,8 @@ pub struct View {
     members: Vec<Member>,
     /// Those who ask to be let in.
     waiting: Vec<serde_json::Value>,
+    /// By account, the epoch of the box whose key we have, also after signing out.
+    epochs: BTreeMap<String, u64>,
 }
 
 impl std::fmt::Debug for Sharing {
@@ -231,6 +233,13 @@ impl Sharing {
             code: state.joining.as_ref().map(|joining| joining.code.clone()),
             members: state.secrets.as_ref().map(|secrets| secrets.members.clone()).unwrap_or_default(),
             waiting: state.waiting.iter().map(shown).collect(),
+            epochs: state
+                .saved
+                .known
+                .iter()
+                .filter(|(_, known)| known.key.is_some())
+                .map(|(account, known)| (account.clone(), known.epoch))
+                .collect(),
         })
     }
 

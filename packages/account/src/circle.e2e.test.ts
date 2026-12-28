@@ -317,6 +317,41 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const out = await finish(box.run("logout", real.url));
       expect(out, out.said).toMatchObject({ code: 0 });
       expect(await keys(box)).toEqual([]);
+
+      // It still has the key of the box, so nobody has to enter a code.
+      const again = await logIn(box, account);
+      expect(again.needsCode).toBe(false);
+      expect(await again.ended).toMatchObject({ code: 0 });
+      expect(await keys(box)).toEqual(["from a"]);
+    });
+
+    it("can go on where logging in was cut off", async () => {
+      const [a, box] = await Promise.all([
+        makeHost(real.url),
+        makeHost(real.url),
+      ]);
+      await addKey(a, "from a");
+      const account = await signIn(a, "again@example.com", "a");
+      const first = box.run("login", real.url);
+      let said = "";
+      first.stdout!.on("data", (part) => (said += part));
+      const page = await until("a link", async () => {
+        return said.match(/device\?code=([A-Z-]+)#/)?.[1] ?? false;
+      });
+      await service.request(`/v1/pairings/${page}/allow`, {
+        token: account.token,
+        method: "POST",
+      });
+      const code = await until("a code", async () => {
+        return said.match(/^ {2}(\d{6})$/m)?.[1] ?? false;
+      });
+      first.kill();
+      const second = finish(box.run("login", real.url));
+      await approve(a, code, box.publicKey);
+      const { code: exit, said: all } = await second;
+      expect(exit, all).toBe(0);
+      expect(all).toContain(code);
+      expect(await keys(box)).toEqual(["from a"]);
     });
 
     it("can start with one without a screen, which lets in the others", async () => {

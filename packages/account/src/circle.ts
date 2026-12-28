@@ -119,15 +119,6 @@ export async function leaveCircle(
   ]);
 }
 
-/** Whether some device shares its keys already. */
-export async function hasCircle(pool: Pool, userId: string): Promise<boolean> {
-  const { rowCount } = await pool.query(
-    "select 1 from circle where user_id = $1",
-    [userId],
-  );
-  return rowCount === 1;
-}
-
 /** The box is left out if the device has this version already. */
 export async function readCircle(
   pool: Pool,
