@@ -59,7 +59,7 @@ function Steps() {
     return (
       <>
         <Header title="Sign in to Thinkite">
-          Use the same account on your phone.
+          Use the same account on your other devices.
         </Header>
         <EmailForm
           email={email}

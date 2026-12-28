@@ -51,7 +51,7 @@ function KeepRunning() {
   return (
     <Row
       title="Keep running in the background"
-      description="Chats go on after you quit Thinkite, and your phone can still reach them"
+      description="Chats go on after you quit Thinkite, and your other devices can still reach them"
     >
       {isOn !== undefined && (
         <Switch

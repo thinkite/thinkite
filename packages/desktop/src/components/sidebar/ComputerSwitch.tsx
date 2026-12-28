@@ -29,7 +29,7 @@ export function ComputerSwitch() {
         }
       >
         <LaptopIcon />
-        <span>{name}</span>
+        <span className="truncate">{name}</span>
         <ChevronsUpDownIcon className="ml-auto text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-(--anchor-width)">
