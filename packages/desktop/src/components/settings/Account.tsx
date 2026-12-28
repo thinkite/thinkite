@@ -39,7 +39,7 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
         <EmptyDescription>
           {notice === "signed_out_elsewhere"
             ? "This Mac was signed out from another device."
-            : "Sign in here and on your phone. Your devices then share your API keys."}
+            : "Sign in here and on your phone. Your devices can also share your API keys."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

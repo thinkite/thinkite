@@ -4,7 +4,13 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Endpoint, EndpointAddr, EndpointId } from "@number0/iroh";
@@ -50,6 +56,8 @@ export interface TestComputer {
   ): Promise<{ status: number; body: T }>;
   /** A file in the data folder. */
   read(name: string): string;
+  /** Writes the user's own settings file there. */
+  configure(settings: object): void;
   stop(): Promise<void>;
 }
 
@@ -146,6 +154,11 @@ export async function startComputer(
         Array.from(Buffer.from(publicKey, "base64url")),
       );
       return new EndpointAddr(id, null, [`127.0.0.1:${port}`]);
+    },
+    configure(settings) {
+      const folder = join(home, "CONFIG/thinkite");
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(join(folder, "thinkite.json"), JSON.stringify(settings));
     },
     read: (name) => readFileSync(join(home, "DATA/thinkite", name), "utf8"),
     run: (command, serviceUrl, ...rest) =>

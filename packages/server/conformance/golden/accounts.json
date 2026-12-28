@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "step": "add two keys",
+   "step": "add a key, and another in its place",
    "calls": [
     {
      "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
@@ -39,12 +39,6 @@
        "type": "credential",
        "id": "cred#1",
        "label": "Two",
-       "method": "key"
-      },
-      {
-       "type": "credential",
-       "id": "cred#2",
-       "label": "One",
        "method": "key"
       }
      ]
@@ -104,94 +98,10 @@
    "model": []
   },
   {
-   "step": "rename",
-   "calls": [
-    {
-     "do": "PATCH /api/credential/cred#1",
-     "send": {
-      "label": "First"
-     },
-     "status": 204,
-     "got": ""
-    },
-    {
-     "do": "note: connections",
-     "status": 0,
-     "got": [
-      {
-       "type": "credential",
-       "id": "cred#1",
-       "label": "First",
-       "method": "key"
-      },
-      {
-       "type": "credential",
-       "id": "cred#2",
-       "label": "One",
-       "method": "key"
-      }
-     ]
-    }
-   ],
-   "events": {
-    "server": [
-     {
-      "created": "<time>",
-      "type": "credential.updated",
-      "data": {
-       "integrationID": "deepseek",
-       "credentialID": "cred#1"
-      }
-     }
-    ]
-   },
-   "model": []
-  },
-  {
-   "step": "use the other",
-   "calls": [
-    {
-     "do": "POST /api/credential/cred#1/activate",
-     "status": 204,
-     "got": ""
-    },
-    {
-     "do": "note: connections",
-     "status": 0,
-     "got": [
-      {
-       "type": "credential",
-       "id": "cred#1",
-       "label": "First",
-       "method": "key"
-      },
-      {
-       "type": "credential",
-       "id": "cred#2",
-       "label": "One",
-       "method": "key"
-      }
-     ]
-    }
-   ],
-   "events": {},
-   "model": []
-  },
-  {
-   "step": "remove both",
+   "step": "remove it",
    "calls": [
     {
      "do": "DELETE /api/credential/cred#1",
-     "status": 204,
-     "got": ""
-    },
-    {
-     "do": "note: announced",
-     "status": 0,
-     "got": "credential.updated"
-    },
-    {
-     "do": "DELETE /api/credential/cred#2",
      "status": 204,
      "got": ""
     },
@@ -213,14 +123,6 @@
       "type": "credential.switched",
       "data": {
        "integrationID": "deepseek",
-       "credentialID": "cred#2"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "credential.switched",
-      "data": {
-       "integrationID": "deepseek",
        "credentialID": null
       }
      },
@@ -231,14 +133,6 @@
        "integrationID": "deepseek",
        "credentialID": "cred#1"
       }
-     },
-     {
-      "created": "<time>",
-      "type": "credential.updated",
-      "data": {
-       "integrationID": "deepseek",
-       "credentialID": "cred#2"
-      }
      }
     ]
    },
@@ -247,19 +141,6 @@
   {
    "step": "an account that does not exist",
    "calls": [
-    {
-     "do": "PATCH /api/credential/cred#3",
-     "send": {
-      "label": "x"
-     },
-     "status": 204,
-     "got": ""
-    },
-    {
-     "do": "POST /api/credential/cred#3/activate",
-     "status": 204,
-     "got": ""
-    },
     {
      "do": "DELETE /api/credential/cred#3",
      "status": 204,
@@ -280,8 +161,8 @@
      "status": 404,
      "got": {
       "_tag": "IntegrationNotFoundError",
-      "message": "Integration not found: nobody",
-      "integrationID": "nobody"
+      "integrationID": "nobody",
+      "message": "Integration not found: nobody"
      }
     },
     {
@@ -292,19 +173,19 @@
      "status": 404,
      "got": {
       "_tag": "IntegrationNotFoundError",
-      "message": "Integration not found: amazon-bedrock",
-      "integrationID": "amazon-bedrock"
+      "integrationID": "amazon-bedrock",
+      "message": "Integration not found: amazon-bedrock"
      }
     },
     {
      "do": "POST /api/integration/deepseek/connect/key?location[directory]=<root>/project",
+     "send": {},
      "status": 400,
      "got": {
       "_tag": "InvalidRequestError",
       "message": "Missing key\n  at [\"key\"]",
       "kind": "Payload"
-     },
-     "send": {}
+     }
     }
    ],
    "events": {},

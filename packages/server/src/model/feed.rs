@@ -60,6 +60,7 @@ impl Models {
         let recent = self.db.read(recent).await?;
         let shelf = self.shelf.read().unwrap().clone();
         let mut catalog = Catalog::new(entries, shelf, self.accounts.all(), recent);
+        catalog.add_shared(&self.accounts.sharing);
         catalog.picky = self.picky.clone();
         catalog.listed = self.lists.at(catalog.places()).await;
         Ok(catalog)

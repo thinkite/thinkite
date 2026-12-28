@@ -36,7 +36,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { client } from "@/lib/client";
 import {
-  accountsOf,
+  accountOf,
   addableOf,
   customId,
   isConnected,
@@ -127,24 +127,12 @@ function KeyForm({
   const [key, setKey] = useState("");
   const { isSaving, error, save, clear } = useSave(onDone);
   const site = keySiteOf(provider);
-  const send = async () => {
-    const previous = accountsOf(provider);
-    // A replaced key keeps its name. The new one is in use from now on, so
-    // the others can go.
-    await client.connectKey(
-      provider.id,
-      key.trim(),
-      undefined,
-      previous[0]?.label,
-    );
-    await Promise.all(previous.map((a) => client.removeCredential(a.id)));
-  };
   return (
     <Form
       submit={isConnected(provider) ? "Save" : "Connect"}
       isReady={key.trim() !== ""}
       isSaving={isSaving}
-      onSubmit={() => save(send)}
+      onSubmit={() => save(() => client.connectKey(provider.id, key.trim()))}
     >
       <Field data-invalid={error !== null}>
         <FieldLabel htmlFor="provider-key">API key</FieldLabel>
@@ -225,7 +213,7 @@ function CustomForm({
     error instanceof OwnServerError && error.field === "models";
   const [asksModels, setAsksModels] = useState(saved.models.length > 0);
   if (lacksModels && !asksModels) setAsksModels(true);
-  const hasKey = provider !== null && accountsOf(provider).length > 0;
+  const hasKey = provider !== null && accountOf(provider) !== undefined;
 
   const send = async () => {
     const id =

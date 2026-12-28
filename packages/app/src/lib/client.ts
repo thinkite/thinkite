@@ -1,4 +1,9 @@
-import { createClient, createChatStore, type Client } from "@thinkite/client";
+import {
+  createClient,
+  createChatStore,
+  subscribeEvents,
+  type Client,
+} from "@thinkite/client";
 import { useEffect } from "react";
 import type { BiStreamLike } from "react-native-iroh-ffi";
 import { account } from "./account-instance";
@@ -6,6 +11,7 @@ import { useComputerClient } from "./computer-client-context";
 import { loadOrCreateIdentity } from "./identity";
 import { createIrohFetch } from "./iroh-fetch";
 import { closeHttpConnection, openHttpStream } from "./iroh-wire";
+import { queryClient } from "./query-client";
 
 // The phone's access to the server — the twin of
 // packages/desktop/src/lib/client.ts. The desktop talks to the server directly;
@@ -77,6 +83,15 @@ export function resetRuntime(): void {
   chatStore.reset();
 }
 
+// Which providers and models the computer has (use-server-models.ts) may
+// change there at any time, also while the phone was away.
+const CATALOG_EVENTS = new Set([
+  "server.connected",
+  "provider.updated",
+  "model.updated",
+]);
+const CATALOG_KEYS = ["serverModels", "serverProviders", "serverDefaultModel"];
+
 /**
  * Headless gate mounted inside `ComputerClientProvider`. It owns the
  * runtime's lifecycle off the same `ConnectionStatus` the status
@@ -86,8 +101,19 @@ export function resetRuntime(): void {
 export function RuntimeGate(): null {
   const { connectionStatus } = useComputerClient();
   useEffect(() => {
-    if (connectionStatus === "online") attachRuntime();
-    else detachRuntime();
+    if (connectionStatus !== "online") return detachRuntime();
+    attachRuntime();
+    const following = new AbortController();
+    void subscribeEvents(
+      getClient(),
+      (event) => {
+        if (!CATALOG_EVENTS.has(event.type)) return;
+        for (const key of CATALOG_KEYS)
+          void queryClient.invalidateQueries({ queryKey: [key] });
+      },
+      { signal: following.signal, onError: () => {} },
+    );
+    return () => following.abort();
   }, [connectionStatus]);
   return null;
 }

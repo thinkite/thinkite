@@ -22,12 +22,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { useAccount } from "@/lib/account";
+import { shareProviders, useAccount } from "@/lib/account";
 import { client } from "@/lib/client";
 import { isVisible, useModels } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
 import {
-  accountsOf,
+  accountOf,
   connectedOf,
   envDetected,
   isCustom,
@@ -89,15 +89,26 @@ function Connection({
     enabled: isOwn,
   });
   const env = envDetected(provider);
-  // While signed in, a key is that of the account. One for an address of the
-  // user's own stays here.
-  const isShared = Boolean(useAccount()?.user) && !isOwn;
-  const accounts = accountsOf(provider);
+  const account = accountOf(provider);
+  const isShared = Boolean(isOwn ? saved?.isShared : account?.isShared);
+  const canShare =
+    Boolean(useAccount()?.user) &&
+    !isShared &&
+    (isOwn ? saved !== undefined : account !== undefined);
+  const [isSharing, setSharing] = useState(false);
+  const share = () => {
+    setError(null);
+    setSharing(true);
+    shareProviders([provider.id])
+      .then(invalidateCatalog)
+      .catch((err: unknown) => setError(messageOf(err)))
+      .finally(() => setSharing(false));
+  };
   const disconnect = () => {
     setError(null);
     const work = isOwn
       ? client.removeCustomProvider(provider.id)
-      : Promise.all(accounts.map((a) => client.removeCredential(a.id)));
+      : client.removeCredential(account?.id ?? "");
     work
       .then(() => {
         void invalidateCatalog();
@@ -105,45 +116,63 @@ function Connection({
       })
       .catch((err: unknown) => setError(messageOf(err)));
   };
+  const place = isShared ? "Shared with your devices" : "Stored on this Mac";
   return (
-    <Row
-      title={isOwn ? "URL" : "API key"}
-      description={
-        isOwn
-          ? saved?.url
-          : accounts.length > 0
-            ? isShared
-              ? "Shared with your devices"
-              : "Stored on this Mac"
-            : `From the environment variable ${env}`
-      }
-      footer={error !== null && <ErrorLine message={error} />}
-    >
-      {(isOwn || accounts.length > 0) && (
-        <>
-          <ConfirmButton
-            variant="ghost"
-            confirm={{
-              title: `Disconnect ${nameOf(provider)}?`,
-              description: isOwn
-                ? "Its address and stored API key are removed, and its models are no longer available."
-                : `Its API key is removed${isShared ? " from all your devices" : ""}. ${
-                    env !== null
-                      ? `It stays connected through ${env}.`
-                      : "Its models are no longer available."
-                  }`,
-              action: "Disconnect",
-              onConfirm: disconnect,
-            }}
+    <>
+      <Row
+        title={isOwn ? "URL" : "API key"}
+        description={
+          isOwn
+            ? saved?.url
+            : account
+              ? place
+              : `From the environment variable ${env}`
+        }
+        footer={error !== null && <ErrorLine message={error} />}
+      >
+        {(isOwn || account) && (
+          <>
+            <ConfirmButton
+              variant="ghost"
+              confirm={{
+                title: `Disconnect ${nameOf(provider)}?`,
+                description: isOwn
+                  ? `Its address and stored API key are removed${isShared ? " from all your devices" : ""}, and its models are no longer available.`
+                  : `Its API key is removed${isShared ? " from all your devices" : ""}. ${
+                      env !== null
+                        ? `It stays connected through ${env}.`
+                        : "Its models are no longer available."
+                    }`,
+                action: "Disconnect",
+                onConfirm: disconnect,
+              }}
+            >
+              Disconnect
+            </ConfirmButton>
+            <Button size="sm" variant="outline" onClick={onChange}>
+              Change
+            </Button>
+          </>
+        )}
+      </Row>
+      {canShare && (
+        <Row
+          title="Only on this Mac"
+          description="Your other devices can't use it."
+        >
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isSharing}
+            onClick={share}
           >
-            Disconnect
-          </ConfirmButton>
-          <Button size="sm" variant="outline" onClick={onChange}>
-            Change
+            {isSharing && <Spinner />}
+            Share
           </Button>
-        </>
+        </Row>
       )}
-    </Row>
+      {isOwn && isShared && <Row title="Shared with your devices" />}
+    </>
   );
 }
 
@@ -226,7 +255,7 @@ export function Models({
     if (models.length === 0) return "Reading its models…";
     const shown = models.filter(isShown).length;
     return shown === models.length
-      ? `${shown} models`
+      ? `${shown} ${shown === 1 ? "model" : "models"}`
       : `${shown} of ${models.length} models shown`;
   };
   const provider = providers.find((p) => p.id === sub);

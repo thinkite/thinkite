@@ -142,6 +142,12 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       expect((await host.signIn(account)).status).toBe(200);
       return account;
     };
+    const share = async (host: TestComputer) => {
+      const res = await host.ask("POST", `${CIRCLE}/provider`, {
+        providers: ["openai"],
+      });
+      expect(res.status).toBe(200);
+    };
     const addKey = (host: TestComputer, label: string) =>
       host.ask("POST", "/integration/openai/connect/key", {
         key: `sk-secret-${label}`,
@@ -171,6 +177,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       const [phone, mac] = await Promise.all([makePhone(), makeHost("mac")]);
       await addKey(mac, "from the mac");
       await enter(mac, email);
+      await share(mac);
       await mac.remote("PUT");
       await signIn(phone.account, email);
       const code = await codeOf(phone.account);
@@ -208,7 +215,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       expect(next.state.get().user).toMatchObject({ email });
     });
 
-    it("may start with the phone. The first computer brings its keys", async () => {
+    it("may start with the phone. The computers bring the keys", async () => {
       const email = "phone-first@example.com";
       const [phone, mac, second] = await Promise.all([
         makePhone(),
@@ -234,6 +241,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
         await until("the computer to be in", async () => {
           return (await view(host)).state === "in";
         });
+        if (host === mac) await share(mac);
         expect(await keys(host)).toEqual(["from the mac"]);
       }
     });

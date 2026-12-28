@@ -257,8 +257,7 @@ export interface Client {
    *  connected now (connections; the active credential first). */
   listIntegrations(): Promise<IntegrationInfo[]>;
   /** Store an API key; `answer` fills the method's form, if it has one.
-   *  Without a `label` the service names it after the provider ("DeepSeek",
-   *  then "DeepSeek 2" while that one exists). */
+   *  It takes the place of the one that the provider had. */
   connectKey(
     integrationID: string,
     key: string,
@@ -271,7 +270,7 @@ export interface Client {
   saveCustomProvider(id: string, provider: CustomProvider): Promise<void>;
   removeCustomProvider(id: string): Promise<void>;
   /** What was saved for one added by its address, without its key. */
-  customProvider(id: string): Promise<Omit<CustomProvider, "key">>;
+  customProvider(id: string): Promise<SavedCustomProvider>;
   /** Switch an MCP server on or off for good, in the settings file that has
    *  it: what is in every project changes for all of them. `directory` is
    *  where it was listed. Only Thinkite's own server has this. */
@@ -303,9 +302,6 @@ export interface Client {
     code?: string,
   ): Promise<void>;
   cancelOAuth(integrationID: string, attemptID: string): Promise<void>;
-  renameCredential(credentialID: string, label: string): Promise<void>;
-  /** Make this account the one its provider uses. */
-  activateCredential(credentialID: string): Promise<void>;
   removeCredential(credentialID: string): Promise<void>;
   replyPermission(
     sessionID: string,
@@ -334,6 +330,11 @@ export interface CustomProvider {
    *  again now and then. */
   models: string[];
 }
+
+export type SavedCustomProvider = Omit<CustomProvider, "key"> & {
+  /** All devices of the user's Thinkite account have it. */
+  isShared?: true;
+};
 
 export class OwnServerError extends Error {
   /** "models" when the address has no list of them, so they must be named. */
@@ -442,7 +443,7 @@ export function createClient(options: ClientOptions): Client {
 
     async customProvider(id) {
       const reply = await own("GET", providerPath(id));
-      return (await reply.json()) as Omit<CustomProvider, "key">;
+      return (await reply.json()) as SavedCustomProvider;
     },
 
     async switchMcpServer(name, isOn, directory) {
@@ -488,14 +489,6 @@ export function createClient(options: ClientOptions): Client {
 
     async cancelOAuth(integrationID, attemptID) {
       await raw.integration.oauth.cancel({ integrationID, attemptID });
-    },
-
-    async renameCredential(credentialID, label) {
-      await raw.credential.update({ credentialID, label });
-    },
-
-    async activateCredential(credentialID) {
-      await raw.credential.activate({ credentialID });
     },
 
     async removeCredential(credentialID) {

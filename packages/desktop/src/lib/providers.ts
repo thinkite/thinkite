@@ -4,7 +4,10 @@ import type { IntegrationInfo } from "@thinkite/client";
 // list: pick a provider, paste its API key.
 
 type Connection = IntegrationInfo["connections"][number];
-export type Account = Extract<Connection, { type: "credential" }>;
+type Account = Extract<Connection, { type: "credential" }> & {
+  /** All devices of the user's Thinkite account have it. */
+  isShared?: true;
+};
 
 /** The providers one can add, in the order they are listed. Kimi and GLM have
  *  separate addresses, with separate keys, inside and outside China. */
@@ -55,12 +58,9 @@ export function envDetected(integration: IntegrationInfo): string | null {
   return env?.type === "env" ? env.name : null;
 }
 
-/** Stored credentials; the service lists the active one first. */
-export function accountsOf(integration: IntegrationInfo): Account[] {
-  return integration.connections.filter(
-    (c): c is Account => c.type === "credential",
-  );
-}
+/** Its stored key. */
+export const accountOf = (integration: IntegrationInfo): Account | undefined =>
+  integration.connections.find((c): c is Account => c.type === "credential");
 
 /** One added by its address may work without a key. */
 export function isConnected(integration: IntegrationInfo): boolean {

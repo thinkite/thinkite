@@ -117,7 +117,7 @@ function EmailSteps() {
               </>
             ) : (
               <CodeForm
-                email={address}
+                label={`Code sent to ${address}`}
                 submitLabel="Sign in"
                 onSubmit={(code) => account.signIn(address, code)}
                 onResend={() => account.sendCode(address)}

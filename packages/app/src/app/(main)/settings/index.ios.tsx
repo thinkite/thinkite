@@ -25,13 +25,13 @@ import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
 import { useDevices } from "@/hooks/use-devices";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
+import { useServerModels, useServerProviders } from "@/hooks/use-server-models";
 import {
   useSetThemePreference,
   useThemePreference,
 } from "@/hooks/use-theme-preference";
 import type { AccountDevice } from "@/lib/account";
 import { useAccount } from "@/lib/account-instance";
-import { askToLetIn } from "@/lib/ask-to-let-in";
 import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { computerIcon } from "@/lib/computer-icon";
 import { clearLastUsedCwd } from "@/lib/last-used-cwd";
@@ -108,11 +108,17 @@ export default function SettingsIndexScreen() {
           <Section title="General">
             <AppearanceMenu />
           </Section>
+          <Models />
           <Section title="Devices">
             {waiting.map(({ publicKey, name }) => (
               <Button
                 key={publicKey}
-                onPress={() => void askToLetIn({ publicKey, name })}
+                onPress={() =>
+                  router.push({
+                    pathname: "/let-in",
+                    params: { key: publicKey, name },
+                  })
+                }
               >
                 <HStack alignment="center" spacing={8}>
                   <VStack alignment="leading">
@@ -232,6 +238,52 @@ export default function SettingsIndexScreen() {
 }
 
 const GRAY = "#8E8E93";
+
+/** The model providers of the computer that the app is on. They are changed
+ *  there: this phone has no API keys. */
+function Models() {
+  const { connectionStatus } = useComputerClient();
+  const names = useServerProviders();
+  const models = useServerModels();
+  const providers = [...names]
+    .map(([id, name]) => ({
+      id,
+      name,
+      count: models.filter((m) => m.providerID === id).length,
+    }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <Section title="Models">
+      {providers.length === 0 && (
+        <Text modifiers={[foregroundStyle(GRAY)]}>
+          {connectionStatus === "online"
+            ? "No providers on this computer yet"
+            : "Shown while your computer is online"}
+        </Text>
+      )}
+      {providers.map(({ id, name, count }) => (
+        <Button
+          key={id}
+          onPress={() =>
+            router.push({ pathname: "/settings/provider", params: { id } })
+          }
+        >
+          <HStack alignment="center" spacing={8}>
+            <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
+              {name}
+            </Text>
+            <Spacer />
+            <Text modifiers={[foregroundStyle(GRAY)]}>
+              {count === 1 ? "1 model" : `${count} models`}
+            </Text>
+            <Image systemName="chevron.right" size={14} color={GRAY} />
+          </HStack>
+        </Button>
+      ))}
+    </Section>
+  );
+}
 
 /** A phone, or a computer that cannot be used from here now. */
 function DeviceRow({ device }: { device: AccountDevice }) {

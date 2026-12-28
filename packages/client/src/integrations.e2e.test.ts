@@ -41,25 +41,19 @@ runIf("provider connections (isolated service)", () => {
     expect((await deepseek())?.connections).toEqual([]);
   });
 
-  it("connects a key, renames, switches and removes accounts", async () => {
+  it("connects a key, replaces it and removes it", async () => {
     await client.connectKey("deepseek", "sk-e2e-first");
     const [first] = await credentials();
     expect(first).toMatchObject({ method: "key", label: "DeepSeek" });
     const providers = await client.listProviders();
     expect(providers.map((p) => p.id)).toContain("deepseek");
 
-    await client.renameCredential(first?.id as string, "Work");
     await client.connectKey("deepseek", "sk-e2e-second");
-    const two = await credentials();
-    expect(two).toHaveLength(2);
-    expect(two.map((c) => c.label)).toContain("Work");
+    const [second, ...others] = await credentials();
+    expect(others).toEqual([]);
+    expect(second?.id).not.toBe(first?.id);
 
-    // The one in use comes first: the newest key, until told otherwise.
-    expect(two[0]?.id).not.toBe(first?.id);
-    await client.activateCredential(first?.id as string);
-    expect((await credentials())[0]?.id).toBe(first?.id);
-
-    for (const c of two) await client.removeCredential(c.id);
+    await client.removeCredential(second?.id as string);
     expect(await credentials()).toEqual([]);
   });
 });

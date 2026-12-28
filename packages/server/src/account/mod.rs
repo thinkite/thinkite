@@ -28,7 +28,7 @@ pub struct Integration {
 /// An account that is there.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Connection {
-    Account(Credential),
+    Account(Box<Credential>),
     /// The variable that holds a key.
     Env(String),
 }
@@ -36,8 +36,13 @@ pub enum Connection {
 impl Connection {
     fn shown(&self) -> Value {
         match self {
-            Self::Account(Credential { id, label, secret, .. }) => {
-                json!({"type": "credential", "id": id, "label": label, "method": secret.kind()})
+            Self::Account(account) => {
+                let Credential { id, label, secret, is_shared, .. } = &**account;
+                let mut shown = json!({"type": "credential", "id": id, "label": label, "method": secret.kind()});
+                if *is_shared {
+                    shown["isShared"] = true.into();
+                }
+                shown
             }
             Self::Env(name) => json!({"type": "env", "name": name}),
         }
@@ -52,7 +57,7 @@ impl Connection {
 }
 
 impl Integration {
-    /// Its accounts, the one in use first.
+    /// The account for it, and keys from variables, the one in use first.
     pub fn connections(&self, known: &[Credential]) -> Vec<Connection> {
         let own = known.iter().filter(|credential| credential.integration == self.id);
         let names = self.methods.iter().filter_map(|method| match method {
@@ -60,7 +65,7 @@ impl Integration {
             _ => None,
         });
         let set = names.flatten().filter(|name| env::var_os(name).is_some_and(|value| !value.is_empty()));
-        own.cloned().map(Connection::Account).chain(set.cloned().map(Connection::Env)).collect()
+        own.cloned().map(Box::new).map(Connection::Account).chain(set.cloned().map(Connection::Env)).collect()
     }
 
     pub fn shown(&self, known: &[Credential]) -> Value {
@@ -73,16 +78,7 @@ impl Integration {
         if !self.methods.iter().any(|method| matches!(method, Method::Key { .. })) {
             return Err(anyhow::anyhow!("{} takes no key", self.id).into());
         }
-        store.create(&self.id, &self.name, label, Secret::Key { key }).await?;
-        Ok(())
-    }
-
-    /// Forgets all accounts for it, except the one to keep.
-    pub async fn forget(store: &Store, integration: &str, keep: Option<&str>) -> Result<()> {
-        for one in store.all().iter().filter(|one| one.integration == integration && Some(one.id.as_str()) != keep) {
-            store.remove(one.id.clone()).await?;
-        }
-        Ok(())
+        store.create(&self.id, &self.name, label, Secret::Key { key }).await
     }
 }
 

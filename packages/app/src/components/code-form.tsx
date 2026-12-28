@@ -7,23 +7,25 @@ import { messageOf } from "@/lib/account-instance";
 const CODE_LENGTH = 6;
 
 /**
- * The six-digit code from an email: one field, so that pasting it and the
- * keyboard's own suggestion both fill it, which submits it. Used to sign in
- * and to confirm deleting the account.
+ * A code of six digits: one field, so that pasting it and the keyboard's own
+ * suggestion both fill it, which submits it. It comes from an email, or from
+ * a device that wants to be let in.
  */
 export function CodeForm({
-  email,
+  label,
   submitLabel,
   destructive = false,
   onSubmit,
   onResend,
 }: {
-  email: string;
+  /** For screen readers: which code. */
+  label: string;
   submitLabel: string;
   destructive?: boolean;
   /** Rejects with what to tell the user. */
   onSubmit: (code: string) => Promise<void>;
-  onResend: () => Promise<void>;
+  /** Only for a code from an email. */
+  onResend?: () => Promise<void>;
 }) {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"submit" | "resend" | null>(null);
@@ -65,11 +67,11 @@ export function CodeForm({
           letterSpacing: 8,
           fontVariant: ["tabular-nums"],
         }}
-        accessibilityLabel={`Code sent to ${email}`}
+        accessibilityLabel={label}
         autoFocus
         keyboardType="number-pad"
-        textContentType="oneTimeCode"
-        autoComplete="one-time-code"
+        textContentType={onResend ? "oneTimeCode" : "none"}
+        autoComplete={onResend ? "one-time-code" : "off"}
         value={code}
         onChangeText={(next) => {
           // A pasted code may bring spaces along.
@@ -93,20 +95,22 @@ export function CodeForm({
           onPress={() => void submit(code)}
         />
       </View>
-      <Pressable
-        className="mt-4 self-center"
-        hitSlop={8}
-        disabled={busy !== null}
-        onPress={() => void run("resend", onResend)}
-      >
-        <Text className="text-sm text-gray-500 dark:text-gray-400">
-          {busy === "resend"
-            ? "Sending…"
-            : resent
-              ? "New code sent"
-              : "Send a new code"}
-        </Text>
-      </Pressable>
+      {onResend && (
+        <Pressable
+          className="mt-4 self-center"
+          hitSlop={8}
+          disabled={busy !== null}
+          onPress={() => void run("resend", onResend)}
+        >
+          <Text className="text-sm text-gray-500 dark:text-gray-400">
+            {busy === "resend"
+              ? "Sending…"
+              : resent
+                ? "New code sent"
+                : "Send a new code"}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
 }

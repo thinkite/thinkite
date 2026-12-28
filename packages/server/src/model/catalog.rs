@@ -7,6 +7,7 @@ use indexmap::IndexMap;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::custom::is_custom;
 use super::info::{self, Activation, CacheCost, Capabilities, Cost, Fields, Overlay, Provider, Tier, Variant};
 use super::lists::{Api, Found, Listed, Place};
 use super::shelf::{Models, OFFERED, Shelf};
@@ -17,6 +18,7 @@ use crate::account::store::Secret;
 use crate::account::{Accounts, Connection, Integration};
 use crate::config::Entry;
 use crate::session::Model;
+use crate::sharing::Sharing;
 
 /// Families that write titles well for little money.
 const SMALL: [&str; 4] = ["gpt-luna", "gemini-flash-lite", "gemini-flash", "claude-haiku"];
@@ -162,6 +164,17 @@ impl Catalog {
             ready: Mutex::default(),
             picky: Picky::default(),
             listed: Listed::default(),
+        }
+    }
+
+    /// Takes over the providers that the user's Thinkite account has by their address.
+    pub fn add_shared(&mut self, sharing: &Sharing) {
+        self.wanted.retain(|(id, _)| !is_custom(id) || sharing.uses_own(id));
+        for (id, endpoint) in sharing.endpoints() {
+            match endpoint.stored().map(Wanted::deserialize) {
+                Ok(Ok(wanted)) => self.wanted.push((id, wanted)),
+                _ => tracing::warn!(provider = id, "a provider of the account does not fit"),
+            }
         }
     }
 

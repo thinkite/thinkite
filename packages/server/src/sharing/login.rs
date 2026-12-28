@@ -67,8 +67,8 @@ impl Sharing {
                     state.forget();
                 }
                 let known = std::mem::take(&mut state.saved.known);
-                state.saved =
-                    Saved { account: Some(user.id), email: Some(user.email), name, kind, known, is_leaving: false };
+                let (account, email) = (Some(user.id), Some(user.email));
+                state.saved = Saved { account, email, name, kind, known, is_unasked: true, ..Saved::default() };
                 state.joining = None;
                 state.was_turned_out = false;
                 state.is_arriving = true;

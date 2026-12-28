@@ -72,7 +72,7 @@ export function JoinStep({
         <View className="mt-8">
           {isMailed ? (
             <CodeForm
-              email={email}
+              label={`Code sent to ${email}`}
               submitLabel="Start over"
               onSubmit={account.startOver}
               onResend={account.sendStartOverCode}

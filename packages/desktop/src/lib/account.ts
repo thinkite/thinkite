@@ -26,6 +26,9 @@ export interface AccountStatus {
     /** For the user to enter on another device. */
     code: string | null;
     waiting: Asking[];
+    /** What the user has yet to decide about: whether these go into the
+     *  account. */
+    offers: Offer[];
   } | null;
   /** Something ended without the user doing it here. */
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
@@ -37,6 +40,17 @@ export interface Asking {
   name: string;
   /** Another one each time it asks. */
   request: string;
+}
+
+/** A provider of this Mac that the account does not have, or not the same. */
+export interface Offer {
+  id: string;
+  name: string;
+  /** Of one that was added by its address. */
+  url: string | null;
+  /** It would take the place of what the account has. */
+  isUpdate: boolean;
+  isSuggested: boolean;
 }
 
 /** Where the account is signed in. */
@@ -60,6 +74,7 @@ interface Circle {
   email: string | null;
   code: string | null;
   waiting: Asking[];
+  offers: Offer[];
   wasTurnedOut: boolean;
 }
 interface Remote {
@@ -112,7 +127,7 @@ async function ask<T>(method: string, path: string, body?: object): Promise<T> {
 }
 
 export function statusOf(circle: Circle, remote: Remote): AccountStatus {
-  const { state, email, code, waiting } = circle;
+  const { state, email, code, waiting, offers } = circle;
   return {
     user: state === "in" ? { email: email ?? "" } : null,
     remoteControl: {
@@ -122,7 +137,7 @@ export function statusOf(circle: Circle, remote: Remote): AccountStatus {
     sharing:
       state === "signedOut"
         ? null
-        : { state, email: email ?? "", code, waiting },
+        : { state, email: email ?? "", code, waiting, offers },
     notice: circle.wasTurnedOut
       ? "signed_out_elsewhere"
       : remote.wasRemoved
@@ -215,6 +230,11 @@ export const newJoinCode = () => change("POST", "circle/code");
 /** Emails the code that `startOver` needs. */
 export const sendStartOverCode = () => ask("POST", "circle/start-over/mail");
 
-/** Signs all other devices out, and makes this Mac's keys the account's. */
+/** Puts these providers of this Mac into the account. The others that were
+ *  offered stay on this Mac. */
+export const shareProviders = (providers: string[]) =>
+  change("POST", "circle/provider", { providers });
+
+/** Signs all other devices out. */
 export const startOver = (code: string) =>
   change("POST", "circle/start-over", { code }).then(rereadDevices);

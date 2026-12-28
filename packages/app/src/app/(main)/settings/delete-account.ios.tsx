@@ -53,7 +53,7 @@ export default function DeleteAccountScreen() {
                 {`To confirm, enter the 6-digit code sent to ${email}.`}
               </Text>
               <CodeForm
-                email={email}
+                label={`Code sent to ${email}`}
                 submitLabel="Delete account"
                 destructive
                 onSubmit={(code) => account.deleteAccount(code)}

@@ -29,6 +29,13 @@ interface View {
   code: string | null;
   members: Array<{ publicKey: string; name: string }>;
   waiting: Array<{ publicKey: string; name: string }>;
+  offers: Array<{
+    id: string;
+    name: string;
+    url: string | null;
+    isUpdate: boolean;
+    isSuggested: boolean;
+  }>;
 }
 interface Failure {
   kind?: string;
@@ -145,6 +152,15 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return body.data.connections.map((one) => one.label);
     };
 
+    /** Puts providers of this computer into the account. */
+    const share = async (host: TestComputer, providers: string[]) => {
+      const res = await host.ask<View & Failure>("POST", `${CIRCLE}/provider`, {
+        providers,
+      });
+      expect(res.status, res.body.message).toBe(200);
+      expect(res.body.offers).toEqual([]);
+    };
+
     async function signIn(host: TestComputer, email: string) {
       const account = await service.signIn(email);
       const res = await host.signIn(account);
@@ -163,8 +179,13 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       await addKey(a, "from a");
       const first = await signIn(a, email);
       expect(first.view.state).toBe("in");
+      await share(a, ["openai"]);
       const second = await signIn(b, email);
-      expect(second.view).toMatchObject({ state: "waiting", members: [] });
+      expect(second.view).toMatchObject({
+        state: "waiting",
+        members: [],
+        offers: [],
+      });
       const { status, body } = await approve(a, second.view.code!);
       expect(status, body.message).toBe(200);
       expect(body.name).toBe("b");
@@ -206,6 +227,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       ]);
       await Promise.all([addKey(a, "from a"), addKey(b, "from b")]);
       await signIn(a, "share@example.com");
+      await share(a, ["openai"]);
       const { view: waiting } = await signIn(b, "share@example.com");
       expect(waiting.code).toMatch(/^\d{6}$/);
       // Until it is let in, it works with what it has.
@@ -216,13 +238,12 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(b)).toEqual(["from a"]);
 
       await addKey(b, "new");
-      expect(await keys(b)).toEqual(["new", "from a"]);
+      expect(await keys(b)).toEqual(["new"]);
       await until("the new key", async () => {
         await sync(a);
-        return (await keys(a)).length === 2;
+        return (await keys(a))[0] === "new";
       });
-      expect(await keys(a)).toEqual(["new", "from a"]);
-      // A provider that was added by its address stays where it is.
+      expect(await keys(a)).toEqual(["new"]);
       expect(b.read("circle.json")).not.toContain("from b");
 
       await b.ask("DELETE", CIRCLE);
@@ -231,7 +252,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       // It needs no code to come back.
       const back = await signIn(b, "share@example.com");
       expect(back.view).toMatchObject({ state: "in", code: null });
-      expect(await keys(b)).toEqual(["new", "from a"]);
+      expect(await keys(b)).toEqual(["new"]);
 
       // All that went over the wire, and all that is stored.
       const tables = await Promise.all(
@@ -250,6 +271,146 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       for (const secret of ["sk-secret", "from a", waiting.code!, saved!.key]) {
         expect(known.includes(secret), secret).toBe(false);
       }
+    });
+
+    /** An address that lists one model, with the keys that it was given. */
+    async function makeEndpoint() {
+      const given: Array<string | undefined> = [];
+      const server = createServer((req, res) => {
+        given.push(req.headers.authorization);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ data: [{ id: "a-model" }] }));
+      });
+      await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+      cleanups.push(() => void server.close());
+      const { port } = server.address() as AddressInfo;
+      return { url: `http://127.0.0.1:${port}/v1`, given };
+    }
+
+    it("put into the account what the user chooses, and keep the rest", async () => {
+      const [a, b, here, other] = await Promise.all([
+        makeHost(real.url, "a"),
+        makeHost(real.url, "b"),
+        makeEndpoint(),
+        makeEndpoint(),
+      ]);
+      const endpoint = (name: string, baseURL: string) => ({
+        name,
+        package: "@opencode/ai/providers/openai-compatible",
+        settings: { baseURL },
+        models: { "a-model": {} },
+      });
+      const relay = "https://relay.example.com/v1";
+      a.configure({
+        providers: {
+          "custom-relay": endpoint("Relay", relay),
+          "custom-mine": endpoint("Mine", here.url),
+        },
+      });
+      b.configure({
+        providers: {
+          "custom-relay": endpoint("Other", "https://other.example.com/v1"),
+        },
+      });
+      await Promise.all([
+        addKey(a, "from a"),
+        addKey(a, "of the relay", "custom-relay"),
+        addKey(b, "from b"),
+        addKey(b, "deepseek of b", "deepseek"),
+        addKey(b, "of the other", "custom-relay"),
+      ]);
+      const saved = async (host: TestComputer, id: string) =>
+        (
+          await host.ask<{ url?: string; isShared?: true }>(
+            "GET",
+            `/experimental/provider/${id}`,
+          )
+        ).body;
+      const has = async (host: TestComputer, id: string) =>
+        (
+          await host.ask<{ data: Array<{ id: string }> }>("GET", "/provider")
+        ).body.data.some((one) => one.id === id);
+
+      const email = "choose@example.com";
+      const { view: first } = await signIn(a, email);
+      const offer = (id: string, isUpdate: boolean, isSuggested: boolean) =>
+        expect.objectContaining({ id, isUpdate, isSuggested });
+      expect(first.offers).toHaveLength(3);
+      expect(first.offers).toEqual(
+        expect.arrayContaining([
+          offer("openai", false, true),
+          offer("custom-relay", false, true),
+          // No other device finds this address.
+          offer("custom-mine", false, false),
+        ]),
+      );
+      // Until the user has answered, all goes on as before.
+      expect(await keys(a)).toEqual(["from a"]);
+      expect(await has(a, "custom-relay")).toBe(true);
+      await share(a, ["openai", "custom-relay", "nothing-of-this-name"]);
+      expect(await saved(a, "custom-relay")).toMatchObject({
+        url: relay,
+        isShared: true,
+      });
+      expect(await has(a, "custom-mine")).toBe(true);
+      expect(await saved(a, "custom-mine")).not.toHaveProperty("isShared");
+
+      const { view: waiting } = await signIn(b, email);
+      expect((await approve(a, waiting.code!)).status).toBe(200);
+      const { offers } = await view(b);
+      expect(offers).toHaveLength(3);
+      expect(offers).toEqual(
+        expect.arrayContaining([
+          offer("openai", true, false),
+          offer("deepseek", false, true),
+          offer("custom-relay", true, false),
+        ]),
+      );
+      // The address and its key belong together.
+      expect((await saved(b, "custom-relay")).url).toBe(relay);
+      expect(await keys(b, "custom-relay")).toEqual(["of the relay"]);
+      expect(await has(b, "custom-mine")).toBe(false);
+      // It updates one, and keeps what is new to itself.
+      await share(b, ["openai"]);
+      expect(await keys(b)).toEqual(["from b"]);
+      expect(await keys(b, "deepseek")).toEqual(["deepseek of b"]);
+      await sync(a);
+      expect(await keys(a)).toEqual(["from b"]);
+      expect(await keys(a, "deepseek")).toEqual([]);
+      // Changing it does not hand it to the others. That takes a click.
+      await addKey(b, "deepseek again", "deepseek");
+      await sync(a);
+      expect(await keys(a, "deepseek")).toEqual([]);
+      await share(b, ["deepseek"]);
+      await sync(a);
+      expect(await keys(a, "deepseek")).toEqual(["deepseek again"]);
+
+      // One of the account stays there when it changes.
+      const changed = await b.ask(
+        "PUT",
+        "/experimental/provider/custom-relay",
+        { name: "Relay", api: "chat-completions", url: other.url, models: [] },
+      );
+      expect(changed.status).toBe(204);
+      expect(other.given).toContain("Bearer sk-secret-of the relay");
+      await sync(a);
+      expect((await saved(a, "custom-relay")).url).toBe(other.url);
+      // A new one on this computer does not go in.
+      const mine = { name: "New", api: "chat-completions", url: here.url };
+      await b.ask("PUT", "/experimental/provider/custom-new", mine);
+      expect(await has(b, "custom-new")).toBe(true);
+      await sync(a);
+      expect(await has(a, "custom-new")).toBe(false);
+
+      // Gone for all, and what a had before does not come back.
+      await b.ask("DELETE", "/experimental/provider/custom-relay");
+      await sync(a);
+      for (const host of [a, b]) {
+        expect(await has(host, "custom-relay")).toBe(false);
+      }
+      await a.ask("DELETE", CIRCLE);
+      expect((await saved(a, "custom-relay")).url).toBe(relay);
+      expect(await keys(a, "custom-relay")).toEqual(["of the relay"]);
     });
 
     /** `thinkite login`, up to where the page has allowed it. */
@@ -301,6 +462,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const a = await makeHost(proxy.url);
       await addKey(a, "old");
       await signIn(a, "offline@example.com");
+      await share(a, ["openai"]);
       proxy.loses = () => "request";
       const connect = "/integration/openai/connect/key";
       const res = await a.ask<Failure>("POST", connect, {
@@ -313,7 +475,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(a)).toEqual(["old"]);
       proxy.loses = null;
       await addKey(a, "new");
-      expect(await keys(a)).toEqual(["new", "old"]);
+      expect(await keys(a)).toEqual(["new"]);
     });
 
     it("keep their own keys, whatever happens to those of the account", async () => {
@@ -338,6 +500,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       ]);
       await addKey(a, "from a");
       const account = await signIn(a, "box@example.com");
+      await share(a, ["openai"]);
       const login = await logIn(box, account);
       expect(login.needsCode).toBe(true);
       const code = await login.code();
@@ -399,6 +562,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       ]);
       await addKey(a, "from a");
       const account = await signIn(a, "again@example.com");
+      await share(a, ["openai"]);
       const first = box.run("login", real.url);
       let said = "";
       first.stdout!.on("data", (part) => (said += part));
@@ -429,6 +593,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       ]);
       await addKey(a, "from a");
       const account = await signIn(a, "late@example.com");
+      await share(a, ["openai"]);
       let missed = 0;
       const login = await logIn(box, account, () => {
         proxy.loses = (path) =>
@@ -451,6 +616,10 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const { code: exit, said } = await (await logIn(box, account)).ended;
       expect(exit, said).toBe(0);
       expect(said).toContain("thinkite approve <code>");
+      // Nobody is at the terminal to say which providers go in.
+      expect(said).toContain("Run `thinkite login` in a terminal");
+      expect(await keys(box)).toEqual(["from the box"]);
+      await share(box, ["openai"]);
       expect(await view(box)).toMatchObject({ state: "in", code: null });
 
       const second = await signIn(a, "first@example.com");
@@ -536,7 +705,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect((await sync(a)).status).toBe(200);
       const names = (await view(a)).members.map((one) => one.name);
       expect(names.sort()).toEqual(["a", "c"]);
-      expect(await keys(a)).toEqual(["newer", "from a"]);
+      expect(await keys(a)).toEqual(["newer"]);
       expect(await dial(a, first.userId, secretOf(c))).toMatchObject({
         type: "server_info",
       });
@@ -613,6 +782,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       });
       expect(credential.status).toBe(401);
 
+      await share(c, ["openai"]);
+
       // Back again, it needs a code, and gets the new keys.
       const back = await signIn(a, email);
       expect(back.view.state).toBe("waiting");
@@ -656,14 +827,14 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
     it("do not go back to an older box", async () => {
       const proxy = await makeProxy();
-      // The first box, in which there was only a.
+      // A box from the time when there was only a, with its key.
       let old: any;
       proxy.evil = (path, answer) => {
         if (path.includes("/box?") && answer.box) old ??= answer;
         return answer;
       };
       const { a } = await makePair("older@example.com", proxy.url);
-      expect(old.version).toBe(1);
+      expect(old.version).toBe(2);
       proxy.evil = (path, answer) => (path.includes("/box?") ? old : answer);
       const before = await view(a);
       const res = await sync(a);

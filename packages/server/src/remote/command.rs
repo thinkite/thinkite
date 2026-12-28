@@ -79,6 +79,18 @@ struct Circle {
     waiting: Vec<Device>,
     epochs: Value,
     is_leaving: bool,
+    offers: Vec<Offer>,
+}
+
+/// A provider of this computer that the account does not have, or not the same.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Offer {
+    id: String,
+    name: String,
+    url: Option<String>,
+    is_update: bool,
+    is_suggested: bool,
 }
 
 #[derive(Deserialize)]
@@ -104,6 +116,51 @@ fn prompt(question: &str) -> Result<String> {
     Ok(line.trim().to_owned())
 }
 
+/// Asks which providers of this computer go into the account.
+async fn offer(server: &Server, offers: &[Offer]) -> Result<()> {
+    if offers.is_empty() {
+        return Ok(());
+    }
+    if !stdin().is_terminal() {
+        println!("\nThis computer has model providers that your account does not have.");
+        println!("Run `thinkite login` in a terminal to choose which of them your other devices get.");
+        return Ok(());
+    }
+    println!("\nAdd the model providers of this computer to your account? All your devices can use them then.\n");
+    for (number, offer) in (1..).zip(offers) {
+        let url = offer.url.as_ref().map(|url| format!(", {url}")).unwrap_or_default();
+        let update = if offer.is_update { " (replaces the one in your account)" } else { "" };
+        println!("  {number}  {}{url}{update}", offer.name);
+    }
+    let usual = (1..).zip(offers).filter(|(_, offer)| offer.is_suggested);
+    let usual = usual.map(|(number, _)| number.to_string()).collect::<Vec<_>>().join(" ");
+    let usual = if usual.is_empty() { "none".to_owned() } else { usual };
+    println!();
+    let chosen = loop {
+        let line = prompt(&format!("Numbers with spaces between them, or `none` [{usual}]"))?;
+        match pick(if line.is_empty() { &usual } else { &line }, offers) {
+            Some(chosen) => break chosen,
+            None => println!("Only the numbers above, or `none`."),
+        }
+    };
+    server.ask(Method::POST, &[&CIRCLE[..], &["provider"]].concat(), Some(json!({"providers": chosen}))).await?;
+    match chosen.len() {
+        0 => println!("Your account stays as it is."),
+        1 => println!("Your account has it now."),
+        count => println!("Your account has these {count} now."),
+    }
+    Ok(())
+}
+
+fn pick<'a>(line: &str, offers: &'a [Offer]) -> Option<Vec<&'a str>> {
+    if line == "none" {
+        return Some(vec![]);
+    }
+    let numbers = line.split([' ', ',']).filter(|part| !part.is_empty());
+    let one = |number: &str| Some(offers.get(number.parse::<usize>().ok()?.checked_sub(1)?)?.id.as_str());
+    numbers.map(one).collect()
+}
+
 pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     let name = computer::name().await;
     let mut now = circle(server, Method::GET, &[], None).await?;
@@ -115,10 +172,14 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         return wait_for_code(server, &name, &now.code.unwrap_or_default()).await;
     }
     if now.account.is_some() {
+        offer(server, &now.offers).await?;
         let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
         if status.owner.is_none() {
             server.ask(Method::PUT, &REMOTE, None).await?;
             println!("This computer is in your account already. Your other devices can reach it again.");
+            return Ok(());
+        }
+        if !now.offers.is_empty() {
             return Ok(());
         }
         bail!("this computer is in your account already. To use another one, run `thinkite logout` first");
@@ -177,6 +238,7 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
                 "the account service did not say whether this computer gets the API keys. Run `thinkite login` again"
             );
         }
+        offer(server, &shown.offers).await?;
         if shown.members.len() < 2 {
             println!("\nSign in to Thinkite on your phone or another computer next. It shows a code.");
             println!("To let it in, run `thinkite approve <code>` here.");
@@ -199,7 +261,7 @@ async fn wait_for_code(server: &Server, name: &str, code: &str) -> Result<()> {
         let now = circle(server, Method::GET, &[], None).await?;
         if now.state == "in" {
             println!("\n{name} now uses the API keys of your account.");
-            return Ok(());
+            return offer(server, &now.offers).await;
         }
         if now.state == "signedOut" {
             bail!("this computer was taken out of the account");
@@ -317,4 +379,27 @@ pub async fn status(server: Option<Server>) -> Result<()> {
     };
     println!("Remote control  {remote}");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_which_ones_the_user_wants() {
+        let offers = ["a", "b", "c"].map(|id| {
+            let offer = json!({"id": id, "name": id, "url": null, "isUpdate": false, "isSuggested": true});
+            serde_json::from_value::<Offer>(offer).unwrap()
+        });
+        for (line, expected) in [
+            ("none", Some(vec![])),
+            ("1 3", Some(vec!["a", "c"])),
+            ("2,3", Some(vec!["b", "c"])),
+            ("0", None),
+            ("4", None),
+            ("all", None),
+        ] {
+            assert_eq!(pick(line, &offers), expected, "{line}");
+        }
+    }
 }

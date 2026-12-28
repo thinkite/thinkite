@@ -86,6 +86,20 @@ export default function MainLayout() {
         {/* Dev probe pages — keep as standard pushes, no modal. */}
         <Stack.Screen name="dev/iroh" />
       </Stack.Protected>
+      <Stack.Protected guard={signedIn}>
+        {/* Over whatever is open, also before there is a computer. */}
+        <Stack.Screen
+          name="let-in"
+          options={{
+            presentation: "formSheet",
+            sheetGrabberVisible: true,
+            sheetAllowedDetents: [0.5],
+            headerShown: true,
+            headerTransparent: true,
+            headerTintColor: scheme === "dark" ? "#ffffff" : "#000000",
+          }}
+        />
+      </Stack.Protected>
     </Stack>
   );
 }

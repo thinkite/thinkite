@@ -49,7 +49,7 @@ export default [
     const connections = async (id: string) => (await t.quiet("GET", t.at("/api/integration"))).find((i: any) => i.id === id)?.connections
     const find = async () => (await connections("deepseek")) as any[]
     const idOf = (c: any) => c.id ?? c.credentialID
-    await t.step("add two keys", async () => {
+    await t.step("add a key, and another in its place", async () => {
       for (const label of ["One", "Two"]) await t.notice("credential.updated", () => t.call("POST", t.at("/api/integration/deepseek/connect/key"), { key: `sk-${label}`, label }))
       t.note("connections", await find())
     })
@@ -57,12 +57,10 @@ export default [
       await t.server.until("its models", async () => (await t.quiet("GET", t.at("/api/provider"))).some((p: any) => p.id === "deepseek"))
       t.note("providers", (await t.quiet("GET", t.at("/api/provider"))).map((p: any) => p.id).sort())
     })
-    await t.step("rename", async () => { await t.call("PATCH", `/api/credential/${idOf((await find())[0])}`, { label: "First" }); t.note("connections", await find()) })
-    await t.step("use the other", async () => { const other = (await find()).find((c) => !c.active) ?? (await find())[1]; await t.call("POST", `/api/credential/${idOf(other)}/activate`); t.note("connections", await find()) })
-    await t.step("remove both", async () => { for (const c of await find()) await t.notice("credential.updated", () => t.call("DELETE", `/api/credential/${idOf(c)}`)); t.note("connections", await find()) })
+    await t.step("remove it", async () => { for (const c of await find()) await t.notice("credential.updated", () => t.call("DELETE", `/api/credential/${idOf(c)}`)); t.note("connections", await find()) })
     await t.step("an account that does not exist", async () => {
       const id = `cred_${"0".repeat(12)}${"a".repeat(14)}`
-      await t.call("PATCH", `/api/credential/${id}`, { label: "x" }); await t.call("POST", `/api/credential/${id}/activate`); await t.call("DELETE", `/api/credential/${id}`)
+      await t.call("DELETE", `/api/credential/${id}`)
     })
     await t.step("logins that do not fit", async () => {
       const connect = (integration: string, kind: string, body: object) => t.call("POST", t.at(`/api/integration/${integration}/connect/${kind}`), body)

@@ -93,6 +93,19 @@ pub async fn new_code(State(app): super::State, Input(seen): Input<Option<Seen>>
     view(State(app)).await
 }
 
+#[derive(Deserialize)]
+#[serde(rename = "object")]
+pub struct Chosen {
+    providers: Vec<String>,
+}
+
+/// Which providers of this computer go into the account. The others stay on this computer.
+pub async fn share(State(app): super::State, Input(chosen): Input<Chosen>) -> Result<Json<View>> {
+    begin(&app).await?;
+    app.engine.models.accounts.share(&chosen.providers).await?;
+    view(State(app)).await
+}
+
 /// Looks for changes that were made elsewhere.
 pub async fn sync(State(app): super::State) -> Result<Json<View>> {
     begin(&app).await?;

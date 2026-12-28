@@ -19,9 +19,9 @@ use serde_json::{Value, json};
 use serde_with::skip_serializing_none;
 use sse_stream::SseStream;
 
+use crate::account::Integration;
 use crate::account::method::Method;
 use crate::account::store::{Secret, Store};
-use crate::account::{Connection, Integration};
 use crate::config::Entry;
 use crate::db::Database;
 use crate::error::{Error, Result};
@@ -217,7 +217,7 @@ impl Search {
     fn key(&self, provider: &Provider) -> Option<String> {
         let known = self.accounts.all();
         let own = known.iter().find(|credential| credential.integration == provider.id);
-        let secret = own.map(|own| Connection::Account(own.clone())).and_then(|own| own.secret());
+        let secret = own.map(|own| own.secret.clone());
         match secret {
             Some(Secret::Key { key, .. }) => Some(key).filter(|key| !key.is_empty()),
             _ => env::var(provider.variable).ok().filter(|key| !key.is_empty()),

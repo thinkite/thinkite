@@ -1,7 +1,7 @@
 import type { IntegrationInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  accountsOf,
+  accountOf,
   addableOf,
   connectedOf,
   customId,
@@ -66,13 +66,12 @@ describe("providers model", () => {
     expect(keySiteOf(groq)).toBeUndefined();
   });
 
-  it("keeps the active account first", () => {
-    const accounts = [
-      key("cred_work", "Work"),
-      { ...key("cred_home", "Home"), method: "oauth" as const },
-    ];
-    const openai = integration("openai", "OpenAI", { connections: accounts });
-    expect(accountsOf(openai).map((a) => a.label)).toEqual(["Work", "Home"]);
+  it("tells a stored key from one in a variable", () => {
+    const env = { type: "env" as const, name: "OPENAI_API_KEY" };
+    const of = (connections: IntegrationInfo["connections"]) =>
+      accountOf(integration("openai", "OpenAI", { connections }));
+    expect(of([key("cred_work", "Work"), env])?.id).toBe("cred_work");
+    expect(of([env])).toBeUndefined();
   });
 
   it("treats a provider added by its address as connected without a key", () => {

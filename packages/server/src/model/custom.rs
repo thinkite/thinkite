@@ -5,16 +5,17 @@ use std::time::Duration;
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
+use url::Host;
 
 use super::lists::{Api, Place, Problem};
 use crate::error::{Error, Result};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename = "object")]
 pub struct Custom {
     pub name: String,
     api: Api,
-    url: String,
+    pub url: String,
     /// Without one the stored key stays. A server of one's own may not need any.
     #[serde(skip_serializing)]
     pub key: Option<String>,
@@ -23,7 +24,25 @@ pub struct Custom {
     models: Vec<String>,
 }
 
+/// The IDs of these begin with this.
+const MARK: &str = "custom-";
+
+pub fn is_custom(provider: &str) -> bool {
+    provider.starts_with(MARK)
+}
+
 impl Custom {
+    /// Whether it is on this computer, where no other device finds it.
+    pub fn is_here(&self) -> bool {
+        let Ok(url) = Url::parse(self.url.trim()) else { return false };
+        match url.host() {
+            Some(Host::Domain(name)) => name == "localhost" || name.ends_with(".localhost"),
+            Some(Host::Ipv4(address)) => address.is_loopback() || address.is_unspecified(),
+            Some(Host::Ipv6(address)) => address.is_loopback() || address.is_unspecified(),
+            None => false,
+        }
+    }
+
     /// Where its API begins. People also paste the address of a single call.
     fn base(&self) -> Result<String> {
         let refused = || Error::Refused("Enter an address that starts with http:// or https://.".to_owned());
@@ -58,7 +77,7 @@ impl Custom {
         let key = key.map(str::to_owned);
         let place = Place { provider: self.name.clone(), url, api: self.api, key, headers: Default::default() };
         let listed = place.read(client, Duration::from_secs(15)).await;
-        let named: Map<_, _> = self.models.iter().map(|id| id.trim()).filter(|id| !id.is_empty()).map(bare).collect();
+        let is_named = self.named().next().is_some();
         let url = format!("{base}/models");
         let problem = match listed {
             Err(Problem::Unreachable) => return Err(Error::Refused(format!("Cannot reach {url}."))),
@@ -72,12 +91,22 @@ impl Custom {
             Err(Problem::Empty) => format!("{url} lists no models."),
             Ok(_) => String::new(),
         };
-        if !problem.is_empty() && named.is_empty() {
+        if !problem.is_empty() && !is_named {
             let message = format!("{problem} Enter the IDs of its models.");
             return Err(Error::Field { message, field: "models" });
         }
+        self.stored()
+    }
+
+    fn named(&self) -> impl Iterator<Item = &str> {
+        self.models.iter().map(|id| id.trim()).filter(|id| !id.is_empty())
+    }
+
+    /// The settings for it, without asking.
+    pub fn stored(&self) -> Result<Value> {
+        let named: Map<_, _> = self.named().map(bare).collect();
         let mut settings =
-            json!({"name": self.name.trim(), "package": self.api.package(), "settings": {"baseURL": base}});
+            json!({"name": self.name.trim(), "package": self.api.package(), "settings": {"baseURL": self.base()?}});
         if named.is_empty() {
             settings["discovery"] = json!({"format": "openai"});
         } else {
@@ -99,6 +128,26 @@ mod tests {
     fn base(api: &str, url: &str) -> Option<String> {
         let custom: Custom = serde_json::from_value(json!({"name": "x", "api": api, "url": url})).unwrap();
         custom.base().ok()
+    }
+
+    #[test]
+    fn knows_what_is_on_this_computer() {
+        let custom = |url: &str| Custom {
+            url: url.into(),
+            ..serde_json::from_value(json!({"name": "x", "api": "messages", "url": ""})).unwrap()
+        };
+        for url in [
+            "http://localhost:11434/v1",
+            "http://127.0.0.1",
+            "http://[::1]:1/v1",
+            "http://a.localhost",
+            "http://0.0.0.0:8",
+        ] {
+            assert!(custom(url).is_here(), "{url}");
+        }
+        for url in ["https://a.b", "http://192.168.1.2:11434", "http://localhost.example.com", ""] {
+            assert!(!custom(url).is_here(), "{url}");
+        }
     }
 
     #[test]

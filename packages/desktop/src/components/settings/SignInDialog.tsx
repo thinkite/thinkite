@@ -145,8 +145,7 @@ function Steps() {
     return (
       <>
         <Header title="Sign in to Thinkite">
-          After you sign in, this Mac uses your account's API keys instead of
-          its own.
+          You choose which API keys your devices share.
         </Header>
         <EmailForm
           email={email}

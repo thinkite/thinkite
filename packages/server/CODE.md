@@ -113,7 +113,7 @@ the key of the box is only on the devices. `circle.json` in the data folder has 
 **A new device** shows a code of six digits, and the user types it on any device that is in. From the code both make a common secret with
 SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. The service can neither read them nor
 try codes at home: each guess costs one of three answers, and then the code is void. The first device of an
-account needs no code. It makes the box, and a computer puts its keys in. If a phone made it, which has none, the first computer does that when it joins.
+account needs no code. It makes the box.
 
 **A phone** is a device like the others: it can let new ones in and take devices out. It keeps the key of the box, but no API keys.
 
@@ -121,8 +121,15 @@ account needs no code. It makes the box, and a computer puts its keys in. If a p
 to go back to the terminal. It gets it from the part of the link behind the `#`, which browsers do not send. So the code is in no
 database and no log. But whoever can change the page can read it, and with it get the keys of those who add a computer at that time.
 
-**While a device is in**, it uses the keys of the account, and its own are left alone until it signs out. Three things stay on
-each computer: keys of providers that were added by their address, logins of tool servers, and keys in environment variables.
+**What goes into the account** is the user's choice. Each time a computer signs in, it lists what it has that the account does not have, or
+not the same (`Own::offers`), and the user ticks what goes in. A provider that was added by its address goes in whole: name, address, kind of
+API, models and key. Its settings are built anew on each device, so nothing in them can read a variable or a file there. What the user
+leaves out goes on working on this computer only. An address on this computer itself is not ticked, because no other device finds it.
+Logins of tool servers and keys in environment variables always stay.
+
+**While a device is in**, what the account has for a provider counts, and the device's own is left alone until it signs out: the address and
+the key always come from the same side, so that a key is never sent to another address. If somebody removes a provider from the account,
+the own one does not come back before that either (`put_aside`). There is one key for each provider.
 
 **Changing a key** needs the account service, so that no change is known to one device only. Using the keys does not.
 
