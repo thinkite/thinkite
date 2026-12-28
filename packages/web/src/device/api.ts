@@ -79,18 +79,16 @@ const pairing = (code: string) => `/v1/pairings/${code}`;
 
 export async function waitingComputer(code: string) {
   const res = await ask("GET", pairing(code));
-  return (await res.json()) as { name: string };
+  return (await res.json()) as { name: string; needsCode: boolean };
 }
 
-/** Whether another device has to let it in as well. */
-export async function allow(code: string): Promise<boolean> {
-  const res = await ask("POST", `${pairing(code)}/allow`);
-  const { needsCode } = (await res.json()) as { needsCode: boolean };
+export async function allow(code: string) {
+  await ask("POST", `${pairing(code)}/allow`);
   await signOut();
-  return needsCode;
 }
 
+/** Also takes it back if it was allowed. */
 export async function refuse(code: string) {
   await ask("POST", `${pairing(code)}/refuse`);
-  await signOut();
+  if (isSignedIn()) await signOut();
 }

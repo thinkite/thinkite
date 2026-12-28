@@ -187,7 +187,7 @@ async fn wait_for_code(server: &Server, name: &str, code: &str) -> Result<()> {
             return Ok(());
         }
         if now.state == "signedOut" {
-            bail!("another device signed this computer out");
+            bail!("this computer was taken out of the account");
         }
         if now.code.is_none() {
             bail!("the code is void: it was not entered in time, or wrongly. `thinkite devices` shows a new one");

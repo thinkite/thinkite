@@ -28,7 +28,9 @@ import { ConfirmButton, messageOf, Note, Row, Section } from "./parts";
 
 function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
   return (
-    <Empty>
+    // At the top: the dialog opens with its own buttons where the middle is,
+    // and the pointer would be on one of them.
+    <Empty className="justify-start pt-4">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <SmartphoneIcon />

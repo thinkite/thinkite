@@ -71,6 +71,7 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     expect(await (await page(token, typed)).json()).toEqual({
       name: "ubuntu",
       kind: "server",
+      needsCode: false,
     });
     expect((await page(token, typed, "/allow")).status).toBe(200);
     expect(await listed(token)).toEqual([]);
@@ -81,7 +82,11 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
       user: { id: userId, email: "pair@example.com" },
     });
     expect(await listed(token)).toMatchObject([
-      { publicKey: computer.publicKey, name: "ubuntu", kind: "server" },
+      {
+        publicKey: computer.publicKey,
+        name: "ubuntu",
+        kind: "server",
+      },
     ]);
     expect((await collect(code, secret)).status).toBe(404);
   });
@@ -93,6 +98,15 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     expect((await collect(code, "guessed")).status).toBe(404);
     // Without a session the page's routes say nothing.
     expect((await service.request(`/v1/pairings/${code}`)).status).toBe(401);
+  });
+
+  it("hears that it was allowed only once", async () => {
+    const { token } = await service.signIn("once@example.com");
+    const { code, secret } = await open(makeComputer());
+    await page(token, code, "/allow");
+    expect((await collect(code, secret)).status).toBe(200);
+    // It cannot come back with it after somebody took it out.
+    expect((await collect(code, secret)).status).toBe(404);
   });
 
   it("is allowed by one account only", async () => {

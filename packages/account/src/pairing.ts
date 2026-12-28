@@ -1,11 +1,14 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { ComputerKind } from "@thinkite/protocol";
 import type { Pool } from "pg";
+import { removeFromCircle } from "./circle.ts";
 
 /**
  * How a computer without a screen gets into an account (`thinkite login`):
  * it asks for a code, somebody signed in opens the page (`/device` in packages/web),
- * sees which computer asks, and allows it.
+ * sees which computer asks, and allows it. If one of their devices has to let
+ * it in as well (circle.ts), the page allows it at once, and offers to take
+ * that back.
  *
  * The computer learns only which account let it in. It gets no session: a
  * session can reach every computer of the account, which is more than a
@@ -77,22 +80,33 @@ export async function openPairing(
   return rowCount === 1 ? { code, secret } : null;
 }
 
+/** A computer needs a code if the account $2 has a box (circle.ts) that it
+ *  cannot open. */
+const NEEDS_CODE = `exists (
+  select 1 from circle c where c.user_id = $2
+    and c.epoch is distinct from (epochs ->> c.user_id::text)::integer
+) as "needsCode"`;
+
 /** The computer that waits with this code, for the page to show. */
 export async function waitingComputer(
   pool: Pool,
   code: string,
+  userId: string,
   now: Date,
-): Promise<{ name: string; kind: ComputerKind } | null> {
-  const { rows } = await pool.query<{ name: string; kind: ComputerKind }>(
-    `select name, kind from pairing
-     where code = $1 and user_id is null and expires_at > $2`,
-    [code, now],
+): Promise<{ name: string; kind: ComputerKind; needsCode: boolean } | null> {
+  const { rows } = await pool.query<{
+    name: string;
+    kind: ComputerKind;
+    needsCode: boolean;
+  }>(
+    `select name, kind, ${NEEDS_CODE} from pairing
+     where code = $1 and user_id is null and expires_at > $3`,
+    [code, userId, now],
   );
   return rows[0] ?? null;
 }
 
-/** Null if there was nothing left to allow. The computer needs a code if
- *  the account has a box (circle.ts) that it cannot open. */
+/** Null if there was nothing left to allow. */
 export async function allowPairing(
   pool: Pool,
   code: string,
@@ -102,19 +116,21 @@ export async function allowPairing(
   const { rows } = await pool.query<{ needsCode: boolean }>(
     `update pairing set user_id = $2
      where code = $1 and user_id is null and expires_at > $3
-     returning exists (
-       select 1 from circle c where c.user_id = $2
-         and c.epoch is distinct from (epochs ->> c.user_id::text)::integer
-     ) as "needsCode"`,
+     returning ${NEEDS_CODE}`,
     [code, userId, now],
   );
   return rows[0] ?? null;
 }
 
+/** Also takes a computer out again that was allowed. Whoever has the code can
+ *  do that: it only ever hits the computer that it was made for. */
 export async function refusePairing(pool: Pool, code: string): Promise<void> {
-  await pool.query("delete from pairing where code = $1 and user_id is null", [
-    code,
-  ]);
+  const { rows } = await pool.query<{ public_key: string; user_id: string }>(
+    "delete from pairing where code = $1 returning public_key, user_id",
+    [code],
+  );
+  if (rows[0]?.user_id)
+    await removeFromCircle(pool, rows[0].user_id, rows[0].public_key);
 }
 
 export type PairingState =
@@ -155,6 +171,10 @@ export async function pairingState(
   };
 }
 
+/** The computer has heard of it, and cannot come back with the same secret.
+ *  Until its time is up, the code is good for `refusePairing`. */
 export async function endPairing(pool: Pool, code: string): Promise<void> {
-  await pool.query("delete from pairing where code = $1", [code]);
+  await pool.query("update pairing set secret_hash = '' where code = $1", [
+    code,
+  ]);
 }

@@ -295,6 +295,44 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     );
   });
 
+  it("can be taken back on the page that allowed it", async () => {
+    const old = await makeMac("Old");
+    const box = await makeMac("Box");
+    await signIn(old, "oops@x.example");
+    const child = box.run("login", web.url);
+    let said = "";
+    child.stdout!.on("data", (part) => (said += part));
+    child.stderr!.on("data", (part) => (said += part));
+    const ended = new Promise((done) => child.once("exit", done));
+    const page = await vi.waitFor(() => {
+      const code = /device\?code=([A-Z-]+)#/.exec(said)?.[1];
+      if (!code) throw new Error(`no code yet: ${said}`);
+      return code;
+    }, 10_000);
+    const { token } = await service.signIn("oops@x.example");
+    const shown = await service.request(`/v1/pairings/${page}`, { token });
+    expect(await shown.json()).toMatchObject({ name: "Box", needsCode: true });
+    await service.request(`/v1/pairings/${page}/allow`, {
+      method: "POST",
+      token,
+    });
+    await vi.waitFor(() => expect(said).toContain("One more step"), 10_000);
+    await old.ask("POST", `${CIRCLE}/sync`);
+    expect(await devices(old)).toMatchObject([{ name: "Box" }, {}, {}]);
+
+    // The page has signed out by now.
+    const back = await service.request(`/v1/pairings/${page}/refuse`, {
+      method: "POST",
+    });
+    expect(back.status).toBe(204);
+    expect(await ended).not.toBe(0);
+    expect(said).toContain("taken out of the account");
+    expect((await view(box)).state).toBe("signedOut");
+    await old.ask("POST", `${CIRCLE}/sync`);
+    expect((await devices(old)).map((one) => one.name)).not.toContain("Box");
+    expect(await listed("oops@x.example")).toEqual([]);
+  }, 30_000);
+
   it("waits with one code, however often somebody asks for one", async () => {
     const old = await makeMac("Old");
     const fresh = await makeMac("Fresh");

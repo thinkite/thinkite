@@ -10,6 +10,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import {
   allow,
   isSignedIn,
@@ -20,7 +21,8 @@ import {
 } from "./api";
 
 // Where `thinkite login` sends people: they sign in, see which computer
-// waits, and allow it or not. The code that it waits with is not shown when
+// waits, and allow it or not. If another device has to be told a code
+// anyway, that comes at once, and they can still take it back. The code that it waits with is not shown when
 // the link had it: the user would only compare the link with itself, and
 // mistake it for the one that another device has to be told. More ways to sign in belong
 // below the email address; the computer that waits does not notice.
@@ -119,55 +121,79 @@ function PairingCodeForm({
   );
 }
 
+/** The computer, and what another device has to be told. */
+function Computer({ name, digits }: { name: string; digits?: string | null }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-2xl bg-muted p-4 text-center">
+      <div className={cn("wrap-anywhere", !digits && "text-lg")}>{name}</div>
+      {digits && (
+        <div className="font-mono text-2xl tracking-wider">
+          {digits.slice(0, 3)} {digits.slice(3)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Refuse({
+  code,
+  isDisabled,
+  onDone,
+}: {
+  code: string;
+  isDisabled?: boolean;
+  onDone: () => void;
+}) {
+  const { isBusy, error, run } = useRequest();
+  return (
+    <>
+      <Button
+        variant="outline"
+        disabled={isBusy || isDisabled}
+        onClick={() => void run(() => refuse(code).then(onDone))}
+      >
+        {isBusy && <Spinner />}
+        This isn't my computer
+      </Button>
+      <FieldError>{error}</FieldError>
+    </>
+  );
+}
+
 function ConfirmForm({
   code,
   onDone,
 }: {
   code: string;
-  onDone: (result: Result) => void;
+  onDone: (result: "added" | "refused") => void;
 }) {
-  const adding = useRequest();
-  const refusing = useRequest();
-  const isBusy = adding.isBusy || refusing.isBusy;
+  const { isBusy, error, run } = useRequest();
   return (
     <Field>
       <Button
         disabled={isBusy}
-        onClick={() =>
-          void adding.run(async () => {
-            onDone((await allow(code)) ? "needsCode" : "added");
-          })
-        }
+        onClick={() => void run(() => allow(code).then(() => onDone("added")))}
       >
-        {adding.isBusy && <Spinner />}
+        {isBusy && <Spinner />}
         Add this computer
       </Button>
-      <Button
-        variant="outline"
-        disabled={isBusy}
-        onClick={() =>
-          void refusing.run(async () => {
-            await refuse(code);
-            onDone("refused");
-          })
-        }
-      >
-        {refusing.isBusy && <Spinner />}
-        This isn't my computer
-      </Button>
-      <FieldError>{adding.error ?? refusing.error}</FieldError>
+      <FieldError>{error}</FieldError>
+      <Refuse
+        code={code}
+        isDisabled={isBusy}
+        onDone={() => onDone("refused")}
+      />
     </Field>
   );
 }
-
-type Result = "added" | "needsCode" | "refused";
 
 type Step =
   | { at: "code"; problem: string | null }
   | { at: "email" }
   | { at: "otp"; address: string }
   | { at: "confirm"; computer: string }
-  | { at: "done"; result: Result };
+  | { at: "digits"; computer: string }
+  | { at: "done"; result: "added" | "refused" };
 
 export function AddComputer({
   given,
@@ -186,8 +212,11 @@ export function AddComputer({
   /** With a code nobody waits with, the next one can still work. */
   const look = async (code: string) => {
     try {
-      const { name } = await waitingComputer(code);
-      setStep({ at: "confirm", computer: name });
+      const { name, needsCode } = await waitingComputer(code);
+      // Nothing is shared before the user enters the code, so that is where
+      // they say whether it is theirs.
+      if (needsCode) await allow(code);
+      setStep({ at: needsCode ? "digits" : "confirm", computer: name });
     } catch (err) {
       setStep({
         at: "code",
@@ -269,34 +298,34 @@ export function AddComputer({
           title="Is this your computer?"
           description="It will be added to your account."
         >
-          <div className="rounded-2xl bg-muted p-4 text-center text-lg wrap-anywhere">
-            {step.computer}
-          </div>
+          <Computer name={step.computer} />
           <ConfirmForm
             code={code}
             onDone={(result) => setStep({ at: "done", result })}
           />
         </Page>
       );
+    case "digits":
+      return (
+        <Page
+          title="Enter this code on another device"
+          description={
+            digits
+              ? "Open Thinkite on your phone or another computer."
+              : "The terminal shows a code. Open Thinkite on your phone or another computer, and enter it there."
+          }
+        >
+          <Computer name={step.computer} digits={digits} />
+          <Field>
+            <Refuse
+              code={code}
+              onDone={() => setStep({ at: "done", result: "refused" })}
+            />
+          </Field>
+        </Page>
+      );
     case "done":
       switch (step.result) {
-        case "needsCode":
-          return (
-            <Page
-              title="One more step"
-              description={
-                digits
-                  ? "Enter this code in Thinkite on your phone or another computer."
-                  : "The terminal shows a code. Enter it in Thinkite on your phone or another computer."
-              }
-            >
-              {digits && (
-                <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
-                  {digits.slice(0, 3)} {digits.slice(3)}
-                </div>
-              )}
-            </Page>
-          );
         case "added":
           return (
             <Page

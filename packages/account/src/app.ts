@@ -288,6 +288,11 @@ export function createApp(deps: AppDeps) {
     return c.json({ status: "allowed", user: state.user });
   });
 
+  app.post("/v1/pairings/:code/refuse", async (c) => {
+    await refusePairing(pool, readCode(c.req.param("code")));
+    return c.body(null, 204);
+  });
+
   app.post("/v1/computers/leave", async (c) => {
     const body = v.safeParse(ownBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
@@ -476,7 +481,12 @@ export function createApp(deps: AppDeps) {
   // For the page: which computer waits with a code, and what to do with it.
   app.get("/v1/pairings/:code", async (c) => {
     const code = readCode(c.req.param("code"));
-    const computer = await waitingComputer(pool, code, new Date(now()));
+    const computer = await waitingComputer(
+      pool,
+      code,
+      c.get("userId"),
+      new Date(now()),
+    );
     return computer ? c.json(computer) : noPairing();
   });
 
@@ -489,11 +499,6 @@ export function createApp(deps: AppDeps) {
       new Date(now()),
     );
     return allowed ? c.json(allowed) : noPairing();
-  });
-
-  app.post("/v1/pairings/:code/refuse", async (c) => {
-    await refusePairing(pool, readCode(c.req.param("code")));
-    return c.body(null, 204);
   });
 
   app.get("/v1/devices", async (c) => {
