@@ -45,6 +45,9 @@ a copy of this repository.
 | `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for each user, the newest: a newer program replaces an older server and goes on with its work, and an older program uses a newer server |
 | `thinkite stop` | stops it, however it was started |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
+| `thinkite login` | adds this computer to your Thinkite account, so that your phone reaches it. It shows a link to open on any device, where you sign in and allow it. On Linux with systemd, the server then also starts together with the computer |
+| `thinkite logout` | takes it out again |
+| `thinkite status` | tells whether the server runs, and whether your devices can reach it |
 | `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. |
 | `thinkite mcp auth [name]` | signs in to one of them with the browser, and `thinkite mcp logout <name>` forgets it |
 
@@ -79,7 +82,8 @@ and `_FLAGS`, of which only `project_overlay` does something. The others:
 | `THINKITE_CONFIG_DIR` | another folder for the settings |
 | `THINKITE_DB` | another database |
 | `THINKITE_SERVER_PASSWORD` | the password of the server |
-| `THINKITE_ACCOUNT_KEYS` | the public keys of another account service, for remote control |
+| `THINKITE_ACCOUNT_URL` | another account service, for `thinkite login` |
+| `THINKITE_ACCOUNT_KEYS` | its public keys, for remote control |
 | `THINKITE_LOG` | what to log, for example `debug` |
 | `THINKITE_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
 

@@ -13,8 +13,10 @@ import {
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import * as v from "valibot";
+import { addPage } from "./add-page.ts";
 import type { Auth } from "./auth.ts";
 import {
+  forgetComputer,
   hasComputer,
   listComputers,
   listDevices,
@@ -22,6 +24,17 @@ import {
   removeComputer,
   removeDevice,
 } from "./db.ts";
+import {
+  allowPairing,
+  endPairing,
+  openPairing,
+  PAIRING_TTL_SECONDS,
+  pairingState,
+  readCode,
+  refusePairing,
+  showCode,
+  waitingComputer,
+} from "./pairing.ts";
 import type { CredentialSigner } from "./signing.ts";
 
 /** An account lists at most this many computers. Far above real use; it
@@ -49,6 +62,31 @@ const credentialBody = v.object({
   client: v.string(),
 });
 
+/** What a computer says for itself, without an account. */
+const ownBody = v.object({
+  publicKey: v.string(),
+  issuedAt: v.pipe(v.number(), v.safeInteger()),
+  signature: v.pipe(v.string(), v.maxLength(128)),
+});
+
+const pairingBody = v.object({
+  ...ownBody.entries,
+  name: registerBody.entries.name,
+  kind: registerBody.entries.kind,
+});
+
+/** The exact bytes a computer signs to ask for a code, or to be taken off
+ *  every list. Must match `remote/mod.rs` in packages/server. */
+export const computerOwnMessage = (
+  purpose: "pairing" | "leave",
+  proof: { publicKey: string; issuedAt: number },
+) =>
+  [
+    `thinkite-computer-${purpose}-v1`,
+    proof.publicKey,
+    String(proof.issuedAt),
+  ].join("\n");
+
 /** A base64url-encoded raw 32-byte key, in its one canonical spelling. */
 function isPublicKey(value: string): boolean {
   const raw = Buffer.from(value, "base64url");
@@ -56,12 +94,8 @@ function isPublicKey(value: string): boolean {
 }
 
 function provesPossession(
-  proof: {
-    userId: string;
-    publicKey: string;
-    issuedAt: number;
-    signature: string;
-  },
+  message: string,
+  proof: { publicKey: string; issuedAt: number; signature: string },
   nowMs: number,
 ): boolean {
   const age = Math.abs(nowMs / 1000 - proof.issuedAt);
@@ -73,7 +107,7 @@ function provesPossession(
     });
     return verify(
       null,
-      Buffer.from(computerRegistrationMessage(proof)),
+      Buffer.from(message),
       key,
       Buffer.from(proof.signature, "base64url"),
     );
@@ -94,10 +128,74 @@ export function createApp(deps: AppDeps) {
 
   const fail = (code: AccountApiErrorCode, status: 400 | 401 | 404 | 409) =>
     Response.json({ error: code } satisfies AccountApiError, { status });
+  const noPairing = () =>
+    Response.json({ error: "unknown_pairing" }, { status: 404 });
 
   app.get("/health", (c) => c.text("ok"));
 
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+  app.get("/add", () => addPage());
+
+  // ---- a computer that is in no account yet (pairing.ts)
+
+  app.post("/v1/pairings", async (c) => {
+    const body = v.safeParse(pairingBody, await c.req.json().catch(() => null));
+    if (!body.success || !isPublicKey(body.output.publicKey)) {
+      return fail("invalid_request", 400);
+    }
+    const proof = body.output;
+    if (!provesPossession(computerOwnMessage("pairing", proof), proof, now())) {
+      return fail("invalid_proof", 400);
+    }
+    const opened = await openPairing(pool, proof, new Date(now()));
+    if (!opened) return Response.json({ error: "busy" }, { status: 429 });
+    return c.json({
+      code: showCode(opened.code),
+      secret: opened.secret,
+      expiresIn: PAIRING_TTL_SECONDS,
+    });
+  });
+
+  // The computer asks again and again. It is listed only once it hears of
+  // it, so that one that gave up meanwhile is not on the list.
+  app.post("/v1/pairings/:code/collect", async (c) => {
+    const body = v.safeParse(
+      v.object({ secret: v.string() }),
+      await c.req.json().catch(() => null),
+    );
+    if (!body.success) return fail("invalid_request", 400);
+    const code = readCode(c.req.param("code"));
+    const state = await pairingState(
+      pool,
+      code,
+      body.output.secret,
+      new Date(now()),
+    );
+    if (!state) return noPairing();
+    if (state.status === "waiting") return c.json({ status: "waiting" });
+    const computer = await registerComputer(pool, {
+      ...state.computer,
+      userId: state.user.id,
+      max: MAX_COMPUTERS_PER_ACCOUNT,
+    });
+    await endPairing(pool, code);
+    if (!computer) return fail("too_many_computers", 409);
+    return c.json({ status: "allowed", user: state.user });
+  });
+
+  app.post("/v1/computers/leave", async (c) => {
+    const body = v.safeParse(ownBody, await c.req.json().catch(() => null));
+    if (!body.success) return fail("invalid_request", 400);
+    const proof = body.output;
+    if (!provesPossession(computerOwnMessage("leave", proof), proof, now())) {
+      return fail("invalid_proof", 400);
+    }
+    await forgetComputer(pool, proof.publicKey);
+    return c.body(null, 204);
+  });
+
+  // ---- everything below needs a session
 
   app.use("/v1/*", async (c, next) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
@@ -131,7 +229,8 @@ export function createApp(deps: AppDeps) {
       issuedAt: body.output.issuedAt,
       signature: body.output.signature,
     };
-    if (!provesPossession(proof, now())) return fail("invalid_proof", 400);
+    if (!provesPossession(computerRegistrationMessage(proof), proof, now()))
+      return fail("invalid_proof", 400);
 
     const computer = await registerComputer(pool, {
       userId,
@@ -148,6 +247,29 @@ export function createApp(deps: AppDeps) {
   // device that wants it gone. Removing what is not there is not an error.
   app.delete("/v1/computers/:publicKey", async (c) => {
     await removeComputer(pool, c.get("userId"), c.req.param("publicKey"));
+    return c.body(null, 204);
+  });
+
+  // For the page: which computer waits with a code, and what to do with it.
+  app.get("/v1/pairings/:code", async (c) => {
+    const code = readCode(c.req.param("code"));
+    const computer = await waitingComputer(pool, code, new Date(now()));
+    return computer ? c.json(computer) : noPairing();
+  });
+
+  app.post("/v1/pairings/:code/allow", async (c) => {
+    const code = readCode(c.req.param("code"));
+    const isAllowed = await allowPairing(
+      pool,
+      code,
+      c.get("userId"),
+      new Date(now()),
+    );
+    return isAllowed ? c.body(null, 204) : noPairing();
+  });
+
+  app.post("/v1/pairings/:code/refuse", async (c) => {
+    await refusePairing(pool, readCode(c.req.param("code")));
     return c.body(null, 204);
   });
 

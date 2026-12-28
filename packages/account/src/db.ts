@@ -9,13 +9,16 @@ import { getMigrations } from "better-auth/db/migration";
 import type { Pool } from "pg";
 
 /**
- * The one table Thinkite adds next to Better Auth's own.
+ * The tables Thinkite adds next to Better Auth's own.
  *
  * `computer` — one row per (account, computer) with remote control on.
  * The public key is not unique on its own: the same computer may be
  * listed by several accounts, and only the one signed in on it is let in
  * (the host checks that, not this table). There is no status column: a
  * row says "switched on", never "reachable".
+ *
+ * `pairing` — a computer that waits to be let into an account, for some
+ * minutes (pairing.ts). `user_id` is who allowed it.
  */
 const OWN_SCHEMA = `
 create table if not exists computer (
@@ -26,6 +29,15 @@ create table if not exists computer (
   color integer not null,
   created_at timestamptz not null default now(),
   primary key (user_id, public_key)
+);
+create table if not exists pairing (
+  code text primary key,
+  public_key text not null unique,
+  secret_hash text not null,
+  name text not null,
+  kind text not null,
+  user_id uuid references "user" (id) on delete cascade,
+  expires_at timestamptz not null
 );
 `;
 
@@ -109,6 +121,15 @@ export async function removeComputer(
     "delete from computer where user_id = $1 and public_key = $2",
     [userId, publicKey],
   );
+}
+
+/** Take a computer off every list it is on: it says itself that nobody can
+ *  reach it any more. */
+export async function forgetComputer(
+  pool: Pool,
+  publicKey: string,
+): Promise<void> {
+  await pool.query("delete from computer where public_key = $1", [publicKey]);
 }
 
 export async function hasComputer(

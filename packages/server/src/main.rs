@@ -1,6 +1,7 @@
 mod account;
 mod agent;
 mod attachment;
+mod autostart;
 mod changes;
 mod claim;
 mod command;
@@ -92,6 +93,12 @@ enum Task {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         rest: Vec<String>,
     },
+    /// Reach this computer from your other devices: signs in on a web page and turns remote control on.
+    Login,
+    /// Take this computer out of your account, and turn remote control off.
+    Logout,
+    /// Whether the server runs, and whether your other devices can reach it.
+    Status,
     /// See the MCP servers of the current folder, and sign in to them.
     #[command(subcommand)]
     Mcp(mcp::command::Action),
@@ -133,12 +140,21 @@ async fn main() -> Result<()> {
             });
             std::process::exit(code)
         }
-        Task::Mcp(action) => {
-            let client = client().no_proxy().build()?;
+        Task::Status => {
             let file = Paths::from_env()?.registration;
-            let server = service::Server::find(&file, VERSION, client, env::current_dir()?).await?;
+            return remote::command::status(service::Server::running(&file, client().no_proxy().build()?).await).await;
+        }
+        task @ (Task::Mcp(_) | Task::Login | Task::Logout) => {
+            let server = client().no_proxy().build()?;
+            let file = Paths::from_env()?.registration;
+            let server = service::Server::find(&file, VERSION, server, env::current_dir()?).await?;
+            let result = match task {
+                Task::Mcp(action) => mcp::command::run(action, &server).await,
+                Task::Login => remote::command::log_in(&server, client().build()?).await,
+                _ => remote::command::log_out(&server, client().build()?).await,
+            };
             // Does not wait for a thread that still reads what the user types.
-            std::process::exit(match mcp::command::run(action, &server).await {
+            std::process::exit(match result {
                 Ok(()) => 0,
                 Err(error) => {
                     eprintln!("Error: {error:#}");

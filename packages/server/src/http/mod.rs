@@ -191,6 +191,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/server/{item}", delete(place::end_hosted))
         .route("/api/experimental/remote", get(remote::status).put(remote::open).delete(remote::close))
         .route("/api/experimental/remote/registration", post(remote::register))
+        .route("/api/experimental/remote/proof", post(remote::prove))
         .route("/api/shell", get(place::shells).post(place::start_shell))
         .route("/api/shell/{item}", get(place::shell).delete(place::remove_shell))
         .route("/api/shell/{item}/output", get(place::output))

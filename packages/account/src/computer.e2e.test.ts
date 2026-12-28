@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import type { IssuedCredential } from "@thinkite/protocol";
+import type { ComputerList, IssuedCredential } from "@thinkite/protocol";
 import {
   afterAll,
   afterEach,
@@ -7,6 +7,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vite-plus/test";
 import { createSigner } from "./signing.ts";
 import {
@@ -98,6 +99,66 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const reply = await phone.hello(host.address(), credential);
       expect(reply.type).toBe("server_info");
     });
+
+    it("a computer without a screen is added with a code, and leaves", async () => {
+      const account = await service.signIn("headless@e2e.example");
+      const host = await makeHost();
+      const web = await service.listen();
+      cleanups.push(web.close);
+      const listed = async () => {
+        const res = await service.request("/v1/computers", {
+          token: account.token,
+        });
+        return ((await res.json()) as ComputerList).computers;
+      };
+      /** What it said by the end. */
+      function run(command: string) {
+        const child = host.run(command, web.url);
+        const heard = { text: "" };
+        const hear = (part: Buffer) => void (heard.text += part);
+        child.stdout?.on("data", hear);
+        child.stderr?.on("data", hear);
+        const ended = new Promise<number | null>((done) =>
+          child.once("exit", done),
+        );
+        return { heard, ended };
+      }
+
+      const login = run("login");
+      const code = await vi.waitFor(() => {
+        const found = /\/add\?code=(\S+)/.exec(login.heard.text)?.[1];
+        if (!found) throw new Error(`no code yet: ${login.heard.text}`);
+        return found;
+      }, 10_000);
+      const allowed = await service.request(`/v1/pairings/${code}/allow`, {
+        token: account.token,
+        method: "POST",
+      });
+      expect(allowed.status).toBe(204);
+      expect(await login.ended, login.heard.text).toBe(0);
+      expect(login.heard.text).toContain("headless@e2e.example");
+      expect(await listed()).toMatchObject([
+        { publicKey: host.publicKey, kind: "server" },
+      ]);
+
+      const phone = await makeDevice();
+      const res = await askCredential(
+        account.token,
+        host.publicKey,
+        phone.publicKey,
+      );
+      const { credential } = (await res.json()) as IssuedCredential;
+      const reply = await phone.hello(host.address(), credential);
+      expect(reply.type).toBe("server_info");
+
+      const logout = run("logout");
+      expect(await logout.ended, logout.heard.text).toBe(0);
+      expect(await listed()).toEqual([]);
+      expect(await host.remoteControl.status()).toMatchObject({
+        ownerID: null,
+        listening: false,
+      });
+    }, 30_000);
 
     it("a credential is useless from any other device", async () => {
       const account = await service.signIn("copied@e2e.example");

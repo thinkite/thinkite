@@ -179,6 +179,16 @@ pub struct Server {
 }
 
 impl Server {
+    /// The one that runs already, if there is one.
+    pub async fn running(file: &Path, client: reqwest::Client) -> Option<Self> {
+        let info = find(file, &client).await?;
+        Some(Self { info, client, folder: env::current_dir().ok()? })
+    }
+
+    pub fn version(&self) -> &str {
+        self.info.version.as_deref().unwrap_or("unknown")
+    }
+
     /// Whichever runs is good enough.
     pub async fn find(file: &Path, version: &str, client: reqwest::Client, folder: PathBuf) -> Result<Self> {
         let info = match find(file, &client).await {
@@ -191,7 +201,7 @@ impl Server {
         Ok(Self { info, client, folder })
     }
 
-    /// Sends a request to `/api/<path>`. The answer is what is in `data`, if it says anything.
+    /// Sends a request to `/api/<path>`. The answer is what is in `data`, if there is such a thing.
     pub async fn ask(&self, method: Method, path: &[&str], body: Option<Value>) -> Result<Value> {
         let mut url = url::Url::parse(&self.info.url)?;
         url.path_segments_mut().ok().context("a strange address")?.push("api").extend(path);
@@ -206,7 +216,10 @@ impl Server {
         if !status.is_success() {
             bail!("{}", told["message"].as_str().unwrap_or(status.as_str()));
         }
-        Ok(told["data"].take())
+        Ok(match told.get_mut("data") {
+            Some(data) => data.take(),
+            None => told,
+        })
     }
 }
 

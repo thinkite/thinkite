@@ -38,7 +38,8 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout` and `status` |
+| `autostart.rs` | starts the server together with a Linux computer |
 | `changes.rs` | tells when git may say something new about a folder |
 | `mcp/` | tool servers: `server.rs` keeps one alive, `client.rs` talks to it, `login.rs` is OAuth, `command.rs` is `thinkite mcp`, `socket.rs` takes tools that a client of ours offers |
 | `terminal/` | terminals beside a session; `screen.rs` follows what they show, for whoever comes later |
@@ -67,13 +68,17 @@ off, because it cannot tell it from the work of that run.
 
 ## Other devices
 
-Off until the app turns it on for an account (`PUT /api/experimental/remote`). Then the server listens over iroh, which finds a way between
+Off until the app or `thinkite login` turns it on for an account (`PUT /api/experimental/remote`). Then the server listens over iroh, which finds a way between
 two computers and encrypts it; relays help where there is none, and cannot read along. `remote.json` in the data folder holds the key of this
 computer and the account, and only the user may read it.
 
 A device shows a credential that the account service signed: for this device, this computer and this account, and only for some minutes.
 The server checks it without asking the service, and closes every connection of the device when it runs out. Whoever is in can do all that
 the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
+
+`thinkite login` works without the app. The computer asks the account service for a code and signs with its key. Somebody signs in on a
+web page of the service, sees the name of the computer and the code, and allows it. The computer then learns which account that was. It
+never gets a session, with which whoever breaks into it could reach the other computers of the account.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
 

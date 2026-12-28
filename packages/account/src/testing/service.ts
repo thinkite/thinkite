@@ -3,6 +3,8 @@
 // sending them, and a sign-in helper. Not used outside tests.
 
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import pg from "pg";
 import { createApp } from "../app.ts";
 import {
@@ -33,6 +35,8 @@ export interface TestService {
     path: string,
     init?: { method?: string; body?: unknown; token?: string; ip?: string },
   ): Promise<Response>;
+  /** Serve it on a port of this machine, for programs. */
+  listen(): Promise<{ url: string; close(): void }>;
   /** Sign in (creating the account if new); returns the session token. */
   signIn(email: string): Promise<{ token: string; userId: string }>;
   close(): Promise<void>;
@@ -102,6 +106,25 @@ export async function makeTestService(
     sent,
     clock,
     request,
+    async listen() {
+      const server = createServer(async (req, res) => {
+        const parts: Buffer[] = [];
+        for await (const part of req) parts.push(part as Buffer);
+        const answer = await app.request(`${BASE}${req.url}`, {
+          method: req.method ?? "GET",
+          headers: req.headers as Record<string, string>,
+          ...(parts.length ? { body: Buffer.concat(parts) } : {}),
+        });
+        res.writeHead(answer.status, Object.fromEntries(answer.headers));
+        res.end(Buffer.from(await answer.arrayBuffer()));
+      });
+      await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+      const { port } = server.address() as AddressInfo;
+      return {
+        url: `http://127.0.0.1:${port}`,
+        close: () => void server.close(),
+      };
+    },
     async signIn(email) {
       const asked = await request("/api/auth/email-otp/send-verification-otp", {
         body: { email, type: "sign-in" },

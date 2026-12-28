@@ -6,6 +6,7 @@
 //! one the connections to the pages the agent shows (`tunnels.rs`).
 
 mod calls;
+pub mod command;
 mod credential;
 mod gate;
 mod tunnels;
@@ -60,7 +61,7 @@ struct State {
     door: Option<iroh::protocol::Router>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     public_key: String,
@@ -71,11 +72,31 @@ pub struct Status {
 }
 
 /// Proves to the account service that this computer has the key it wants to be listed with.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Registration {
+    public_key: String,
     issued_at: i64,
     signature: String,
+}
+
+/// What a computer asks of the account service for itself, without an account.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Purpose {
+    /// To be let into an account.
+    Pairing,
+    /// To be taken off every list.
+    Leave,
+}
+
+impl Purpose {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Pairing => "pairing",
+            Self::Leave => "leave",
+        }
+    }
 }
 
 pub struct Remote {
@@ -126,12 +147,20 @@ impl Remote {
 
     /// Only the account that it names can use it.
     pub async fn register(&self, user: &str) -> Result<Registration> {
+        self.sign(&format!("thinkite-computer-registration-v1\n{user}")).await
+    }
+
+    pub async fn prove(&self, purpose: Purpose) -> Result<Registration> {
+        self.sign(&format!("thinkite-computer-{}-v1", purpose.name())).await
+    }
+
+    async fn sign(&self, what: &str) -> Result<Registration> {
         let mut state = self.state.lock().await;
         let secret = &self.load(&mut state)?.secret;
+        let public_key = text(secret.public().as_bytes());
         let issued_at = id::now() / 1000;
-        let message =
-            format!("thinkite-computer-registration-v1\n{user}\n{}\n{issued_at}", text(secret.public().as_bytes()));
-        Ok(Registration { issued_at, signature: text(secret.sign(message.as_bytes()).to_bytes()) })
+        let signature = text(secret.sign(format!("{what}\n{public_key}\n{issued_at}").as_bytes()).to_bytes());
+        Ok(Registration { public_key, issued_at, signature })
     }
 
     pub async fn close(&self) {

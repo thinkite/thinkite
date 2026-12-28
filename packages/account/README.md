@@ -1,13 +1,14 @@
 # @thinkite/account
 
-The Thinkite account service. It does four things:
+The Thinkite account service. It does five things:
 
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
 - **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
+- **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `/add`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`).
 - **The list of devices** the account is signed in on, each of which can be signed out from another.
 - **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer checks offline before it lets a device in.
 
-The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts). The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
+The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts), except those for codes, which only the page and `packages/server/src/remote/command.rs` use. The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
 
 ## Run it locally
 
@@ -37,6 +38,8 @@ Each test file works in its own schema and drops it afterwards. `computer.e2e.te
 ## Limits on verification emails
 
 Better Auth's own: 3 requests a minute per IP address on the send route, and the same on the sign-in route. A code is void after 3 wrong tries. There is no limit per email address and no daily total.
+
+Codes for computers have no limit per IP address, only one for all: 1000 may wait at a time, each for 15 minutes.
 
 ## The account for App Review
 

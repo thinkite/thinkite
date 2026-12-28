@@ -2,7 +2,7 @@
 // its own, reachable on this machine only. And a device that dials it. Not
 // used outside tests.
 
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,6 +30,8 @@ export interface TestComputer {
   remoteControl: RemoteControl;
   /** Where devices reach it, once remote control is on. */
   address(): EndpointAddr;
+  /** A command of the program there, such as `login`. */
+  run(command: string, serviceUrl: string): ChildProcess;
   stop(): Promise<void>;
 }
 
@@ -38,24 +40,25 @@ export async function startComputer(serviceKey: string): Promise<TestComputer> {
   if (!SERVER) throw new Error("THINKITE_SERVER not set");
   const home = mkdtempSync(join(tmpdir(), "computer-"));
   const password = randomBytes(16).toString("hex");
+  const env = {
+    PATH: process.env.PATH,
+    HOME: home,
+    ...Object.fromEntries(
+      ["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [
+        `XDG_${name}_HOME`,
+        join(home, name),
+      ]),
+    ),
+    THINKITE_SERVER_PASSWORD: password,
+    THINKITE_ACCOUNT_KEYS: serviceKey,
+    THINKITE_REMOTE_LOCAL: "1",
+    THINKITE_DISABLE_MODELS_FETCH: "1",
+    THINKITE_LOG: "warn,thinkite=info",
+    NO_COLOR: "1",
+  };
   const child = spawn(SERVER, ["serve", "--port", "0"], {
     cwd: home,
-    env: {
-      PATH: process.env.PATH,
-      HOME: home,
-      ...Object.fromEntries(
-        ["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [
-          `XDG_${name}_HOME`,
-          join(home, name),
-        ]),
-      ),
-      THINKITE_SERVER_PASSWORD: password,
-      THINKITE_ACCOUNT_KEYS: serviceKey,
-      THINKITE_REMOTE_LOCAL: "1",
-      THINKITE_DISABLE_MODELS_FETCH: "1",
-      THINKITE_LOG: "warn,thinkite=info",
-      NO_COLOR: "1",
-    },
+    env,
     stdio: ["ignore", "pipe", "pipe"],
   });
   let said = "";
@@ -95,6 +98,12 @@ export async function startComputer(serviceKey: string): Promise<TestComputer> {
       );
       return new EndpointAddr(id, null, [`127.0.0.1:${port}`]);
     },
+    run: (command, serviceUrl) =>
+      spawn(SERVER, [command], {
+        cwd: home,
+        env: { ...env, THINKITE_ACCOUNT_URL: serviceUrl },
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
     stop,
   };
 }
