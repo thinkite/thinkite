@@ -40,6 +40,21 @@ export function isTooNew(version: string): boolean {
   return Number.parseInt(version, 10) > NEWEST_MAJOR;
 }
 
+/** Whether version `one` is newer than `other`, as the server's own `start`
+ *  compares them: by their numbers alone. */
+export function isNewer(one: string, other: string): boolean {
+  const numbers = (version: string) =>
+    (version.split(/[-+]/)[0] ?? "")
+      .split(".")
+      .map((part) => Number.parseInt(part, 10) || 0);
+  const [a, b] = [numbers(one), numbers(other)];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const difference = (a[i] ?? 0) - (b[i] ?? 0);
+    if (difference !== 0) return difference > 0;
+  }
+  return false;
+}
+
 export function registryPath(env: NodeJS.ProcessEnv = process.env): string {
   const state = env.XDG_STATE_HOME || join(homedir(), ".local", "state");
   return join(state, "thinkite", "service.json");

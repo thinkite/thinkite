@@ -5,6 +5,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createServerDiscovery,
   discoverServer,
+  isNewer,
   isTooNew,
   readRegistration,
   registryPath,
@@ -132,5 +133,15 @@ describe("isTooNew", () => {
     expect(isTooNew("0.99.3")).toBe(false);
     expect(isTooNew("1.0.0")).toBe(true);
     expect(isTooNew("10.2.0")).toBe(true);
+  });
+});
+
+describe("isNewer", () => {
+  it("compares numbers, not text, and ignores what follows them", () => {
+    expect(isNewer("0.10.0", "0.9.9")).toBe(true);
+    expect(isNewer("0.9.9", "0.10.0")).toBe(false);
+    expect(isNewer("0.2.0", "0.2.0")).toBe(false);
+    expect(isNewer("0.2.0-dev+1", "0.2.0")).toBe(false);
+    expect(isNewer("0.2.0", "")).toBe(true);
   });
 });

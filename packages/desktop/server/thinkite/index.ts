@@ -8,6 +8,7 @@ import { createServerDiscovery, isTooNew } from "./registry.ts";
 import { createRemoteControl, type RemoteControl } from "./remote-control.ts";
 import {
   createServerStarter,
+  isUpToDate,
   type ResolveServer,
   stopServer,
 } from "./service.ts";
@@ -69,20 +70,28 @@ export function connectServer(options: ServerLinkOptions = {}): ServerLink {
   });
   const program = process.env.THINKITE_SERVER || options.server;
   const startServer = createServerStarter(program);
-  // Once per run even if a server is there: it may be older than ours.
-  let started = false;
+  // Once per run: a server that is there may be older than ours.
+  let isChecked = false;
   let isOver = false;
   const server: ResolveServer = async () => {
     // The page asks as soon as the server is gone.
     if (isOver) throw new Error("Thinkite is quitting");
-    let found = started ? await discovery.resolve() : null;
+    let found = await discovery.resolve();
+    // A server that is new enough is used as it is. Starting one waits for
+    // the user's shell, for seconds with some, and the window stays blank.
+    if (
+      found !== null &&
+      !isChecked &&
+      !(await isUpToDate(found.version, program))
+    )
+      found = null;
     if (found === null) {
       await startServer();
-      started = true;
       discovery.invalidate();
       found = await discovery.resolve();
     }
     if (found === null) throw new Error("the server is gone again");
+    isChecked = true;
     if (isTooNew(found.version)) {
       throw new Error(
         `Thinkite needs an update to work with server ${found.version}`,

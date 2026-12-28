@@ -3,7 +3,8 @@
  * that comes with the app: the command makes sure that the user's one server
  * runs and is at least as new as that program. It leaves a newer one alone,
  * and an older one hands over, its unfinished work included. So there is no
- * version to compare here, and no installation to look for.
+ * installation to look for. `isUpToDate` only saves the command, which waits
+ * for the user's shell, when it would change nothing.
  *
  * The server outlives this process. It runs in the environment of the user's
  * shell (`-i -l -c`, then `-l -c`): an app opened from the Dock sees none of
@@ -13,7 +14,7 @@
 import { execFile, spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { promisify } from "node:util";
-import type { ServerConnection } from "./registry.ts";
+import { isNewer, type ServerConnection } from "./registry.ts";
 
 /** The running server; it is started first if there is none. */
 export type ResolveServer = () => Promise<ServerConnection>;
@@ -125,6 +126,28 @@ export function createServerStarter(program: string | undefined) {
     });
     return inflight;
   };
+}
+
+/**
+ * Whether a server of version `running` is at least as new as `program`, so
+ * that `start` would leave it alone. False when the program can't say:
+ * `start` then tells what is wrong with it.
+ */
+export async function isUpToDate(
+  running: string,
+  program: string | undefined,
+): Promise<boolean> {
+  if (!program) return false;
+  try {
+    // "thinkite 0.1.0"
+    const { stdout } = await promisify(execFile)(program, ["--version"], {
+      timeout: 3_000,
+    });
+    const version = stdout.trim().split(" ").at(-1);
+    return !!version && !isNewer(version, running);
+  } catch {
+    return false;
+  }
 }
 
 /** `program stop`: ends the user's server, whoever started it. */
