@@ -24,10 +24,10 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import {
   letInOpen,
+  moveProviders,
+  moving,
   type Offer,
-  shareProviders,
   signInOpen,
-  useAccount,
 } from "@/lib/account";
 import { nameOf } from "@/lib/providers";
 import { integrationsQuery } from "./ProviderDialog";
@@ -37,7 +37,7 @@ function Choice({ offers }: { offers: Offer[] }) {
   const { isBusy, error, run } = useRequest();
   const known = useQuery(integrationsQuery).data;
   const [chosen, setChosen] = useState(
-    () => new Set(offers.filter((o) => o.isSuggested).map((o) => o.id)),
+    () => new Set(offers.filter((o) => !o.isUpdate).map((o) => o.id)),
   );
   const choose = (id: string, isChosen: boolean) =>
     setChosen((old) => {
@@ -46,14 +46,17 @@ function Choice({ offers }: { offers: Offer[] }) {
       else next.delete(id);
       return next;
     });
-  const answer = (providers: string[]) =>
-    void run(async () => void (await shareProviders(providers)));
+  const move = () =>
+    void run(async () => {
+      await moveProviders([...chosen]);
+      close();
+    });
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Add your providers to your account?</DialogTitle>
+        <DialogTitle>Move these providers to your account?</DialogTitle>
         <DialogDescription>
-          All your devices can use them then. The others stay on this Mac.
+          All your devices can use them. They leave this Mac when you sign out.
         </DialogDescription>
       </DialogHeader>
       <FieldGroup className="gap-2">
@@ -89,36 +92,33 @@ function Choice({ offers }: { offers: Offer[] }) {
       </FieldGroup>
       <FieldError>{error}</FieldError>
       <DialogFooter>
-        <Button variant="outline" disabled={isBusy} onClick={() => answer([])}>
-          Don't add
+        <Button variant="outline" disabled={isBusy} onClick={close}>
+          Not now
         </Button>
-        <Button
-          disabled={isBusy || chosen.size === 0}
-          onClick={() => answer([...chosen])}
-        >
+        <Button disabled={isBusy || chosen.size === 0} onClick={move}>
           {isBusy && <Spinner />}
-          Add
+          Move
         </Button>
       </DialogFooter>
     </>
   );
 }
 
-/** Once after signing in, if this Mac has providers that the account does
- *  not have. Until the user has answered, they go on working here. */
-export function ShareDialog() {
-  const offers = useAccount()?.sharing?.offers ?? [];
+const close = () => moving.set((now) => ({ ...now, isOpen: false }));
+
+/** After signing in, if there are providers that are only on this Mac. Those
+ *  that do not move stay as they are. */
+export function MoveDialog() {
+  const { isOpen, offers } = useSelector(moving);
   const isSigningIn = useSelector(signInOpen);
   const isLettingIn = useSelector(letInOpen) !== null;
-  // What it showed stays while it fades out.
-  const [shown, setShown] = useState<Offer[]>([]);
-  const key = (list: Offer[]) => list.map((one) => one.id).join();
-  if (offers.length > 0 && key(offers) !== key(shown)) setShown(offers);
   return (
-    <Dialog open={offers.length > 0 && !isSigningIn && !isLettingIn}>
-      {/* Both answers are buttons. */}
-      <DialogContent className="sm:max-w-sm" showCloseButton={false}>
-        <Choice key={key(shown)} offers={shown} />
+    <Dialog
+      open={isOpen && !isSigningIn && !isLettingIn}
+      onOpenChange={(next) => !next && close()}
+    >
+      <DialogContent className="sm:max-w-sm">
+        <Choice offers={offers} />
       </DialogContent>
     </Dialog>
   );

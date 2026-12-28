@@ -79,7 +79,7 @@ impl Secrets {
 }
 
 /// What this computer has itself.
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub struct Own {
     pub keys: Vec<ApiKey>,
     pub endpoints: BTreeMap<String, Custom>,
@@ -95,8 +95,6 @@ pub struct Offer {
     pub url: Option<String>,
     /// It would take the place of what the account has.
     pub is_update: bool,
-    /// Whether most people want it in the account: it is new there, and other devices can reach it.
-    pub is_suggested: bool,
 }
 
 impl Own {
@@ -115,13 +113,11 @@ impl Own {
             let key = self.key(id);
             let is_same = account.endpoints.get(id) == endpoint.map(|endpoint| json!(endpoint)).as_ref()
                 && account.key(id) == key.map(|key| key.key.as_str());
-            let is_update = account.provides(id);
             (!is_same).then(|| Offer {
                 id: id.to_owned(),
                 name: endpoint.map(|one| &one.name).or(key.map(|key| &key.label)).cloned().unwrap_or_default(),
                 url: endpoint.map(|endpoint| endpoint.url.clone()),
-                is_update,
-                is_suggested: !is_update && !endpoint.is_some_and(Custom::is_here),
+                is_update: account.provides(id),
             })
         };
         self.ids().filter_map(offer).collect()
@@ -187,15 +183,15 @@ mod tests {
         let mut account = Secrets { keys: vec![key("google", "2"), key("deepseek", "other")], ..Secrets::default() };
         let offers = |account: &Secrets| {
             let offers = own.offers(account).into_iter();
-            offers.map(|one| (one.id, one.is_update, one.is_suggested)).collect::<Vec<_>>()
+            offers.map(|one| (one.id, one.is_update)).collect::<Vec<_>>()
         };
         assert_eq!(
             offers(&account),
             [
-                ("openai".to_owned(), false, true),
-                ("deepseek".to_owned(), true, false),
-                ("custom-a".to_owned(), false, true),
-                ("custom-here".to_owned(), false, false)
+                ("openai".to_owned(), false),
+                ("deepseek".to_owned(), true),
+                ("custom-a".to_owned(), false),
+                ("custom-here".to_owned(), false)
             ]
         );
         for id in ["openai", "deepseek", "custom-a", "custom-here"] {

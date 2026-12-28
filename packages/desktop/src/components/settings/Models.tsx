@@ -22,9 +22,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { shareProviders, useAccount } from "@/lib/account";
 import { client } from "@/lib/client";
-import { isVisible, useModels } from "@/lib/models";
+import { isVisible, modelsQuery } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
 import {
   accountOf,
@@ -48,7 +47,7 @@ const SEARCH_NEEDS = 10;
 
 /** Which models the picker shows, and how to change it. */
 function useShown() {
-  const list = useModels();
+  const { data: list, isFetching } = useQuery(modelsQuery);
   const visibility = useSelector(prefs, (p) => p.models);
   const latest = useMemo(() => newestOfFamilies(list?.models ?? []), [list]);
   const isShown = (m: ModelInfo) => isVisible(m, latest, visibility);
@@ -70,7 +69,10 @@ function useShown() {
   };
   const modelsOf = (provider: string) =>
     list?.models.filter((m) => m.providerID === provider);
-  return { modelsOf, isShown, show };
+  const noModels = isFetching
+    ? "Reading its models…"
+    : "Can't read its models. Check that its address can be reached.";
+  return { modelsOf, noModels, isShown, show };
 }
 
 function Connection({
@@ -91,19 +93,6 @@ function Connection({
   const env = envDetected(provider);
   const account = accountOf(provider);
   const isShared = Boolean(isOwn ? saved?.isShared : account?.isShared);
-  const canShare =
-    Boolean(useAccount()?.user) &&
-    !isShared &&
-    (isOwn ? saved !== undefined : account !== undefined);
-  const [isSharing, setSharing] = useState(false);
-  const share = () => {
-    setError(null);
-    setSharing(true);
-    shareProviders([provider.id])
-      .then(invalidateCatalog)
-      .catch((err: unknown) => setError(messageOf(err)))
-      .finally(() => setSharing(false));
-  };
   const disconnect = () => {
     setError(null);
     const work = isOwn
@@ -118,61 +107,42 @@ function Connection({
   };
   const place = isShared ? "Shared with your devices" : "Stored on this Mac";
   return (
-    <>
-      <Row
-        title={isOwn ? "URL" : "API key"}
-        description={
-          isOwn
-            ? saved?.url
-            : account
-              ? place
-              : `From the environment variable ${env}`
-        }
-        footer={error !== null && <ErrorLine message={error} />}
-      >
-        {(isOwn || account) && (
-          <>
-            <ConfirmButton
-              variant="ghost"
-              confirm={{
-                title: `Disconnect ${nameOf(provider)}?`,
-                description: isOwn
-                  ? `Its address and stored API key are removed${isShared ? " from all your devices" : ""}, and its models are no longer available.`
-                  : `Its API key is removed${isShared ? " from all your devices" : ""}. ${
-                      env !== null
-                        ? `It stays connected through ${env}.`
-                        : "Its models are no longer available."
-                    }`,
-                action: "Disconnect",
-                onConfirm: disconnect,
-              }}
-            >
-              Disconnect
-            </ConfirmButton>
-            <Button size="sm" variant="outline" onClick={onChange}>
-              Change
-            </Button>
-          </>
-        )}
-      </Row>
-      {canShare && (
-        <Row
-          title="Only on this Mac"
-          description="Your other devices can't use it."
-        >
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isSharing}
-            onClick={share}
+    <Row
+      title={isOwn ? "URL" : "API key"}
+      description={
+        isOwn
+          ? saved && `${saved.url} · ${place}`
+          : account
+            ? place
+            : `From the environment variable ${env}`
+      }
+      footer={error !== null && <ErrorLine message={error} />}
+    >
+      {(isOwn || account) && (
+        <>
+          <ConfirmButton
+            variant="ghost"
+            confirm={{
+              title: `Disconnect ${nameOf(provider)}?`,
+              description: isOwn
+                ? `Its address and stored API key are removed${isShared ? " from all your devices" : ""}, and its models are no longer available.`
+                : `Its API key is removed${isShared ? " from all your devices" : ""}. ${
+                    env !== null
+                      ? `It stays connected through ${env}.`
+                      : "Its models are no longer available."
+                  }`,
+              action: "Disconnect",
+              onConfirm: disconnect,
+            }}
           >
-            {isSharing && <Spinner />}
-            Share
+            Disconnect
+          </ConfirmButton>
+          <Button size="sm" variant="outline" onClick={onChange}>
+            Change
           </Button>
-        </Row>
+        </>
       )}
-      {isOwn && isShared && <Row title="Shared with your devices" />}
-    </>
+    </Row>
   );
 }
 
@@ -185,7 +155,7 @@ function ProviderPage({
   onChange: () => void;
   onGone: () => void;
 }) {
-  const { modelsOf, isShown, show } = useShown();
+  const { modelsOf, noModels, isShown, show } = useShown();
   const all = modelsOf(provider.id);
   const [query, setQuery] = useState("");
   // Those shown come first, as they were when the page opened: a switch
@@ -226,9 +196,7 @@ function ProviderPage({
           </Row>
         ))}
         {found.length === 0 && (
-          <Note>
-            {models.length === 0 ? "Reading its models…" : "No models found"}
-          </Note>
+          <Note>{models.length === 0 ? noModels : "No models found"}</Note>
         )}
       </Section>
     </>
@@ -244,15 +212,15 @@ export function Models({
   onSub: (sub: string | null) => void;
 }) {
   const { data, error } = useQuery(integrationsQuery);
-  const { modelsOf, isShown } = useShown();
+  const { modelsOf, noModels, isShown } = useShown();
   const [step, setStep] = useState<Step | null>(null);
   if (data === undefined)
     return error ? <ErrorLine message={error.message} /> : <Spinner />;
 
   const providers = connectedOf(data);
   const about = ({ id }: IntegrationInfo) => {
-    const models = modelsOf(id) ?? [];
-    if (models.length === 0) return "Reading its models…";
+    const models = modelsOf(id);
+    if (!models?.length) return noModels;
     const shown = models.filter(isShown).length;
     return shown === models.length
       ? `${shown} ${shown === 1 ? "model" : "models"}`

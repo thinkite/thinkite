@@ -169,7 +169,7 @@ impl Catalog {
 
     /// Takes over the providers that the user's Thinkite account has by their address.
     pub fn add_shared(&mut self, sharing: &Sharing) {
-        self.wanted.retain(|(id, _)| !is_custom(id) || sharing.uses_own(id));
+        self.wanted.retain(|(id, _)| !is_custom(id) || !sharing.provides(id));
         for (id, endpoint) in sharing.endpoints() {
             match endpoint.stored().map(Wanted::deserialize) {
                 Ok(Ok(wanted)) => self.wanted.push((id, wanted)),

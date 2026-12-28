@@ -121,15 +121,14 @@ account needs no code. It makes the box.
 to go back to the terminal. It gets it from the part of the link behind the `#`, which browsers do not send. So the code is in no
 database and no log. But whoever can change the page can read it, and with it get the keys of those who add a computer at that time.
 
-**What goes into the account** is the user's choice. Each time a computer signs in, it lists what it has that the account does not have, or
-not the same (`Own::offers`), and the user ticks what goes in. A provider that was added by its address goes in whole: name, address, kind of
-API, models and key. Its settings are built anew on each device, so nothing in them can read a variable or a file there. What the user
-leaves out goes on working on this computer only. An address on this computer itself is not ticked, because no other device finds it.
-Logins of tool servers and keys in environment variables always stay.
+**A provider is in one place**: in the account, or on one computer. Each time a computer signs in, the user may move those that are only
+there into the account (`Own::offers`). They are deleted on the computer once the account has them. One that was added by its address moves
+whole: name, address, kind of API, models and key. Its settings are built anew on each device, so nothing in them can read a variable or a
+file there. Later, a new provider goes into the account, and one that changes stays where it is. Logins of tool servers and keys in
+environment variables always stay. There is one key for each provider.
 
-**While a device is in**, what the account has for a provider counts, and the device's own is left alone until it signs out: the address and
-the key always come from the same side, so that a key is never sent to another address. If somebody removes a provider from the account,
-the own one does not come back before that either (`put_aside`). There is one key for each provider.
+**While a device is in**, what the account has for a provider counts before what the computer has. The address and the key always come from
+the same side, so that a key is never sent to another address. When the device is signed out, by whomever, the account's providers are gone there.
 
 **Changing a key** needs the account service, so that no change is known to one device only. Using the keys does not.
 

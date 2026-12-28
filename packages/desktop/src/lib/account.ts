@@ -26,9 +26,6 @@ export interface AccountStatus {
     /** For the user to enter on another device. */
     code: string | null;
     waiting: Asking[];
-    /** What the user has yet to decide about: whether these go into the
-     *  account. */
-    offers: Offer[];
   } | null;
   /** Something ended without the user doing it here. */
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
@@ -42,7 +39,7 @@ export interface Asking {
   request: string;
 }
 
-/** A provider of this Mac that the account does not have, or not the same. */
+/** A provider that is only on this Mac, and could move into the account. */
 export interface Offer {
   id: string;
   name: string;
@@ -50,7 +47,6 @@ export interface Offer {
   url: string | null;
   /** It would take the place of what the account has. */
   isUpdate: boolean;
-  isSuggested: boolean;
 }
 
 /** Where the account is signed in. */
@@ -127,7 +123,7 @@ async function ask<T>(method: string, path: string, body?: object): Promise<T> {
 }
 
 export function statusOf(circle: Circle, remote: Remote): AccountStatus {
-  const { state, email, code, waiting, offers } = circle;
+  const { state, email, code, waiting } = circle;
   return {
     user: state === "in" ? { email: email ?? "" } : null,
     remoteControl: {
@@ -137,7 +133,7 @@ export function statusOf(circle: Circle, remote: Remote): AccountStatus {
     sharing:
       state === "signedOut"
         ? null
-        : { state, email: email ?? "", code, waiting, offers },
+        : { state, email: email ?? "", code, waiting },
     notice: circle.wasTurnedOut
       ? "signed_out_elsewhere"
       : remote.wasRemoved
@@ -146,15 +142,26 @@ export function statusOf(circle: Circle, remote: Remote): AccountStatus {
   };
 }
 
+/** Asks which providers move into the account, each time this Mac gets in. */
+export const moving = createAtom<{ isOpen: boolean; offers: Offer[] }>({
+  isOpen: false,
+  offers: [],
+});
+let wasIn: boolean | null = null;
+
 const status = {
   queryKey: accountKeys.status,
-  queryFn: async () =>
-    statusOf(
-      ...(await Promise.all([
-        ask<Circle>("GET", "circle"),
-        ask<Remote>("GET", "remote"),
-      ])),
-    ),
+  queryFn: async () => {
+    const [circle, remote] = await Promise.all([
+      ask<Circle>("GET", "circle"),
+      ask<Remote>("GET", "remote"),
+    ]);
+    const isIn = circle.state === "in";
+    if (wasIn === false && isIn && circle.offers.length > 0)
+      moving.set({ isOpen: true, offers: circle.offers });
+    wasIn = isIn;
+    return statusOf(circle, remote);
+  },
 };
 
 /** The account's state. It can change without the window (`thinkite login`,
@@ -230,9 +237,8 @@ export const newJoinCode = () => change("POST", "circle/code");
 /** Emails the code that `startOver` needs. */
 export const sendStartOverCode = () => ask("POST", "circle/start-over/mail");
 
-/** Puts these providers of this Mac into the account. The others that were
- *  offered stay on this Mac. */
-export const shareProviders = (providers: string[]) =>
+/** Moves these providers of this Mac into the account. */
+export const moveProviders = (providers: string[]) =>
   change("POST", "circle/provider", { providers });
 
 /** Signs all other devices out. */

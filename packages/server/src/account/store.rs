@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::sync::{Arc, RwLock};
 
-use rusqlite::{OptionalExtension, Row, params};
+use rusqlite::{Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use serde_with::skip_serializing_none;
@@ -14,7 +14,7 @@ use crate::error::{Error, Result};
 use crate::event::Event;
 use crate::id;
 use crate::model::custom::{Custom, is_custom};
-use crate::sharing::{ApiKey, Secrets, Sharing};
+use crate::sharing::{ApiKey, Own, Secrets, Sharing};
 use crate::{model, websearch};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,8 +80,7 @@ impl Store {
         let keys = known.iter().filter(|one| can_be_shared(&one.integration, &one.secret));
         keys.filter_map(|one| match &one.secret {
             Secret::Key { key } => Some(ApiKey {
-                // Not the same, or removing it there could remove it here as well.
-                id: id::ascending("cred"),
+                id: one.id.clone(),
                 integration: one.integration.clone(),
                 label: one.label.clone(),
                 key: key.clone(),
@@ -102,7 +101,7 @@ impl Store {
             is_shared: true,
         });
         let counts = |one: &&Credential| {
-            !can_be_shared(&one.integration, &one.secret) || self.sharing.uses_own(&one.integration)
+            !can_be_shared(&one.integration, &one.secret) || !self.sharing.provides(&one.integration)
         };
         Arc::new(shared.chain(own.iter().filter(counts).cloned()).collect())
     }
@@ -111,14 +110,11 @@ impl Store {
         self.sharing.keys().is_some_and(|keys| keys.iter().any(|key| key.id == id))
     }
 
-    /// Whether a new key for it goes into the user's Thinkite account.
+    /// Whether a new key for it goes into the user's Thinkite account. One stays where it is when it changes.
     fn shares(&self, integration: &str) -> bool {
-        if is_custom(integration) {
-            return self.sharing.provides(integration);
-        }
-        // One that the user left out stays out.
-        let has_own = self.known.read().unwrap().iter().any(|one| one.integration == integration);
-        self.sharing.keys().is_some() && !(has_own && self.sharing.uses_own(integration))
+        let is_new = || !self.known.read().unwrap().iter().any(|one| one.integration == integration);
+        // One for an address belongs where the address is.
+        self.sharing.provides(integration) || self.sharing.keys().is_some() && !is_custom(integration) && is_new()
     }
 
     /// Adds a provider by its address to the user's Thinkite account, or changes it. Without a key the old one stays.
@@ -136,9 +132,15 @@ impl Store {
         .await
     }
 
-    /// Puts these providers of this computer into the user's Thinkite account.
-    pub async fn share(&self, providers: &[String]) -> Result<()> {
-        self.sharing.share(providers).await.map_err(readable)
+    /// Moves providers of this computer into the user's Thinkite account.
+    pub async fn share(&self, own: &Own, chosen: &[String]) -> Result<()> {
+        self.edit(|account| chosen.iter().for_each(|provider| own.put(provider, account))).await?;
+        // Not before the account has them, or they could get lost.
+        let known = self.known.read().unwrap().clone();
+        for one in known.iter().filter(|one| chosen.contains(&one.integration)) {
+            self.forget(one.clone()).await?;
+        }
+        Ok(())
     }
 
     pub async fn remove_shared_endpoint(&self, id: &str) -> Result<()> {
@@ -203,8 +205,15 @@ impl Store {
         if self.has_shared(&id) {
             return self.edit(|secrets| secrets.remove(&id)).await;
         }
+        let own = self.known.read().unwrap().iter().find(|one| one.id == id).cloned();
+        match own {
+            Some(own) => self.forget(own).await,
+            None => Ok(()),
+        }
+    }
+
+    async fn forget(&self, Credential { id, integration, .. }: Credential) -> Result<()> {
         self.change(move |write| {
-            let Some(integration) = integration(write, &id)? else { return Ok(()) };
             write.execute("DELETE FROM credential WHERE integration_id = ?1", [&integration])?;
             updated(write, &integration, &id);
             switched(write, &integration, None);
@@ -237,11 +246,6 @@ fn all(db: &rusqlite::Connection) -> Result<Vec<Credential>> {
     let mut seen = HashSet::new();
     all.retain(|one| seen.insert(one.integration.clone()));
     Ok(all)
-}
-
-fn integration(db: &rusqlite::Connection, id: &str) -> Result<Option<String>> {
-    let query = "SELECT integration_id FROM credential WHERE id = ?1 AND integration_id IS NOT NULL";
-    Ok(db.query_row(query, [id], |row| row.get(0)).optional()?)
 }
 
 fn updated(write: &mut Write, integration: &str, id: &str) {

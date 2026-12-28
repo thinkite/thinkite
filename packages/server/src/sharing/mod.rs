@@ -1,15 +1,15 @@
 //! The devices of an account share their API keys, and nobody else can read them, not even the account service. The crate
 //! `circle` has the encryption. Here is what this computer remembers, and how it keeps up with the others.
 //!
-//! While it is signed in and was let in, the providers of the account count before its own. The user chooses which of its
-//! own go into the account.
+//! A provider is either in the account, where all devices have it until they sign out, or on this computer. The user chooses
+//! which ones move into the account.
 
 mod join;
 mod login;
 mod secrets;
 mod service;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
 use std::io::Write as _;
 use std::os::unix::fs::OpenOptionsExt;
@@ -73,11 +73,6 @@ struct Saved {
     known: BTreeMap<String, Known>,
     /// The user signed out, and the service does not know yet.
     is_leaving: bool,
-    /// The user has yet to say which providers of this computer go into the account.
-    is_unasked: bool,
-    /// Providers of this computer that do not count until the user signs out, because the account had them. Without this,
-    /// they would be back as soon as somebody removes them from the account.
-    put_aside: BTreeSet<String>,
 }
 
 #[derive(Default)]
@@ -123,8 +118,6 @@ pub struct View {
     members: Vec<Member>,
     /// Those who ask to be let in.
     waiting: Vec<Value>,
-    /// What the user has yet to decide about.
-    offers: Vec<Offer>,
     /// By account, the epoch of the box whose key we have, also after signing out.
     epochs: BTreeMap<String, u64>,
 }
@@ -135,15 +128,11 @@ impl std::fmt::Debug for Sharing {
     }
 }
 
-type FindOwn = Box<dyn Fn() -> Own + Send + Sync>;
-
 pub struct Sharing {
     file: PathBuf,
     bus: Bus,
     service: Service,
     device: OnceLock<SecretKey>,
-    /// What was entered here.
-    own: OnceLock<FindOwn>,
     state: Mutex<State>,
     /// One conversation with the service at a time.
     turn: tokio::sync::Mutex<()>,
@@ -166,20 +155,11 @@ impl Sharing {
             bus,
             service: Service::new(client),
             device: OnceLock::new(),
-            own: OnceLock::new(),
             state: Mutex::new(state),
             turn: tokio::sync::Mutex::default(),
             question: tokio::sync::Mutex::default(),
             changes: watch::Sender::default(),
         }))
-    }
-
-    pub fn on_own(&self, own: impl Fn() -> Own + Send + Sync + 'static) {
-        let _ = self.own.set(Box::new(own));
-    }
-
-    fn own(&self) -> Own {
-        self.own.get().map(|own| own()).unwrap_or_default()
     }
 
     /// Whether this computer ever took part. If not, there is no need to have a key for it.
@@ -246,11 +226,9 @@ impl Sharing {
         self.state.lock().unwrap().secrets.as_ref().is_some_and(|secrets| secrets.provides(provider))
     }
 
-    /// Whether what this computer has for a provider counts.
-    pub fn uses_own(&self, provider: &str) -> bool {
-        let state = self.state.lock().unwrap();
-        let Some(secrets) = &state.secrets else { return true };
-        !secrets.provides(provider) && !state.saved.put_aside.contains(provider)
+    /// What of this computer could move into the account.
+    pub fn offers(&self, own: &Own) -> Vec<Offer> {
+        self.state.lock().unwrap().secrets.as_ref().map(|account| own.offers(account)).unwrap_or_default()
     }
 
     /// Whether a device may control this computer for this account: both have to share its keys.
@@ -277,9 +255,7 @@ impl Sharing {
 
     pub fn view(&self) -> Result<View> {
         let me = self.myself()?;
-        let own = self.own();
         let state = self.state.lock().unwrap();
-        let account = state.secrets.as_ref().filter(|_| state.saved.is_unasked && state.standing() == Standing::In);
         let shown = |one: &Asking| json!({"publicKey": one.public_key, "name": one.name, "kind": one.kind, "request": one.message});
         Ok(View {
             state: state.standing(),
@@ -293,7 +269,6 @@ impl Sharing {
             code: state.joining.as_ref().filter(|_| state.secrets.is_none()).map(|joining| joining.code.clone()),
             members: state.secrets.as_ref().map(|secrets| secrets.members.clone()).unwrap_or_default(),
             waiting: state.waiting.iter().map(shown).collect(),
-            offers: account.map(|account| own.offers(account)).unwrap_or_default(),
             epochs: state
                 .saved
                 .known
@@ -308,17 +283,14 @@ impl Sharing {
     fn update<T>(&self, change: impl FnOnce(&mut State) -> T) -> Result<T> {
         let mut state = self.state.lock().unwrap();
         let keys = |state: &State| state.secrets.as_ref().map(|secrets| secrets.keys.clone()).unwrap_or_default();
-        let others = |state: &State| {
-            let endpoints = state.secrets.as_ref().map(|secrets| secrets.endpoints.clone());
-            (endpoints, state.saved.put_aside.clone())
-        };
-        let stands = |state: &State| (state.saved.account.clone(), state.standing(), state.saved.is_unasked);
-        let (before, had, stood) = (keys(&state), others(&state), stands(&state));
+        let endpoints = |state: &State| state.secrets.as_ref().map(|secrets| secrets.endpoints.clone());
+        let (before, had) = (keys(&state), endpoints(&state));
+        let stood = (state.saved.account.clone(), state.standing());
         let result = change(&mut state);
         state.look();
         self.save(&state.saved)?;
-        let (after, has) = (keys(&state), others(&state));
-        let is_same = stood == stands(&state);
+        let (after, has) = (keys(&state), endpoints(&state));
+        let is_same = stood == (state.saved.account.clone(), state.standing());
         drop(state);
         self.changes.send_replace(());
         if !is_same {
@@ -365,30 +337,6 @@ impl Sharing {
             }
         }
         Err(trouble(Trouble::Outdated))
-    }
-
-    /// Puts these providers of this computer into the account, which is also the answer to `offers`.
-    pub async fn share(&self, chosen: &[String]) -> Result<()> {
-        let own = self.own();
-        let has = own.ids().map(str::to_owned).collect::<Vec<_>>();
-        let chosen: Vec<_> = has.into_iter().filter(|id| chosen.contains(id)).collect();
-        if !chosen.is_empty() {
-            self.edit(|account| chosen.iter().for_each(|provider| own.put(provider, account))).await?;
-        }
-        self.update(|State { saved, secrets, .. }| {
-            if let Some(account) = secrets {
-                let aside = own.ids().filter(|id| account.provides(id)).map(str::to_owned);
-                saved.put_aside.extend(aside);
-                saved.is_unasked = false;
-            }
-        })
-    }
-
-    /// The user has just entered this provider for this computer only.
-    pub fn use_own(&self, provider: &str) -> Result<()> {
-        self.update(|state| {
-            state.saved.put_aside.remove(provider);
-        })
     }
 
     /// Takes over what others changed.
@@ -594,17 +542,13 @@ impl Sharing {
         let _turn = self.turn.lock().await;
         let account = self.account().ok_or_else(signed_out)?;
         let had = self.state.lock().unwrap().secrets.clone();
-        let is_unasked = had.is_none();
         let secrets = Secrets { members: vec![self.myself()?], ..had.unwrap_or_default() };
         for _ in 0..ATTEMPTS {
             let stored = self.service.read(self.device()?, "", 0).await.map_err(trouble)?;
             let next = (stored.epoch + 1, stored.version + 1);
             let right = Right::Mailed(code);
             if self.put(&account, right, &Key::new(), next, &secrets, Next::nobody()).await? {
-                return self.update(|state| {
-                    state.joining = None;
-                    state.saved.is_unasked |= is_unasked;
-                });
+                return self.update(|state| state.joining = None);
             }
         }
         Err(trouble(Trouble::Outdated))

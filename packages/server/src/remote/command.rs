@@ -90,7 +90,6 @@ struct Offer {
     name: String,
     url: Option<String>,
     is_update: bool,
-    is_suggested: bool,
 }
 
 #[derive(Deserialize)]
@@ -116,23 +115,24 @@ fn prompt(question: &str) -> Result<String> {
     Ok(line.trim().to_owned())
 }
 
-/// Asks which providers of this computer go into the account.
+/// Asks which providers of this computer move into the account.
 async fn offer(server: &Server, offers: &[Offer]) -> Result<()> {
     if offers.is_empty() {
         return Ok(());
     }
     if !stdin().is_terminal() {
-        println!("\nThis computer has model providers that your account does not have.");
-        println!("Run `thinkite login` in a terminal to choose which of them your other devices get.");
+        println!("\nThis computer has model providers that are not in your account.");
+        println!("Run `thinkite login` in a terminal to choose which of them move there.");
         return Ok(());
     }
-    println!("\nAdd the model providers of this computer to your account? All your devices can use them then.\n");
+    println!("\nMove these model providers to your account?");
+    println!("All your devices can use them. They leave this computer when you sign out.\n");
     for (number, offer) in (1..).zip(offers) {
         let url = offer.url.as_ref().map(|url| format!(", {url}")).unwrap_or_default();
         let update = if offer.is_update { " (replaces the one in your account)" } else { "" };
         println!("  {number}  {}{url}{update}", offer.name);
     }
-    let usual = (1..).zip(offers).filter(|(_, offer)| offer.is_suggested);
+    let usual = (1..).zip(offers).filter(|(_, offer)| !offer.is_update);
     let usual = usual.map(|(number, _)| number.to_string()).collect::<Vec<_>>().join(" ");
     let usual = if usual.is_empty() { "none".to_owned() } else { usual };
     println!();
@@ -145,7 +145,7 @@ async fn offer(server: &Server, offers: &[Offer]) -> Result<()> {
     };
     server.ask(Method::POST, &[&CIRCLE[..], &["provider"]].concat(), Some(json!({"providers": chosen}))).await?;
     match chosen.len() {
-        0 => println!("Your account stays as it is."),
+        0 => println!("They stay on this computer only."),
         1 => println!("Your account has it now."),
         count => println!("Your account has these {count} now."),
     }
@@ -388,7 +388,7 @@ mod tests {
     #[test]
     fn reads_which_ones_the_user_wants() {
         let offers = ["a", "b", "c"].map(|id| {
-            let offer = json!({"id": id, "name": id, "url": null, "isUpdate": false, "isSuggested": true});
+            let offer = json!({"id": id, "name": id, "url": null, "isUpdate": false});
             serde_json::from_value::<Offer>(offer).unwrap()
         });
         for (line, expected) in [

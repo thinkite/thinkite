@@ -73,7 +73,7 @@ use crate::project::Projects;
 use crate::remote::Remote;
 use crate::service::Registration;
 use crate::session::Sessions;
-use crate::sharing::{Own, Sharing};
+use crate::sharing::Sharing;
 use crate::watch::Watcher;
 use crate::websearch::Search;
 
@@ -285,13 +285,10 @@ impl Workshop {
         let sessions = Arc::new(Sessions::new(db.clone(), VERSION, projects));
         let sharing = Sharing::open(paths, bus.clone(), client().build()?)?;
         let accounts = Arc::new(Store::open(db.clone(), sharing.clone()).await?);
-        let (keys, endpoints) = (Arc::downgrade(&accounts), config.clone());
-        sharing.on_own(move || Own {
-            keys: keys.upgrade().map(|accounts| accounts.own_keys()).unwrap_or_default(),
-            endpoints: endpoints.endpoints(),
-        });
         let search = Search::new(client().build()?, db.clone(), accounts.clone());
-        let models = Arc::new(Models::new(paths, db.clone(), bus.clone(), accounts, client().build()?));
+        // Lists of models are not worth a long wait for an address where nobody is.
+        let prompt = client().connect_timeout(Duration::from_secs(2));
+        let models = Arc::new(Models::new(paths, db.clone(), bus.clone(), accounts, prompt.build()?));
         tokio::spawn(models.clone().follow_addresses(stop.clone()));
         if setting("DISABLE_MODELS_FETCH").is_none() {
             tokio::spawn(models.clone().follow(stop.clone()));

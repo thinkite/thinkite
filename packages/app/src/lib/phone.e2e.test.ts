@@ -380,7 +380,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       });
       await sync(mac);
       expect((await view(mac)).state).toBe("signedOut");
-      expect(await keys(mac)).toEqual(["from the mac"]);
+      expect(await keys(mac)).toEqual([]);
     });
 
     it("take in a phone that signed in with an older app", async () => {

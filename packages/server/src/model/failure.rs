@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 use opencode_ai::{AiError, AiErrorReason as Reason, NetworkPhase, ProviderProblem, TransportOperation};
+use url::Position;
 
 use crate::session::message::{Problem, Response};
 
@@ -39,7 +40,7 @@ pub fn problem(error: &AiError) -> Problem {
     };
     let message = match unreachable(error) {
         Some(host) => format!("Can't reach {host}. Check the network connection. ({})", error.message()),
-        None => error.message().to_owned(),
+        None => unanswered(error.message()).unwrap_or_else(|| error.message().to_owned()),
     };
     Problem {
         kind: kind.to_owned(),
@@ -55,6 +56,13 @@ fn unreachable(error: &AiError) -> Option<String> {
     let Reason::Network { url, phase: Some(NetworkPhase::Connect), .. } = error.reason() else { return None };
     let host = url.as_deref().and_then(|url| url::Url::parse(url).ok()?.host_str().map(str::to_owned));
     Some(host.unwrap_or_else(|| "the provider".to_owned()))
+}
+
+/// Says which address did not answer. The HTTP client says it less clearly, and only in its message.
+fn unanswered(message: &str) -> Option<String> {
+    let (url, why) = message.strip_prefix("error sending request for url (")?.split_once("): ")?;
+    let url = url::Url::parse(url).ok()?;
+    Some(format!("Can't reach {}: {why}", &url[Position::BeforeHost..Position::AfterPort]))
 }
 
 /// Whether another try may help. If an answer broke off, it is worth one even where the first word never came.
@@ -115,6 +123,15 @@ fn scatter(wait: Duration) -> Duration {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tells_which_address_did_not_answer() {
+        let refused =
+            "error sending request for url (http://localhost:11434/v1/chat): Connection refused (os error 61)";
+        let expected = "Can't reach localhost:11434: Connection refused (os error 61)";
+        assert_eq!(unanswered(refused).as_deref(), Some(expected));
+        assert_eq!(unanswered("something else"), None);
+    }
 
     #[test]
     fn waits_get_longer_and_end() {

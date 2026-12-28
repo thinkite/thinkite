@@ -5,7 +5,6 @@ use std::time::Duration;
 use reqwest::Url;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
-use url::Host;
 
 use super::lists::{Api, Place, Problem};
 use crate::error::{Error, Result};
@@ -32,17 +31,6 @@ pub fn is_custom(provider: &str) -> bool {
 }
 
 impl Custom {
-    /// Whether it is on this computer, where no other device finds it.
-    pub fn is_here(&self) -> bool {
-        let Ok(url) = Url::parse(self.url.trim()) else { return false };
-        match url.host() {
-            Some(Host::Domain(name)) => name == "localhost" || name.ends_with(".localhost"),
-            Some(Host::Ipv4(address)) => address.is_loopback() || address.is_unspecified(),
-            Some(Host::Ipv6(address)) => address.is_loopback() || address.is_unspecified(),
-            None => false,
-        }
-    }
-
     /// Where its API begins. People also paste the address of a single call.
     fn base(&self) -> Result<String> {
         let refused = || Error::Refused("Enter an address that starts with http:// or https://.".to_owned());
@@ -128,26 +116,6 @@ mod tests {
     fn base(api: &str, url: &str) -> Option<String> {
         let custom: Custom = serde_json::from_value(json!({"name": "x", "api": api, "url": url})).unwrap();
         custom.base().ok()
-    }
-
-    #[test]
-    fn knows_what_is_on_this_computer() {
-        let custom = |url: &str| Custom {
-            url: url.into(),
-            ..serde_json::from_value(json!({"name": "x", "api": "messages", "url": ""})).unwrap()
-        };
-        for url in [
-            "http://localhost:11434/v1",
-            "http://127.0.0.1",
-            "http://[::1]:1/v1",
-            "http://a.localhost",
-            "http://0.0.0.0:8",
-        ] {
-            assert!(custom(url).is_here(), "{url}");
-        }
-        for url in ["https://a.b", "http://192.168.1.2:11434", "http://localhost.example.com", ""] {
-            assert!(!custom(url).is_here(), "{url}");
-        }
     }
 
     #[test]

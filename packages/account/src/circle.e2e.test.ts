@@ -34,7 +34,6 @@ interface View {
     name: string;
     url: string | null;
     isUpdate: boolean;
-    isSuggested: boolean;
   }>;
 }
 interface Failure {
@@ -152,13 +151,14 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return body.data.connections.map((one) => one.label);
     };
 
-    /** Puts providers of this computer into the account. */
+    /** Moves providers of this computer into the account. */
     const share = async (host: TestComputer, providers: string[]) => {
       const res = await host.ask<View & Failure>("POST", `${CIRCLE}/provider`, {
         providers,
       });
       expect(res.status, res.body.message).toBe(200);
-      expect(res.body.offers).toEqual([]);
+      const left = res.body.offers.map((one) => one.id);
+      for (const id of providers) expect(left).not.toContain(id);
     };
 
     async function signIn(host: TestComputer, email: string) {
@@ -287,7 +287,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return { url: `http://127.0.0.1:${port}/v1`, given };
     }
 
-    it("put into the account what the user chooses, and keep the rest", async () => {
+    it("move into the account what the user chooses, and keep the rest", async () => {
       const [a, b, here, other] = await Promise.all([
         makeHost(real.url, "a"),
         makeHost(real.url, "b"),
@@ -333,18 +333,17 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
       const email = "choose@example.com";
       const { view: first } = await signIn(a, email);
-      const offer = (id: string, isUpdate: boolean, isSuggested: boolean) =>
-        expect.objectContaining({ id, isUpdate, isSuggested });
+      const offer = (id: string, isUpdate: boolean) =>
+        expect.objectContaining({ id, isUpdate });
       expect(first.offers).toHaveLength(3);
       expect(first.offers).toEqual(
         expect.arrayContaining([
-          offer("openai", false, true),
-          offer("custom-relay", false, true),
-          // No other device finds this address.
-          offer("custom-mine", false, false),
+          offer("openai", false),
+          offer("custom-relay", false),
+          offer("custom-mine", false),
         ]),
       );
-      // Until the user has answered, all goes on as before.
+      // Until something moves, all goes on as before.
       expect(await keys(a)).toEqual(["from a"]);
       expect(await has(a, "custom-relay")).toBe(true);
       await share(a, ["openai", "custom-relay", "nothing-of-this-name"]);
@@ -361,9 +360,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(offers).toHaveLength(3);
       expect(offers).toEqual(
         expect.arrayContaining([
-          offer("openai", true, false),
-          offer("deepseek", false, true),
-          offer("custom-relay", true, false),
+          offer("openai", true),
+          offer("deepseek", false),
+          offer("custom-relay", true),
         ]),
       );
       // The address and its key belong together.
@@ -377,7 +376,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       await sync(a);
       expect(await keys(a)).toEqual(["from b"]);
       expect(await keys(a, "deepseek")).toEqual([]);
-      // Changing it does not hand it to the others. That takes a click.
+      // Changing it does not hand it to the others.
       await addKey(b, "deepseek again", "deepseek");
       await sync(a);
       expect(await keys(a, "deepseek")).toEqual([]);
@@ -395,22 +394,30 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(other.given).toContain("Bearer sk-secret-of the relay");
       await sync(a);
       expect((await saved(a, "custom-relay")).url).toBe(other.url);
-      // A new one on this computer does not go in.
+      // A new one goes in, wherever its address is.
       const mine = { name: "New", api: "chat-completions", url: here.url };
       await b.ask("PUT", "/experimental/provider/custom-new", mine);
-      expect(await has(b, "custom-new")).toBe(true);
       await sync(a);
-      expect(await has(a, "custom-new")).toBe(false);
+      expect(await has(a, "custom-new")).toBe(true);
 
-      // Gone for all, and what a had before does not come back.
-      await b.ask("DELETE", "/experimental/provider/custom-relay");
-      await sync(a);
-      for (const host of [a, b]) {
-        expect(await has(host, "custom-relay")).toBe(false);
-      }
+      // Gone for all. What b had itself and did not move counts again.
+      await a.ask("DELETE", "/experimental/provider/custom-relay");
+      expect(await has(a, "custom-relay")).toBe(false);
+      await sync(b);
+      expect((await saved(b, "custom-relay")).url).toContain("other.example");
+      expect(await keys(b, "custom-relay")).toEqual(["of the other"]);
+
+      // What moved leaves with the account, and comes back with it.
       await a.ask("DELETE", CIRCLE);
-      expect((await saved(a, "custom-relay")).url).toBe(relay);
-      expect(await keys(a, "custom-relay")).toEqual(["of the relay"]);
+      expect(await keys(a)).toEqual([]);
+      for (const id of ["custom-relay", "custom-new"])
+        expect(await has(a, id)).toBe(false);
+      expect(await has(a, "custom-mine")).toBe(true);
+      const { view: another } = await signIn(a, "another@example.com");
+      expect(another.offers.map((one) => one.id)).toEqual(["custom-mine"]);
+      await a.ask("DELETE", CIRCLE);
+      await signIn(a, email);
+      expect(await keys(a)).toEqual(["from b"]);
     });
 
     /** `thinkite login`, up to where the page has allowed it. */
@@ -462,6 +469,12 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const a = await makeHost(proxy.url);
       await addKey(a, "old");
       await signIn(a, "offline@example.com");
+      proxy.loses = () => "request";
+      const move = { providers: ["openai"] };
+      const lost = await a.ask("POST", `${CIRCLE}/provider`, move);
+      expect(lost.status).toBe(400);
+      expect(await keys(a)).toEqual(["old"]);
+      proxy.loses = null;
       await share(a, ["openai"]);
       proxy.loses = () => "request";
       const connect = "/integration/openai/connect/key";
@@ -478,7 +491,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(a)).toEqual(["new"]);
     });
 
-    it("keep their own keys, whatever happens to those of the account", async () => {
+    it("lose a key that another one removed, also if both do it", async () => {
       const { a, b } = await makePair("copy@example.com", real.url);
       const { body } = await a.ask<{
         data: { connections: Array<{ id: string }> };
@@ -488,8 +501,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       // Somebody presses the button here as well, before the list is new.
       expect((await a.ask("DELETE", path)).status).toBe(204);
       expect(await keys(a)).toEqual([]);
-      await a.ask("DELETE", CIRCLE);
-      expect(await keys(a)).toEqual(["from a"]);
     });
 
     it("let in a computer without a screen by its code", async () => {
@@ -770,8 +781,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         });
         expect(host.read("circle.json")).not.toContain("sk-secret");
       }
-      // Only what a had before it signed in.
-      expect(await keys(a)).toEqual(["from a"]);
+      // They went with the account.
+      expect(await keys(a)).toEqual([]);
       expect(await keys(b)).toEqual([]);
       await until("remote control to end", async () => {
         return (await a.remote()).ownerID === null;

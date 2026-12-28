@@ -3,12 +3,13 @@
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::App;
 use super::input::{Item, Json as Input};
+use crate::config::Patch;
 use crate::error::Result;
-use crate::sharing::{Device, Member, User, View};
+use crate::sharing::{Device, Member, Offer, Own, User, View};
 
 /// Starts to keep up with the others, if this computer did not do so yet.
 async fn begin(app: &App) -> Result<()> {
@@ -16,9 +17,22 @@ async fn begin(app: &App) -> Result<()> {
     Ok(())
 }
 
-pub async fn view(State(app): super::State) -> Result<Json<View>> {
+/// The model providers that are only on this computer.
+fn own(app: &App) -> Own {
+    Own { keys: app.engine.models.accounts.own_keys(), endpoints: app.config.endpoints() }
+}
+
+#[derive(Serialize)]
+pub struct Shown {
+    #[serde(flatten)]
+    view: View,
+    /// What could move into the account.
+    offers: Vec<Offer>,
+}
+
+pub async fn view(State(app): super::State) -> Result<Json<Shown>> {
     begin(&app).await?;
-    Ok(Json(app.sharing.view()?))
+    Ok(Json(Shown { view: app.sharing.view()?, offers: app.sharing.offers(&own(&app)) }))
 }
 
 #[derive(Deserialize)]
@@ -52,7 +66,7 @@ pub enum Account {
     },
 }
 
-pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -> Result<Json<View>> {
+pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -> Result<Json<Shown>> {
     begin(&app).await?;
     match account {
         Account::Mail { email, code } => app.sharing.sign_in_by_mail(&email, &code).await?,
@@ -67,7 +81,7 @@ pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -
     view(State(app)).await
 }
 
-pub async fn sign_out(State(app): super::State) -> Result<Json<View>> {
+pub async fn sign_out(State(app): super::State) -> Result<Json<Shown>> {
     begin(&app).await?;
     // First, so that nobody gets in from here on.
     app.remote.pause().await?;
@@ -87,7 +101,7 @@ pub struct Seen {
     code: Option<String>,
 }
 
-pub async fn new_code(State(app): super::State, Input(seen): Input<Option<Seen>>) -> Result<Json<View>> {
+pub async fn new_code(State(app): super::State, Input(seen): Input<Option<Seen>>) -> Result<Json<Shown>> {
     begin(&app).await?;
     app.sharing.join(seen.and_then(|seen| seen.code)).await?;
     view(State(app)).await
@@ -99,15 +113,21 @@ pub struct Chosen {
     providers: Vec<String>,
 }
 
-/// Which providers of this computer go into the account. The others stay on this computer.
-pub async fn share(State(app): super::State, Input(chosen): Input<Chosen>) -> Result<Json<View>> {
+/// Moves providers of this computer into the account.
+pub async fn share(State(app): super::State, Input(chosen): Input<Chosen>) -> Result<Json<Shown>> {
     begin(&app).await?;
-    app.engine.models.accounts.share(&chosen.providers).await?;
+    let own = own(&app);
+    let chosen: Vec<_> =
+        own.ids().filter(|id| chosen.providers.iter().any(|one| one == id)).map(str::to_owned).collect();
+    app.engine.models.accounts.share(&own, &chosen).await?;
+    for id in chosen.iter().filter(|id| own.endpoints.contains_key(*id)) {
+        app.config.update(&Patch::provider(id, None))?;
+    }
     view(State(app)).await
 }
 
 /// Looks for changes that were made elsewhere.
-pub async fn sync(State(app): super::State) -> Result<Json<View>> {
+pub async fn sync(State(app): super::State) -> Result<Json<Shown>> {
     begin(&app).await?;
     app.sharing.sync().await?;
     app.remote.compare().await?;
@@ -139,13 +159,13 @@ pub struct Mailed {
     code: String,
 }
 
-pub async fn start_over(State(app): super::State, Input(mailed): Input<Mailed>) -> Result<Json<View>> {
+pub async fn start_over(State(app): super::State, Input(mailed): Input<Mailed>) -> Result<Json<Shown>> {
     begin(&app).await?;
     app.sharing.start_over(&mailed.code).await?;
     view(State(app)).await
 }
 
-pub async fn remove(State(app): super::State, Item(device): Item) -> Result<Json<View>> {
+pub async fn remove(State(app): super::State, Item(device): Item) -> Result<Json<Shown>> {
     begin(&app).await?;
     app.sharing.remove(&device).await?;
     view(State(app)).await

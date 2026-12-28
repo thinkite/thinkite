@@ -46,14 +46,10 @@ pub async fn provider(State(app): super::State, Here(location): Here, Item(id): 
     Ok(at(&location, serde_json::to_value(&found.provider)?))
 }
 
-/// Whether a provider goes into the user's Thinkite account. One stays where it is when it changes. A new one goes in if
-/// other devices can reach it.
-fn shares(app: &App, id: &str, custom: &Custom) -> bool {
-    if app.sharing.provides(id) {
-        return true;
-    }
-    let is_new = !(app.sharing.uses_own(id) && app.config.endpoints().contains_key(id));
-    app.sharing.keys().is_some() && is_custom(id) && is_new && !custom.is_here()
+/// Whether a provider goes into the user's Thinkite account. One stays where it is when it changes.
+fn shares(app: &App, id: &str) -> bool {
+    let is_new = || !app.config.endpoints().contains_key(id);
+    app.sharing.provides(id) || app.sharing.keys().is_some() && is_custom(id) && is_new()
 }
 
 /// Adds a provider by its address, or changes one that was added this way.
@@ -70,13 +66,12 @@ pub async fn save_provider(
     });
     let new = custom.key.as_deref().map(str::trim).filter(|key| !key.is_empty());
     let settings = custom.settings(&models.client, new.or(stored)).await?;
-    if shares(&app, &id, &custom) {
+    if shares(&app, &id) {
         let saved = Custom::read(&settings).context("the new settings do not fit")?;
         models.accounts.share_endpoint(&id, &saved, new).await?;
         return Ok(StatusCode::NO_CONTENT);
     }
     app.config.update(&Patch::provider(&id, Some(settings)))?;
-    app.sharing.use_own(&id)?;
     if let Some(key) = new {
         models.accounts.create(&id, custom.name.trim(), None, Secret::Key { key: key.to_owned() }).await?;
     }
