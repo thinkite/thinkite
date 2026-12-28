@@ -12,7 +12,7 @@ const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/de
 const { Endpoint, EndpointAddr, EndpointId } = createRequire(path.resolve(process.argv[3] ?? import.meta.path))("@number0/iroh")
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "remote-"))), project = `${home}/project`
 fs.mkdirSync(project); fs.mkdirSync(`${home}/Desktop`); fs.mkdirSync(`${home}/data/thinkite`, { recursive: true })
-const file = `${home}/data/thinkite/remote.json`, model = new Model()
+const file = `${home}/data/thinkite/remote.json`, model = new Model(); let beside: any
 fs.mkdirSync(`${home}/config/thinkite`, { recursive: true })
 fs.writeFileSync(`${home}/config/thinkite/thinkite.json`, JSON.stringify({
   model: "fake/fake", permissions: [{ action: "*", resource: "*", effect: "allow" }],
@@ -37,7 +37,7 @@ function credential(claims: object, key = service.privateKey) {
 }
 
 // What else the server asks of it: who is in the account, and to forget this computer.
-const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => Response.json({ devices: [] }) })
+const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: async (asked) => Response.json(asked.url.endsWith("/credentials") ? { credential: credential(await asked.json() as object) } : { devices: [{ id: host, name: "first", platform: "Linux", createdAt: "", current: false }] }) })
 
 // The server.
 let url = "", host = "", port = 0, said = "", child: any
@@ -176,6 +176,32 @@ try {
   check("something newer than the server", (await main.call("dance")).code === "unsupported")
   await main.send("{"); await main.send({ type: "ping", t: 8 }); check("nonsense is ignored", (await main.hear("pong")).echoT === 8)
 
+  // Another computer uses this one.
+  const second_home = `${home}/second`, dirs = Object.fromEntries(["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [`XDG_${name}_HOME`, `${second_home}/${name.toLowerCase()}`]))
+  fs.mkdirSync(second_home); let heard = ""
+  beside = Bun.spawn([program, "serve", "--port", "0"], { cwd: second_home, env: { ...env, ...dirs, HOME: second_home, THINKITE_REMOTE_LOCAL: `127.0.0.1:${port}` }, stdin: "ignore", stdout: "pipe", stderr: "ignore" })
+  void (async () => { for await (const part of beside.stdout) heard += Buffer.from(part) })()
+  const base = (await until("the second server", () => heard.match(/listening on (\S+)/)))[1]!, first = `/api/experimental/computer/${host}`, login = `auth_token=${btoa("opencode:secret")}`
+  const go = async (method: string, where: string, body?: object) => { const response = await fetch(`${base}${where}`, { method, headers: { authorization: `Basic ${btoa("opencode:secret")}`, origin: "http://localhost:1", "x-opencode-ticket": "1", "content-type": "application/json" }, body: body && JSON.stringify(body) }); return { status: response.status, told: await response.json() as any } }
+  check("not without an account", (await go("GET", `${first}/api/info`)).told.kind === "signed_out")
+  await go("PUT", remote, { userID: "ada", email: "ada@example.com" })
+  const hers = await Promise.all(Array.from({ length: 20 }, () => go("GET", `${first}/api/info`)))
+  check("the other computer answers", hers.every((one) => one.status === 200 && one.told.pid === child.pid), hers[0])
+  check("which is a computer", (await go("GET", `${remote}/device`)).told[0].isComputer === true)
+  const there = await go("POST", `${first}/api/session`, { location: { directory: project } })
+  check("it works there", there.told.data?.location.directory === project && (await go("GET", `${first}/api/experimental/folder?path=~`)).told.home === home, there)
+  check("a wrong request is told", (await go("GET", `${first}/api/session/ses_none`)).status === 404)
+  const stream = await fetch(`${base}${first}/api/event?${login}`), flow = stream.body!.getReader(); let news = ""
+  void (async () => { for (;;) { const { value, done } = await flow.read(); if (done) return; news += Buffer.from(value!) } })().catch(() => {})
+  await until("its events", () => news.includes("server.connected")); await ask("PATCH", `/api/session/${there.told.data.id}`, { title: "changed there" })
+  check("its events arrive", await until("the change", () => news.includes("changed there"))); await flow.cancel()
+  const pty = `${first}/api/experimental/persistent-pty`, terminal = (await go("POST", `${first}/api/experimental/session/${there.told.data.id}/terminal`, { command: "/bin/sh" })).told, token = (await go("POST", `${pty}/${terminal.data?.id}/connect-token`)).told
+  const socket = new WebSocket(`${base.replace("http", "ws")}${pty}/${terminal.data?.id}/connect?ticket=${token.data?.ticket}&${login}`); let shown_there = ""; socket.binaryType = "arraybuffer"
+  socket.onmessage = ({ data }) => { shown_there += typeof data === "string" ? data : Buffer.from(data) }
+  await late("the terminal", new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail })); socket.send(new TextEncoder().encode("echo $((40+2))\n"))
+  check("a terminal there", await until("the shell", () => shown_there.includes("42")), shown_there); socket.close()
+  check("strangers stay out", (await fetch(`${base}${first}/api/info`)).status === 401 && (await go("GET", "/api/experimental/computer/abc/api/info")).told.kind === "unknown_computer")
+
   // Changes.
   Bun.spawnSync(["git", "init", "-q"], { cwd: project })
   check("follow a folder", (await main.call("subscribeGitStatus", { cwd: project })).cwd === project)
@@ -224,7 +250,7 @@ try {
 } catch (error) {
   failed++; console.log("FAIL", error, said.slice(-1500))
 } finally {
-  child?.kill(); page.stop(true); account.stop(true); model.stop(); await child?.exited
+  child?.kill(); beside?.kill(); page.stop(true); account.stop(true); model.stop(); await child?.exited
   fs.rmSync(home, { recursive: true, force: true })
 }
 console.log(failed ? `${failed} failed` : "all good")

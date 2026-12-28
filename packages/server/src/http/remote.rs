@@ -1,13 +1,14 @@
 //! The account that this computer is in, and the devices that can reach it.
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Request, State};
 use axum::http::StatusCode;
+use axum::response::Response;
 use serde::Deserialize;
 use serde_json::Value;
 
 use super::input::{Item, Json as Input};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::remote::{Device, User, View};
 
 pub async fn view(State(app): super::State) -> Result<Json<View>> {
@@ -70,6 +71,21 @@ pub async fn devices(State(app): super::State) -> Result<Json<Vec<Device>>> {
 pub async fn remove(State(app): super::State, Item(device): Item) -> Result<StatusCode> {
     app.remote.remove(&device).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub const COMPUTER: &str = "/api/experimental/computer/";
+
+/// Another computer of the account answers, as if it had been asked itself.
+pub async fn forward(State(app): super::State, request: Request) -> Result<Response> {
+    let refuse = || Error::Refused("Name a computer, and what to ask it".to_owned());
+    let asked = request.uri().path().strip_prefix(COMPUTER).and_then(|rest| rest.split_once('/'));
+    let (computer, path) = asked.ok_or_else(refuse)?;
+    // The password of this server stays here.
+    let query = request.uri().query().unwrap_or_default().split('&').filter(|part| !part.starts_with("auth_token="));
+    let path = format!("/{path}?{}", query.collect::<Vec<_>>().join("&"));
+    let path = path.trim_end_matches('?').parse().map_err(|_| refuse())?;
+    let computer = computer.to_owned();
+    app.remote.forward(&computer, path, request).await
 }
 
 /// Where the app on this computer gets notifications. The account service knows what an address looks like.

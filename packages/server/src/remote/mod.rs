@@ -4,11 +4,14 @@
 //! A device comes in with a credential that the account service signed for it (`credential.rs`). It shows that on its
 //! first connection (`calls.rs`), and the others stand and fall with it (`gate.rs`): one carries requests to this server,
 //! one the connections to the pages the agent shows (`tunnels.rs`).
+//!
+//! `dial.rs` is the other direction: this computer comes in at another one, as a device of the same account.
 
 mod account;
 mod calls;
 pub mod command;
 mod credential;
+mod dial;
 mod gate;
 mod service;
 mod tunnels;
@@ -32,6 +35,7 @@ use tokio_util::sync::CancellationToken;
 
 pub use self::account::View;
 use self::calls::Calls;
+use self::dial::Links;
 use self::gate::Gate;
 use self::service::Service;
 pub use self::service::{Device, User};
@@ -86,6 +90,7 @@ pub struct Remote {
     state: Mutex<Option<State>>,
     /// One conversation with the service at a time.
     turn: Mutex<()>,
+    links: Links,
 }
 
 impl Remote {
@@ -101,6 +106,7 @@ impl Remote {
             router: OnceLock::new(),
             state: Mutex::default(),
             turn: Mutex::default(),
+            links: Links::default(),
         }
     }
 
@@ -120,6 +126,11 @@ impl Remote {
     async fn key(&self) -> Result<SecretKey> {
         let mut state = self.state.lock().await;
         Ok(self.load(&mut state)?.secret.clone())
+    }
+
+    /// What this computer reaches others with, while it is in an account.
+    async fn endpoint(&self) -> Option<Endpoint> {
+        Some(self.state.lock().await.as_ref()?.door.as_ref()?.endpoint().clone())
     }
 
     /// Remembers the account, and lets in its devices, or nobody. Those of another account are out at once.

@@ -27,7 +27,7 @@ grep-searcher = "0.1.18"
 htmd = "0.8.1"
 html5ever = "0.40.1"
 httpdate = "1.0.4"
-hyper = { version = "1", features = ["http1", "server"] }
+hyper = { version = "1", features = ["client", "http1", "server"] }
 hyper-util = { version = "0.1", features = ["service", "tokio"] }
 icu_collator = "2.4.1"
 icu_locale_core = "2.4.0"

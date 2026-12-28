@@ -31,7 +31,7 @@ use crate::id;
 use crate::run::Engine;
 
 /// Devices with another 0.x cannot talk to us.
-const VERSION: &str = "0.5.1";
+pub const VERSION: &str = "0.5.1";
 /// How long a device may take to say hello, and to read why it may not come in.
 const HELLO: Duration = Duration::from_secs(10);
 const FAREWELL: Duration = Duration::from_secs(2);
@@ -42,7 +42,7 @@ const TIMEOUT: u32 = 2;
 const LONGEST: usize = 1024 * 1024;
 const MAX_RECENT: usize = 10;
 
-type Wire = Framed<Join<RecvStream, SendStream>, LengthDelimitedCodec>;
+pub type Wire = Framed<Join<RecvStream, SendStream>, LengthDelimitedCodec>;
 
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -155,11 +155,15 @@ impl ProtocolHandler for Calls {
     }
 }
 
+pub fn framed(send: SendStream, recv: RecvStream) -> Wire {
+    let codec = LengthDelimitedCodec::builder().max_frame_length(LONGEST).new_codec();
+    Framed::new(join(recv, send), codec)
+}
+
 /// Opens the stream and reads its first message, if that can be understood.
 async fn first(connection: &Connection) -> Option<(Wire, Option<Message>)> {
     let (send, recv) = connection.accept_bi().await.ok()?;
-    let codec = LengthDelimitedCodec::builder().max_frame_length(LONGEST).new_codec();
-    let mut wire = Framed::new(join(recv, send), codec);
+    let mut wire = framed(send, recv);
     let message = wire.next().await?.ok()?;
     Some((wire, serde_json::from_slice(&message).ok()))
 }
@@ -316,7 +320,7 @@ async fn next(events: &mut Option<mpsc::Receiver<Event>>) -> Option<Event> {
     }
 }
 
-async fn send(wire: &mut Wire, message: Value) -> std::io::Result<()> {
+pub async fn send(wire: &mut Wire, message: Value) -> std::io::Result<()> {
     wire.send(Bytes::from(message.to_string())).await
 }
 

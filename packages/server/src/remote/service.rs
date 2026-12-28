@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use super::text;
+use super::{key, text};
 use crate::error::Error;
 use crate::id;
 use crate::paths::{VERSION, setting};
@@ -39,6 +39,9 @@ pub struct Device {
     platform: Option<String>,
     created_at: String,
     pub current: bool,
+    /// Whether this computer can reach it.
+    #[serde(default)]
+    is_computer: bool,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -50,6 +53,8 @@ pub enum Trouble {
     SignedOut,
     #[error("too many codes were sent. Try again in an hour")]
     TooManyMails,
+    #[error("this is no computer of your account")]
+    UnknownComputer,
     #[error("the account has as many computers as it may")]
     TooMany,
     #[error("too many tries. Wait a minute")]
@@ -72,6 +77,7 @@ impl From<Trouble> for Error {
     fn from(trouble: Trouble) -> Self {
         let kind = match trouble {
             Trouble::SignedOut => "signed_out",
+            Trouble::UnknownComputer => "unknown_computer",
             Trouble::TooManyMails => "too_many_mails",
             Trouble::TooMany => "too_many_computers",
             Trouble::TooOften => "rate_limited",
@@ -117,6 +123,7 @@ impl Service {
         Err(match told["error"].as_str().or(told["code"].as_str()) {
             Some("unauthenticated") => Trouble::SignedOut,
             Some("invalid_proof") => Trouble::Clock,
+            Some("unknown_computer") => Trouble::UnknownComputer,
             Some("too_many_computers") => Trouble::TooMany,
             Some("INVALID_OTP") => Trouble::WrongCode,
             Some("OTP_EXPIRED") => Trouble::OldCode,
@@ -169,7 +176,12 @@ impl Service {
 
     pub async fn devices(&self, computer: &SecretKey) -> Result<Vec<Device>, Trouble> {
         let mut told = self.ask(computer, Method::GET, "/v1/devices", String::new()).await?;
-        serde_json::from_value(told["devices"].take()).map_err(|_| Trouble::Other(StatusCode::OK))
+        let mut devices: Vec<Device> =
+            serde_json::from_value(told["devices"].take()).map_err(|_| Trouble::Other(StatusCode::OK))?;
+        for device in &mut devices {
+            device.is_computer = key(&device.id).is_some();
+        }
+        Ok(devices)
     }
 
     /// Signs a device out.
@@ -177,6 +189,13 @@ impl Service {
         let device = utf8_percent_encode(device, NON_ALPHANUMERIC);
         self.ask(computer, Method::DELETE, &format!("/v1/devices/{device}"), String::new()).await?;
         Ok(())
+    }
+
+    /// Lets the computer in at another one, for a while.
+    pub async fn credential(&self, computer: &SecretKey, host: &str) -> Result<String, Trouble> {
+        let body = json!({"client": text(computer.public().as_bytes()), "host": host});
+        let told = self.ask(computer, Method::POST, "/v1/credentials", body.to_string()).await?;
+        told["credential"].as_str().map(str::to_owned).ok_or(Trouble::Other(StatusCode::OK))
     }
 
     /// Where Apple reaches the app on this computer.

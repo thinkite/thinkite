@@ -216,7 +216,10 @@ export function createApp(deps: AppDeps) {
   // one of its computers, which can do less.
 
   app.use("/v1/*", async (c, next) => {
-    if (isSigned(c.req) && /^\/v1\/(devices|push)(\/|$)/.test(c.req.path)) {
+    if (
+      isSigned(c.req) &&
+      /^\/v1\/(devices|push|credentials)(\/|$)/.test(c.req.path)
+    ) {
       const computer = await signedBy(c.req, now());
       if (computer === null) return fail("invalid_proof", 401);
       const userId = await accountOf(pool, computer);
@@ -347,7 +350,9 @@ export function createApp(deps: AppDeps) {
     if (
       !body.success ||
       !isPublicKey(body.output.host) ||
-      !isPublicKey(body.output.client)
+      !isPublicKey(body.output.client) ||
+      // A computer asks for itself, and for nobody else.
+      (isSigned(c.req) && body.output.client !== c.get("device"))
     ) {
       return fail("invalid_request", 400);
     }

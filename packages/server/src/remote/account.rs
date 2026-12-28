@@ -6,6 +6,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use iroh::PublicKey;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
@@ -146,6 +147,10 @@ impl Remote {
     /// Signs another device out.
     pub async fn remove(&self, device: &str) -> Result<()> {
         Ok(self.service.remove(&self.key().await?, device).await?)
+    }
+
+    pub(super) async fn credential(&self, host: &PublicKey) -> Result<String> {
+        Ok(self.service.credential(&self.key().await?, &text(host.as_bytes())).await?)
     }
 
     pub async fn set_push_address(&self, address: &Value) -> Result<()> {

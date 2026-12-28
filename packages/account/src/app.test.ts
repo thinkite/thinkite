@@ -553,8 +553,21 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
           { current: false },
         ],
       });
-      // It gets no way into the others.
-      expect((await ask(mac, "POST", "/v1/credentials")).status).toBe(401);
+      // It gets into the others, but gets nobody else in.
+      const enter = (client: string, host: string) => {
+        const body = JSON.stringify({ client, host });
+        return service.app.request("http://localhost:8787/v1/credentials", {
+          method: "POST",
+          headers: {
+            authorization: mac.signs("POST", "/v1/credentials", body),
+          },
+          body,
+        });
+      };
+      expect((await enter(mac.publicKey, box.publicKey)).status).toBe(200);
+      expect((await enter(box.publicKey, mac.publicKey)).status).toBe(400);
+      const stranger = makeComputer().publicKey;
+      expect((await enter(mac.publicKey, stranger)).status).toBe(404);
       const wrong = [
         box.signs("GET", "/v1/devices").replace(box.publicKey, mac.publicKey),
         mac.signs("DELETE", "/v1/devices"),

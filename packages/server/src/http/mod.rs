@@ -25,7 +25,7 @@ use axum::Router;
 use axum::http::header::CACHE_CONTROL;
 use axum::http::{Extensions, HeaderMap, Method, StatusCode, Uri, Version};
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{delete, get, patch, post, put};
+use axum::routing::{any, delete, get, patch, post, put};
 use tokio_util::sync::CancellationToken;
 use tower_http::compression::CompressionLayer;
 use tower_http::compression::predicate::{DefaultPredicate, Predicate, SizeAbove};
@@ -195,6 +195,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/remote/device", get(remote::devices))
         .route("/api/experimental/remote/device/{item}", delete(remote::remove))
         .route("/api/experimental/remote/push", put(remote::set_push_address))
+        .route(&format!("{}{{*path}}", remote::COMPUTER), any(remote::forward))
         .route("/api/shell", get(place::shells).post(place::start_shell))
         .route("/api/shell/{item}", get(place::shell).delete(place::remove_shell))
         .route("/api/shell/{item}/output", get(place::output))
