@@ -153,7 +153,7 @@ function ConfirmForm({
         }
       >
         {refusing.isBusy && <Spinner />}
-        Don't add it
+        This isn't my computer
       </Button>
       <FieldError>{adding.error ?? refusing.error}</FieldError>
     </Field>
@@ -266,13 +266,12 @@ export function AddComputer({
     case "confirm":
       return (
         <Page
-          title={`Add ${step.computer}?`}
-          description={
-            <>
-              Only if you just ran <Command /> on it yourself.
-            </>
-          }
+          title="Is this your computer?"
+          description="It will be added to your account."
         >
+          <div className="rounded-2xl bg-muted p-4 text-center text-lg wrap-anywhere">
+            {step.computer}
+          </div>
           <ConfirmForm
             code={code}
             onDone={(result) => setStep({ at: "done", result })}
@@ -309,7 +308,7 @@ export function AddComputer({
           return (
             <Page
               title="Not added"
-              description="If you didn't run the command yourself, somebody tried to get a computer of theirs into your account."
+              description="If somebody sent you the link, they may have tried to get into your account."
             />
           );
       }
