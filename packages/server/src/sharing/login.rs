@@ -5,7 +5,6 @@
 
 use std::sync::Arc;
 
-use circle::Newcomer;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -47,11 +46,12 @@ impl Sharing {
 
     pub async fn sign_in_by_mail(self: &Arc<Self>, email: &str, code: &str) -> Result<()> {
         let (session, user) = self.service.check_code(email, code).await.map_err(trouble)?;
-        self.sign_in(user, Some(&session)).await
+        self.sign_in(user, Some(&session), None).await
     }
 
-    /// Without a session, the account service has to know this computer already.
-    pub async fn sign_in(self: &Arc<Self>, user: User, session: Option<&str>) -> Result<()> {
+    /// Without a session, the account service has to know this computer already. If another device has to let it in, it shows
+    /// this code, or a new one.
+    pub async fn sign_in(self: &Arc<Self>, user: User, session: Option<&str>, code: Option<String>) -> Result<()> {
         let (name, kind) = (computer::name().await, computer::kind().await.to_owned());
         {
             // Not while something else is on its way to the service, such as that this computer left.
@@ -62,51 +62,34 @@ impl Sharing {
                 entry["isTied"] = false.into();
                 self.service.enter(session, self.device()?, &entry).await.map_err(trouble)?;
             }
-            if self.account().is_some_and(|account| account != user.id) {
-                self.forget(None)?;
-            }
             self.update(|state| {
+                if state.saved.account.as_ref() != Some(&user.id) {
+                    state.forget();
+                }
                 let known = std::mem::take(&mut state.saved.known);
                 state.saved =
                     Saved { account: Some(user.id), email: Some(user.email), name, kind, known, is_leaving: false };
-                state.joining = state.joining.take().filter(|joining| joining.question.is_none());
+                state.joining = None;
                 state.was_turned_out = false;
                 state.is_arriving = true;
             })?;
         }
-        let done = self.arrive(session).await;
-        self.update(|state| state.is_arriving = false)?;
-        done
-    }
-
-    /// The account service knows this computer now. Finds out whether another device has to let it in.
-    async fn arrive(self: &Arc<Self>, session: Option<&str>) -> Result<()> {
         if let Some(session) = session
             && let Err(error) = self.service.end(session).await
         {
             tracing::warn!(%error, "a session that is not needed any more goes on");
         }
-        if let Err(error) = self.sync().await {
-            // The user is signed in all the same, and gets a code once the service answers.
+        if let Err(error) = self.join(code).await {
+            // The user is signed in all the same, and clients ask again for a code.
             tracing::warn!(%error, "cannot share keys with the other devices now");
-            self.wake.notify_one();
-            return Ok(());
         }
-        let code = {
-            let mut state = self.state.lock().unwrap();
-            if state.secrets.is_some() {
-                state.joining = None;
-                return Ok(());
-            }
-            state.joining.as_ref().map_or_else(Newcomer::code, |joining| joining.code.clone())
-        };
-        self.start_joining(code).await
+        self.update(|state| state.is_arriving = false)
     }
 
     /// The keys of the account are gone from here at once, whatever the network does.
     pub async fn sign_out(&self) -> Result<()> {
-        self.forget(None)?;
         self.update(|state| {
+            state.forget();
             state.saved.is_leaving = true;
             state.was_turned_out = false;
         })?;
@@ -130,25 +113,27 @@ impl Sharing {
         self.state.lock().unwrap().saved.account.clone()
     }
 
-    /// Whether the account's devices see this computer on their list of those that they can reach.
-    pub async fn is_listed(&self) -> Result<bool> {
-        let me = self.myself()?.public_key;
-        Ok(self.service.computers(self.device()?).await.map_err(trouble)?.contains(&me))
-    }
-
+    /// Puts this computer on the list of those that the account's devices can reach.
     pub async fn list(&self) -> Result<()> {
         let account = self.account().ok_or_else(signed_out)?;
         let entry = self.registration(&account, &computer::name().await, computer::kind().await)?;
-        self.service.list(self.device()?, &entry).await.map_err(trouble)
+        // No older answer of the service may come after this.
+        let _turn = self.turn.lock().await;
+        self.service.list(self.device()?, &self.pass()?, &entry).await.map_err(trouble)?;
+        self.state.lock().unwrap().is_listed = Some(true);
+        Ok(())
     }
 
     pub async fn unlist(&self) -> Result<()> {
-        self.service.unlist(self.device()?).await.map_err(trouble)
+        let _turn = self.turn.lock().await;
+        self.service.unlist(self.device()?, &self.pass()?).await.map_err(trouble)?;
+        self.state.lock().unwrap().is_listed = Some(false);
+        Ok(())
     }
 
     /// Those that ask to be let in come first, then this computer.
     pub async fn devices(&self) -> Result<Vec<Device>> {
-        let mut devices = match self.service.devices(self.device()?).await {
+        let mut devices = match self.service.devices(self.device()?, &self.pass()?).await {
             Err(Trouble::SignedOut) => {
                 self.sync().await?;
                 return Err(signed_out());

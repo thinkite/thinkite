@@ -14,7 +14,7 @@ mod letter;
 mod seal;
 
 pub use join::{Gift, Joining, Newcomer, answer};
-pub use letter::Correspondent;
+pub use letter::{Correspondent, voucher};
 pub use seal::{Edition, Key};
 
 /// Why something that arrived does not count. The reason is not told apart: a wrong code looks like a changed message.

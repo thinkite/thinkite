@@ -18,9 +18,20 @@ const MESSAGES: Record<string, string> = {
   INVALID_EMAIL: "That doesn't look like an email address.",
   VALIDATION_ERROR: "That doesn't look like an email address.",
   unauthenticated: "You were signed out. Load this page again.",
+  TOO_MANY_MAILS: "Too many codes. Try again in an hour.",
   unknown_pairing:
-    "No computer is waiting with this code. Run thinkite login again for a new one.",
+    "This page is too old. Remove the computer in Thinkite, under Settings, Account.",
+  too_late:
+    "This computer is in your account already. Remove it in Thinkite, under Settings, Account.",
 };
+
+class Failure extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 async function ask(
   method: "GET" | "POST",
@@ -44,15 +55,16 @@ async function ask(
     );
   }
   if (res.ok) return res;
-  if (res.status === 429) {
-    throw new Error("Too many tries. Wait a minute, then try again.");
-  }
   const { code, error } = (await res.json().catch(() => ({}))) as {
     code?: string;
     error?: string;
   };
-  throw new Error(
-    MESSAGES[code ?? error ?? ""] ?? "Something went wrong. Try again.",
+  throw new Failure(
+    MESSAGES[code ?? error ?? ""] ??
+      (res.status === 429
+        ? "Too many tries. Wait a minute, then try again."
+        : "Something went wrong. Try again."),
+    res.status,
   );
 }
 
@@ -67,8 +79,6 @@ export async function signIn(email: string, otp: string) {
   token = res.headers.get("set-auth-token");
 }
 
-export const isSignedIn = () => token !== null;
-
 async function signOut() {
   // It is forgotten here in any case.
   await ask("POST", "/api/auth/sign-out").catch(() => {});
@@ -77,18 +87,25 @@ async function signOut() {
 
 const pairing = (code: string) => `/v1/pairings/${code}`;
 
+/** Null if none waits with this code any more. */
 export async function waitingComputer(code: string) {
-  const res = await ask("GET", pairing(code));
+  const res = await ask("GET", pairing(code)).catch((err: unknown) => {
+    if (err instanceof Failure && err.status === 404) return null;
+    throw err;
+  });
+  if (!res) return null;
   return (await res.json()) as { name: string; needsCode: boolean };
 }
 
+/** Whether another device has to be told a code now. */
 export async function allow(code: string) {
-  await ask("POST", `${pairing(code)}/allow`);
+  const res = await ask("POST", `${pairing(code)}/allow`);
   await signOut();
+  return ((await res.json()) as { needsCode: boolean }).needsCode;
 }
 
 /** Also takes it back if it was allowed. */
 export async function refuse(code: string) {
   await ask("POST", `${pairing(code)}/refuse`);
-  if (isSignedIn()) await signOut();
+  if (token) await signOut();
 }

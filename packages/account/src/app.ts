@@ -10,7 +10,8 @@ import {
   computerRegistrationMessage,
   type IssuedCredential,
 } from "@thinkite/protocol";
-import { Hono, type HonoRequest } from "hono";
+import { getIP } from "better-auth/api";
+import { type Context, Hono, type HonoRequest } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import * as v from "valibot";
@@ -31,6 +32,7 @@ import {
   writeCircle,
 } from "./circle.ts";
 import {
+  deleteAccount,
   forgetComputer,
   hasComputer,
   listComputers,
@@ -40,9 +42,9 @@ import {
   removeDevice,
 } from "./db.ts";
 import type { OtpMailer } from "./email.ts";
+import { checkCode, MAILED_CODE_TTL_SECONDS, mailCode } from "./mailed-code.ts";
 import {
   allowPairing,
-  endPairing,
   openPairing,
   PAIRING_TTL_SECONDS,
   pairingState,
@@ -52,11 +54,6 @@ import {
   waitingComputer,
 } from "./pairing.ts";
 import type { CredentialSigner } from "./signing.ts";
-import {
-  checkStartOver,
-  mailStartOver,
-  START_OVER_TTL_SECONDS,
-} from "./start-over.ts";
 
 /** An account lists at most this many computers. Far above real use; it
  *  only bounds what one account can store. */
@@ -128,6 +125,7 @@ const answerBody = v.object({
   publicKey: keyText,
   message: text(100),
   answer: text(500),
+  voucher: text(120),
 });
 
 /** What a computer says for itself, without an account. */
@@ -221,6 +219,18 @@ export function createApp(deps: AppDeps) {
   const unknown = () =>
     Response.json({ error: "unknown_device" }, { status: 404 });
 
+  /** A device speaks for itself only, unlike somebody with a session. */
+  const isOwn = (c: Context<Env>, publicKey: string) =>
+    c.get("sessionId") !== null || publicKey === c.get("device");
+
+  const mailed = async (
+    userId: string,
+    purpose: "start-over" | "delete-account",
+  ) =>
+    (await mailCode(pool, userId, purpose, deps, new Date(now())))
+      ? Response.json({ expiresIn: MAILED_CODE_TTL_SECONDS })
+      : refuse("too_many_mails", 429);
+
   /** The device that signed a request with its key, instead of a session. */
   const signedBy = async (req: HonoRequest): Promise<string | null> => {
     const [scheme, given] = (req.header("authorization") ?? "").split(" ");
@@ -256,7 +266,11 @@ export function createApp(deps: AppDeps) {
     if (!provesPossession(computerOwnMessage("pairing", proof), proof, now())) {
       return fail("invalid_proof", 400);
     }
-    const opened = await openPairing(pool, proof, new Date(now()));
+    const opened = await openPairing(
+      pool,
+      { ...proof, ip: getIP(c.req.raw, auth.options) },
+      new Date(now()),
+    );
     if (!opened) return Response.json({ error: "busy" }, { status: 429 });
     return c.json({
       code: showCode(opened.code),
@@ -276,18 +290,18 @@ export function createApp(deps: AppDeps) {
       await c.req.json().catch(() => null),
     );
     if (!body.success) return fail("invalid_request", 400);
-    const code = readCode(c.req.param("code"));
-    const state = await pairingState(
-      pool,
-      code,
-      body.output.secret,
-      new Date(now()),
-    );
+    const look = () =>
+      pairingState(
+        pool,
+        readCode(c.req.param("code")),
+        body.output.secret,
+        new Date(now()),
+      );
+    const state = await look();
     if (!state) return noPairing();
     if (state.status === "waiting") return c.json({ status: "waiting" });
     const { address } = body.output;
     const userId = state.user.id;
-    await endPairing(pool, code);
     if (address) {
       // It lists itself once it can be reached.
       await enterDevice(pool, {
@@ -296,6 +310,11 @@ export function createApp(deps: AppDeps) {
         userId,
         sessionId: null,
       });
+      // Somebody refused it just now.
+      if (!(await look())) {
+        await removeFromCircle(pool, userId, state.computer.publicKey);
+        return noPairing();
+      }
     } else {
       const computer = await registerComputer(pool, {
         ...state.computer,
@@ -308,8 +327,10 @@ export function createApp(deps: AppDeps) {
   });
 
   app.post("/v1/pairings/:code/refuse", async (c) => {
-    await refusePairing(pool, readCode(c.req.param("code")));
-    return c.body(null, 204);
+    const code = readCode(c.req.param("code"));
+    const result = await refusePairing(pool, code, new Date(now()));
+    if (!result) return noPairing();
+    return result === "too_late" ? refuse(result, 409) : c.body(null, 204);
   });
 
   app.post("/v1/computers/leave", async (c) => {
@@ -370,6 +391,7 @@ export function createApp(deps: AppDeps) {
       c.get("userId"),
       c.get("device"),
       Number.isSafeInteger(known) ? known : 0,
+      c.req.header(PASS_HEADER),
       new Date(now()),
     );
     return c.json(circle);
@@ -381,7 +403,13 @@ export function createApp(deps: AppDeps) {
     const { code, ...next } = body.output;
     const userId = c.get("userId");
     if (code !== undefined) {
-      const problem = await checkStartOver(pool, userId, code, new Date(now()));
+      const problem = await checkCode(
+        pool,
+        userId,
+        "start-over",
+        code,
+        new Date(now()),
+      );
       if (problem) return refuse(problem, 400);
     }
     const result = await writeCircle(pool, {
@@ -397,15 +425,7 @@ export function createApp(deps: AppDeps) {
 
   // Sends the code that a device without the key needs to make a new box.
   app.post("/v1/circle/start-over", async (c) => {
-    const isSent = await mailStartOver(
-      pool,
-      c.get("userId"),
-      deps,
-      new Date(now()),
-    );
-    return isSent
-      ? c.json({ expiresIn: START_OVER_TTL_SECONDS })
-      : refuse("too_many_mails", 429);
+    return mailed(c.get("userId"), "start-over");
   });
 
   app.post("/v1/circle/answer", async (c) => {
@@ -416,14 +436,20 @@ export function createApp(deps: AppDeps) {
     const { answer, ...asked } = body.output;
     const isHeard = await answerAsking(
       pool,
-      { ...asked, text: answer, userId: c.get("userId") },
+      {
+        ...asked,
+        text: answer,
+        userId: c.get("userId"),
+        from: c.get("device"),
+      },
       new Date(now()),
     );
     return isHeard ? c.body(null, 204) : unknown();
   });
 
   // ---- everything below needs a session. What an account consists of, its
-  // computers manage too: they are in it by their key alone.
+  // computers manage too: they are in it by their key alone, and that of the
+  // box.
 
   app.use("/v1/*", async (c, next) => {
     if (c.req.path.startsWith("/v1/circle/")) return next();
@@ -435,6 +461,8 @@ export function createApp(deps: AppDeps) {
       if (device === null) return fail("invalid_proof", 401);
       const userId = await accountOf(pool, device);
       if (userId === null) return fail("unauthenticated", 401);
+      if (!(await hasKey(pool, userId, c.req.header(PASS_HEADER))))
+        return refuse("not_let_in", 403);
       c.set("userId", userId);
       c.set("sessionId", null);
       c.set("device", device);
@@ -464,6 +492,7 @@ export function createApp(deps: AppDeps) {
     if (!isPublicKey(publicKey) || !body.success) {
       return fail("invalid_request", 400);
     }
+    if (!isOwn(c, publicKey)) return refuse("not_let_in", 403);
     const userId = c.get("userId");
     const proof = {
       userId,
@@ -516,9 +545,32 @@ export function createApp(deps: AppDeps) {
   // signed in. Removing what is not there is not an error.
   app.delete("/v1/computers/:publicKey", async (c) => {
     const publicKey = c.req.param("publicKey");
-    if (!c.get("sessionId") && publicKey !== c.get("device"))
-      return refuse("not_let_in", 403);
+    if (!isOwn(c, publicKey)) return refuse("not_let_in", 403);
     await removeComputer(pool, c.get("userId"), publicKey);
+    return c.body(null, 204);
+  });
+
+  // Deletes the account, with a code of its own from the email.
+  app.post("/v1/account/delete-code", (c) =>
+    mailed(c.get("userId"), "delete-account"),
+  );
+
+  app.delete("/v1/account", async (c) => {
+    const body = v.safeParse(
+      v.object({ code: text(10) }),
+      await c.req.json().catch(() => null),
+    );
+    if (!body.success) return fail("invalid_request", 400);
+    const userId = c.get("userId");
+    const problem = await checkCode(
+      pool,
+      userId,
+      "delete-account",
+      body.output.code,
+      new Date(now()),
+    );
+    if (problem) return refuse(problem, 400);
+    await deleteAccount(pool, userId);
     return c.body(null, 204);
   });
 

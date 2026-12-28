@@ -2,7 +2,7 @@ import { generateKeyPairSync, sign } from "node:crypto";
 import type { ComputerList } from "@thinkite/protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { computerOwnMessage } from "./app.ts";
-import { PAIRING_TTL_SECONDS } from "./pairing.ts";
+import { MAX_PAIRINGS_PER_IP, PAIRING_TTL_SECONDS } from "./pairing.ts";
 import {
   makeTestService,
   TEST_DATABASE_URL,
@@ -88,7 +88,6 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
         kind: "server",
       },
     ]);
-    expect((await collect(code, secret)).status).toBe(404);
   });
 
   it("tells nobody else", async () => {
@@ -100,13 +99,32 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     expect((await service.request(`/v1/pairings/${code}`)).status).toBe(401);
   });
 
-  it("hears that it was allowed only once", async () => {
+  it("hears it again if the answer got lost, but not after it was taken back", async () => {
     const { token } = await service.signIn("once@example.com");
     const { code, secret } = await open(makeComputer());
     await page(token, code, "/allow");
     expect((await collect(code, secret)).status).toBe(200);
-    // It cannot come back with it after somebody took it out.
+    expect((await collect(code, secret)).status).toBe(200);
+    expect((await page(token, code, "/refuse")).status).toBe(204);
     expect((await collect(code, secret)).status).toBe(404);
+    expect((await page(token, code, "/refuse")).status).toBe(404);
+  });
+
+  it("does not let one place take the turns of all others", async () => {
+    const ask = async (ip: string, computer = makeComputer()) =>
+      (await service.request("/v1/pairings", { ip, body: computer.asks() }))
+        .status;
+    const first = makeComputer();
+    expect(await ask("203.0.113.1", first)).toBe(200);
+    for (let i = 1; i < MAX_PAIRINGS_PER_IP; i++)
+      expect(await ask("203.0.113.1")).toBe(200);
+    expect(await ask("203.0.113.1")).toBe(429);
+    expect(await ask("203.0.113.1", first)).toBe(200);
+    expect(await ask("203.0.113.2")).toBe(200);
+    // Whoever has one address of version 6 has very many.
+    for (let i = 0; i < MAX_PAIRINGS_PER_IP; i++)
+      expect(await ask(`2001:db8::${i + 1}`)).toBe(200);
+    expect(await ask("2001:db8::ffff:1")).toBe(429);
   });
 
   it("is allowed by one account only", async () => {

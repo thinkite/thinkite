@@ -12,7 +12,7 @@ import {
   PASS_HEADER,
   requestMessage,
 } from "./circle.ts";
-import { START_OVER_TTL_SECONDS } from "./start-over.ts";
+import { MAILED_CODE_TTL_SECONDS } from "./mailed-code.ts";
 import {
   freshIp,
   makeTestService,
@@ -84,9 +84,14 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
           kind: "laptop",
           message,
         }),
-      read: async (version = 0) =>
+      read: async (version = 0, pass?: string) =>
         (await (
-          await self.call("GET", `/v1/circle/box?version=${version}`)
+          await self.call(
+            "GET",
+            `/v1/circle/box?version=${version}`,
+            undefined,
+            pass ? { pass } : {},
+          )
         ).json()) as Circle,
       /** With the pass of the box as it is, unless told otherwise. */
       write: async (epoch: number, version: number, rest = {}, pass?: string) =>
@@ -119,12 +124,12 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
         });
       },
       /** Remote control goes on. */
-      list(userId: string) {
+      list(userId: string, pass = passOf(1)) {
         const issuedAt = Math.floor(Date.now() / 1000);
         const proof = { userId, publicKey, issuedAt };
         const signature = signed(computerRegistrationMessage(proof));
         const body = { name, kind: "laptop", issuedAt, signature };
-        return self.call("PUT", `/v1/computers/${publicKey}`, body);
+        return self.call("PUT", `/v1/computers/${publicKey}`, body, { pass });
       },
     };
     return self;
@@ -178,7 +183,12 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect(bare.status).toBe(401);
     // Neither may b answer or remove what is not in its account.
     await a.ask("hello");
-    const answer = { publicKey: a.publicKey, message: "hello", answer: "x" };
+    const answer = {
+      publicKey: a.publicKey,
+      message: "hello",
+      answer: "x",
+      voucher: "v",
+    };
     await b.write(1, 1);
     const as = { pass: passOf(1) };
     expect((await b.call("POST", "/v1/circle/answer", answer, as)).status).toBe(
@@ -215,7 +225,8 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect(await (await fresh.ask("first")).json()).toEqual({
       expiresIn: ASK_TTL_SECONDS,
     });
-    expect((await old.read()).waiting).toEqual([
+    const waiting = async () => (await old.read(0, passOf(1))).waiting;
+    expect(await waiting()).toEqual([
       {
         publicKey: fresh.publicKey,
         address: fresh.address,
@@ -229,7 +240,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       old.call(
         "POST",
         "/v1/circle/answer",
-        { publicKey: fresh.publicKey, message, answer: text },
+        { publicKey: fresh.publicKey, message, answer: text, voucher: "v" },
         { pass: passOf(1) },
       );
     expect((await answer("another", "x")).status).toBe(404);
@@ -237,7 +248,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await answer("first", "two")).status).toBe(404);
     const hear = async () => (await fresh.call("GET", "/v1/circle/ask")).json();
     expect(await hear()).toEqual({ answer: "one" });
-    expect((await old.read()).waiting).toEqual([]);
+    expect(await waiting()).toEqual([]);
     // It did not fit.
     await fresh.ask("second");
     expect(await hear()).toEqual({ answer: null });
@@ -265,9 +276,10 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await thief.ask()).status).toBe(200);
     // Not from another account.
     await refuse(others[0]!);
-    expect((await a.read()).waiting).toHaveLength(1);
+    const waiting = async () => (await a.read(0, passOf(1))).waiting;
+    expect(await waiting()).toHaveLength(1);
     expect((await refuse(a)).status).toBe(204);
-    expect((await a.read()).waiting).toEqual([]);
+    expect(await waiting()).toEqual([]);
     expect((await thief.ask()).status).toBe(401);
   });
 
@@ -281,22 +293,24 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       token: once.token,
       body: {},
     });
+    await mac.write(1, 1);
+    const as = { pass: passOf(1) };
     expect((await mac.list(userId)).status).toBe(200);
-    const devices = async () =>
-      (
-        (await (await mac.call("GET", "/v1/devices")).json()) as {
+    expect((await mac.read()).isListed).toBe(true);
+    const devices = async () => {
+      const res = await mac.call("GET", "/v1/devices", undefined, as);
+      return (
+        (await res.json()) as {
           devices: { id: string; name: string | null; current: boolean }[];
         }
       ).devices;
+    };
     expect(await devices()).toMatchObject([
       { id: mac.publicKey, name: "mac", current: true },
       { current: false },
     ]);
     const [, phone] = await devices();
-    await mac.write(1, 1);
-    await mac.call("DELETE", `/v1/devices/${phone!.id}`, undefined, {
-      pass: passOf(1),
-    });
+    await mac.call("DELETE", `/v1/devices/${phone!.id}`, undefined, as);
     expect(await devices()).toHaveLength(1);
     expect((await service.request("/v1/computers", { token })).status).toBe(
       401,
@@ -316,6 +330,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       token: again.token,
     });
     expect(await list.json()).toEqual({ computers: [] });
+    await mac.write(1, 1);
     await mac.list(other.userId);
     await mac.call("DELETE", "/v1/circle/device");
     const left = await service.request("/v1/computers", {
@@ -340,6 +355,9 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await b.read()).letter).toEqual({
       from: a.publicKey,
       text: "for b",
+      address: a.address,
+      vouchedBy: null,
+      voucher: null,
     });
     expect((await c.call("GET", "/v1/circle/box")).status).toBe(401);
     // The next key comes without a letter for b: the old one is worth nothing.
@@ -347,7 +365,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await b.read()).letter).toBeNull();
   });
 
-  it("lets a device that is only signed in change nothing", async () => {
+  it("lets a device that is only signed in change nothing, and see nobody", async () => {
     const { userId, devices } = await makeAccount("only@example.com", "a", "b");
     const [a, b] = devices as [
       ReturnType<typeof makeDevice>,
@@ -356,7 +374,13 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     await a.write(1, 1);
     await a.list(userId);
     await a.ask("hello");
-    const answer = { publicKey: a.publicKey, message: "hello", answer: "x" };
+    expect((await b.read()).waiting).toEqual([]);
+    const answer = {
+      publicKey: a.publicKey,
+      message: "hello",
+      answer: "x",
+      voucher: "v",
+    };
     for (const pass of [undefined, passOf(0), passOf(2)]) {
       const as = pass ? { pass } : {};
       const tries = await Promise.all([
@@ -365,9 +389,26 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
         b.call("POST", "/v1/circle/answer", answer, as),
         b.call("DELETE", `/v1/devices/${a.publicKey}`, undefined, as),
         b.call("DELETE", `/v1/computers/${a.publicKey}`, undefined, as),
+        b.list(userId, pass ?? "nonsense"),
+        b.call("GET", "/v1/computers", undefined, as),
+        b.call("GET", "/v1/devices", undefined, as),
       ]);
-      expect(tries.map((one) => one.status)).toEqual([403, 403, 403, 403, 403]);
+      expect(tries.map((one) => one.status)).toEqual(Array(8).fill(403));
     }
+    // With the key it still speaks for itself only.
+    const { privateKey, publicKey: key } = generateKeyPairSync("ed25519");
+    const publicKey = (key.export({ format: "jwk" }) as { x: string }).x;
+    const issuedAt = Math.floor(Date.now() / 1000);
+    const proof = { userId, publicKey, issuedAt };
+    const message = Buffer.from(computerRegistrationMessage(proof));
+    const signature = sign(null, message, privateKey).toString("base64url");
+    const made = await b.call(
+      "PUT",
+      `/v1/computers/${publicKey}`,
+      { name: "MacBook Pro", kind: "laptop", issuedAt, signature },
+      { pass: passOf(1) },
+    );
+    expect(made.status).toBe(403);
     expect(await a.read()).toMatchObject({ epoch: 1, version: 1 });
     expect((await b.call("DELETE", "/v1/circle/device")).status).toBe(204);
   });
@@ -412,7 +453,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     const second = codeOf();
     await send();
     if (second !== codeOf()) expect(await startOver(second)).toBe("wrong_code");
-    service.clock.now = Date.now() + START_OVER_TTL_SECONDS * 1000 + 5_000;
+    service.clock.now = Date.now() + MAILED_CODE_TTL_SECONDS * 1000 + 5_000;
     expect(await startOver(codeOf())).toBe("code_expired");
     service.clock.now = null;
     await send();
@@ -427,7 +468,9 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await a.call("GET", "/v1/circle/box")).status).toBe(401);
     const { token } = account;
     expect((await service.request("/v1/devices", { token })).status).toBe(401);
-    const { computers } = await (await b.call("GET", "/v1/computers")).json();
+    const { computers } = await (
+      await b.call("GET", "/v1/computers", undefined, { pass: passOf(2) })
+    ).json();
     expect(computers).toEqual([]);
     // It is good for one time.
     expect(await startOver(codeOf(), 3, 3)).toBe("code_expired");

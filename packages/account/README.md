@@ -5,7 +5,7 @@ The Thinkite account service. It does six things:
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
 - **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
 - **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `app.thinkite.dev/device`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`). The page is in [`packages/web`](../web), the only other site that may ask this service from a browser (`WEB_URL`).
-- **The box** with the API keys that the devices of an account share, and the messages by which a new device gets in (`src/circle.ts`). Only devices with its key may change it, or somebody with a code from the user's email who starts over (`src/start-over.ts`). The service cannot open the box: [how that works](../server/CODE.md#the-same-keys-on-all-devices).
+- **The box** with the API keys that the devices of an account share, and the messages by which a new device gets in (`src/circle.ts`). Only devices with its key may change it, or somebody with a code from the user's email who starts over (`src/mailed-code.ts`). The service cannot open the box: [how that works](../server/CODE.md#the-same-keys-on-all-devices).
 - **The list of devices** the account is signed in on, each of which can be signed out from another. Phones have a session. A computer has none: it signs its requests with its own key (`requestMessage` in `src/circle.ts`), whether the user signed in with the app or `thinkite login`.
 - **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer checks offline before it lets a device in.
 
@@ -53,4 +53,4 @@ The service runs as a Neon Function at `account.thinkite.dev`, described by `neo
 `.env.example` lists what a deployment needs. Two values deserve care:
 
 - `CONNECT_SIGNING_KEY` is the root of who may connect to users' computers. Its public half is built into the server (`SERVICE_KEY` in `packages/server/src/remote`).
-- `CLIENT_IP_HEADER` must name a header the hosting platform sets itself. The per-IP limit is the only limit on sending codes: if clients can set the header they can sidestep it, and if the header is missing every client shares one bucket. Neon overwrites `x-forwarded-for`, the default (checked 2026-12-25, on its own address and on the custom domain).
+- `CLIENT_IP_HEADER` must name a header the hosting platform sets itself. The limits on tries by one IP address go by it: if clients can set the header they can sidestep it, and if the header is missing every client shares one bucket. Neon overwrites `x-forwarded-for`, the default (checked 2026-12-25, on its own address and on the custom domain).

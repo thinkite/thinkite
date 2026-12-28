@@ -21,7 +21,7 @@ export default function DeleteAccountScreen() {
     setBusy(true);
     setError(null);
     try {
-      await account.sendCode(email);
+      await account.sendDeleteCode();
       setSent(true);
     } catch (err) {
       setError(messageOf(err));
@@ -57,7 +57,7 @@ export default function DeleteAccountScreen() {
                 submitLabel="Delete account"
                 destructive
                 onSubmit={(code) => account.deleteAccount(code)}
-                onResend={() => account.sendCode(email)}
+                onResend={() => account.sendDeleteCode()}
               />
             </>
           ) : (

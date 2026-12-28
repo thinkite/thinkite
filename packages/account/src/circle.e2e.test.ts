@@ -72,6 +72,10 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const proxy = {
         url: "",
         evil: null as Evil | null,
+        /** What gets lost: on the way there, or the answer to it. */
+        loses: null as
+          | ((path: string, method: string) => "request" | "answer" | false)
+          | null,
         /** Everything that went through, both ways. */
         seen: [] as string[],
       };
@@ -79,6 +83,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         const parts: Buffer[] = [];
         for await (const part of req) parts.push(part as Buffer);
         const body = Buffer.concat(parts);
+        const lost = proxy.loses?.(req.url!, req.method!);
+        if (lost === "request") return void res.destroy();
         const answer = await fetch(real.url + req.url, {
           method: req.method ?? "GET",
           headers: Object.fromEntries(
@@ -89,6 +95,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           ...(body.length ? { body: body.toString() } : {}),
         });
         let text = await answer.text();
+        if (lost) return void res.destroy();
         let status = answer.status;
         if (proxy.evil && text) {
           const changed = proxy.evil(
@@ -249,6 +256,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     async function logIn(
       host: TestComputer,
       account: { token: string; userId: string },
+      beforeAllowed?: () => void,
     ) {
       const child = host.run("login", real.url);
       const ended = finish(child);
@@ -258,13 +266,69 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         until(String(what), async () => heard.text.match(what)?.[1] ?? false);
       const page = await hear(/device\?code=([A-Z-]+)#/);
       const digits = await hear(/#(\d{6})\s/);
+      beforeAllowed?.();
       const allowed = await service.request(`/v1/pairings/${page}/allow`, {
         token: account.token,
         method: "POST",
       });
       const { needsCode } = (await allowed.json()) as { needsCode: boolean };
-      return { ended, digits, needsCode, code: () => hear(/^ {2}(\d{6})$/m) };
+      return {
+        ended,
+        page,
+        digits,
+        needsCode,
+        code: () => hear(/^ {2}(\d{6})$/m),
+      };
     }
+
+    it("start with the box they made, even if they did not hear that it arrived", async () => {
+      const proxy = await makeProxy();
+      const a = await makeHost(proxy.url);
+      await addKey(a, "from a");
+      const account = await service.signIn("unheard@example.com");
+      proxy.loses = (path, method) =>
+        method === "PUT" && path === "/v1/circle/box" && "answer";
+      expect((await a.signIn(account)).status).toBe(200);
+      expect((await view(a)).state).toBe("waiting");
+      proxy.loses = null;
+      await sync(a);
+      expect((await view(a)).state).toBe("in");
+      expect(await keys(a)).toEqual(["from a"]);
+    });
+
+    it("change keys only if the others can hear of it", async () => {
+      const proxy = await makeProxy();
+      const a = await makeHost(proxy.url);
+      await addKey(a, "old");
+      await signIn(a, "offline@example.com");
+      proxy.loses = () => "request";
+      const connect = "/integration/openai/connect/key";
+      const res = await a.ask<Failure>("POST", connect, {
+        key: "sk-secret-new",
+        label: "new",
+      });
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/^Couldn't reach the account service/);
+      // What is there can be used all the same.
+      expect(await keys(a)).toEqual(["old"]);
+      proxy.loses = null;
+      await addKey(a, "new");
+      expect(await keys(a)).toEqual(["new", "old"]);
+    });
+
+    it("keep their own keys, whatever happens to those of the account", async () => {
+      const { a, b } = await makePair("copy@example.com", real.url);
+      const { body } = await a.ask<{
+        data: { connections: Array<{ id: string }> };
+      }>("GET", "/integration/openai");
+      const path = `/credential/${body.data.connections[0]!.id}`;
+      expect((await b.ask("DELETE", path)).status).toBe(204);
+      // Somebody presses the button here as well, before the list is new.
+      expect((await a.ask("DELETE", path)).status).toBe(204);
+      expect(await keys(a)).toEqual([]);
+      await a.ask("DELETE", CIRCLE);
+      expect(await keys(a)).toEqual(["from a"]);
+    });
 
     it("let in a computer without a screen by its code", async () => {
       const [a, box, thief] = await Promise.all([
@@ -294,6 +358,16 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const approved = await finish(a.run("approve", real.url, code));
       expect(approved, approved.said).toMatchObject({ code: 0 });
       expect(await login.ended).toMatchObject({ code: 0 });
+      // Now only the devices can take it out, however often the page asks.
+      for (let i = 0; i < 2; i++) {
+        const late = await service.request(
+          `/v1/pairings/${login.page}/refuse`,
+          {
+            method: "POST",
+          },
+        );
+        expect(late.status).toBe(409);
+      }
       expect(await keys(box)).toEqual(["from a"]);
       expect(await view(box)).toMatchObject({
         state: "in",
@@ -344,6 +418,26 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const { code: exit, said: all } = await second;
       expect(exit, all).toBe(0);
       expect(all).toContain(code);
+      expect(await keys(box)).toEqual(["from a"]);
+    });
+
+    it("ask with the code that the page shows, once the service answers", async () => {
+      const proxy = await makeProxy();
+      const [a, box] = await Promise.all([
+        makeHost(real.url),
+        makeHost(proxy.url),
+      ]);
+      await addKey(a, "from a");
+      const account = await signIn(a, "late@example.com");
+      let missed = 0;
+      const login = await logIn(box, account, () => {
+        proxy.loses = (path) =>
+          path.startsWith("/v1/circle/box") && ++missed < 3 && "request";
+      });
+      expect(await login.code()).toBe(login.digits);
+      expect(missed).toBeGreaterThanOrEqual(3);
+      expect((await approve(a, login.digits)).status).toBe(200);
+      expect(await login.ended).toMatchObject({ code: 0 });
       expect(await keys(box)).toEqual(["from a"]);
     });
 
@@ -427,6 +521,40 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const back = await signIn(b, "out@example.com");
       expect(back.view.state).toBe("waiting");
       expect((await approve(c, back.view.code!)).status).toBe(200);
+    });
+
+    it("learn a new key from a device that they have yet to hear of", async () => {
+      const { a, b, first } = await makePair("newer@example.com", real.url);
+      await a.remote("PUT");
+      const c = await makeHost(real.url, "c");
+      const { view: waiting } = await signIn(c, "newer@example.com");
+      // While a is asleep, b makes room for c.
+      expect((await approve(b, waiting.code!)).status).toBe(200);
+      const path = `${CIRCLE}/device/${b.publicKey}`;
+      expect((await c.ask("DELETE", path)).status).toBe(200);
+      await addKey(c, "newer");
+      expect((await sync(a)).status).toBe(200);
+      const names = (await view(a)).members.map((one) => one.name);
+      expect(names.sort()).toEqual(["a", "c"]);
+      expect(await keys(a)).toEqual(["newer", "from a"]);
+      expect(await dial(a, first.userId, secretOf(c))).toMatchObject({
+        type: "server_info",
+      });
+    });
+
+    it("need the right code to come back, even if they are still in the box", async () => {
+      const { a, b } = await makePair("back@example.com", real.url);
+      const c = await makeHost(real.url, "c");
+      const { view: waiting } = await signIn(c, "back@example.com");
+      expect((await approve(a, waiting.code!)).status).toBe(200);
+      await b.ask("DELETE", CIRCLE);
+      await a.ask("DELETE", `${CIRCLE}/device/${c.publicKey}`);
+      const { view: back } = await signIn(b, "back@example.com");
+      expect(back.state).toBe("waiting");
+      const wrong = back.code === "000000" ? "111111" : "000000";
+      expect((await approve(a, wrong)).body.kind).toBe("wrong_code");
+      expect((await approve(a, back.code!)).status).toBe(200);
+      expect(await keys(b)).toEqual(["from a"]);
     });
 
     it("are signed out when somebody starts over, which takes a code from the email", async () => {
@@ -546,48 +674,58 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     });
 
     it("do not believe a new key that no device of theirs wrote", async () => {
-      const proxy = await makeProxy();
-      const { a, b, first } = await makePair("forged@example.com", proxy.url);
       // What a stranger would write: a real box and a real letter, but of
       // another account.
       const other = await makePair("forger@example.com", real.url);
       await other.a.ask("DELETE", `${CIRCLE}/device/${other.b.publicKey}`);
       const { rows } = await service.pool.query(
-        `select c.box, d.letter from circle c join circle_device d on d.user_id = c.user_id
+        `select c.box, d.letter, d.address from circle c join circle_device d on d.user_id = c.user_id
          where c.user_id = $1`,
         [other.first.userId],
       );
-      for (const from of [other.a.publicKey, b.publicKey, a.publicKey]) {
+      const [{ box, letter: text, address }] = rows;
+      const believe = async (writer: "stranger" | "other" | "itself") => {
+        const proxy = await makeProxy();
+        const { a, b, first } = await makePair(
+          `forged-${writer}@example.com`,
+          proxy.url,
+        );
+        await a.remote("PUT");
+        const from = {
+          stranger: other.a.publicKey,
+          other: b.publicKey,
+          itself: a.publicKey,
+        }[writer];
+        const voucher = `9.${randomBytes(64).toString("base64url")}`;
+        const letter = { from, text, address, vouchedBy: b.publicKey, voucher };
         proxy.evil = (path, answer) =>
           path.includes("/box?")
-            ? {
-                ...answer,
-                epoch: 2,
-                version: 9,
-                box: rows[0].box,
-                letter: { from, text: rows[0].letter },
-              }
+            ? { ...answer, epoch: 2, version: 9, box, letter }
             : answer;
-        // It goes on with what it has.
-        expect((await sync(a)).status).toBe(500);
+        proxy.seen.length = 0;
+        await sync(a);
+        // Like a new device, it goes on with what is its own.
+        expect(await view(a), writer).toMatchObject({
+          state: "waiting",
+          members: [],
+        });
+        expect(proxy.seen.some((line) => line.startsWith("PUT"))).toBe(false);
+        for (const secret of [undefined, secretOf(b), secretOf(other.a)])
+          expect(await dial(a, first.userId, secret)).toMatchObject({
+            reason: "not_let_in",
+          });
+        // The service comes to its senses.
+        proxy.evil = null;
+        const { body } = await a.ask<View>("POST", `${CIRCLE}/code`, {});
+        expect((await approve(b, body.code!)).status).toBe(200);
         expect((await view(a)).state).toBe("in");
-      }
-      // It writes nothing that could be read with that key.
-      proxy.seen.length = 0;
-      await addKey(a, "later");
-      await sync(a);
-      expect(proxy.seen.some((line) => line.startsWith("PUT"))).toBe(false);
-      expect(await keys(a)).toEqual(["later", "from a"]);
-      await a.remote("PUT");
-      expect(await dial(a, first.userId)).toMatchObject({
-        reason: "not_let_in",
-      });
-      // The service comes to its senses, and nothing is lost.
-      proxy.evil = null;
-      await sync(a);
-      expect((await view(a)).state).toBe("in");
-      await sync(b);
-      expect(await keys(b)).toEqual(["later", "from a"]);
+        expect(await dial(a, first.userId, secretOf(b))).toMatchObject({
+          type: "server_info",
+        });
+      };
+      await Promise.all(
+        (["stranger", "other", "itself"] as const).map(believe),
+      );
     });
 
     it("let in no stranger, even if the service says that they are signed out", async () => {

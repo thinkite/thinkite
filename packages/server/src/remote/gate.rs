@@ -42,11 +42,11 @@ struct Inner {
 
 impl Gate {
     pub fn new(owner: String, host: String, trusted: Arc<[PublicKey]>, sharing: Arc<Sharing>) -> Self {
-        let mut members = sharing.members();
+        let mut changes = sharing.changes();
         let gate = Self(Arc::new(Inner { owner, host, trusted, sharing, devices: watch::Sender::default() }));
         let inner = Arc::downgrade(&gate.0);
         tokio::spawn(async move {
-            while members.changed().await.is_ok() {
+            while changes.changed().await.is_ok() {
                 let Some(gate) = inner.upgrade().map(Self) else { return };
                 let devices: Vec<_> = gate.0.devices.borrow().keys().copied().collect();
                 for device in devices.into_iter().filter(|device| !gate.knows(*device)) {

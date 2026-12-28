@@ -3,17 +3,12 @@
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering::Relaxed;
-use std::time::Duration;
 
 use tokio_util::sync::CancellationToken;
 
 use super::{Remote, Status};
 use crate::error::Result;
 use crate::sharing::signed_out;
-
-/// How often to look at the list. The database of the account service goes to sleep in between. Nobody gets in meanwhile
-/// who should not: for a computer that is off the list there are no new credentials.
-const PAUSE: Duration = Duration::from_secs(30 * 60);
 
 impl Remote {
     /// For the account that this computer is in. As long as it does not have the keys of the account, it stays off, and
@@ -47,6 +42,8 @@ impl Remote {
         self.was_removed.store(false, Relaxed);
         let status = self.turn(None).await?;
         let _switch = self.switch.lock().await;
+        // Perhaps it went on meanwhile.
+        self.turn(None).await?;
         if self.sharing.account().is_some()
             && let Err(error) = self.sharing.unlist().await
         {
@@ -57,22 +54,17 @@ impl Remote {
 
     pub(super) async fn keep_up(self: Arc<Self>, stop: CancellationToken) {
         let mut account = self.sharing.account();
-        let mut changes = self.sharing.members();
-        let mut pause = tokio::time::interval(PAUSE);
+        let mut changes = self.sharing.changes();
         loop {
-            let done = tokio::select! {
-                _ = pause.tick() => match self.compare().await {
-                    Ok(()) => self.resume().await,
-                    failed => failed,
-                },
-                _ = changes.changed() => {
-                    let before = std::mem::replace(&mut account, self.sharing.account());
-                    if before.is_some() && before != account { self.lock_out(before).await } else { self.resume().await }
-                }
-                () = stop.cancelled() => return,
-            };
+            let before = std::mem::replace(&mut account, self.sharing.account());
+            let done =
+                if before.is_some() && before != account { self.lock_out(before).await } else { self.compare().await };
             if let Err(error) = done {
                 tracing::warn!(%error, "cannot compare remote control with the list of the account");
+            }
+            tokio::select! {
+                _ = changes.changed() => {}
+                () = stop.cancelled() => return,
             }
         }
     }
@@ -86,20 +78,21 @@ impl Remote {
         Ok(())
     }
 
-    /// Follows the list, or puts it right if this computer should not be on it.
+    /// Follows the list, or puts it right if this computer should not be on it. Turns it on if it waited for the keys.
     pub async fn compare(&self) -> Result<()> {
+        self.resume().await?;
         let _switch = self.switch.lock().await;
-        if self.sharing.account().is_none() {
+        if self.sharing.keys().is_none() {
             return Ok(());
         }
-        let is_listed = self.sharing.is_listed().await?;
-        let account = self.sharing.account();
         let is_on = self.status().await?.owner.is_some();
-        if account.is_some() && is_on && !is_listed {
-            self.turn(None).await?;
-            self.was_removed.store(true, Relaxed);
-        } else if account.is_some() && !is_on && is_listed {
-            self.sharing.unlist().await?;
+        match (is_on, self.sharing.is_listed()) {
+            (true, Some(false)) => {
+                self.turn(None).await?;
+                self.was_removed.store(true, Relaxed);
+            }
+            (false, Some(true)) => self.sharing.unlist().await?,
+            _ => {}
         }
         Ok(())
     }

@@ -11,7 +11,7 @@ import type { Pool, PoolClient } from "pg";
  * Only a device that has the key of the box may change it, let others in or
  * take them out. It shows that with a pass, which follows from the key; the
  * service keeps a hash. Whoever is only signed in can ask to be let in, or
- * start over (start-over.ts).
+ * start over (mailed-code.ts). It does not even hear who else is there.
  */
 export const PASS_HEADER = "x-thinkite-pass";
 
@@ -49,9 +49,19 @@ export interface Circle {
   epoch: number;
   version: number;
   box: string | null;
-  /** The key of this epoch, for the device that asks. */
-  letter: { from: string; text: string } | null;
+  /** The key of this epoch, for the device that asks. The rest says who wrote
+   *  it, for one that does not know them. */
+  letter: {
+    from: string;
+    text: string;
+    address: string | null;
+    vouchedBy: string | null;
+    voucher: string | null;
+  } | null;
+  /** Only for devices that can let them in. */
   waiting: Asking[];
+  /** Whether the account's devices can reach the one that asks. */
+  isListed: boolean;
 }
 
 async function transaction<T>(
@@ -134,26 +144,49 @@ export async function leaveCircle(
   });
 }
 
-/** The box is left out if the device has this version already. */
+/** The box is left out if the device has this version already. A device needs
+ *  no pass for it: one that has yet to read the letter has none. */
 export async function readCircle(
   pool: Pool,
   userId: string,
   publicKey: string,
   known: number,
+  pass: string | undefined,
   now: Date,
 ): Promise<Circle> {
   const { rows } = await pool.query<{
     epoch: number;
     version: number;
+    pass_hash: string;
     box: string | null;
     letter: string | null;
     letter_from: string | null;
+    address: string | null;
+    vouched_by: string | null;
+    voucher: string | null;
+    is_listed: boolean;
   }>(
-    `select c.epoch, c.version, case when c.version <> $3 then c.box end as box,
-            d.letter, d.letter_from
-     from circle c join circle_device d on d.public_key = $2 where c.user_id = $1`,
+    `select c.epoch, c.version, c.pass_hash,
+            case when c.version <> $3 then c.box end as box,
+            d.letter, d.letter_from, w.address, w.vouched_by, w.voucher,
+            exists (select 1 from computer
+                    where user_id = $1 and public_key = $2) as is_listed
+     from circle c join circle_device d on d.public_key = $2
+       left join circle_device w
+         on w.public_key = d.letter_from and w.user_id = $1
+     where c.user_id = $1`,
     [userId, publicKey, known],
   );
+  const row = rows[0];
+  if (!row)
+    return {
+      epoch: 0,
+      version: 0,
+      box: null,
+      letter: null,
+      waiting: [],
+      isListed: false,
+    };
   const waiting = await pool.query<Asking>(
     `select public_key as "publicKey", address, name, kind, message
      from circle_device
@@ -162,16 +195,22 @@ export async function readCircle(
      order by public_key`,
     [userId, now, publicKey],
   );
-  const row = rows[0];
   return {
-    epoch: row?.epoch ?? 0,
-    version: row?.version ?? 0,
-    box: row?.box ?? null,
+    epoch: row.epoch,
+    version: row.version,
+    box: row.box,
     letter:
-      row?.letter && row.letter_from
-        ? { from: row.letter_from, text: row.letter }
+      row.letter && row.letter_from
+        ? {
+            from: row.letter_from,
+            text: row.letter,
+            address: row.address,
+            vouchedBy: row.vouched_by,
+            voucher: row.voucher,
+          }
         : null,
-    waiting: waiting.rows,
+    waiting: fits(pass, row.pass_hash) ? waiting.rows : [],
+    isListed: row.is_listed,
   };
 }
 
@@ -186,7 +225,7 @@ async function turnOut(
        (select session_id from circle_device where public_key = $2 and user_id = $1)`,
     [userId, publicKey],
   );
-  for (const table of ["circle_device", "computer"]) {
+  for (const table of ["circle_device", "computer", "pairing"]) {
     await client.query(
       `delete from ${table} where public_key = $1 and user_id = $2`,
       [publicKey, userId],
@@ -275,7 +314,7 @@ export async function writeCircle(
       if (!isNext) return "outdated";
       if (!next.isStartingOver && !fits(next.pass, now.pass_hash))
         return "not_let_in";
-    } else if (next.version !== 1) return "outdated";
+    } else if (next.version !== 1 || next.epoch !== 1) return "outdated";
     const { rowCount } = await client.query(
       now
         ? `update circle set epoch = $2, version = $3, pass_hash = $4, box = $5
@@ -287,7 +326,7 @@ export async function writeCircle(
     if (rowCount !== 1) return "outdated";
     if (next.isStartingOver) {
       await turnOutOthers(client, next.userId, next.from);
-      await client.query("delete from start_over where user_id = $1", [
+      await client.query("delete from mailed_code where user_id = $1", [
         next.userId,
       ]);
       // It does not need to be let in any more.
@@ -354,14 +393,30 @@ export async function removeFromCircle(
  *  each. */
 export async function answerAsking(
   pool: Pool,
-  answer: { userId: string; publicKey: string; message: string; text: string },
+  answer: {
+    userId: string;
+    /** The device that answers. */
+    from: string;
+    publicKey: string;
+    message: string;
+    text: string;
+    voucher: string;
+  },
   now: Date,
 ): Promise<boolean> {
   const { rowCount } = await pool.query(
-    `update circle_device set answer = $4
+    `update circle_device set answer = $4, vouched_by = $6, voucher = $7
      where public_key = $2 and message = $3 and answer is null
        and ask_expires_at > $5 and user_id = $1`,
-    [answer.userId, answer.publicKey, answer.message, answer.text, now],
+    [
+      answer.userId,
+      answer.publicKey,
+      answer.message,
+      answer.text,
+      now,
+      answer.from,
+      answer.voucher,
+    ],
   );
   return rowCount === 1;
 }

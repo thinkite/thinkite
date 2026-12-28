@@ -79,7 +79,6 @@ const MESSAGES: Record<string, string> = {
   wrong_code: "That code isn't right. Enter the one that the device shows now.",
   not_asking:
     "This device isn't waiting any more. Get a new code on it, and enter that one.",
-  too_many_codes: "Too many wrong codes. Try again in 15 minutes.",
   too_many_mails: "Too many codes. Try again in an hour.",
   signed_out: "You were signed out. Sign in again.",
   clock: "This Mac's clock seems to be wrong. Set it, then try again.",

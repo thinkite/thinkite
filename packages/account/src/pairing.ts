@@ -16,8 +16,10 @@ import { removeFromCircle } from "./circle.ts";
  */
 export const PAIRING_TTL_SECONDS = 15 * 60;
 
-/** Anybody can ask for a code, so this bounds what they can store. */
-export const MAX_PAIRINGS = 1000;
+/** Anybody can ask for a code, so this bounds what they can store, and what
+ *  one of them can take from the others. */
+const MAX_PAIRINGS = 10_000;
+export const MAX_PAIRINGS_PER_IP = 10;
 
 /** No vowels, so no words, and nothing that looks like something else. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
@@ -51,20 +53,23 @@ export type Epochs = Record<string, number>;
  *  a new code, and its old one is worth nothing any more. */
 export async function openPairing(
   pool: Pool,
-  computer: PairingComputer & { epochs: Epochs },
+  computer: PairingComputer & { epochs: Epochs; ip: string | null },
   now: Date,
 ): Promise<{ code: string; secret: string } | null> {
   const code = newCode();
   const secret = randomBytes(32).toString("base64url");
   await pool.query("delete from pairing where expires_at <= $1", [now]);
   const { rowCount } = await pool.query(
-    `insert into pairing (code, public_key, secret_hash, name, kind, expires_at, epochs)
-     select $1, $2, $3, $4, $5, $6, $8
-     where (select count(*) from pairing) < $7
+    `insert into pairing (code, public_key, secret_hash, name, kind, expires_at, epochs, ip)
+     select $1, $2, $3, $4, $5, $6, $7, $8
+     where (select count(*) from pairing) < $9
+       and (select count(*) from pairing
+            where ip is not distinct from $8 and public_key <> $2) < $10
      on conflict (public_key) do update
        set code = excluded.code, secret_hash = excluded.secret_hash,
            name = excluded.name, kind = excluded.kind,
            expires_at = excluded.expires_at, epochs = excluded.epochs,
+           ip = excluded.ip,
            user_id = null`,
     [
       code,
@@ -73,8 +78,10 @@ export async function openPairing(
       computer.name,
       computer.kind,
       new Date(now.getTime() + PAIRING_TTL_SECONDS * 1000),
-      MAX_PAIRINGS,
       computer.epochs,
+      computer.ip,
+      MAX_PAIRINGS,
+      MAX_PAIRINGS_PER_IP,
     ],
   );
   return rowCount === 1 ? { code, secret } : null;
@@ -122,15 +129,33 @@ export async function allowPairing(
   return rows[0] ?? null;
 }
 
-/** Also takes a computer out again that was allowed. Whoever has the code can
- *  do that: it only ever hits the computer that it was made for. */
-export async function refusePairing(pool: Pool, code: string): Promise<void> {
-  const { rows } = await pool.query<{ public_key: string; user_id: string }>(
-    "delete from pairing where code = $1 returning public_key, user_id",
-    [code],
+/** Also takes a computer out again that was allowed, unless another device has
+ *  answered it: then it may have the key of the box, and only the devices can
+ *  take it out. Whoever has the code can do that: it only ever hits the
+ *  computer that it was made for. */
+export async function refusePairing(
+  pool: Pool,
+  code: string,
+  now: Date,
+): Promise<"refused" | "too_late" | null> {
+  const { rows } = await pool.query<{
+    public_key: string;
+    user_id: string | null;
+    is_answered: boolean;
+  }>(
+    `select public_key, user_id, exists (
+       select 1 from circle_device d
+       where d.public_key = p.public_key and d.answer is not null
+     ) as is_answered
+     from pairing p where code = $1 and expires_at > $2`,
+    [code, now],
   );
-  if (rows[0]?.user_id)
-    await removeFromCircle(pool, rows[0].user_id, rows[0].public_key);
+  const row = rows[0];
+  if (!row) return null;
+  if (row.is_answered) return "too_late";
+  await pool.query("delete from pairing where code = $1", [code]);
+  if (row.user_id) await removeFromCircle(pool, row.user_id, row.public_key);
+  return "refused";
 }
 
 export type PairingState =
@@ -141,8 +166,9 @@ export type PairingState =
       computer: PairingComputer;
     };
 
-/** For the computer, which alone knows the secret. Null once somebody
- *  refused it or its time is up. */
+/** For the computer, which alone knows the secret. It may ask again, because
+ *  an answer can get lost. Null once somebody refused it or took it out, or
+ *  its time is up. */
 export async function pairingState(
   pool: Pool,
   code: string,
@@ -169,12 +195,4 @@ export async function pairingState(
     user: { id: row.user_id, email: row.email },
     computer: { publicKey: row.public_key, name: row.name, kind: row.kind },
   };
-}
-
-/** The computer has heard of it, and cannot come back with the same secret.
- *  Until its time is up, the code is good for `refusePairing`. */
-export async function endPairing(pool: Pool, code: string): Promise<void> {
-  await pool.query("update pairing set secret_hash = '' where code = $1", [
-    code,
-  ]);
 }

@@ -122,19 +122,24 @@ database and no log. But whoever can change the page can read it, and with it ge
 **While a device is in**, it uses the keys of the account, and its own are left alone until it signs out. Three things stay on
 each computer: keys of providers that were added by their address, logins of tool servers, and keys in environment variables.
 
+**Changing a key** needs the account service, so that no change is known to one device only. Using the keys does not.
+
 **Signing out** removes the box, but not its key, so coming back takes no code. **Taking a device out** makes a new key for the
-box, which each of the others gets in a letter that only it can open. What the device has seen it may have kept, so the user should
+box, which each of the others gets in a letter that only it can open. The letter may come from a device that the reader has yet to hear of: one that
+was let in and took another one out before the reader looked again. So whoever lets a device in signs that (`voucher`), and the service passes it on
+with the letter. A signature counts only from a device that the reader knows, and not if the key has changed since, because then the new device may be
+one that was taken out. If none counts, the computer shows a code, like a new device. What the device has seen it may have kept, so the user should
 replace those keys at their providers.
 
 **When no device is left** that can open the box, one can start over with a new box. All others are signed out, so that a lost one does
 not go on with the keys of the account. This takes a code from the user's email, which is good for nothing else.
 
-**A device that is only signed in** can ask to be let in, leave, or start over. To store a box, answer a code or sign out another device it
+**A device that is only signed in** can ask to be let in, leave, or start over. To do more, even to see the other devices, it
 has to show the service a pass, which follows from the key of the box. The service keeps a hash of it. This matters because a computer gets into
 an account with a click on a page, and somebody else may have sent the link.
 
 Whoever controls the service can still hold things back or delete them, and sign devices out. They can also start over in the user's name, which
-gives them an empty box. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
+gives them an empty box. Together with a device that was taken out, they can fool one that has yet to hear of that, and get into it. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
 
 `circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats, and `login.e2e.test.ts`
 the sign-in.

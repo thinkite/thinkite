@@ -22,13 +22,12 @@ use iroh::SecretKey;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
-use tokio::sync::{Notify, watch};
+use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
-use self::join::Joining;
+use self::join::{Joining, vouched};
 pub use self::login::{Device, User};
-use self::secrets::Secrets;
-pub use self::secrets::{ApiKey, Change, Member};
+pub use self::secrets::{ApiKey, Member, Secrets};
 use self::service::Trouble;
 pub use self::service::{ANSWER, url};
 use self::service::{Asking, Next, Right, Service, Stored, bytes, key, text};
@@ -38,7 +37,7 @@ use crate::paths::Paths;
 
 /// How often to look for changes that nobody told us of. The database of the service goes to sleep in between.
 const PAUSE: Duration = Duration::from_secs(30 * 60);
-/// When to try again what did not go out.
+/// When to try again if the service did not answer.
 const SOON: Duration = Duration::from_secs(60);
 /// How often another device may be faster.
 const ATTEMPTS: usize = 5;
@@ -47,7 +46,8 @@ const ATTEMPTS: usize = 5;
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Known {
-    /// Opens the box.
+    /// Opens the box. The first device keeps it before it sends the box, in case the answer gets lost. The version is zero
+    /// until then.
     key: Option<String>,
     epoch: u64,
     /// The service must not bring back an older one.
@@ -57,8 +57,6 @@ struct Known {
     sealed: Option<String>,
     /// Who was let in. Once there is somebody, nothing that the service says makes this computer let in others.
     members: Vec<Member>,
-    /// Not in the box yet.
-    changes: Vec<Change>,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -78,13 +76,15 @@ struct Saved {
 #[derive(Default)]
 struct State {
     saved: Saved,
-    /// The open box, with our changes. There is none unless we were let in.
+    /// The open box. There is none unless we were let in.
     secrets: Option<Secrets>,
     joining: Option<Joining>,
     questions: u64,
     /// Signing in is on its way, and does not count as done yet.
     is_arriving: bool,
     waiting: Vec<Asking>,
+    /// Whether the account's devices can reach this computer, as the service said last. None before it did.
+    is_listed: Option<bool>,
     /// Another device signed this computer out.
     was_turned_out: bool,
 }
@@ -139,9 +139,7 @@ pub struct Sharing {
     /// One conversation with the service at a time.
     turn: tokio::sync::Mutex<()>,
     question: tokio::sync::Mutex<()>,
-    wake: Notify,
-    members: watch::Sender<()>,
-    misses: Mutex<BTreeMap<String, join::Misses>>,
+    changes: watch::Sender<()>,
 }
 
 impl Sharing {
@@ -163,9 +161,7 @@ impl Sharing {
             state: Mutex::new(state),
             turn: tokio::sync::Mutex::default(),
             question: tokio::sync::Mutex::default(),
-            wake: Notify::new(),
-            members: watch::Sender::default(),
-            misses: Mutex::default(),
+            changes: watch::Sender::default(),
         }))
     }
 
@@ -187,16 +183,16 @@ impl Sharing {
         let sharing = self.clone();
         tokio::spawn(async move {
             loop {
-                let is_done = match sharing.sync().await {
-                    Ok(()) => true,
+                let pause = match sharing.sync().await {
+                    Ok(()) => PAUSE,
                     Err(error) => {
                         tracing::warn!(%error, "cannot share keys with the other devices now");
-                        !sharing.has_changes()
+                        // Asking a service that is out of reach keeps nothing awake.
+                        if matches!(error, Error::Unavailable { .. }) { SOON } else { PAUSE }
                     }
                 };
                 tokio::select! {
-                    () = tokio::time::sleep(if is_done { PAUSE } else { SOON }) => {}
-                    () = sharing.wake.notified() => {}
+                    () = tokio::time::sleep(pause) => {}
                     () = stop.cancelled() => return,
                 }
             }
@@ -226,9 +222,19 @@ impl Sharing {
         is_account && state.secrets.as_ref().is_some_and(|secrets| secrets.has(device))
     }
 
-    /// Hears when that may have changed.
-    pub fn members(&self) -> watch::Receiver<()> {
-        self.members.subscribe()
+    /// Whether the account's devices see this computer among those that they can reach, as the service said last.
+    pub fn is_listed(&self) -> Option<bool> {
+        self.state.lock().unwrap().is_listed
+    }
+
+    /// Hears when something may have changed.
+    pub fn changes(&self) -> watch::Receiver<()> {
+        self.changes.subscribe()
+    }
+
+    /// Shows the service that we have the key of the box. Empty if we do not.
+    fn pass(&self) -> Result<String> {
+        Ok(self.known().map(|(account, known)| known.pass(&account)).transpose()?.unwrap_or_default())
     }
 
     pub fn view(&self) -> Result<View> {
@@ -251,7 +257,7 @@ impl Sharing {
                 .saved
                 .known
                 .iter()
-                .filter(|(_, known)| known.key.is_some())
+                .filter(|(_, known)| known.key.is_some() && known.version > 0)
                 .map(|(account, known)| (account.clone(), known.epoch))
                 .collect(),
         })
@@ -260,22 +266,25 @@ impl Sharing {
     /// Changes what is remembered, and stores it.
     fn update<T>(&self, change: impl FnOnce(&mut State) -> T) -> Result<T> {
         let mut state = self.state.lock().unwrap();
-        let before = state.secrets.clone().unwrap_or_default();
+        let keys = |state: &State| state.secrets.as_ref().map(|secrets| secrets.keys.clone());
+        let before = keys(&state);
         let stood = (state.saved.account.clone(), state.standing());
         let result = change(&mut state);
         state.look();
         self.save(&state.saved)?;
-        let after = state.secrets.clone().unwrap_or_default();
+        let after = keys(&state);
         let is_same = stood == (state.saved.account.clone(), state.standing());
         drop(state);
-        self.members.send_replace(());
+        self.changes.send_replace(());
         if !is_same {
             self.bus.publish(Event::new("account.updated", json!({})));
         }
-        if before.keys != after.keys {
-            let changed = before.keys.iter().chain(&after.keys).filter(|key| {
-                before.keys.iter().find(|one| one.id == key.id) != after.keys.iter().find(|one| one.id == key.id)
-            });
+        if before != after {
+            let (before, after) = (before.unwrap_or_default(), after.unwrap_or_default());
+            let changed = before
+                .iter()
+                .chain(&after)
+                .filter(|key| before.iter().find(|one| one.id == key.id) != after.iter().find(|one| one.id == key.id));
             for ApiKey { id, integration, .. } in changed {
                 let data = json!({"integrationID": integration, "credentialID": id});
                 self.bus.publish(Event::new("credential.updated", data));
@@ -298,39 +307,23 @@ impl Sharing {
         Ok(())
     }
 
-    /// Changes the keys here at once, and tells the others as soon as it can.
-    pub fn change(&self, change: Change) -> Result<()> {
-        self.update(|state| {
-            if let Some(known) = state.known() {
-                known.changes.push(change);
+    /// Changes what is in the box. That needs the service: a change that only this computer knows would be lost when the user
+    /// signs out.
+    pub async fn edit(&self, change: impl Fn(&mut Secrets) + Send + Sync) -> Result<()> {
+        let _turn = self.turn.lock().await;
+        for _ in 0..ATTEMPTS {
+            self.catch_up().await?;
+            let (account, known) = self.taking_part()?;
+            let mut secrets = known.open(&account)?;
+            change(&mut secrets);
+            if self.put_next(&account, &known, &secrets).await? {
+                return Ok(());
             }
-        })?;
-        self.wake.notify_one();
-        Ok(())
+        }
+        Err(trouble(Trouble::Outdated))
     }
 
-    fn has_changes(&self) -> bool {
-        self.state.lock().unwrap().known().is_some_and(|known| !known.changes.is_empty())
-    }
-
-    /// Signs out here, unless the user is in another account than this one by now.
-    fn forget(&self, account: Option<&str>) -> Result<()> {
-        self.update(|state| {
-            if account.is_some() && state.saved.account.as_deref() != account {
-                return;
-            }
-            if let Some(known) = state.known() {
-                known.sealed = None;
-                known.changes.clear();
-            }
-            state.saved.account = None;
-            state.saved.email = None;
-            state.joining = None;
-            state.waiting.clear();
-        })
-    }
-
-    /// Takes over what others changed, and passes on what was changed here.
+    /// Takes over what others changed.
     pub async fn sync(&self) -> Result<()> {
         let _turn = self.turn.lock().await;
         self.catch_up().await
@@ -346,9 +339,10 @@ impl Sharing {
     }
 
     fn known(&self) -> Option<(String, Known)> {
-        let mut state = self.state.lock().unwrap();
-        let account = state.saved.account.clone()?;
-        Some((account, state.known().cloned().unwrap_or_default()))
+        let saved = &self.state.lock().unwrap().saved;
+        let account = saved.account.clone()?;
+        let known = saved.known.get(&account).cloned().unwrap_or_default();
+        Some((account, known))
     }
 
     /// Whether there is nothing left to do.
@@ -357,33 +351,46 @@ impl Sharing {
             self.leave().await?;
             return Ok(true);
         };
-        let device = self.device()?;
         let have = if known.sealed.is_some() { known.version } else { 0 };
-        let stored = match self.service.read(device, have).await {
+        let stored = match self.service.read(self.device()?, &known.pass(&account)?, have).await {
             Err(Trouble::SignedOut) => {
-                self.forget(Some(&account))?;
-                self.update(|state| state.was_turned_out = state.saved.account.is_none())?;
+                self.update(|state| {
+                    if state.saved.account.as_ref() == Some(&account) {
+                        state.forget();
+                        state.was_turned_out = true;
+                    }
+                })?;
                 return Ok(true);
             }
             stored => stored.map_err(trouble)?,
         };
-        self.state.lock().unwrap().waiting.clone_from(&stored.waiting);
-        let Some(mut open) = known.key.as_deref().map(key).transpose()?.map(Key::from_bytes) else {
-            return if stored.version == 0 { self.found(&account).await } else { Ok(true) };
-        };
+        {
+            let mut state = self.state.lock().unwrap();
+            state.waiting.clone_from(&stored.waiting);
+            state.is_listed = Some(stored.is_listed);
+        }
+        self.changes.send_replace(());
+        if stored.version == 0 && known.version == 0 {
+            return self.found(&account, known).await;
+        }
+        let Some(mut open) = known.key()? else { return Ok(true) };
         if stored.epoch < known.epoch || stored.version < known.version {
             // Our own copy stays in use.
             return Err(Error::Internal(anyhow::anyhow!("the account service has an older box than before")));
         }
-        if stored.epoch > known.epoch {
-            let Some(new) = self.new_key(&account, &known, &stored)? else {
-                return self.lack_key(&account);
-            };
+        let is_new_key = stored.epoch > known.epoch;
+        if is_new_key {
+            let Some(new) = self.new_key(&account, &known, &stored)? else { return self.lack_key(&account) };
             open = new;
         }
         let edition = Edition { account: &account, epoch: stored.epoch, version: stored.version };
         if let Some(sealed) = stored.sealed {
-            let Ok(secrets) = open.open(edition, &bytes(&sealed)?) else { return self.lack_key(&account) };
+            let Ok(secrets) = open.open(edition, &bytes(&sealed)?) else {
+                if is_new_key || known.sealed.is_none() {
+                    return self.lack_key(&account);
+                }
+                return Err(Error::Internal(anyhow::anyhow!("the box does not open with the key of the account")));
+            };
             let secrets: Secrets = serde_json::from_slice(&secrets).context("cannot understand the box")?;
             known = Known {
                 key: Some(text(open.to_bytes())),
@@ -391,39 +398,40 @@ impl Sharing {
                 version: stored.version,
                 sealed: Some(sealed),
                 members: secrets.members,
-                changes: known.changes,
             };
-            self.keep(&account, &known, 0)?;
+            self.keep(&account, &known)?;
         } else if have != stored.version {
             return Err(Error::Internal(anyhow::anyhow!("the account service holds back the box")));
         }
 
-        let sent = known.changes.len();
         let mut secrets = known.open(&account)?;
         let me = self.myself()?;
-        let is_in = secrets.has(&me.public_key);
-        if is_in && sent == 0 {
-            return Ok(true);
+        if secrets.has(&me.public_key) {
+            // With the new key the service also tells who waits.
+            return Ok(!is_new_key);
         }
-        if !is_in {
-            // Whoever has the key was let in.
-            secrets.apply(Change::Enter(me));
-        }
-        known.changes.into_iter().for_each(|change| secrets.apply(change));
-        let pass = pass_of(&open, &account, stored.epoch);
-        let right = Right::Pass(&pass);
-        self.put(&account, right, &open, (stored.epoch, stored.version + 1), &secrets, Next::nobody(), sent).await
+        // Whoever has the key was let in.
+        secrets.enter(me);
+        self.put_next(&account, &known, &secrets).await
     }
 
     /// The first device of an account makes the box, and puts in the keys it has.
-    async fn found(&self, account: &str) -> Result<bool> {
+    async fn found(&self, account: &str, known: Known) -> Result<bool> {
+        let key = known.key()?.unwrap_or_else(Key::new);
+        self.keep(account, &Known { key: Some(text(key.to_bytes())), epoch: 1, ..Known::default() })?;
         let keys = self.own.get().map(|own| own()).unwrap_or_default();
         let secrets = Secrets { members: vec![self.myself()?], keys, ..Secrets::default() };
-        self.put(account, Right::First, &Key::new(), (1, 1), &secrets, Next::nobody(), 0).await
+        self.put(account, Right::First, &key, (1, 1), &secrets, Next::nobody()).await
+    }
+
+    /// Stores the next version of a box with the same key.
+    async fn put_next(&self, account: &str, known: &Known, secrets: &Secrets) -> Result<bool> {
+        let (pass, key) = (known.pass(account)?, known.key()?.context("there is no key")?);
+        let next = (known.epoch, known.version + 1);
+        self.put(account, Right::Pass(&pass), &key, next, secrets, Next::nobody()).await
     }
 
     /// Stores a box at the service and here. Returns false if another device was faster.
-    #[allow(clippy::too_many_arguments)]
     async fn put(
         &self,
         account: &str,
@@ -432,7 +440,6 @@ impl Sharing {
         (epoch, version): (u64, u64),
         secrets: &Secrets,
         (letters, removed): (BTreeMap<String, String>, Vec<String>),
-        sent: usize,
     ) -> Result<bool> {
         let sealed = text(key.seal(Edition { account, epoch, version }, &serde_json::to_vec(secrets)?));
         let pass_hash = text(Sha256::digest(pass_of(key, account, epoch)));
@@ -448,48 +455,38 @@ impl Sharing {
             version,
             sealed: Some(sealed),
             members: secrets.members.clone(),
-            changes: vec![],
         };
-        self.keep(account, &known, sent)?;
+        self.keep(account, &known)?;
         Ok(true)
     }
 
-    /// Remembers a box. What was changed here meanwhile is still to be sent, except the first `sent` changes.
-    fn keep(&self, account: &str, new: &Known, sent: usize) -> Result<()> {
+    /// Remembers a box, unless the user signed out while we waited for the service.
+    fn keep(&self, account: &str, new: &Known) -> Result<()> {
         self.update(|state| {
-            // The user may have signed out while we waited for the service.
-            if state.saved.account.as_deref() != Some(account) {
-                return;
+            if state.saved.account.as_deref() == Some(account) {
+                state.saved.known.insert(account.to_owned(), new.clone());
             }
-            let Some(known) = state.known() else { return };
-            let changes = known.changes.split_off(sent.min(known.changes.len()));
-            *known = Known { changes, ..new.clone() };
         })
     }
 
-    /// The key of a new epoch, if a device that we know wrote it to us.
+    /// The key of a new epoch, if a device wrote it to us that we know, or that one we know let in.
     fn new_key(&self, account: &str, known: &Known, stored: &Stored) -> Result<Option<Key>> {
         let Some(letter) = &stored.letter else { return Ok(None) };
-        let Some(writer) = known.members.iter().find(|member| member.public_key == letter.from) else {
-            return Ok(None);
+        let writer = known.members.iter().find(|member| member.public_key == letter.from);
+        let address = match writer {
+            Some(writer) => key(&writer.address)?,
+            None => match vouched(letter, account, known) {
+                Some(address) => address,
+                None => return Ok(None),
+            },
         };
         let reader = Correspondent::of(&self.device()?.to_bytes());
-        Ok(reader.read(&key(&writer.address)?, account, stored.epoch, &bytes(&letter.text)?).ok())
+        Ok(reader.read(&address, account, stored.epoch, &bytes(&letter.text)?).ok())
     }
 
-    /// The box has a key that nobody gave us. Coming back after signing out, this computer needs a code then.
+    /// The box has a key that nobody gave us. Like a new device, this computer needs a code then.
     fn lack_key(&self, account: &str) -> Result<bool> {
-        let is_coming_back = self.update(|state| match state.known() {
-            Some(known) if known.sealed.is_none() => {
-                known.key = None;
-                true
-            }
-            _ => false,
-        })?;
-        if !is_coming_back && self.account().as_deref() == Some(account) {
-            // Otherwise it would have got the key, or be signed out. Our own copy stays in use.
-            return Err(Error::Internal(anyhow::anyhow!("the box has a key that no device of ours made")));
-        }
+        self.keep(account, &Known::default())?;
         Ok(true)
     }
 
@@ -508,11 +505,11 @@ impl Sharing {
                 self.service.turn_out(self.device()?, &pass, device).await.map_err(trouble)?;
                 return self.catch_up().await;
             }
-            secrets.members.retain(|member| member.public_key != device);
+            secrets.leave(device);
             let (next, right) = ((known.epoch + 1, known.version + 1), Right::Pass(&pass));
             let key = Key::new();
             let letters = self.letters(&account, &key, next.0, &secrets.members)?;
-            if self.put(&account, right, &key, next, &secrets, (letters, vec![device.to_owned()]), 0).await? {
+            if self.put(&account, right, &key, next, &secrets, (letters, vec![device.to_owned()])).await? {
                 return Ok(());
             }
         }
@@ -528,15 +525,14 @@ impl Sharing {
     /// other devices are signed out, so that lost ones do not go on with the keys of the account.
     pub async fn start_over(&self, code: &str) -> Result<()> {
         let _turn = self.turn.lock().await;
-        let (account, known) = self.known().ok_or_else(signed_out)?;
-        let sent = known.changes.len();
+        let account = self.account().ok_or_else(signed_out)?;
         let keys = self.keys().or_else(|| self.own.get().map(|own| own())).unwrap_or_default();
         let secrets = Secrets { members: vec![self.myself()?], keys, ..Secrets::default() };
         for _ in 0..ATTEMPTS {
-            let stored = self.service.read(self.device()?, 0).await.map_err(trouble)?;
+            let stored = self.service.read(self.device()?, "", 0).await.map_err(trouble)?;
             let next = (stored.epoch + 1, stored.version + 1);
             let right = Right::Mailed(code);
-            if self.put(&account, right, &Key::new(), next, &secrets, Next::nobody(), sent).await? {
+            if self.put(&account, right, &Key::new(), next, &secrets, Next::nobody()).await? {
                 return self.update(|state| state.joining = None);
             }
         }
@@ -577,15 +573,19 @@ fn pass_of(key: &Key, account: &str, epoch: u64) -> String {
 }
 
 impl Known {
+    fn key(&self) -> anyhow::Result<Option<Key>> {
+        Ok(self.key.as_deref().map(key).transpose()?.map(Key::from_bytes))
+    }
+
+    /// Empty without a key.
     fn pass(&self, account: &str) -> anyhow::Result<String> {
-        let open = self.key.as_deref().context("there is no key")?;
-        Ok(pass_of(&Key::from_bytes(key(open)?), account, self.epoch))
+        Ok(self.key()?.map(|key| pass_of(&key, account, self.epoch)).unwrap_or_default())
     }
 
     fn open(&self, account: &str) -> anyhow::Result<Secrets> {
-        let (sealed, open) = self.sealed.as_deref().zip(self.key.as_deref()).context("there is no box")?;
+        let (sealed, open) = self.sealed.as_deref().zip(self.key()?).context("there is no box")?;
         let edition = Edition { account, epoch: self.epoch, version: self.version };
-        Ok(serde_json::from_slice(&Key::from_bytes(key(open)?).open(edition, &bytes(sealed)?)?)?)
+        Ok(serde_json::from_slice(&open.open(edition, &bytes(sealed)?)?)?)
     }
 }
 
@@ -599,25 +599,24 @@ impl State {
         }
     }
 
-    fn known(&mut self) -> Option<&mut Known> {
-        Some(self.saved.known.entry(self.saved.account.clone()?).or_default())
+    /// The user is signed out. The key of the box stays, so that they need no code to come back.
+    fn forget(&mut self) {
+        if let Some(known) = self.saved.account.take().and_then(|account| self.saved.known.get_mut(&account)) {
+            known.sealed = None;
+        }
+        self.saved.email = None;
+        self.joining = None;
+        self.waiting.clear();
+        self.is_listed = None;
     }
 
     /// Opens the box again after a change.
     fn look(&mut self) {
-        let Some(account) = self.saved.account.clone() else {
-            self.secrets = None;
-            return;
-        };
-        let Some(known) = self.saved.known.get(&account).filter(|known| known.sealed.is_some()) else {
-            self.secrets = None;
-            return;
-        };
-        let secrets = known.open(&account).map(|mut secrets| {
-            known.changes.iter().cloned().for_each(|change| secrets.apply(change));
-            secrets
-        });
-        self.secrets = secrets.inspect_err(|error| tracing::error!(%error, "cannot open the keys of the account")).ok();
+        let known = self.saved.account.as_ref().and_then(|account| Some((account, self.saved.known.get(account)?)));
+        let secrets = known.filter(|(_, known)| known.sealed.is_some()).map(|(account, known)| known.open(account));
+        let secrets = secrets.transpose();
+        self.secrets =
+            secrets.inspect_err(|error| tracing::error!(%error, "cannot open the keys of the account")).ok().flatten();
     }
 }
 

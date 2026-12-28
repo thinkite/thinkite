@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 /// A device that was let in.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Member {
     pub public_key: String,
@@ -32,52 +32,39 @@ pub struct Secrets {
     pub rest: Map<String, Value>,
 }
 
-/// Something that was changed here and that the others have to hear of. To make it twice does no harm.
-#[derive(Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum Change {
-    Enter(Member),
-    /// Adds a key and uses it from now on.
-    Add(ApiKey),
-    Use {
-        id: String,
-    },
-    Rename {
-        id: String,
-        label: String,
-    },
-    Remove {
-        id: String,
-    },
-}
-
 impl Secrets {
     pub fn has(&self, device: &str) -> bool {
         self.members.iter().any(|member| member.public_key == device)
     }
 
-    pub fn apply(&mut self, change: Change) {
-        match change {
-            Change::Enter(member) => {
-                self.members.retain(|known| known.public_key != member.public_key);
-                self.members.push(member);
-            }
-            Change::Add(key) => {
-                self.keys.retain(|known| known.id != key.id);
-                self.keys.insert(0, key);
-            }
-            Change::Use { id } => {
-                if let Some(at) = self.keys.iter().position(|key| key.id == id) {
-                    self.keys[..=at].rotate_right(1);
-                }
-            }
-            Change::Rename { id, label } => {
-                if let Some(key) = self.keys.iter_mut().find(|key| key.id == id) {
-                    key.label = label;
-                }
-            }
-            Change::Remove { id } => self.keys.retain(|key| key.id != id),
+    pub fn enter(&mut self, member: Member) {
+        self.leave(&member.public_key);
+        self.members.push(member);
+    }
+
+    pub fn leave(&mut self, device: &str) {
+        self.members.retain(|member| member.public_key != device);
+    }
+
+    /// Adds a key and uses it from now on.
+    pub fn add(&mut self, key: ApiKey) {
+        self.keys.insert(0, key);
+    }
+
+    pub fn use_key(&mut self, id: &str) {
+        if let Some(at) = self.keys.iter().position(|key| key.id == id) {
+            self.keys[..=at].rotate_right(1);
         }
+    }
+
+    pub fn rename(&mut self, id: &str, label: &str) {
+        if let Some(key) = self.keys.iter_mut().find(|key| key.id == id) {
+            label.clone_into(&mut key.label);
+        }
+    }
+
+    pub fn remove(&mut self, id: &str) {
+        self.keys.retain(|key| key.id != id);
     }
 }
 
@@ -90,21 +77,16 @@ mod tests {
         let key = |id: &str| ApiKey { id: id.into(), integration: "openai".into(), label: id.into(), key: "x".into() };
         let mut secrets = Secrets::default();
         let ids = |secrets: &Secrets| secrets.keys.iter().map(|key| key.id.clone()).collect::<Vec<_>>().concat();
-        for change in ["a", "b", "c"].map(|id| Change::Add(key(id))) {
-            secrets.apply(change);
+        for id in ["a", "b", "c"] {
+            secrets.add(key(id));
         }
         assert_eq!(ids(&secrets), "cba");
-        for (change, left) in [
-            (Change::Use { id: "a".into() }, "acb"),
-            (Change::Remove { id: "c".into() }, "ab"),
-            (Change::Rename { id: "b".into(), label: "work".into() }, "ab"),
-            (Change::Use { id: "gone".into() }, "ab"),
-        ] {
-            for _ in 0..2 {
-                secrets.apply(change.clone());
-                assert_eq!(ids(&secrets), left);
-            }
-        }
+        secrets.use_key("a");
+        assert_eq!(ids(&secrets), "acb");
+        secrets.remove("c");
+        secrets.rename("b", "work");
+        secrets.use_key("gone");
+        assert_eq!(ids(&secrets), "ab");
         assert_eq!(secrets.keys[1].label, "work");
     }
 

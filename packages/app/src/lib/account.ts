@@ -28,6 +28,7 @@ export type AccountErrorCode =
   | "code_expired"
   | "too_many_attempts"
   | "rate_limited"
+  | "too_many_mails"
   /** The computer is no longer in the account's list. */
   | "unknown_computer"
   /** The session ended: signed out from another device, or expired. */
@@ -41,6 +42,7 @@ const MESSAGES: Record<AccountErrorCode, string> = {
   code_expired: "That code has expired. Send a new one.",
   too_many_attempts: "Too many wrong codes. Send a new one.",
   rate_limited: "Too many tries. Wait a minute, then try again.",
+  too_many_mails: "Too many codes. Try again in an hour.",
   unknown_computer: "This computer is no longer in your account.",
   signed_out: "You've been signed out. Sign in again.",
   unreachable: "Couldn't reach Thinkite. Check your connection and try again.",
@@ -204,7 +206,14 @@ export function createAccount(options: AccountOptions) {
     } finally {
       clearTimeout(timer);
     }
-    if (res.status === 429) throw new AccountError("rate_limited");
+    if (res.status === 429) {
+      const { code, error } = (await res.json().catch(() => ({}))) as {
+        code?: string;
+        error?: string;
+      };
+      const isMail = code === "TOO_MANY_MAILS" || error === "too_many_mails";
+      throw new AccountError(isMail ? "too_many_mails" : "rate_limited");
+    }
     if (res.status >= 500) throw new AccountError("unreachable");
     return res;
   };
@@ -229,6 +238,8 @@ export function createAccount(options: AccountOptions) {
         .json()
         .catch(() => ({}))) as Partial<AccountApiError>;
       if (error === "unknown_computer") throw new AccountError(error);
+      if (error && error in CODE_PROBLEMS)
+        throw new AccountError(CODE_PROBLEMS[error]!);
       console.warn(`[account] ${path}: ${res.status} ${error ?? ""}`);
       throw new AccountError("unreachable");
     }
@@ -363,28 +374,22 @@ export function createAccount(options: AccountOptions) {
       if (ended !== null) await endSession(ended.token);
     },
 
+    /** Email the code that deleting the account needs. */
+    async sendDeleteCode(): Promise<void> {
+      await callSignedIn("/v1/account/delete-code", {
+        method: "POST",
+        body: {},
+      });
+    },
+
     /**
-     * Delete the account, with a code sent to its address. The service
-     * only deletes on a sign-in less than a day old, and the code is also
-     * the proof that whoever holds the phone may do this.
+     * Delete the account, with a code sent to its address for just that: it
+     * is the proof that whoever holds the phone may do this.
      */
     async deleteAccount(code: string): Promise<void> {
       const old = session;
       if (old === null) throw new AccountError("signed_out");
-      const fresh = await verifyCode(old.email, code);
-      const res = await call("/api/auth/delete-user", {
-        method: "POST",
-        body: {},
-        token: fresh.token,
-      }).catch(async (err: unknown) => {
-        await endSession(fresh.token);
-        throw err;
-      });
-      if (!res.ok) {
-        console.warn(`[account] delete: ${res.status}`);
-        await endSession(fresh.token);
-        throw new AccountError("unreachable");
-      }
+      await callSignedIn("/v1/account", { method: "DELETE", body: { code } });
       if (session === old) await forget(null);
     },
 
@@ -486,6 +491,13 @@ function lifetimeOf(credential: string): number {
   ) as ConnectCredentialClaims;
   return (exp - iat) * 1000;
 }
+
+/** What can be wrong with a code to delete the account. */
+const CODE_PROBLEMS: Record<string, AccountErrorCode> = {
+  wrong_code: "invalid_code",
+  code_expired: "code_expired",
+  too_many_attempts: "too_many_attempts",
+};
 
 /** Better Auth's refusal of an address or a code. */
 async function signInError(res: Response): Promise<AccountError> {

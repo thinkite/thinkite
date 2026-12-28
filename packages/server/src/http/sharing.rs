@@ -46,6 +46,9 @@ pub enum Account {
         email: String,
         /// Puts this computer into the account, and is ended then. Without one the account service knows it already.
         session: Option<String>,
+        /// What the user has seen already, to type on another device.
+        #[serde(rename = "joinCode")]
+        code: Option<String>,
     },
 }
 
@@ -53,8 +56,8 @@ pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -
     begin(&app).await?;
     match account {
         Account::Mail { email, code } => app.sharing.sign_in_by_mail(&email, &code).await?,
-        Account::Known { user, email, session } => {
-            app.sharing.sign_in(User { id: user, email }, session.as_deref()).await?;
+        Account::Known { user, email, session, code } => {
+            app.sharing.sign_in(User { id: user, email }, session.as_deref(), code).await?;
         }
     }
     if let Err(error) = app.remote.resume().await {
@@ -78,9 +81,15 @@ pub async fn devices(State(app): super::State) -> Result<Json<Vec<Device>>> {
     Ok(Json(app.sharing.devices().await?))
 }
 
-pub async fn new_code(State(app): super::State) -> Result<Json<View>> {
+#[derive(Deserialize)]
+#[serde(rename = "object")]
+pub struct Seen {
+    code: Option<String>,
+}
+
+pub async fn new_code(State(app): super::State, Input(seen): Input<Option<Seen>>) -> Result<Json<View>> {
     begin(&app).await?;
-    app.sharing.new_code().await?;
+    app.sharing.join(seen.and_then(|seen| seen.code)).await?;
     view(State(app)).await
 }
 

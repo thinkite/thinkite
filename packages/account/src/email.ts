@@ -1,5 +1,5 @@
 /** What a code is good for. */
-export type OtpPurpose = "sign-in" | "start-over";
+export type OtpPurpose = "sign-in" | "start-over" | "delete-account";
 
 /** Delivers a code to an email address. */
 export interface OtpMailer {
@@ -23,6 +23,16 @@ const textOf: Record<OtpPurpose, (otp: string) => [string, string[]]> = {
       `If that is you, enter this code: ${otp}`,
       "",
       "It expires in 10 minutes. Don't give it to anybody. If it wasn't you, ignore this email, and nothing happens. Then remove devices you don't know in Thinkite, under Settings, Account.",
+    ],
+  ],
+  "delete-account": (otp) => [
+    `${otp} is your code to delete your Thinkite account`,
+    [
+      "Somebody wants to delete your Thinkite account. This signs out all your devices and deletes the API keys in your account.",
+      "",
+      `If that is you, enter this code: ${otp}`,
+      "",
+      "It expires in 10 minutes. Don't give it to anybody. If it wasn't you, ignore this email, and nothing happens.",
     ],
   ],
 };

@@ -38,7 +38,7 @@ pub fn key(text: &str) -> anyhow::Result<[u8; 32]> {
 
 #[derive(Debug, thiserror::Error)]
 pub enum Trouble {
-    #[error("cannot reach the account service")]
+    #[error("Couldn't reach the account service. Check your connection and try again.")]
     Unreachable,
     /// The device is in no account, as far as the service knows.
     #[error("this device is not signed in")]
@@ -83,13 +83,19 @@ pub struct Asking {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Letter {
     /// The device that wrote it.
     pub from: String,
     pub text: String,
+    /// Who that is, in case we do not know it: where it gets letters, and what the one that let it in signed.
+    pub address: Option<String>,
+    pub vouched_by: Option<String>,
+    pub voucher: Option<String>,
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Stored {
     /// Both are zero as long as there is no box.
     pub epoch: u64,
@@ -98,7 +104,10 @@ pub struct Stored {
     #[serde(rename = "box")]
     pub sealed: Option<String>,
     pub letter: Option<Letter>,
+    /// None as long as we have no pass.
     pub waiting: Vec<Asking>,
+    /// Whether the account's devices can reach this one.
+    pub is_listed: bool,
 }
 
 /// Why a device may store the next box.
@@ -156,6 +165,7 @@ impl Service {
         let told: Value = serde_json::from_slice(&told).unwrap_or_default();
         match status {
             status if status.is_success() => Ok((session, told)),
+            StatusCode::TOO_MANY_REQUESTS if told["code"] == "TOO_MANY_MAILS" => Err(Trouble::TooManyMails),
             StatusCode::TOO_MANY_REQUESTS => Err(Trouble::TooOften),
             StatusCode::UNAUTHORIZED if told["error"] == "unauthenticated" => Err(Trouble::SignedOut),
             _ if told["error"] == "invalid_proof" => Err(Trouble::Clock),
@@ -243,8 +253,8 @@ impl Service {
     }
 
     /// `known` is the version that we have.
-    pub async fn read(&self, device: &SecretKey, known: u64) -> Result<Stored, Trouble> {
-        self.call(device, Method::GET, &format!("/v1/circle/box?version={known}"), None).await
+    pub async fn read(&self, device: &SecretKey, pass: &str, known: u64) -> Result<Stored, Trouble> {
+        self.call_with(pass, device, Method::GET, &format!("/v1/circle/box?version={known}"), None).await
     }
 
     pub async fn write(&self, device: &SecretKey, next: &Next, right: Right<'_>) -> Result<(), Trouble> {
@@ -281,31 +291,33 @@ impl Service {
         self.call_with(pass, device, Method::DELETE, &format!("/v1/devices/{other}"), None).await
     }
 
-    pub async fn devices(&self, device: &SecretKey) -> Result<Vec<Device>, Trouble> {
-        let mut told: Value = self.call(device, Method::GET, "/v1/devices", None).await?;
+    pub async fn devices(&self, device: &SecretKey, pass: &str) -> Result<Vec<Device>, Trouble> {
+        let mut told: Value = self.call_with(pass, device, Method::GET, "/v1/devices", None).await?;
         serde_json::from_value(told["devices"].take()).map_err(|_| Trouble::Other(StatusCode::OK))
     }
 
-    /// The computers that the account's devices can reach, by their public keys.
-    pub async fn computers(&self, device: &SecretKey) -> Result<Vec<String>, Trouble> {
-        let told: Value = self.call(device, Method::GET, "/v1/computers", None).await?;
-        let computers = told["computers"].as_array().ok_or(Trouble::Other(StatusCode::OK))?;
-        Ok(computers.iter().filter_map(|one| Some(one["publicKey"].as_str()?.to_owned())).collect())
-    }
-
-    pub async fn list(&self, device: &SecretKey, entry: &Value) -> Result<(), Trouble> {
+    /// Puts this computer among those that the account's devices can reach.
+    pub async fn list(&self, device: &SecretKey, pass: &str, entry: &Value) -> Result<(), Trouble> {
         let path = format!("/v1/computers/{}", text(device.public().as_bytes()));
-        self.call::<Value>(device, Method::PUT, &path, Some(entry.clone())).await?;
+        self.call_with::<Value>(pass, device, Method::PUT, &path, Some(entry.clone())).await?;
         Ok(())
     }
 
-    pub async fn unlist(&self, device: &SecretKey) -> Result<(), Trouble> {
+    pub async fn unlist(&self, device: &SecretKey, pass: &str) -> Result<(), Trouble> {
         let path = format!("/v1/computers/{}", text(device.public().as_bytes()));
-        self.call(device, Method::DELETE, &path, None).await
+        self.call_with(pass, device, Method::DELETE, &path, None).await
     }
 
-    pub async fn answer(&self, device: &SecretKey, pass: &str, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {
-        let body = json!({"publicKey": asking.public_key, "message": asking.message, "answer": text(answer)});
+    pub async fn answer(
+        &self,
+        device: &SecretKey,
+        pass: &str,
+        asking: &Asking,
+        answer: &[u8],
+        voucher: &str,
+    ) -> Result<(), Trouble> {
+        let Asking { public_key, message, .. } = asking;
+        let body = json!({"publicKey": public_key, "message": message, "answer": text(answer), "voucher": voucher});
         self.call_with(pass, device, Method::POST, "/v1/circle/answer", Some(body)).await
     }
 

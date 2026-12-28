@@ -9,10 +9,10 @@ use serde_json::{Map, Value, json};
 use serde_with::skip_serializing_none;
 
 use crate::db::{Database, Write};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::event::Event;
 use crate::id;
-use crate::sharing::{ApiKey, Change, Sharing};
+use crate::sharing::{ApiKey, Secrets, Sharing};
 use crate::{model, websearch};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -73,7 +73,8 @@ impl Store {
             let keys = known.iter().filter(|one| is_shared(&one.integration, &one.secret));
             keys.filter_map(|one| match &one.secret {
                 Secret::Key { key } => Some(ApiKey {
-                    id: one.id.clone(),
+                    // Not the same, or removing it there could remove it here as well.
+                    id: id::ascending("cred"),
                     integration: one.integration.clone(),
                     label: one.label.clone(),
                     key: key.clone(),
@@ -103,6 +104,15 @@ impl Store {
         self.sharing.keys().is_some_and(|keys| keys.iter().any(|key| key.id == id))
     }
 
+    /// Changes the keys of the account.
+    async fn edit(&self, change: impl Fn(&mut Secrets) + Send + Sync) -> Result<()> {
+        self.sharing.edit(change).await.map_err(|error| match error {
+            // Clients show the message of a refusal, but not of a 503.
+            Error::Unavailable { message, .. } => Error::Invalid { message, kind: Some("unreachable"), field: None },
+            other => other,
+        })
+    }
+
     async fn change<T: Send + 'static>(
         &self,
         change: impl FnOnce(&mut Write) -> Result<T> + Send + 'static,
@@ -125,7 +135,8 @@ impl Store {
         {
             let label = label.unwrap_or_else(|| free_label(&self.all(), &integration, &name));
             let id = id::ascending("cred");
-            self.sharing.change(Change::Add(ApiKey { id: id.clone(), integration, label, key: key.clone() }))?;
+            let key = ApiKey { id: id.clone(), integration, label, key: key.clone() };
+            self.edit(|secrets| secrets.add(key.clone())).await?;
             return Ok(id);
         }
         self.change(move |write| {
@@ -147,7 +158,7 @@ impl Store {
 
     pub async fn activate(&self, id: String) -> Result<()> {
         if self.has_shared(&id) {
-            return self.sharing.change(Change::Use { id });
+            return self.edit(|secrets| secrets.use_key(&id)).await;
         }
         self.change(move |write| {
             let Some(integration) = integration(write, &id)? else { return Ok(()) };
@@ -164,7 +175,7 @@ impl Store {
 
     pub async fn rename(&self, id: String, label: String) -> Result<()> {
         if self.has_shared(&id) {
-            return self.sharing.change(Change::Rename { id, label });
+            return self.edit(|secrets| secrets.rename(&id, &label)).await;
         }
         self.change(move |write| {
             let Some(integration) = integration(write, &id)? else { return Ok(()) };
@@ -189,7 +200,7 @@ impl Store {
 
     pub async fn remove(&self, id: String) -> Result<()> {
         if self.has_shared(&id) {
-            return self.sharing.change(Change::Remove { id });
+            return self.edit(|secrets| secrets.remove(&id)).await;
         }
         self.change(move |write| {
             let Some(integration) = integration(write, &id)? else { return Ok(()) };

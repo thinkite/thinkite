@@ -9,6 +9,7 @@ import {
 } from "@thinkite/protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { MAX_COMPUTERS_PER_ACCOUNT } from "./app.ts";
+import { CODES_PER_HOUR } from "./mailed-code.ts";
 import { CREDENTIAL_TTL_SECONDS } from "./signing.ts";
 import {
   freshIp,
@@ -156,6 +157,26 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         statuses.push(res.status);
       }
       expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    });
+
+    it("limits how many codes go to one address, from wherever they are asked for", async () => {
+      const ask = async (email: string) =>
+        service.request("/api/auth/email-otp/send-verification-otp", {
+          body: { email, type: "sign-in" },
+        });
+      for (let i = 0; i < CODES_PER_HOUR; i++)
+        expect((await ask("target@example.com")).status).toBe(200);
+      const last = service.sent.at(-1)!;
+      const refused = await ask("Target@Example.com");
+      expect(refused.status).toBe(429);
+      expect(await refused.json()).toMatchObject({ code: "TOO_MANY_MAILS" });
+      // The last one is still good, and others are not in the way.
+      expect(service.sent.at(-1)).toBe(last);
+      const res = await service.request("/api/auth/sign-in/email-otp", {
+        body: { email: last.email, otp: last.otp },
+      });
+      expect(res.status).toBe(200);
+      expect((await ask("other-target@example.com")).status).toBe(200);
     });
 
     it("signs out", async () => {
@@ -499,11 +520,30 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
       const { token, userId } = await service.signIn("goodbye@example.com");
       await register(token, userId, makeComputer());
 
-      const res = await service.request("/api/auth/delete-user", {
+      // Being signed in is not enough, nor is the code to sign in with.
+      const old = await service.request("/api/auth/delete-user", {
         token,
         body: {},
       });
-      expect(res.status).toBe(200);
+      expect(old.status).toBe(404);
+      const remove = (code: string) =>
+        service.request("/v1/account", {
+          method: "DELETE",
+          token,
+          body: { code },
+        });
+      expect((await remove(service.sent.at(-1)!.otp)).status).toBe(400);
+      const sent = await service.request("/v1/account/delete-code", {
+        token,
+        body: {},
+      });
+      expect(sent.status).toBe(200);
+      const mail = service.sent.at(-1)!;
+      expect(mail.purpose).toBe("delete-account");
+      expect(
+        (await remove(mail.otp === "000000" ? "1" : "000000")).status,
+      ).toBe(400);
+      expect((await remove(mail.otp)).status).toBe(204);
 
       const left = await service.pool.query<{
         users: number;

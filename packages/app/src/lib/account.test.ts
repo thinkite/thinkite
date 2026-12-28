@@ -60,7 +60,11 @@ function makeService() {
         service.sessions.delete(token);
         return Response.json({ success: true });
       }
-      if (path === "/api/auth/delete-user") {
+      if (path === "/v1/account/delete-code")
+        return Response.json({ expiresIn: 600 });
+      if (path === "/v1/account") {
+        if (body.code !== "123456")
+          return Response.json({ error: "wrong_code" }, { status: 400 });
         service.deleted = true;
         service.sessions.clear();
         return Response.json({ success: true });

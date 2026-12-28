@@ -9,6 +9,7 @@ use std::io::{IsTerminal as _, Write as _, stdin, stdout};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use circle::Newcomer;
 use reqwest::{Method, StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -22,6 +23,9 @@ use crate::sharing::{ANSWER, User, url};
 
 /// How often to ask whether somebody has allowed it.
 const PAUSE: Duration = Duration::from_secs(2);
+
+/// How often to ask the account service again if it does not answer.
+const TRIES: usize = 30;
 
 struct Service {
     url: String,
@@ -137,14 +141,14 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         bail!("the account service cannot do this now ({status}). Try again later");
     }
     let opened: Opened = serde_json::from_value(told).context("the account service gave a strange answer")?;
-    let Circle { address, code, .. } = circle(server, Method::POST, &["code"], None).await?;
+    let code = Newcomer::code();
     println!("Open this page on any device, sign in with your email address, and allow this computer:\n");
-    println!("  {}#{}\n", opened.url, code.unwrap_or_default());
+    println!("  {}#{}\n", opened.url, code);
     println!("Waiting …");
-    let user = wait_for_page(&service, &opened, &address).await?;
+    let user = wait_for_page(&service, &opened, &now.address).await?;
     println!("\n{name} is now in the account of {}.", user.email);
-    let who = json!({"userID": user.id, "email": user.email});
-    let shown = circle(server, Method::PUT, &[], Some(who)).await?;
+    let who = json!({"userID": user.id, "email": user.email, "joinCode": code});
+    let mut shown = circle(server, Method::PUT, &[], Some(who)).await?;
     let told = server.ask(Method::PUT, &REMOTE, None).await?;
     let now: Status = serde_json::from_value(told)?;
     // Without the keys it goes on later.
@@ -157,6 +161,16 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         Err(error) => println!("Thinkite does not start together with this computer: {error:#}."),
     }
 
+    for _ in 0..TRIES {
+        if shown.state == "in" || shown.code.is_some() {
+            break;
+        }
+        // The account service did not answer for a moment. The page shows this code already.
+        sleep(PAUSE).await;
+        if let Ok(now) = circle(server, Method::POST, &["code"], Some(json!({"code": code}))).await {
+            shown = now;
+        }
+    }
     let Some(code) = shown.code else {
         if shown.state != "in" {
             bail!(

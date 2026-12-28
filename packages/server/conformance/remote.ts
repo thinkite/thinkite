@@ -44,12 +44,12 @@ const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: async (reques
   const { pathname } = new URL(request.url), [, , what, one] = pathname.split("/")
   if (what === "circle" && one === "box") {
     if (request.method === "PUT") { boxes[user] = await request.json() as any; return new Response(null, { status: 204 }) }
-    return Response.json({ epoch: 0, version: 0, box: null, letter: null, waiting: [], ...boxes[user] })
+    return Response.json({ epoch: 0, version: 0, box: null, letter: null, waiting: [], ...boxes[user], isListed: listed.has(host) })
   }
   if (what !== "computers") return new Response("null", { status: 404 })
   if (request.method === "PUT") { listed.add(one!); return Response.json({ publicKey: one }) }
   if (request.method === "DELETE") { listed.delete(one!); return new Response(null, { status: 204 }) }
-  return Response.json({ computers: [...listed].map((publicKey) => ({ publicKey })) })
+  return new Response("null", { status: 404 })
 } })
 
 // The server.

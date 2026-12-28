@@ -169,16 +169,14 @@ function SignedIn({
     waiting.some((one) => one.publicKey === device.publicKey);
   useEffect(() => {
     const timer = setInterval(
-      () => void checkAccount().catch(() => {}),
+      () =>
+        void checkAccount()
+          .then(() => refetch())
+          .catch(() => {}),
       CHECK_MS,
     );
     return () => clearInterval(timer);
-  }, []);
-  // Who is on the list has changed.
-  const asking = waiting.map((one) => one.publicKey).join();
-  useEffect(() => {
-    void refetch();
-  }, [asking, account.sharing?.state, refetch]);
+  }, [refetch]);
   const [isLeaving, setLeaving] = useState(false);
   return (
     <>

@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { useAccount } from "@/lib/account";
 import { client } from "@/lib/client";
 import { isVisible, useModels } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
@@ -88,6 +89,9 @@ function Connection({
     enabled: isOwn,
   });
   const env = envDetected(provider);
+  // While signed in, a key is that of the account. One for an address of the
+  // user's own stays here.
+  const isShared = Boolean(useAccount()?.user) && !isOwn;
   const accounts = accountsOf(provider);
   const disconnect = () => {
     setError(null);
@@ -108,7 +112,9 @@ function Connection({
         isOwn
           ? saved?.url
           : accounts.length > 0
-            ? "Stored on this Mac"
+            ? isShared
+              ? "Shared with your devices"
+              : "Stored on this Mac"
             : `From the environment variable ${env}`
       }
       footer={error !== null && <ErrorLine message={error} />}
@@ -121,9 +127,11 @@ function Connection({
               title: `Disconnect ${nameOf(provider)}?`,
               description: isOwn
                 ? "Its address and stored API key are removed, and its models are no longer available."
-                : env !== null
-                  ? `Its stored API key is removed. It stays connected through ${env}.`
-                  : "Its stored API key is removed, and its models are no longer available.",
+                : `Its API key is removed${isShared ? " from all your devices" : ""}. ${
+                    env !== null
+                      ? `It stays connected through ${env}.`
+                      : "Its models are no longer available."
+                  }`,
               action: "Disconnect",
               onConfirm: disconnect,
             }}

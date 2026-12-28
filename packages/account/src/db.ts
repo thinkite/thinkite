@@ -23,10 +23,11 @@ import type { Pool } from "pg";
  *
  * `circle` — the encrypted box of an account, and `circle_device` — the
  * devices that may ask for it (circle.ts). `message` to `ask_expires_at` are for as
- * long as one asks to be let in.
+ * long as one asks to be let in. `voucher` is what the device that let it in,
+ * `vouched_by`, signed for those that do not know it yet.
  *
- * `start_over` — the codes sent in the last hour to start over with
- * (start-over.ts).
+ * `mailed_code` — the codes for what being signed in is not enough for, and
+ * `sent_mail` — all codes of the last hour (mailed-code.ts).
  */
 const OWN_SCHEMA = `
 create table if not exists computer (
@@ -48,6 +49,7 @@ create table if not exists pairing (
   expires_at timestamptz not null
 );
 alter table pairing add column if not exists epochs jsonb not null default '{}';
+alter table pairing add column if not exists ip text;
 create table if not exists circle (
   user_id uuid primary key references "user" (id) on delete cascade,
   epoch integer not null,
@@ -67,16 +69,25 @@ create table if not exists circle_device (
   message text,
   answer text,
   ask_expires_at timestamptz,
+  vouched_by text,
+  voucher text,
   created_at timestamptz not null default now()
 );
 create index if not exists circle_device_user on circle_device (user_id);
-create table if not exists start_over (
+create table if not exists mailed_code (
   user_id uuid not null references "user" (id) on delete cascade,
+  purpose text not null,
   code_hash text not null,
   sent_at timestamptz not null,
   tries integer not null default 0,
-  primary key (user_id, sent_at)
+  primary key (user_id, purpose)
 );
+create table if not exists sent_mail (
+  email text not null,
+  purpose text not null,
+  sent_at timestamptz not null
+);
+create index if not exists sent_mail_email on sent_mail (email, purpose);
 `;
 
 /** Bring the database up to date: Better Auth's tables, then ours. Safe
@@ -168,6 +179,11 @@ export async function forgetComputer(
   publicKey: string,
 ): Promise<void> {
   await pool.query("delete from computer where public_key = $1", [publicKey]);
+}
+
+/** The account and all that hangs on it (foreign keys cascade). */
+export async function deleteAccount(pool: Pool, userId: string): Promise<void> {
+  await pool.query(`delete from "user" where id = $1`, [userId]);
 }
 
 export async function hasComputer(

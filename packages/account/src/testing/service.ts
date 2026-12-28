@@ -145,6 +145,8 @@ export async function makeTestService(
       };
     },
     async signIn(email) {
+      // Tests sign in more often than people.
+      await pool.query("delete from sent_mail where email = $1", [email]);
       const asked = await request("/api/auth/email-otp/send-verification-otp", {
         body: { email, type: "sign-in" },
       });

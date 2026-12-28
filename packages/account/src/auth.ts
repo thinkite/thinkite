@@ -1,7 +1,9 @@
 import { type BetterAuthOptions, betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { bearer, emailOTP } from "better-auth/plugins";
 import type { Pool } from "pg";
 import type { OtpMailer } from "./email.ts";
+import { mayMail } from "./mailed-code.ts";
 
 /**
  * The account App Review signs in to: its code is always the same one, and
@@ -25,8 +27,8 @@ export interface AuthDeps {
   reviewAccount?: ReviewAccount | null;
   /**
    * Request headers the client IP is read from. Better Auth's per-IP
-   * rate limit is the only limit on how many codes get sent (3 a minute
-   * on the send and sign-in routes), so this has to be right. Only headers the platform sets itself belong here: a header a client
+   * rate limit (3 a minute on the send and sign-in routes) and the one on
+   * waiting computers (pairing.ts) go by it, so this has to be right. Only headers the platform sets itself belong here: a header a client
    * can send lets it pick its own rate-limit bucket.
    */
   clientIpHeaders: string[];
@@ -58,12 +60,17 @@ export function authOptions(deps: AuthDeps) {
       expiresIn: 60 * 60 * 24 * 90,
       updateAge: 60 * 60 * 24,
     },
-    user: {
-      // Deleting the account takes its sessions and listed computers
-      // with it (foreign keys cascade).
-      deleteUser: { enabled: true },
-    },
     rateLimit: { enabled: true, storage: "database" },
+    hooks: {
+      // The limit by IP address does not stop somebody who has many. Each
+      // code allows three guesses, so there must not be many for an address.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/email-otp/send-verification-otp") return;
+        const email = String(ctx.body?.email);
+        if (!(await mayMail(deps.pool, email, "sign-in", new Date())))
+          throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_MAILS" });
+      }),
+    },
     advanced: {
       // The default, except under a test runner, where Better Auth would
       // skip the check and tests would pass requests production refuses.
