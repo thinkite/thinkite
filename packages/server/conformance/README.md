@@ -112,7 +112,7 @@ bun add --no-save @number0/iroh
 bun conformance/remote.ts target/debug/thinkite
 ```
 
-Another device, with the library that the phone uses: who may come in and for how long, requests, ports, folders, and turning it on and off.
+Another device, with the library that the phone uses: who may come in and for how long, requests, ports, folders, and signing out.
 All of it stays on this computer. A second argument names a file next to which the library is installed already.
 
 ## Random order

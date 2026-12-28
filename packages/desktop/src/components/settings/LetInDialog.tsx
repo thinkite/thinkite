@@ -82,8 +82,8 @@ function LetIn({ device }: { device: Pick<Asking, "publicKey" | "name"> }) {
           Enter the code shown on{" "}
           <span className="font-medium break-words text-foreground">
             {name}
-          </span>{" "}
-          to share your API keys with it.
+          </span>
+          . It can then use your API keys and control your computers.
         </DialogDescription>
       </DialogHeader>
       <FieldGroup>

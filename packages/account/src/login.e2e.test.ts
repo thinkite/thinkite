@@ -25,7 +25,6 @@ import {
  */
 
 interface View {
-  accountID: string | null;
   state: string;
   email: string | null;
   code: string | null;
@@ -99,7 +98,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     return said;
   }
 
-  it("needs no session, and turns remote control on", async () => {
+  it("needs no session, and lets the devices of the account reach the computer", async () => {
     const mac = await makeMac("悦’s MacBook (Pro)");
     expect(await signIn(mac, "mac@x.example")).toMatchObject({
       state: "in",
@@ -114,120 +113,34 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect(await listed("mac@x.example")).toMatchObject([
       { publicKey: mac.publicKey, name: "悦’s MacBook (Pro)" },
     ]);
-    expect((await mac.remote("DELETE")).listening).toBe(false);
-    expect(await listed("mac@x.example")).toEqual([]);
-  });
-
-  it("is the same for the app and the command line", async () => {
-    const mac = await makeMac();
-    await signIn(mac, "both@x.example");
-    expect(await run(mac, "status")).toMatch(/both@x\.example[^]*on/);
-    await mac.remote("DELETE");
-    expect(await run(mac, "status")).toMatch(/both@x\.example[^]*off/);
-    expect(await run(mac, "login")).toContain("can reach it again");
-    expect((await mac.remote()).listening).toBe(true);
+    // The command line has the same sign-in.
+    expect(await run(mac, "status")).toMatch(/mac@x\.example[^]*on/);
     expect(await run(mac, "login")).toContain("already");
     await run(mac, "logout");
     expect(await view(mac)).toMatchObject({ state: "signedOut", email: null });
-    expect(await mac.remote()).toMatchObject({ ownerID: null });
-    expect(await listed("both@x.example")).toEqual([]);
-
-    // Logged in on the command line, the app shows the same.
-    const login = mac.run("login", web.url);
-    let said = "";
-    login.stdout!.on("data", (part) => (said += part));
-    const page = await vi.waitFor(() => {
-      const code = /device\?code=([A-Z-]+)#/.exec(said)?.[1];
-      if (!code) throw new Error(`no code yet: ${said}`);
-      return code;
-    }, 10_000);
-    const { token } = await service.signIn("both@x.example");
-    const ended = new Promise((done) => login.once("exit", done));
-    await service.request(`/v1/pairings/${page}/allow`, {
-      method: "POST",
-      token,
-    });
-    await ended;
-    expect(await view(mac)).toMatchObject({
-      state: "in",
-      email: "both@x.example",
-    });
-    await mac.ask("DELETE", CIRCLE);
-    expect(await run(mac, "status")).toContain("none");
-  }, 30_000);
-
-  it("has remote control on again after signing out and in", async () => {
-    const mac = await makeMac();
-    await signIn(mac, "back@x.example");
-    await mac.ask("DELETE", CIRCLE);
-    expect(await mac.remote()).toMatchObject({
-      ownerID: null,
-      listening: false,
-    });
-    expect(await listed("back@x.example")).toEqual([]);
-    await signIn(mac, "back@x.example");
-    expect((await mac.remote()).listening).toBe(true);
-    expect(await listed("back@x.example")).toHaveLength(1);
-    // Off stays off as long as the user is signed in.
-    await mac.remote("DELETE");
-    await mac.ask("POST", `${CIRCLE}/sync`);
-    expect((await mac.remote()).ownerID).toBeNull();
+    expect(await run(mac, "status")).toMatch(/none[^]*off/);
   });
 
-  it("has remote control on again only once another device let it in", async () => {
+  it("lets nobody reach a computer until another device let it in", async () => {
     const old = await makeMac("Old");
     const mac = await makeMac("Mac");
-    const letIn = async (code: string | null) => {
-      const res = await old.ask("POST", `${CIRCLE}/approve`, { code });
-      expect(res.status, JSON.stringify(res.body)).toBe(200);
-    };
     await signIn(old, "wait@x.example");
-    await letIn((await signIn(mac, "wait@x.example")).code);
-    await mac.ask("DELETE", CIRCLE);
-    // The key that the Mac has kept is worth nothing from here on.
-    await old.ask("DELETE", `${CIRCLE}/device/${mac.publicKey}`);
-    const { state, code } = await signIn(mac, "wait@x.example");
-    expect(state).toBe("waiting");
-    expect((await mac.remote()).ownerID).toBeNull();
-    await letIn(code);
-    await vi.waitFor(async () =>
-      expect((await mac.remote()).listening).toBe(true),
-    );
-  }, 40_000);
-
-  it("never looks as if the code were void while it is let in", async () => {
-    const old = await makeMac("Old");
-    const mac = await makeMac("Mac");
-    await signIn(old, "blink@x.example");
-    const { code } = await signIn(mac, "blink@x.example");
+    const { code } = await signIn(mac, "wait@x.example");
+    expect((await mac.remote()).listening).toBe(false);
+    expect(await listed("wait@x.example")).toMatchObject([{ name: "Old" }]);
     const approved = old.ask("POST", `${CIRCLE}/approve`, { code });
     let last = await view(mac);
     while (last.state === "waiting") {
+      // Never as if it were void.
       expect(last.code).toBe(code);
       last = await view(mac);
     }
     expect(last).toMatchObject({ state: "in", code: null });
     expect((await approved).status).toBe(200);
-  }, 30_000);
-
-  it("has no remote control before another device let it in", async () => {
-    const old = await makeMac("Old");
-    const mac = await makeMac("Mac");
-    await signIn(old, "early@x.example");
-    const { code } = await signIn(mac, "early@x.example");
-    // Not even if somebody asks for it.
-    await expect(mac.remote("PUT")).rejects.toThrow();
-    expect(await mac.remote()).toMatchObject({
-      ownerID: null,
-      listening: false,
-    });
-    expect(await listed("early@x.example")).toMatchObject([{ name: "Old" }]);
-    await old.ask("POST", `${CIRCLE}/approve`, { code });
-    // Then it goes on by itself.
     await vi.waitFor(async () =>
-      expect((await mac.remote()).listening).toBe(true),
+      expect(await listed("wait@x.example")).toHaveLength(2),
     );
-    expect(await listed("early@x.example")).toHaveLength(2);
+    expect((await mac.remote()).listening).toBe(true);
   }, 30_000);
 
   it("says what is wrong with an address or a code", async () => {
@@ -248,26 +161,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect((await view(mac)).state).toBe("signedOut");
   });
 
-  it("lets another device turn remote control off for good", async () => {
-    const mac = await makeMac();
-    await signIn(mac, "gone@x.example");
-    await mac.remote("PUT");
-    const { token } = await service.signIn("gone@x.example");
-    await service.request(`/v1/computers/${mac.publicKey}`, {
-      method: "DELETE",
-      token,
-    });
-    for (let i = 0; i < 2; i++) {
-      await mac.ask("POST", `${CIRCLE}/sync`);
-      expect(await mac.remote()).toMatchObject({
-        ownerID: null,
-        wasRemoved: true,
-      });
-    }
-    expect((await view(mac)).state).toBe("in");
-    expect(await mac.remote("PUT")).toMatchObject({ wasRemoved: false });
-  });
-
   it("lists where the account is signed in, and ends one of them", async () => {
     const old = await makeMac("Old");
     const fresh = await makeMac("Fresh");
@@ -282,8 +175,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     ]);
     const approved = await old.ask("POST", `${CIRCLE}/approve`, { code });
     expect(approved.status).toBe(200);
-    await fresh.remote("PUT");
-
     const [, , other] = await devices(old);
     const session = (await devices(old)).find((one) => one.isIn === false)!;
     expect(other).toBeDefined();
@@ -299,9 +190,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
       state: "signedOut",
       wasTurnedOut: true,
     });
-    await vi.waitFor(async () =>
-      expect(await fresh.remote()).toMatchObject({ ownerID: null }),
-    );
+    expect((await fresh.remote()).listening).toBe(false);
   }, 30_000);
 
   it("hears at once that another device refused it", async () => {
@@ -409,16 +298,14 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
 
   it("moves to another account without the keys of the first", async () => {
     const mac = await makeMac();
-    const { accountID } = await signIn(mac, "one@x.example");
-    expect((await mac.remote()).ownerID).toBe(accountID);
+    await signIn(mac, "one@x.example");
     await mac.ask("POST", "/integration/openai/connect/key", {
       key: "sk-secret-one",
       label: "one",
     });
-    const other = await signIn(mac, "other@x.example");
+    await signIn(mac, "other@x.example");
     expect(mac.read("circle.json")).not.toContain("sk-secret-one");
     expect(await listed("one@x.example")).toEqual([]);
-    expect(other.accountID).not.toBe(accountID);
-    expect((await mac.remote()).ownerID).toBe(other.accountID);
+    expect(await listed("other@x.example")).toHaveLength(1);
   });
 });

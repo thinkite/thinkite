@@ -43,7 +43,7 @@ export function useAccount<T>(select: (state: AccountState) => T): T {
 /**
  * Mounted once, in the root layout: reads the stored sign-in, then the
  * account's state now and whenever the app comes back to the foreground, so
- * a computer whose remote control went off elsewhere is gone from here too,
+ * a computer that was signed out elsewhere is gone from here too,
  * and a device that wants to be let in shows up.
  */
 export function useAccountSync(): void {

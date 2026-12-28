@@ -482,7 +482,7 @@ export function createApp(deps: AppDeps) {
     return c.json({ computers } satisfies ComputerList);
   });
 
-  // The computer lists itself when remote control is switched on. It
+  // The computer lists itself when it gets into the account. It
   // must prove it holds the key it lists: without that, a session could
   // fill its account with keys of computers it has never touched.
   app.put("/v1/computers/:publicKey", async (c) => {
@@ -543,7 +543,7 @@ export function createApp(deps: AppDeps) {
     return c.body(null, 204);
   });
 
-  // From the computer when the switch goes off, or from any phone that is
+  // For apps up to 0.6: from the computer, or from any phone that is
   // signed in. Removing what is not there is not an error.
   app.delete("/v1/computers/:publicKey", async (c) => {
     const publicKey = c.req.param("publicKey");

@@ -173,12 +173,6 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     }
     if now.account.is_some() {
         offer(server, &now.offers).await?;
-        let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
-        if status.owner.is_none() {
-            server.ask(Method::PUT, &REMOTE, None).await?;
-            println!("This computer is in your account already. Your other devices can reach it again.");
-            return Ok(());
-        }
         if !now.offers.is_empty() {
             return Ok(());
         }
@@ -210,12 +204,6 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     println!("\n{name} is now in the account of {}.", user.email);
     let who = json!({"userID": user.id, "email": user.email, "joinCode": code});
     let mut shown = circle(server, Method::PUT, &[], Some(who)).await?;
-    let told = server.ask(Method::GET, &REMOTE, None).await?;
-    let now: Status = serde_json::from_value(told)?;
-    // Without the keys it goes on later.
-    if now.owner.is_some() && !now.listening {
-        println!("But remote control did not start. `thinkite stop` and `thinkite start` try it again.");
-    }
     match autostart::enable() {
         Ok(true) => println!("Thinkite starts together with this computer."),
         Ok(false) => {}
@@ -342,7 +330,7 @@ pub async fn approve(server: &Server, code: &str) -> Result<()> {
     let body = json!({"code": code, "publicKey": device.public_key});
     let member = server.ask(Method::POST, &[&CIRCLE[..], &["approve"]].concat(), Some(body)).await?;
     let member: Device = serde_json::from_value(member)?;
-    println!("{} now has the API keys of your account.", member.name);
+    println!("{} can now use the API keys of your account and control your computers.", member.name);
     Ok(())
 }
 
@@ -369,13 +357,13 @@ pub async fn status(server: Option<Server>) -> Result<()> {
         return Ok(());
     };
     println!("Server          running, version {}", server.version());
-    let account = circle(&server, Method::GET, &[], None).await?.email;
-    println!("Account         {}", account.as_deref().unwrap_or("none (`thinkite login`)"));
+    let account = circle(&server, Method::GET, &[], None).await?;
+    println!("Account         {}", account.email.as_deref().unwrap_or("none (`thinkite login`)"));
     let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
-    let remote = match (&status.owner, status.listening) {
-        (None, _) => "off (`thinkite login`)",
-        (Some(_), true) => "on",
-        (Some(_), false) => "on, but it did not start",
+    let remote = match (account.state.as_str(), status.listening) {
+        ("in", true) => "on",
+        ("in", false) => "did not start",
+        _ => "off (`thinkite login`)",
     };
     println!("Remote control  {remote}");
     Ok(())

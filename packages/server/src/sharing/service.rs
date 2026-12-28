@@ -299,11 +299,6 @@ impl Service {
         Ok(())
     }
 
-    pub async fn unlist(&self, device: &SecretKey, pass: &str) -> Result<(), Trouble> {
-        let path = format!("/v1/computers/{}", text(device.public().as_bytes()));
-        self.call_with(pass, device, Method::DELETE, &path, None).await
-    }
-
     pub async fn answer(&self, device: &SecretKey, pass: &str, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {
         let Asking { public_key, message, .. } = asking;
         let body = json!({"publicKey": public_key, "message": message, "answer": text(answer)});

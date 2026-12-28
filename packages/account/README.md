@@ -3,7 +3,7 @@
 The Thinkite account service. It does six things:
 
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
-- **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
+- **The list of computers** an account can reach. A computer adds itself when it gets into the account and leaves when it signs out.
 - **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `app.thinkite.dev/device`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`). The page is in [`packages/web`](../web), the only other site that may ask this service from a browser (`WEB_URL`).
 - **The box** with the API keys that the devices of an account share, and the messages by which a new device gets in (`src/circle.ts`). Only devices with its key may change it, or somebody with a code from the user's email who starts over (`src/mailed-code.ts`). The service cannot open the box: [how that works](../server/CODE.md#the-same-keys-on-all-devices).
 - **The list of devices** the account is signed in on, each of which can be signed out from another. Phones have a session. A computer has none: it signs its requests with its own key (`requestMessage` in `src/circle.ts`), whether the user signed in with the app or `thinkite login`.
@@ -34,7 +34,7 @@ Tests that need Postgres are skipped unless `ACCOUNT_TEST_DATABASE_URL` is set. 
 bun run test:db
 ```
 
-Each test file works in its own schema and drops it afterwards. `computer.e2e.test.ts` runs the service against the real server: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses. `circle.e2e.test.ts` has several servers share keys, also through a service that cheats, and `phone.e2e.test.ts` in [`packages/app`](../app) adds the phone.
+Each test file works in its own schema and drops it afterwards. `login.e2e.test.ts` signs the real server in and out. `circle.e2e.test.ts` has several servers share keys, also through a service that cheats, and `phone.e2e.test.ts` in [`packages/app`](../app) adds the phone, with a credential issued over HTTP and an iroh handshake. Whom the server refuses is in `packages/server/conformance/remote.ts`.
 
 ## Limits on verification emails
 

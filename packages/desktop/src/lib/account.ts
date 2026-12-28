@@ -12,11 +12,6 @@ export interface AccountStatus {
   /** Null also while another device has to let this Mac in: only then is the
    *  user done signing in. */
   user: { email: string } | null;
-  remoteControl: {
-    enabled: boolean;
-    /** False while enabled: the listener did not start. */
-    listening: boolean;
-  };
   /** Null while signed out. */
   sharing: {
     /** `waiting`: another device has to let this Mac in. */
@@ -28,8 +23,8 @@ export interface AccountStatus {
     waiting: Asking[];
     offers: Offer[];
   } | null;
-  /** Something ended without the user doing it here. */
-  notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
+  /** Another device signed this Mac out. */
+  wasTurnedOut: boolean;
 }
 
 /** A device that wants to be let in. */
@@ -75,11 +70,6 @@ interface Circle {
   offers: Offer[];
   wasTurnedOut: boolean;
 }
-interface Remote {
-  ownerID: string | null;
-  listening: boolean;
-  wasRemoved: boolean;
-}
 
 const MESSAGES: Record<string, string> = {
   invalid_email: "That doesn't look like an email address.",
@@ -87,8 +77,6 @@ const MESSAGES: Record<string, string> = {
   code_expired: "That code has expired. Send a new one.",
   too_many_attempts: "Too many wrong codes. Send a new one.",
   rate_limited: "Too many tries. Wait a minute, then try again.",
-  too_many_computers:
-    "This account already has 20 computers. Turn remote control off on one of them first.",
   wrong_code: "That code isn't right. Enter the one that the device shows now.",
   not_asking:
     "This device isn't waiting any more. Get a new code on it, and enter that one.",
@@ -124,23 +112,15 @@ async function ask<T>(method: string, path: string, body?: object): Promise<T> {
   return told;
 }
 
-export function statusOf(circle: Circle, remote: Remote): AccountStatus {
-  const { state, email, code, waiting, offers } = circle;
+function statusOf(circle: Circle): AccountStatus {
+  const { state, email, code, waiting, offers, wasTurnedOut } = circle;
   return {
     user: state === "in" ? { email: email ?? "" } : null,
-    remoteControl: {
-      enabled: remote.ownerID !== null,
-      listening: remote.listening,
-    },
     sharing:
       state === "signedOut"
         ? null
         : { state, email: email ?? "", code, waiting, offers },
-    notice: circle.wasTurnedOut
-      ? "signed_out_elsewhere"
-      : remote.wasRemoved
-        ? "removed_elsewhere"
-        : null,
+    wasTurnedOut,
   };
 }
 
@@ -152,14 +132,11 @@ let wasIn: boolean | null = null;
 const status = {
   queryKey: accountKeys.status,
   queryFn: async () => {
-    const [circle, remote] = await Promise.all([
-      ask<Circle>("GET", "circle"),
-      ask<Remote>("GET", "remote"),
-    ]);
+    const circle = await ask<Circle>("GET", "circle");
     const isIn = circle.state === "in";
     if (wasIn === false && isIn && circle.offers.length > 0) moveOpen.set(true);
     wasIn = isIn;
-    return statusOf(circle, remote);
+    return statusOf(circle);
   },
 };
 
@@ -213,9 +190,6 @@ export const signIn = (email: string, code: string) =>
   });
 
 export const signOut = () => change("DELETE", "circle").then(forgetDevices);
-
-export const setRemoteControl = (enabled: boolean) =>
-  change(enabled ? "PUT" : "DELETE", "remote");
 
 const rereadDevices = () =>
   queryClient.invalidateQueries({ queryKey: accountKeys.devices });

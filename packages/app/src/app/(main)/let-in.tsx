@@ -97,8 +97,8 @@ export default function LetInRoute() {
               Enter the code shown on{" "}
               <Text className="font-semibold text-black dark:text-white">
                 {name}
-              </Text>{" "}
-              to share your API keys with it.
+              </Text>
+              . It can then use your API keys and control your computers.
             </>
           )}
         </Text>
@@ -132,4 +132,6 @@ export default function LetInRoute() {
 /** Once: the device may stop asking just as the user closes the page. */
 function close() {
   if (router.canGoBack()) router.back();
+  // It was opened by a link.
+  else router.replace("/");
 }

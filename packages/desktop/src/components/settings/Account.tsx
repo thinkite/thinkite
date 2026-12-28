@@ -11,14 +11,12 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
-import { Switch } from "@/components/ui/switch";
 import {
   type AccountDevice,
-  type AccountStatus,
+  type Asking,
   checkAccount,
   letInOpen,
   removeDevice,
-  setRemoteControl,
   signInOpen,
   signOut,
   useAccount,
@@ -26,7 +24,7 @@ import {
 } from "@/lib/account";
 import { ConfirmButton, messageOf, Note, Row, Section } from "./parts";
 
-function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
+function SignIn({ wasTurnedOut }: { wasTurnedOut: boolean }) {
   return (
     // At the top: the dialog opens with its own buttons where the middle is,
     // and the pointer would be on one of them.
@@ -37,7 +35,7 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
         </EmptyMedia>
         <EmptyTitle>Use this Mac from your phone</EmptyTitle>
         <EmptyDescription>
-          {notice === "signed_out_elsewhere"
+          {wasTurnedOut
             ? "This Mac was signed out from another device."
             : "Sign in here and on your phone. Your devices can also share your API keys."}
         </EmptyDescription>
@@ -46,43 +44,6 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
         <Button onClick={() => signInOpen.set(true)}>Sign in</Button>
       </EmptyContent>
     </Empty>
-  );
-}
-
-/** What the switch does, or what keeps it from doing so. */
-function remoteControlNote({ remoteControl, notice }: AccountStatus): string {
-  if (notice === "removed_elsewhere")
-    return "Turned off from another device. Turn it on here to use it again";
-  if (remoteControl.enabled && !remoteControl.listening)
-    return "Devices can't connect right now. Turn it off and on again";
-  return "Work on this Mac from your phone, also with the window closed";
-}
-
-function RemoteControl({ account }: { account: AccountStatus }) {
-  const { enabled } = account.remoteControl;
-  // Shows the position asked for while the service answers.
-  const [asked, setAsked] = useState<boolean | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const change = (next: boolean) => {
-    setAsked(next);
-    setError(null);
-    setRemoteControl(next)
-      .catch((err: unknown) => setError(messageOf(err)))
-      .finally(() => setAsked(null));
-  };
-  return (
-    <Row
-      title="Remote control"
-      description={remoteControlNote(account)}
-      footer={error !== null && <ErrorLine message={error} />}
-    >
-      <Switch
-        aria-label="Remote control"
-        checked={asked ?? enabled}
-        disabled={asked !== null}
-        onCheckedChange={change}
-      />
-    </Row>
   );
 }
 
@@ -156,15 +117,8 @@ function DeviceRow({
 /** How often to look for devices while the user has the list in front. */
 const CHECK_MS = 5_000;
 
-function SignedIn({
-  account,
-  email,
-}: {
-  account: AccountStatus;
-  email: string;
-}) {
+function SignedIn({ email, waiting }: { email: string; waiting: Asking[] }) {
   const { data, error, refetch } = useDevices(true);
-  const waiting = account.sharing?.waiting ?? [];
   const isAsking = (device: AccountDevice) =>
     waiting.some((one) => one.publicKey === device.publicKey);
   useEffect(() => {
@@ -181,7 +135,10 @@ function SignedIn({
   return (
     <>
       <Section>
-        <Row title={email} description="Signed in on this Mac">
+        <Row
+          title={email}
+          description="Your devices can work on this Mac while you are signed in"
+        >
           <Button
             size="sm"
             variant="outline"
@@ -195,7 +152,6 @@ function SignedIn({
             Sign out
           </Button>
         </Row>
-        <RemoteControl account={account} />
       </Section>
       <Section title="Devices">
         {data ? (
@@ -215,12 +171,15 @@ function SignedIn({
 }
 
 export function Account() {
-  // The switch can go off from another device while the page is open.
+  // Another device can sign this Mac out while the page is open.
   const account = useAccount(5_000);
   if (account === null) return <Spinner />;
   return account.user === null ? (
-    <SignIn notice={account.notice} />
+    <SignIn wasTurnedOut={account.wasTurnedOut} />
   ) : (
-    <SignedIn account={account} email={account.user.email} />
+    <SignedIn
+      email={account.user.email}
+      waiting={account.sharing?.waiting ?? []}
+    />
   );
 }

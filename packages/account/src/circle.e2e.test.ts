@@ -546,10 +546,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         state: "in",
         accountID: account.userId,
       });
-      expect(await box.remote()).toMatchObject({
-        ownerID: account.userId,
-        listening: true,
-      });
+      expect((await box.remote()).listening).toBe(true);
       const twice = await finish(box.run("login", real.url));
       expect(twice.said).toContain("already");
       const listed = await finish(box.run("devices", real.url));
@@ -667,7 +664,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const c = await makeHost(real.url, "c");
       const { view: waiting } = await signIn(c, "out@example.com");
       expect((await approve(b, waiting.code!)).status).toBe(200);
-      await a.remote("PUT");
       await sync(a);
       const stolen = secretOf(b);
       expect(await dial(a, first.userId, stolen)).toMatchObject({
@@ -704,7 +700,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
     it("need a code if one that they have yet to hear of made a new key", async () => {
       const { a, b, first } = await makePair("newer@example.com", real.url);
-      await a.remote("PUT");
       const c = await makeHost(real.url, "c");
       const { view: waiting } = await signIn(c, "newer@example.com");
       // While a is asleep, b makes room for c.
@@ -742,7 +737,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     it("are signed out when somebody starts over, which takes a code from the email", async () => {
       const email = "over@example.com";
       const { a, b, first } = await makePair(email, real.url);
-      await a.remote("PUT");
       const c = await makeHost(real.url, "c");
       await addKey(c, "from c");
       await signIn(c, email);
@@ -787,7 +781,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(a)).toEqual([]);
       expect(await keys(b)).toEqual([]);
       await until("remote control to end", async () => {
-        return (await a.remote()).ownerID === null;
+        return !(await a.remote()).listening;
       });
       const credential = await service.request("/v1/credentials", {
         token: first.token,
@@ -833,7 +827,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         proxy.evil = null;
         await sync(a);
         expect((await view(a)).members).toHaveLength(1);
-        await a.remote("PUT");
         expect(await dial(a, userId)).toMatchObject({ reason: "not_let_in" });
       },
     );
@@ -874,7 +867,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           `forged-${writer}@example.com`,
           proxy.url,
         );
-        await a.remote("PUT");
         const from = {
           stranger: other.a.publicKey,
           other: b.publicKey,
@@ -893,15 +885,15 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           members: [],
         });
         expect(proxy.seen.some((line) => line.startsWith("PUT"))).toBe(false);
-        for (const secret of [undefined, secretOf(b), secretOf(other.a)])
-          expect(await dial(a, first.userId, secret)).toMatchObject({
-            reason: "not_let_in",
-          });
+        expect((await a.remote()).listening).toBe(false);
         // The service comes to its senses.
         proxy.evil = null;
         const { body } = await a.ask<View>("POST", `${CIRCLE}/code`, {});
         expect((await approve(b, body.code!)).status).toBe(200);
         expect((await view(a)).state).toBe("in");
+        await until("devices to reach it", async () => {
+          return (await a.remote()).listening;
+        });
         expect(await dial(a, first.userId, secretOf(b))).toMatchObject({
           type: "server_info",
         });
@@ -914,7 +906,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     it("let in no stranger, even if the service says that they are signed out", async () => {
       const proxy = await makeProxy();
       const { a, b, first } = await makePair("lie@example.com", proxy.url);
-      await a.remote("PUT");
       expect(await dial(a, first.userId)).toMatchObject({
         reason: "not_let_in",
       });
@@ -925,7 +916,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       await sync(a);
       expect((await view(a)).state).toBe("signedOut");
       await until("remote control to end", async () => {
-        return (await a.remote()).ownerID === null;
+        return !(await a.remote()).listening;
       });
       // Not even if it then makes the computer lose its key.
       proxy.evil = (path, answer) =>
@@ -934,11 +925,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           : answer;
       await a.signIn(first);
       expect((await view(a)).state).toBe("waiting");
-      await expect(a.remote("PUT")).rejects.toThrow();
-      expect(await a.remote()).toMatchObject({
-        ownerID: null,
-        listening: false,
-      });
+      expect((await a.remote()).listening).toBe(false);
     });
 
     it("do not follow an answer into another account", async () => {

@@ -25,8 +25,8 @@ import {
 // in. This file knows neither React nor Expo; `account-instance.ts` makes
 // the app's one account out of it.
 //
-// A computer is in the account's list exactly while remote control is on
-// for that account there, so the list is the service's to say. The phone
+// A computer puts itself on the account's list while it is signed in, so
+// the list is the service's to say. The phone
 // keeps the last one it read, to open straight into the last used computer
 // without waiting for the network. The list never says whether a computer
 // can be reached right now: only connecting to it does.
@@ -367,20 +367,13 @@ export function createAccount(options: AccountOptions) {
   /** Take in the list as the service has it now. */
   const applyList = async (computers: readonly Computer[]) => {
     const before = state.get();
-    let selected =
+    const selected =
       computers.find((c) => c.publicKey === before.selected?.publicKey) ?? null;
     let notice = before.notice;
     if (before.selected !== null && selected === null)
       notice = { type: "computer_gone", name: before.selected.name };
-    // The account's first computer is the one to be on. Not the last one
-    // left, though: the user was on another a moment ago.
-    if (
-      before.selected === null &&
-      (before.computers ?? []).length === 0 &&
-      computers.length === 1
-    )
-      selected = computers[0] as Computer;
-    if (selected !== null) notice = null;
+    // It may be the one that was gone.
+    else if (computers.length > (before.computers?.length ?? 0)) notice = null;
     patch({ computers, selected, notice });
     await saveComputers();
   };
@@ -400,8 +393,7 @@ export function createAccount(options: AccountOptions) {
 
   /** The user is signed in for good. */
   const arrive = async (current: Session) => {
-    // With the list in hand the app opens on the computer at once. If it
-    // cannot be read now, the computers screen keeps trying.
+    // If it cannot be read now, the computers screen keeps trying.
     const computers = await readList().catch(() => null);
     if (session !== current) return; // signed out while reading it
     question += 1;
@@ -706,9 +698,9 @@ export function createAccount(options: AccountOptions) {
       await saveComputers();
     },
 
-    /** Switch off the remote control of a computer. Only switching it on
-     *  there brings it back. For those that are too old to be let in; others
-     *  are signed out with `removeDevice`. */
+    /** Take a computer off the list that is too old to be let in: that
+     *  switches its remote control off. Others are signed out with
+     *  `removeDevice`. */
     async remove(publicKey: string): Promise<void> {
       await callSignedIn(`/v1/computers/${publicKey}`, { method: "DELETE" });
       await drop(publicKey);

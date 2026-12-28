@@ -159,8 +159,7 @@ const Ctx = createContext<ComputerClientContextValue | null>(null);
  * failure is overwhelmingly a transient unreachable computer (Mac asleep,
  * Thinkite not running or signed out there, network blip). The selection
  * only changes when the user picks another computer, signs out, or the
- * computer leaves the account's list (its remote control was switched off,
- * or it was removed).
+ * computer leaves the account's list.
  *
  * Wrap any tree that calls `useComputerClient()` (typically inside
  * `<QueryClientProvider>` at the layout root).

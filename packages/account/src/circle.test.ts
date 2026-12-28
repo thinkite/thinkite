@@ -123,7 +123,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
           },
         });
       },
-      /** Remote control goes on. */
+      /** It can be reached from here on. */
       list(userId: string, pass = passOf(1)) {
         const issuedAt = Math.floor(Date.now() / 1000);
         const proof = { userId, publicKey, issuedAt };

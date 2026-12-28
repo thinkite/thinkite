@@ -29,9 +29,7 @@ export const SERVER = process.env.THINKITE_SERVER;
 
 interface RemoteStatus {
   publicKey: string;
-  ownerID: string | null;
   listening: boolean;
-  wasRemoved: boolean;
 }
 
 export interface TestComputer {
@@ -42,9 +40,9 @@ export interface TestComputer {
     email: string;
     token?: string;
   }): Promise<{ status: number; body: unknown }>;
-  /** The remote control switch: PUT and DELETE turn it on and off. */
-  remote(method?: "GET" | "PUT" | "DELETE"): Promise<RemoteStatus>;
-  /** Where devices reach it, once remote control is on. */
+  /** Whether devices can reach it. */
+  remote(): Promise<RemoteStatus>;
+  /** Where they do. */
   address(): EndpointAddr;
   /** A command of the program there, such as `login`. */
   run(command: string, serviceUrl: string, ...rest: string[]): ChildProcess;
@@ -126,14 +124,8 @@ export async function startComputer(
       body: (text ? JSON.parse(text) : undefined) as T,
     };
   }
-  const remote = async (method = "GET") => {
-    const { status, body } = await ask<RemoteStatus>(
-      method,
-      "/experimental/remote",
-    );
-    if (status !== 200) throw new Error(`remote control: ${status}`);
-    return body;
-  };
+  const remote = async () =>
+    (await ask<RemoteStatus>("GET", "/experimental/remote")).body;
   const { publicKey } = await remote();
   return {
     publicKey,

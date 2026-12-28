@@ -20,7 +20,7 @@ const dayOf = (iso: string) =>
   });
 
 /** Another device of the account that cannot be used from here: a phone, or
- *  a computer whose remote control is off. */
+ *  a computer that is signed out. */
 export default function SettingsDeviceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const device = useDevices().data?.find((one) => one.id === id);

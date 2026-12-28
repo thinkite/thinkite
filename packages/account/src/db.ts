@@ -11,7 +11,7 @@ import type { Pool } from "pg";
 /**
  * The tables Thinkite adds next to Better Auth's own.
  *
- * `computer` — one row per (account, computer) with remote control on.
+ * `computer` — one row per (account, computer) that its devices can reach.
  * The public key is not unique on its own: the same computer may be
  * listed by several accounts, and only the one signed in on it is let in
  * (the host checks that, not this table). There is no status column: a

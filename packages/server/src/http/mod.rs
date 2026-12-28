@@ -191,7 +191,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/persistent-pty/{item}/connect", get(terminal::connect))
         .route("/api/experimental/server", get(place::hosted))
         .route("/api/experimental/server/{item}", delete(place::end_hosted))
-        .route("/api/experimental/remote", get(remote::status).put(remote::open).delete(remote::close))
+        .route("/api/experimental/remote", get(remote::status))
         .route("/api/experimental/remote/proof", post(remote::prove))
         .route("/api/experimental/circle", get(sharing::view).put(sharing::sign_in).delete(sharing::sign_out))
         .route("/api/experimental/circle/mail", post(sharing::mail_code))

@@ -38,7 +38,7 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in and asks the account once about a device that it does not know, `switch.rs` turns it on and off and compares that with the list of the account, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in and asks the account once about a device that it does not know, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
 | `sharing/` | the account that this computer is in, and the API keys that all its devices share: `login.rs` signs in and out, `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
 | [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that. `circle/phone` is how the phone app calls it, with JSON in and out |
 | `computer.rs` | what other devices call this computer, and what they draw it as |
@@ -85,20 +85,17 @@ credentials to reach other computers with: those take a session, and only phones
 
 ## Other devices
 
-Signing in turns it on, and the user can turn it off (`/api/experimental/remote`). It is on exactly while the account service has this
-computer on the list of those that can be reached. The server looks every half hour, and when the app asks for it.
-
-While it is on, the server listens over iroh, which finds a way between two computers and encrypts it; relays help where there is none, and
-cannot read along. `remote.json` in the data folder holds the key of this
-computer and the account, and only the user may read it.
+Exactly while this computer is in an account, the account's devices can reach it. There is no switch: to end it, the user signs out. The
+server then listens over iroh, which finds a way between two computers and encrypts it; relays help where there is none, and cannot read
+along. `remote.json` in the data folder holds the key of this computer, and only the user may read it.
 
 A device shows a credential that the account service signed: for this device, this computer and this account, and only for some minutes.
 The server checks it without asking the service, and closes every connection of the device when it runs out. Whoever is in can do all that
 the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
 
 The credential is not enough: the server also has to find the device in the list of those that share the keys of the account (below).
-So the account service alone cannot let anybody in. Until another device has let this computer in, it has no such list, and remote
-control stays off. Then it goes on by itself.
+So the account service alone cannot let anybody in. A computer that waits for another device to let it in has no such list, and does not
+listen.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
 

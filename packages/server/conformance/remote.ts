@@ -72,8 +72,8 @@ async function ask(method: string, where: string, body?: object) {
   return response.status === 204 ? undefined : (await response.json() as any)
 }
 const remote = "/api/experimental/remote"
-/** The computer goes into the account, and the switch goes on. */
-const turnOn = async (userID: string) => { user = userID; await ask("PUT", "/api/experimental/circle", { userID, email: `${userID}@example.com` }); return ask("PUT", remote) }
+/** The computer goes into the account. */
+const turnOn = async (userID: string) => { user = userID; await ask("PUT", "/api/experimental/circle", { userID, email: `${userID}@example.com` }); return ask("GET", remote) }
 /** The devices share the keys of the account from here on. */
 async function share(...keys: string[]) {
   boxes[user] = letIn(fs.readFileSync(`${home}/data/thinkite/circle.json`, "utf8"), user, ...keys)
@@ -119,14 +119,13 @@ try {
   await serve()
   const off = await ask("GET", remote)
   host = off.publicKey
-  check("off at first", off.ownerID === null && off.listening === false && Buffer.from(host, "base64url").length === 32, off)
+  check("off at first", off.listening === false && Buffer.from(host, "base64url").length === 32, off)
   check("only the user may read the key", (fs.statSync(file).mode & 0o777) === 0o600)
-  check("needs an account", (await ask("PUT", remote)).kind === "signed_out")
   const proof = await ask("POST", `${remote}/proof`)
   const message = `thinkite-computer-pairing-v1\n${host}\n${proof.issuedAt}`, key = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: host }, format: "jwk" })
   check("signs for the account service", verify(null, Buffer.from(message), key, Buffer.from(proof.signature, "base64url")) && Math.abs(proof.issuedAt - now()) < 5, proof)
   const on = await turnOn("ada"); await door()
-  check("can be turned on", on.ownerID === "ada" && on.listening && on.publicKey === host, on)
+  check("can be reached once it is in an account", on.listening && on.publicKey === host, on)
 
   const phone = await device(), other = await device()
   const unknown = await phone.talk(); check("a device that shares no keys stays out", (await unknown.hear("error")).reason === "not_let_in")
@@ -225,17 +224,16 @@ try {
   check("so does one with a bad new credential", (await third.hear("error")).reason === "malformed" && (await reason(attached)).includes("malformed"))
   check("the others stay", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
 
-  // On and off.
-  await ask("PUT", remote); check("turned on twice changes nothing", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
+  // In and out.
   await turnOn("bob"); await reason(web); await door()
   const mine = await phone.talk(); check("another account takes over", (await mine.hear("error")).reason === "wrong_owner")
   await turnOn("ada"); await door(); const back = await phone.talk(); await back.hear("server_info")
   const stopping = Date.now(); child.kill(); await child.exited; check("the server stops at once", Date.now() - stopping < 3000, Date.now() - stopping); await reason(back.connection)
   await serve(); await door()
-  const again = await ask("GET", remote); check("still on with the next server", again.listening && again.ownerID === "ada" && again.publicKey === host, again)
+  const again = await ask("GET", remote); check("still on with the next server", again.listening && again.publicKey === host, again)
   const last = await phone.talk(); check("and the device comes in", (await last.hear("server_info")) !== undefined)
-  const ended = await ask("DELETE", remote); await reason(last.connection)
-  check("off means out", ended.ownerID === null && !ended.listening && !JSON.parse(fs.readFileSync(file, "utf8")).owner, ended)
+  await ask("DELETE", "/api/experimental/circle"); await reason(last.connection)
+  check("signed out means out", !(await ask("GET", remote)).listening)
   child.kill(); await child.exited; await serve()
   check("and stays off", (await ask("GET", remote)).listening === false && !said.includes("other devices can connect"), said)
 } catch (error) {

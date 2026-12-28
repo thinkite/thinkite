@@ -124,13 +124,6 @@ impl Sharing {
         Ok(())
     }
 
-    pub async fn unlist(&self) -> Result<()> {
-        let _turn = self.turn.lock().await;
-        self.service.unlist(self.device()?, &self.pass()?).await.map_err(trouble)?;
-        self.state.lock().unwrap().is_listed = Some(false);
-        Ok(())
-    }
-
     /// Those that ask to be let in come first, then this computer.
     pub async fn devices(&self) -> Result<Vec<Device>> {
         let mut devices = match self.service.devices(self.device()?, &self.pass()?).await {

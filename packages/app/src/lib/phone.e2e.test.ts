@@ -178,7 +178,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       await addKey(mac, "from the mac");
       await enter(mac, email);
       await share(mac);
-      await mac.remote("PUT");
       await signIn(phone.account, email);
       const code = await codeOf(phone.account);
       expect((await approve(mac, code)).status).toBe(200);
@@ -190,7 +189,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       const email = "joins@example.com";
       const [phone, mac] = await Promise.all([makePhone(), makeHost("mac")]);
       await enter(mac, email);
-      await mac.remote("PUT");
       await signIn(phone.account, email);
       const code = await codeOf(phone.account);
       expect(phone.account.state.get()).toMatchObject({
@@ -206,7 +204,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       expect(phone.account.state.get()).toMatchObject({
         user: { email },
         joining: null,
-        selected: { publicKey: mac.publicKey },
+        computers: [{ publicKey: mac.publicKey }],
       });
       expect(await dial(mac, phone)).toMatchObject({ type: "server_info" });
       // Also after the app was closed, and without a code.
@@ -252,7 +250,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       await enter(other, "elsewhere@example.com");
       await phone.account.checkWaiting();
       await phone.account.letIn(other.publicKey, (await view(other)).code!);
-      await other.remote("PUT");
       const second = await makePhone("second phone");
       await signIn(second.account, "elsewhere@example.com");
       expect((await approve(mac, await codeOf(second.account))).status).toBe(

@@ -99,7 +99,7 @@ enum Task {
     /// Put this computer into your account: it uses the API keys there, and your other devices can reach it. You sign in on
     /// a web page, which also makes new accounts.
     Login,
-    /// Take this computer out of your account, and turn remote control off.
+    /// Take this computer out of your account. Your devices cannot reach it any more.
     Logout,
     /// The devices that share the API keys of your account.
     Devices,
@@ -236,9 +236,7 @@ async fn main() -> Result<()> {
         }
     }
     let router = http::router(Arc::new(app));
-    if let Err(error) = remote.begin(router.clone(), stop.clone()).await {
-        tracing::error!(%error, "remote control does not go on");
-    }
+    remote.begin(router.clone(), stop.clone());
     let serve = axum::serve(listener, router).with_graceful_shutdown(stop.clone().cancelled_owned());
     let late = async {
         stop.cancelled().await;

@@ -19,9 +19,8 @@ const POLL_MS = 4000;
 
 /**
  * `/computers`: signed in, but on no computer. Either the account has none
- * yet, and this says how to add the first (the app goes to it as soon as it
- * appears), or there are several to choose from. Choosing one flips the
- * route gate in `(main)/_layout.tsx`.
+ * yet, and this says how to add the first, or the user chooses one, also if
+ * there is no other. That flips the route gate in `(main)/_layout.tsx`.
  */
 export default function ComputersRoute() {
   const email = useAccount((s) => s.user?.email ?? "");
@@ -65,7 +64,7 @@ export default function ComputersRoute() {
         </Text>
         {notice?.type === "computer_gone" ? (
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
-            {`Remote control is off for ${notice.name}. Switch it on there to use it again.`}
+            {`${notice.name} was signed out of your account. Sign in there to use it again.`}
           </Text>
         ) : empty ? (
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
@@ -114,8 +113,7 @@ export default function ComputersRoute() {
               {email}
             </Step>
             <Text className="text-base text-gray-500 dark:text-gray-400">
-              Your Mac then opens here by itself. If not, switch on “Remote
-              control” there, in Settings, under Account.
+              Your Mac then shows up here.
             </Text>
           </View>
         ) : (

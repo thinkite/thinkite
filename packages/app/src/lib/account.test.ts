@@ -198,15 +198,10 @@ describe("signing in", () => {
     expect(account.state.get().user).toBeNull();
   });
 
-  it("goes straight to the only computer", async () => {
+  it("leaves the choice to the user, even of only one computer", async () => {
     const { account } = await signedIn([MINI]);
-    expect(account.state.get().selected).toEqual(MINI);
-  });
-
-  it("leaves the choice to the user when there are more", async () => {
-    const { account } = await signedIn([MINI, AIR]);
     expect(account.state.get()).toMatchObject({
-      computers: [MINI, AIR],
+      computers: [MINI],
       selected: null,
     });
   });
@@ -287,15 +282,7 @@ describe("signing out", () => {
 });
 
 describe("the list of computers", () => {
-  it("opens the first computer when it appears", async () => {
-    const { service, account } = await signedIn([]);
-    expect(account.state.get().computers).toEqual([]);
-    service.computers = [MINI];
-    await account.refresh();
-    expect(account.state.get().selected).toEqual(MINI);
-  });
-
-  it("says which computer left, and does not jump to the one remaining", async () => {
+  it("says which computer left, until it is back", async () => {
     const { service, account } = await signedIn([MINI, AIR]);
     await account.select(AIR.publicKey);
     service.computers = [MINI];
@@ -306,8 +293,9 @@ describe("the list of computers", () => {
       selected: null,
       notice: { type: "computer_gone", name: "air" },
     });
-    await account.select(MINI.publicKey);
-    expect(account.state.get()).toMatchObject({ selected: MINI, notice: null });
+    service.computers = [MINI, AIR];
+    await account.refresh();
+    expect(account.state.get()).toMatchObject({ selected: null, notice: null });
   });
 
   it("asks whether the service is there without reading the list", async () => {
@@ -321,6 +309,7 @@ describe("the list of computers", () => {
 
   it("follows a computer's new name", async () => {
     const { service, account } = await signedIn([MINI]);
+    await account.select(MINI.publicKey);
     service.computers = [{ ...MINI, name: "studio" }];
     await account.refresh();
     expect(account.state.get().selected?.name).toBe("studio");
@@ -353,6 +342,7 @@ describe("the list of computers", () => {
 
   it("leaves the computer the user removes", async () => {
     const { service, account } = await signedIn([MINI]);
+    await account.select(MINI.publicKey);
     await account.remove(MINI.publicKey);
     expect(service.computers).toEqual([]);
     expect(account.state.get()).toMatchObject({
@@ -391,6 +381,7 @@ describe("credentials", () => {
 
   it("finds out from a refusal that the computer left the list", async () => {
     const { service, account } = await signedIn([MINI]);
+    await account.select(MINI.publicKey);
     service.computers = [];
     await expect(
       account.credential(MINI.publicKey, PHONE),
