@@ -176,15 +176,17 @@ export async function listDevices(
   pool: Pool,
   userId: string,
   currentSessionId: string,
-): Promise<Device[]> {
+): Promise<Array<Device & { publicKey: string | null }>> {
   const { rows } = await pool.query<{
     id: string;
     userAgent: string | null;
     createdAt: Date;
+    publicKey: string | null;
   }>(
-    `select id, "userAgent", "createdAt" from session
-     where "userId" = $1 and "expiresAt" > now()
-     order by "createdAt" desc, id`,
+    `select s.id, s."userAgent", s."createdAt", d.public_key as "publicKey"
+     from session s left join circle_device d on d.session_id = s.id
+     where s."userId" = $1 and s."expiresAt" > now()
+     order by s."createdAt" desc, s.id`,
     [userId],
   );
   return rows.map((row) => ({
@@ -192,6 +194,7 @@ export async function listDevices(
     ...deviceFromUserAgent(row.userAgent),
     createdAt: row.createdAt.toISOString(),
     current: row.id === currentSessionId,
+    publicKey: row.publicKey,
   }));
 }
 

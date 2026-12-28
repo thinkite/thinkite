@@ -22,7 +22,7 @@ import {
   ask,
   enterDevice,
   hearAnswer,
-  refuseAsking,
+  removeFromCircle,
   leaveCircle,
   readCircle,
   requestMessage,
@@ -350,8 +350,8 @@ export function createApp(deps: AppDeps) {
       : Response.json({ error: "outdated" }, { status: 409 });
   });
 
-  app.delete("/v1/circle/ask/:publicKey", async (c) => {
-    await refuseAsking(pool, c.get("userId"), c.req.param("publicKey"));
+  app.delete("/v1/circle/device/:publicKey", async (c) => {
+    await removeFromCircle(pool, c.get("userId"), c.req.param("publicKey"));
     return c.body(null, 204);
   });
 

@@ -67,12 +67,6 @@ pub async fn approve(State(app): super::State, Input(typed): Input<Typed>) -> Re
     Ok(Json(app.sharing.approve(&typed.code, typed.device.as_deref()).await?))
 }
 
-pub async fn refuse(State(app): super::State, Item(device): Item) -> Result<Json<View>> {
-    begin(&app).await?;
-    app.sharing.refuse(&device).await?;
-    view(State(app)).await
-}
-
 pub async fn start_over(State(app): super::State) -> Result<Json<View>> {
     begin(&app).await?;
     app.sharing.start_over().await?;

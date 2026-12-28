@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createAtom } from "@tanstack/store";
-import type { DeviceList } from "@thinkite/protocol";
+import type { Device } from "@thinkite/protocol";
 import { queryClient } from "./query";
 
 // The Thinkite account, as the main process reports it (server/account.ts,
@@ -15,7 +15,34 @@ export interface AccountStatus {
     enabled: boolean;
     listening: boolean;
   };
+  sharing: {
+    /** `waiting`: another device has to let this Mac in. `leftBehind`:
+     *  somebody started over, and this Mac goes on with the keys it has. */
+    state: "waiting" | "in" | "leftBehind";
+    /** For the user to enter on another device. */
+    code: string | null;
+    waiting: Asking[];
+  } | null;
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
+}
+
+/** A device that wants to be let in. */
+export interface Asking {
+  publicKey: string;
+  name: string;
+  /** Another one each time it asks. */
+  request: string;
+}
+
+/** Must match server/account's AccountDevice. */
+export interface AccountDevice {
+  sessionId: string | null;
+  publicKey: string | null;
+  name: string | null;
+  platform: Device["platform"];
+  createdAt: string | null;
+  current: boolean;
+  isIn: boolean | null;
 }
 
 /** Must match server/account's AccountErrorCode. */
@@ -26,6 +53,9 @@ type AccountErrorCode =
   | "too_many_attempts"
   | "rate_limited"
   | "too_many_computers"
+  | "wrong_code"
+  | "not_asking"
+  | "too_many_codes"
   | "signed_out"
   | "unavailable"
   | "unreachable";
@@ -38,14 +68,24 @@ const MESSAGES: Record<AccountErrorCode, string> = {
   rate_limited: "Too many tries. Wait a minute, then try again.",
   too_many_computers:
     "This account already has 20 computers. Turn remote control off on one of them first.",
+  wrong_code: "That code isn't right. Enter the one that the device shows now.",
+  not_asking:
+    "This device isn't waiting any more. Get a new code on it, and enter that one.",
+  too_many_codes: "Too many wrong codes. Try again in 15 minutes.",
   signed_out: "You were signed out. Sign in again.",
   unavailable: "Remote control isn't available right now.",
   unreachable:
     "Couldn't reach the account service. Check your connection and try again.",
 };
 
-/** Whether the sign-in dialog is open. */
-export const signInOpen = createAtom(false);
+/** The sign-in dialog: closed, or where it starts. `join` is the last step,
+ *  which also opens by itself while it is still to do. */
+export const signInOpen = createAtom<false | "email" | "join">(false);
+
+/** The device that the user is asked to let in. */
+export const letInOpen = createAtom<Pick<Asking, "publicKey" | "name"> | null>(
+  null,
+);
 
 export const accountKeys = {
   status: ["account", "status"] as const,
@@ -77,7 +117,7 @@ export function useDevices(enabled: boolean) {
   return useQuery({
     queryKey: accountKeys.devices,
     queryFn: () =>
-      fetch("/api/account/devices").then((res) => answer<DeviceList>(res)),
+      fetch("/api/account/devices").then((res) => answer<AccountDevice[]>(res)),
     enabled,
   });
 }
@@ -115,7 +155,21 @@ export const signOut = () => change("sign-out").then(forgetDevices);
 export const setRemoteControl = (enabled: boolean) =>
   change("remote-control", { enabled });
 
-export const signOutDevice = (id: string) =>
-  change("devices/sign-out", { id }).then(() =>
-    queryClient.invalidateQueries({ queryKey: accountKeys.devices }),
-  );
+const rereadDevices = () =>
+  queryClient.invalidateQueries({ queryKey: accountKeys.devices });
+
+export const removeDevice = ({
+  sessionId,
+  publicKey,
+}: Pick<AccountDevice, "sessionId" | "publicKey">) =>
+  change("devices/remove", { sessionId, publicKey }).then(rereadDevices);
+
+export const letIn = (publicKey: string, code: string) =>
+  change("devices/approve", { publicKey, code }).then(rereadDevices);
+
+/** Look now whether a device wants to be let in. */
+export const checkAccount = () => change("check");
+
+export const newJoinCode = () => change("sharing/code");
+
+export const startOver = () => change("sharing/start-over").then(rereadDevices);

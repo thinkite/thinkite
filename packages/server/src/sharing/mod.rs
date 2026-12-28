@@ -224,7 +224,7 @@ impl Sharing {
             (Some(_), Some(_)) if state.is_left_behind => Standing::LeftBehind,
             (Some(_), Some(_)) => Standing::In,
         };
-        let shown = |one: &Asking| json!({"publicKey": one.public_key, "name": one.name, "kind": one.kind});
+        let shown = |one: &Asking| json!({"publicKey": one.public_key, "name": one.name, "kind": one.kind, "request": one.message});
         Ok(View {
             state: standing,
             account: state.saved.account.clone(),
@@ -511,7 +511,8 @@ impl Sharing {
             let (account, known) = self.taking_part()?;
             let mut secrets = known.open(&account)?;
             if !secrets.has(device) {
-                return Ok(());
+                self.service.turn_out(self.device()?, device).await.map_err(trouble)?;
+                return self.catch_up().await;
             }
             secrets.members.retain(|member| member.public_key != device);
             if self.renew(&account, known.epoch, known.version, &secrets, vec![device.to_owned()], 0).await? {

@@ -21,6 +21,10 @@ import {
   createRemoteControl,
   type RemoteControl,
 } from "../../../desktop/server/thinkite/remote-control.ts";
+import {
+  createSharing,
+  type Sharing,
+} from "../../../desktop/server/thinkite/sharing.ts";
 
 /** The server's program, as in development. */
 export const SERVER = process.env.THINKITE_SERVER;
@@ -28,6 +32,7 @@ export const SERVER = process.env.THINKITE_SERVER;
 export interface TestComputer {
   publicKey: string;
   remoteControl: RemoteControl;
+  sharing: Sharing;
   /** Where devices reach it, once remote control is on. */
   address(): EndpointAddr;
   /** A command of the program there, such as `login`. */
@@ -91,16 +96,18 @@ export async function startComputer(
     child.once("error", reject);
     child.once("exit", () => reject(new Error(`the server ended: ${said}`)));
   });
-  const remoteControl = createRemoteControl(async () => ({
+  const resolve = async () => ({
     baseUrl,
     username: "opencode",
     password,
     version: "",
-  }));
+  });
+  const remoteControl = createRemoteControl(resolve);
   const { publicKey } = await remoteControl.status();
   return {
     publicKey,
     remoteControl,
+    sharing: createSharing(resolve),
     address() {
       const port = [
         ...said.matchAll(/can connect sockets=\[0\.0\.0\.0:(\d+)/g),

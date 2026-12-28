@@ -293,7 +293,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const unsure = await finish(a.run("approve", real.url, code));
       expect(unsure.code).not.toBe(0);
       expect(unsure.said).toMatch(/1 {2}\S+\n {2}2 {2}/);
-      await a.ask("DELETE", `${CIRCLE}/waiting/${thief.publicKey}`);
+      await a.ask("DELETE", `${CIRCLE}/member/${thief.publicKey}`);
       expect((await view(a)).waiting).toHaveLength(1);
       await sync(thief);
       expect((await view(thief)).state).toBe("signedOut");
@@ -456,6 +456,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       await sync(a);
       expect((await approve(a, code!, b.publicKey)).status).toBe(200);
       expect((await view(b)).state).toBe("in");
+      // Nobody is asked about those that needed no code in the end.
+      await sync(b);
+      expect((await view(b)).waiting).toEqual([]);
     });
 
     it.for([["publicKey"], ["address"]] as const)(

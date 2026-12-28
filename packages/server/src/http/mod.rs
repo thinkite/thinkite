@@ -200,7 +200,6 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/circle/sync", post(sharing::sync))
         .route("/api/experimental/circle/approve", post(sharing::approve))
         .route("/api/experimental/circle/start-over", post(sharing::start_over))
-        .route("/api/experimental/circle/waiting/{item}", delete(sharing::refuse))
         .route("/api/experimental/circle/member/{item}", delete(sharing::remove))
         .route("/api/shell", get(place::shells).post(place::start_shell))
         .route("/api/shell/{item}", get(place::shell).delete(place::remove_shell))

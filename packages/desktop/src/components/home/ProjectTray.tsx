@@ -4,8 +4,8 @@ import {
   CopyIcon,
   FolderIcon,
   FolderOpenIcon,
+  FolderXIcon,
   GitBranchIcon,
-  MessageCircleIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { ComposerTray } from "@/components/chat/ComposerTray";
@@ -66,11 +66,7 @@ function ProjectPicker({
           title={value ?? undefined}
           render={<Button variant="ghost" size="sm" className={onTray} />}
         >
-          {value !== null && value === home ? (
-            <MessageCircleIcon />
-          ) : (
-            <FolderIcon />
-          )}
+          {value !== null && value === home ? <FolderXIcon /> : <FolderIcon />}
           <span className="max-w-60 truncate">
             {value === null
               ? "Choose project"
@@ -118,7 +114,7 @@ function ProjectPicker({
             <div className="shrink-0 border-t p-1">
               {home !== null && (
                 <DropdownMenuItem onClick={() => onChange(home)}>
-                  <MessageCircleIcon /> {NO_PROJECT}
+                  <FolderXIcon /> {NO_PROJECT}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem

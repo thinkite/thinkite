@@ -217,10 +217,9 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       ReturnType<typeof makeDevice>,
     ];
     const refuse = (by: typeof a) =>
-      by.call("DELETE", `/v1/circle/ask/${thief.publicKey}`);
-    // Not while it does not ask, and not from another account.
-    await refuse(a);
+      by.call("DELETE", `/v1/circle/device/${thief.publicKey}`);
     expect((await thief.ask()).status).toBe(200);
+    // Not from another account.
     await refuse(others[0]!);
     expect((await a.read()).waiting).toHaveLength(1);
     expect((await refuse(a)).status).toBe(204);

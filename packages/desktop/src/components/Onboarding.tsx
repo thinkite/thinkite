@@ -14,6 +14,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { signInOpen, useAccount } from "@/lib/account";
 import { updatePrefs } from "@/lib/prefs";
 import { addableOf, nameOf } from "@/lib/providers";
 import {
@@ -23,7 +24,19 @@ import {
   type Step,
 } from "./settings/ProviderDialog";
 import { ProviderIcon } from "./settings/ProviderIcon";
+import { SignInDialog } from "./settings/SignInDialog";
 import { ThinkiteMark } from "./ThinkiteMark";
+
+/** Whoever uses Thinkite elsewhere has their keys in the account. */
+function OtherDevice() {
+  // Signed in, and there are no keys in the account either.
+  if (useAccount()?.user) return null;
+  return (
+    <Button variant="outline" onClick={() => signInOpen.set("email")}>
+      Use the API keys of my account
+    </Button>
+  );
+}
 
 /** In place of the app the first time it opens without a model to work with:
  *  connect a provider, or look around first. Later the composer asks. */
@@ -65,13 +78,17 @@ export function Onboarding() {
           {addableOf(data ?? []).map((i) => choice(i.id, nameOf(i), i))}
           {choice("custom", CUSTOM_NAME, "custom")}
         </ItemGroup>
-        <Button
-          variant="ghost"
-          onClick={() => updatePrefs((p) => ({ ...p, welcomed: true }))}
-        >
-          Skip for now
-        </Button>
+        <div className="flex flex-col items-center gap-2">
+          <OtherDevice />
+          <Button
+            variant="ghost"
+            onClick={() => updatePrefs((p) => ({ ...p, welcomed: true }))}
+          >
+            Skip for now
+          </Button>
+        </div>
       </div>
+      <SignInDialog />
       <ProviderDialog start={step} onClose={() => setStep(null)} />
     </main>
   );

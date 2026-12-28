@@ -1,6 +1,5 @@
-import type { Device } from "@thinkite/protocol";
 import { SmartphoneIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,11 +13,14 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import {
+  type AccountDevice,
   type AccountStatus,
+  checkAccount,
+  letInOpen,
+  removeDevice,
   setRemoteControl,
   signInOpen,
   signOut,
-  signOutDevice,
   useAccount,
   useDevices,
 } from "@/lib/account";
@@ -35,11 +37,11 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
         <EmptyDescription>
           {notice === "signed_out_elsewhere"
             ? "This Mac was signed out from another device, or the sign-in expired. Sign in again to use it from your phone."
-            : "Sign in here and in Thinkite on your phone to start tasks and follow them anywhere. Everything else works without an account."}
+            : "Sign in here and in Thinkite on your phone to start tasks and follow them anywhere. Your devices then also use the same API keys. Everything else works without an account."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button onClick={() => signInOpen.set(true)}>Sign in</Button>
+        <Button onClick={() => signInOpen.set("email")}>Sign in</Button>
       </EmptyContent>
     </Empty>
   );
@@ -84,50 +86,89 @@ function RemoteControl({ account }: { account: AccountStatus }) {
   );
 }
 
-const dayOf = (device: Device) =>
-  new Date(device.createdAt).toLocaleDateString("en-US", {
+/** Rare, but this Mac no longer hears of new keys then. */
+function LeftBehind() {
+  return (
+    <Row
+      title="API keys"
+      description="Another device started over. This Mac keeps the keys it has until you enter its code there"
+    >
+      <Button size="sm" onClick={() => signInOpen.set("join")}>
+        Show code
+      </Button>
+    </Row>
+  );
+}
+
+const dayOf = (date: string) =>
+  new Date(date).toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
 
-function DeviceRow({ device }: { device: Device }) {
+function DeviceRow({
+  device,
+  isAsking,
+}: {
+  device: AccountDevice;
+  isAsking: boolean;
+}) {
   const [error, setError] = useState<string | null>(null);
   const name = device.name ?? "Unknown device";
-  const signedIn = `Signed in ${dayOf(device)}`;
+  const added = device.createdAt
+    ? `${device.sessionId ? "Signed in" : "Added"} ${dayOf(device.createdAt)}`
+    : // It keeps its place for when it comes back.
+      "Signed out";
+  const details = isAsking
+    ? "Wants to join your account"
+    : [
+        device.current ? "This Mac" : device.platform,
+        added,
+        device.isIn === false && "Doesn't have your API keys",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+  const { publicKey } = device;
   return (
     <Row
       title={name}
-      description={
-        device.platform ? `${device.platform} · ${signedIn}` : signedIn
-      }
+      description={details}
       footer={error !== null && <ErrorLine message={error} />}
     >
+      {isAsking && publicKey && (
+        <Button size="sm" onClick={() => letInOpen.set({ publicKey, name })}>
+          Enter code
+        </Button>
+      )}
       {/* This Mac signs out above. */}
-      {!device.current && (
+      {!device.current && !isAsking && (
         <ConfirmButton
           variant="outline"
-          aria-label={`Revoke ${name}, signed in ${dayOf(device)}`}
+          aria-label={`Remove ${name}`}
           confirm={{
-            title: `Revoke ${name}?`,
-            // What it holds is good for ten minutes, and checked without
-            // the service.
-            description: `The one signed in ${dayOf(device)} is signed out of your account and needs a new code to sign in again. If it is connected to one of your computers now, that can last up to 10 more minutes.`,
-            action: "Revoke",
+            title: "Remove this device?",
+            description: device.isIn
+              ? `${name} is signed out and gets no more API keys. It may have kept those it had, so if somebody else has it now, replace them at your providers.`
+              : `${name} is signed out of your account and needs a new code to sign in again.`,
+            action: "Remove",
             onConfirm: () => {
               setError(null);
-              signOutDevice(device.id).catch((err: unknown) =>
+              removeDevice(device).catch((err: unknown) =>
                 setError(messageOf(err)),
               );
             },
           }}
         >
-          Revoke
+          Remove
         </ConfirmButton>
       )}
     </Row>
   );
 }
+
+/** How often to look for devices while the user has the list in front. */
+const CHECK_MS = 5_000;
 
 function SignedIn({
   account,
@@ -136,7 +177,22 @@ function SignedIn({
   account: AccountStatus;
   email: string;
 }) {
-  const { data, error } = useDevices(true);
+  const { data, error, refetch } = useDevices(true);
+  const waiting = account.sharing?.waiting ?? [];
+  const isAsking = (device: AccountDevice) =>
+    waiting.some((one) => one.publicKey === device.publicKey);
+  useEffect(() => {
+    const timer = setInterval(
+      () => void checkAccount().catch(() => {}),
+      CHECK_MS,
+    );
+    return () => clearInterval(timer);
+  }, []);
+  // Who is on the list has changed.
+  const asking = waiting.map((one) => one.publicKey).join();
+  useEffect(() => {
+    void refetch();
+  }, [asking, account.sharing?.state, refetch]);
   const [isLeaving, setLeaving] = useState(false);
   return (
     <>
@@ -156,11 +212,16 @@ function SignedIn({
           </Button>
         </Row>
         <RemoteControl account={account} />
+        {account.sharing?.state === "leftBehind" && <LeftBehind />}
       </Section>
       <Section title="Devices">
         {data ? (
-          data.devices.map((device) => (
-            <DeviceRow key={device.id} device={device} />
+          data.map((device) => (
+            <DeviceRow
+              key={device.publicKey ?? device.sessionId}
+              device={device}
+              isAsking={isAsking(device)}
+            />
           ))
         ) : (
           <Note>{error ? error.message : "Loading…"}</Note>

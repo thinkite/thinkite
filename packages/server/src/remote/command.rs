@@ -179,6 +179,9 @@ async fn wait_for_code(server: &Server, name: &str, code: &str) -> Result<()> {
             println!("\n{name} now uses the API keys of your account.");
             return Ok(());
         }
+        if now.state == "signedOut" {
+            bail!("another device signed this computer out");
+        }
         if now.code.is_none() {
             bail!("the code is void: it was not entered in time, or wrongly. `thinkite devices` shows a new one");
         }
@@ -254,7 +257,7 @@ pub async fn approve(server: &Server, code: &str) -> Result<()> {
     let body = json!({"code": code, "publicKey": device.public_key});
     let member = server.ask(Method::POST, &[&CIRCLE[..], &["approve"]].concat(), Some(body)).await?;
     let member: Device = serde_json::from_value(member)?;
-    println!("{} now has the API keys of your account, and may control your computers.", member.name);
+    println!("{} now has the API keys of your account.", member.name);
     Ok(())
 }
 

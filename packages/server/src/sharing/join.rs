@@ -133,12 +133,6 @@ impl Sharing {
         Ok(true)
     }
 
-    /// The user does not know a device that asks. It is signed out.
-    pub async fn refuse(&self, device: &str) -> Result<()> {
-        self.service.refuse(self.device()?, device).await.map_err(trouble)?;
-        self.sync().await
-    }
-
     /// Hands the key to the device that shows this code.
     pub async fn approve(&self, typed: &str, device: Option<&str>) -> Result<Member> {
         let digits: String = typed.chars().filter(char::is_ascii_digit).collect();

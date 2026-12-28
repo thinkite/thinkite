@@ -215,6 +215,11 @@ export async function writeCircle(
             [next.userId, next.epoch, next.version, next.box],
           );
     if (rowCount !== 1) return false;
+    // One that started over does not need to be let in any more.
+    await client.query(
+      "update circle_device set message = null, answer = null where public_key = $1",
+      [next.from],
+    );
     if (rows[0]?.epoch !== next.epoch) {
       await client.query(
         "update circle_device set letter = null, letter_from = null where user_id = $1",
@@ -259,21 +264,14 @@ export async function ask(
   return rowCount === 1;
 }
 
-/** Somebody of the account says that a device that asks is not theirs. */
-export async function refuseAsking(
+/** For a device that has no key of the box. One that has needs a new box
+ *  as well (`writeCircle`). */
+export async function removeFromCircle(
   pool: Pool,
   userId: string,
   publicKey: string,
 ): Promise<void> {
-  await transaction(pool, async (client) => {
-    const { rowCount } = await client.query(
-      `select 1 from circle_device
-       where public_key = $1 and user_id = $2 and message is not null
-         and answer is null for update`,
-      [publicKey, userId],
-    );
-    if (rowCount === 1) await turnOut(client, userId, publicKey);
-  });
+  await transaction(pool, (client) => turnOut(client, userId, publicKey));
 }
 
 /** Whether the device still asks with this message. It gets one answer for

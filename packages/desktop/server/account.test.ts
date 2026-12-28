@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { type Account, type AccountOptions, createAccount } from "./account.ts";
+import type { Sharing, SharingView } from "./thinkite/sharing.ts";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {
@@ -50,7 +51,8 @@ function makeService() {
         return Response.json({
           computers: [...service.computers].map((publicKey) => ({ publicKey })),
         });
-      if (init.method === "PUT") service.computers.add(KEY);
+      if (init.method === "PUT" && input.pathname.startsWith("/v1/computers/"))
+        service.computers.add(KEY);
       if (init.method === "DELETE") service.computers.delete(KEY);
       return Response.json({});
     }) as unknown as typeof fetch,
@@ -82,6 +84,36 @@ function makeHost() {
   };
 }
 
+/** Takes part for the account it is told, and is let in at once. */
+function makeSharing() {
+  let accountID: string | null = null;
+  const view = async (): Promise<SharingView> => ({
+    state: accountID === null ? "signedOut" : "in",
+    accountID,
+    publicKey: KEY,
+    address: "",
+    code: null,
+    members: [],
+    waiting: [],
+  });
+  return {
+    view,
+    sync: view,
+    newCode: view,
+    remove: view,
+    startOver: view,
+    approve: async () => ({}),
+    signIn: async (id: string) => {
+      accountID = id;
+      return view();
+    },
+    signOut: async () => {
+      accountID = null;
+      return view();
+    },
+  } satisfies Sharing;
+}
+
 function makeHome() {
   const home = mkdtempSync(join(tmpdir(), "desktop-account-"));
   cleanups.push(() => rmSync(home, { recursive: true, force: true }));
@@ -93,6 +125,7 @@ function make(over: Partial<AccountOptions> = {}): Account {
     home: makeHome(),
     serviceUrl: "http://service.test",
     host: makeHost(),
+    sharing: makeSharing(),
     vault: {
       seal: async (text) => Buffer.from(text).toString("base64"),
       open: async (sealed) => Buffer.from(sealed, "base64").toString(),
@@ -161,6 +194,41 @@ describe("the stored sign-in", () => {
     await account.signOut();
     expect((await account.status()).user).toBeNull();
     expect(existsSync(join(home, "account.json"))).toBe(false);
+  });
+});
+
+describe("the shared keys", () => {
+  it("follow the sign-in, also one from before there were any", async () => {
+    const service = makeService();
+    const home = makeHome();
+    const sharing = makeSharing();
+    const account = make({ home, sharing, fetch: service.fetch });
+    await account.signIn("a@x.test", "123456");
+    expect((await sharing.view()).accountID).toBe("id-a@x.test");
+
+    const upgraded = makeSharing();
+    const next = make({ home, sharing: upgraded, fetch: service.fetch });
+    await next.start();
+    expect((await upgraded.view()).accountID).toBe("id-a@x.test");
+
+    service.online = false;
+    await next.signOut();
+    expect((await upgraded.view()).accountID).toBeNull();
+  });
+
+  it("are gone once this Mac was signed out elsewhere", async () => {
+    const service = makeService();
+    const sharing = makeSharing();
+    const account = make({ sharing, fetch: service.fetch });
+    await account.signIn("a@x.test", "123456");
+    service.sessions.clear();
+    await account.sync();
+    expect(await account.status()).toMatchObject({
+      user: null,
+      sharing: null,
+      notice: "signed_out_elsewhere",
+    });
+    expect((await sharing.view()).accountID).toBeNull();
   });
 });
 

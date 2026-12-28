@@ -12,6 +12,7 @@ import {
   type ResolveServer,
   stopServer,
 } from "./service.ts";
+import { createSharing, type Sharing } from "./sharing.ts";
 
 export interface ServerLinkOptions {
   /** Override THINKITE_HOME. */
@@ -34,6 +35,8 @@ export type {
   RemoteControlStatus,
 } from "./remote-control.ts";
 
+export { type Asking, type Sharing, SharingError } from "./sharing.ts";
+
 export interface ServerLink {
   /** Leaves the server running. */
   stop(): void;
@@ -48,6 +51,8 @@ export interface ServerLink {
   server: ResolveServer;
   /** Whether signed-in devices can reach this computer, and whose. */
   remoteControl: RemoteControl;
+  /** The API keys that all devices of the account use. */
+  sharing: Sharing;
 }
 
 /**
@@ -126,6 +131,7 @@ export function connectServer(options: ServerLinkOptions = {}): ServerLink {
   return {
     server,
     remoteControl: createRemoteControl(server),
+    sharing: createSharing(server),
     stop,
     async stopWithServer() {
       stop();

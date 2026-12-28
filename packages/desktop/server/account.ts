@@ -17,6 +17,10 @@
 //     again turns remote control back on if it still is;
 //   - removed from the list elsewhere (a phone), it stops listening, and
 //     only the switch here puts it back.
+//
+// The devices of an account also share their API keys. This computer takes
+// part as long as somebody is signed in; until another device lets it in, it
+// uses its own keys. The server does that (thinkite/sharing.ts).
 
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -25,11 +29,17 @@ import {
   type AccountApiError,
   type ComputerKind,
   type ComputerList,
-  type DeviceList,
+  type Device,
   type RegisterComputerRequest,
   thinkiteUserAgent,
 } from "@thinkite/protocol";
 import type { RemoteControl } from "./thinkite/remote-control.ts";
+import {
+  type Asking,
+  type Sharing,
+  SharingError,
+  type SharingView,
+} from "./thinkite/sharing.ts";
 
 /** What can go wrong, for the window to put into words. */
 export type AccountErrorCode =
@@ -39,6 +49,12 @@ export type AccountErrorCode =
   | "too_many_attempts"
   | "rate_limited"
   | "too_many_computers"
+  /** Not the code that the other device shows. */
+  | "wrong_code"
+  /** The other device stopped waiting: its code is only good for minutes. */
+  | "not_asking"
+  /** Too many codes for one device. */
+  | "too_many_codes"
   /** The session ended: signed out from another device, or expired. */
   | "signed_out"
   /** The server on this computer did not answer. */
@@ -55,6 +71,8 @@ export class AccountError extends Error {
 }
 
 export interface AccountStatus {
+  /** Null also while another device has to let this computer in: only then
+   *  is the user done signing in. */
   user: { email: string } | null;
   remoteControl: {
     /** Whether the server answers, which it does unless it won't start. */
@@ -63,8 +81,33 @@ export interface AccountStatus {
     /** False while enabled: the listener did not start. */
     listening: boolean;
   };
+  /** Null while this computer takes no part, or cannot say. */
+  sharing: {
+    state: Exclude<SharingView["state"], "signedOut">;
+    /** What the user enters on another device to let this one in. */
+    code: string | null;
+    /** Devices that want to be let in. */
+    waiting: Asking[];
+  } | null;
   /** Something ended without the user doing it here; null once they act. */
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
+}
+
+/** A place where the account is: a sign-in, a computer that `thinkite login`
+ *  put in, or both. */
+export interface AccountDevice {
+  /** Ends its sign-in, if it has one. */
+  sessionId: string | null;
+  /** Null for apps that are too old to share keys. */
+  publicKey: string | null;
+  name: string | null;
+  platform: Device["platform"];
+  /** When it signed in; null if nobody can say. */
+  createdAt: string | null;
+  current: boolean;
+  /** Whether it has the keys of the account; null if this computer does not
+   *  know, because it does not have them either. */
+  isIn: boolean | null;
 }
 
 /** Seals the session token for the disk (Electron's safeStorage). */
@@ -80,6 +123,7 @@ export interface AccountOptions {
   serviceUrl: string;
   /** Remote control on this computer. */
   host: RemoteControl;
+  sharing: Sharing;
   vault: Vault;
   appVersion: string;
   computerName: () => Promise<string>;
@@ -146,6 +190,29 @@ export function createAccount(options: AccountOptions) {
     disable: () => onHost(options.host.disable()),
     signRegistration: (userId: string) =>
       onHost(options.host.signRegistration(userId)),
+  };
+
+  /** What can go wrong with a code is for the user; the rest is not. */
+  const onSharing = async <T>(ask: Promise<T>): Promise<T> => {
+    try {
+      return await ask;
+    } catch (err) {
+      const kind = err instanceof SharingError ? err.kind : null;
+      log(`shared keys: ${err}`);
+      switch (kind) {
+        case "wrong_code":
+        case "not_asking":
+          throw new AccountError(kind);
+        case "malformed_code":
+          throw new AccountError("wrong_code");
+        case "too_many_attempts":
+          throw new AccountError("too_many_codes");
+        case "signed_out":
+          throw new AccountError("signed_out");
+        default:
+          throw new AccountError("unreachable");
+      }
+    }
   };
 
   // ---- the file
@@ -264,6 +331,7 @@ export function createAccount(options: AccountOptions) {
         save();
         // If this fails, `start()` does it.
         await host.disable().catch(() => undefined);
+        await options.sharing.signOut().catch(() => undefined);
       }
       throw new AccountError("signed_out");
     }
@@ -293,6 +361,26 @@ export function createAccount(options: AccountOptions) {
     save();
   };
 
+  // ---- the shared API keys
+
+  /** Take part for the account that is signed in. */
+  const share = async (signal?: AbortSignal) => {
+    if (session === null) return;
+    const { userId } = session;
+    const { accountID, publicKey, address } = await options.sharing.view();
+    if (accountID === userId) return;
+    const name = (await options.computerName()).slice(0, 100);
+    const kind = await options.computerKind();
+    const proof = await host.signRegistration(userId);
+    await callSignedIn(`/v1/devices/${publicKey}`, {
+      method: "PUT",
+      body: { address, name, kind, ...proof },
+      signal,
+    });
+    if (signal?.aborted) return;
+    await options.sharing.signIn(userId, name, kind);
+  };
+
   /** Bring this computer in line with the account's list (see the top). */
   const reconcile = async (signal?: AbortSignal) => {
     if (session === null) return;
@@ -320,6 +408,7 @@ export function createAccount(options: AccountOptions) {
       backgroundCheck = abort;
       try {
         await reconcile(abort.signal);
+        await share(abort.signal);
       } catch (err) {
         if (!abort.signal.aborted) log(`check failed: ${err}`);
       } finally {
@@ -331,6 +420,9 @@ export function createAccount(options: AccountOptions) {
     const ended = session;
     // Locally first: nobody gets in from here on, whatever the network does.
     await host.disable();
+    // The keys of the account are gone from here, and those of this computer
+    // count again.
+    await options.sharing.signOut().catch((err) => log(`shared keys: ${err}`));
     if (ended === null) return;
     if (unlist.has(ended.userId)) {
       await removeFromList().catch(() => undefined);
@@ -365,6 +457,9 @@ export function createAccount(options: AccountOptions) {
           const { ownerID } = await host.status();
           if (ownerID !== null && ownerID !== session?.userId)
             await host.disable();
+          const { accountID } = await options.sharing.view();
+          if (accountID !== null && accountID !== session?.userId)
+            await options.sharing.signOut();
         } catch (err) {
           log(`remote control: ${err}`);
         }
@@ -382,15 +477,37 @@ export function createAccount(options: AccountOptions) {
     /** Check the account's list now rather than at the next interval. */
     sync,
 
+    /** Look now whether a device wants to be let in, and for new keys. */
+    async check(): Promise<void> {
+      if (session === null) return;
+      const seen = await options.sharing.sync().catch(() => null);
+      // Not taking part: perhaps this computer was removed elsewhere.
+      if (seen?.state === "signedOut") await sync();
+    },
+
     async status(): Promise<AccountStatus> {
-      const remote = await host.status().catch(() => null);
+      const [remote, shared] = await Promise.all([
+        host.status().catch(() => null),
+        session && options.sharing.view().catch(() => null),
+      ]);
       return {
-        user: session && { email: session.email },
+        user:
+          session && shared?.state !== "waiting"
+            ? { email: session.email }
+            : null,
         remoteControl: {
           available: remote !== null,
           enabled: remote !== null && remote.ownerID !== null,
           listening: remote !== null && remote.listening,
         },
+        sharing:
+          shared === null || shared.state === "signedOut"
+            ? null
+            : {
+                state: shared.state,
+                code: shared.code,
+                waiting: shared.waiting,
+              },
         notice,
       };
     },
@@ -429,6 +546,7 @@ export function createAccount(options: AccountOptions) {
         // Remote control comes back if this computer is still listed; the
         // next check tries again if this one fails.
         await reconcile().catch((err) => log(`check failed: ${err}`));
+        await share().catch((err) => log(`shared keys: ${err}`));
       }),
 
     signOut: () =>
@@ -467,16 +585,92 @@ export function createAccount(options: AccountOptions) {
         await host.enable(userId);
       }),
 
-    async devices(): Promise<DeviceList> {
-      const res = await callSignedIn("/v1/devices");
-      return (await res.json()) as DeviceList;
+    /** Those that want to be let in first, then this computer. */
+    async devices(): Promise<AccountDevice[]> {
+      const read = async <T>(path: string) =>
+        (await (await callSignedIn(path)).json()) as T;
+      const [{ devices: signIns }, { computers }, shared] = await Promise.all([
+        read<{ devices: Array<Device & { publicKey?: string | null }> }>(
+          "/v1/devices",
+        ),
+        read<ComputerList>("/v1/computers"),
+        options.sharing.view().catch(() => null),
+      ]);
+      const knows = shared?.state === "in";
+      const members = shared?.members ?? [];
+      const isIn = (publicKey: string | null) =>
+        knows ? members.some((one) => one.publicKey === publicKey) : null;
+      const list: AccountDevice[] = signIns.map(
+        ({ id, publicKey = null, name, platform, createdAt, current }) => ({
+          sessionId: id,
+          publicKey,
+          name,
+          platform,
+          createdAt,
+          current,
+          isIn: isIn(publicKey),
+        }),
+      );
+      // Computers without a screen have no sign-in.
+      const others = [
+        ...computers,
+        ...members.map((one) => ({ ...one, createdAt: null })),
+        ...(shared?.waiting ?? []).map((one) => ({ ...one, createdAt: null })),
+      ];
+      for (const { publicKey, name, createdAt } of others) {
+        if (list.some((one) => one.publicKey === publicKey)) continue;
+        list.push({
+          sessionId: null,
+          publicKey,
+          name,
+          platform: null,
+          createdAt,
+          current: publicKey === shared?.publicKey,
+          isIn: isIn(publicKey),
+        });
+      }
+      const asks = (one: AccountDevice) =>
+        shared?.waiting.some((asking) => asking.publicKey === one.publicKey);
+      const place = (one: AccountDevice) =>
+        asks(one) ? 0 : one.current ? 1 : 2;
+      return list.sort((a, b) => place(a) - place(b));
     },
 
-    /** Sign another device out of the account. */
-    async signOutDevice(id: string): Promise<void> {
-      await callSignedIn(`/v1/devices/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+    /** Take another device out of the account. */
+    async removeDevice(device: {
+      sessionId: string | null;
+      publicKey: string | null;
+    }): Promise<void> {
+      const { sessionId, publicKey } = device;
+      const shared = await options.sharing.view().catch(() => null);
+      // The others need a new key then, which only one that is in can make.
+      if (publicKey && shared?.state === "in") {
+        await onSharing(options.sharing.remove(publicKey));
+        return;
+      }
+      if (sessionId)
+        await callSignedIn(`/v1/devices/${encodeURIComponent(sessionId)}`, {
+          method: "DELETE",
+        });
+      if (publicKey)
+        await callSignedIn(`/v1/computers/${encodeURIComponent(publicKey)}`, {
+          method: "DELETE",
+        });
+    },
+
+    /** Let a device in, with the code that it shows. */
+    async approve(publicKey: string, code: string): Promise<void> {
+      await onSharing(options.sharing.approve(publicKey, code));
+    },
+
+    /** Another code for this computer. */
+    async newCode(): Promise<void> {
+      await onSharing(options.sharing.newCode());
+    },
+
+    /** When no device is left that could let this one in. */
+    async startOver(): Promise<void> {
+      await onSharing(options.sharing.startOver());
     },
   };
 }
@@ -558,8 +752,29 @@ export async function handleAccountRoute(
       await account.setRemoteControl((await readJson(req)).enabled === true);
       return account.status();
     },
-    "POST /api/account/devices/sign-out": async () => {
-      await account.signOutDevice(text((await readJson(req)).id));
+    "POST /api/account/check": async () => {
+      await account.check();
+      return account.status();
+    },
+    "POST /api/account/devices/remove": async () => {
+      const body = await readJson(req);
+      await account.removeDevice({
+        sessionId: text(body.sessionId) || null,
+        publicKey: text(body.publicKey) || null,
+      });
+      return account.status();
+    },
+    "POST /api/account/devices/approve": async () => {
+      const body = await readJson(req);
+      await account.approve(text(body.publicKey), text(body.code));
+      return account.status();
+    },
+    "POST /api/account/sharing/code": async () => {
+      await account.newCode();
+      return account.status();
+    },
+    "POST /api/account/sharing/start-over": async () => {
+      await account.startOver();
       return account.status();
     },
   };

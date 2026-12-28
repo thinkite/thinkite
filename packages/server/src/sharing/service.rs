@@ -154,8 +154,9 @@ impl Service {
         Ok(told["answer"].as_str().map(str::to_owned))
     }
 
-    pub async fn refuse(&self, device: &SecretKey, asking: &str) -> Result<(), Trouble> {
-        self.call(device, Method::DELETE, &format!("/v1/circle/ask/{asking}"), None).await
+    /// Signs out a device that does not have the key.
+    pub async fn turn_out(&self, device: &SecretKey, other: &str) -> Result<(), Trouble> {
+        self.call(device, Method::DELETE, &format!("/v1/circle/device/{other}"), None).await
     }
 
     pub async fn answer(&self, device: &SecretKey, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {

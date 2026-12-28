@@ -89,6 +89,51 @@ export function EmailForm({
   );
 }
 
+export function SixDigits({
+  value,
+  isBusy,
+  isInvalid,
+  onChange,
+  onComplete,
+}: {
+  value: string;
+  isBusy: boolean;
+  isInvalid: boolean;
+  onChange: (next: string) => void;
+  onComplete: (code: string) => void;
+}) {
+  return (
+    <InputOTP
+      // A new one takes the focus once it can be typed in again.
+      key={String(isBusy)}
+      autoFocus
+      aria-label="Code"
+      maxLength={CODE_LENGTH}
+      // Else it is made wider for a password manager's icon, and
+      // sticks out of the dialog.
+      pushPasswordManagerStrategy="none"
+      // A pasted code may bring spaces along.
+      pasteTransformer={(text) => text.replace(/\D/g, "")}
+      pattern="^\d*$"
+      disabled={isBusy}
+      value={value}
+      onChange={onChange}
+      onComplete={onComplete}
+    >
+      <InputOTPGroup className="w-full">
+        {Array.from({ length: CODE_LENGTH }, (_, i) => (
+          <InputOTPSlot
+            key={i}
+            index={i}
+            aria-invalid={isInvalid}
+            className="flex-1"
+          />
+        ))}
+      </InputOTPGroup>
+    </InputOTP>
+  );
+}
+
 export function CodeForm({
   send,
   signIn,
@@ -116,19 +161,9 @@ export function CodeForm({
   return (
     <FieldGroup>
       <Field data-invalid={error !== null}>
-        <InputOTP
-          // A new one takes the focus once it can be typed in again.
-          key={String(check.isBusy)}
-          autoFocus
-          aria-label="Code"
-          maxLength={CODE_LENGTH}
-          // Else it is made wider for a password manager's icon, and
-          // sticks out of the dialog.
-          pushPasswordManagerStrategy="none"
-          // A pasted code may bring spaces along.
-          pasteTransformer={(text) => text.replace(/\D/g, "")}
-          pattern="^\d*$"
-          disabled={check.isBusy}
+        <SixDigits
+          isBusy={check.isBusy}
+          isInvalid={error !== null}
           value={code}
           onChange={(next) => {
             setCode(next);
@@ -136,18 +171,7 @@ export function CodeForm({
             again.clear();
           }}
           onComplete={verify}
-        >
-          <InputOTPGroup className="w-full">
-            {Array.from({ length: CODE_LENGTH }, (_, i) => (
-              <InputOTPSlot
-                key={i}
-                index={i}
-                aria-invalid={error !== null}
-                className="flex-1"
-              />
-            ))}
-          </InputOTPGroup>
-        </InputOTP>
+        />
         <FieldError>{error}</FieldError>
       </Field>
       <Field>

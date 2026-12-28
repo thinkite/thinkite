@@ -1,7 +1,8 @@
 import { useSelector } from "@tanstack/react-store";
 import { ArrowLeftIcon } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { CodeForm, EmailForm } from "@/components/SignInForms";
+import { useEffect, type ReactNode, useState } from "react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { CodeForm, EmailForm, useRequest } from "@/components/SignInForms";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,12 +11,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldError, FieldGroup } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import {
   type AccountStatus,
   accountKeys,
+  checkAccount,
+  newJoinCode,
   sendCode,
   signIn,
   signInOpen,
+  signOut,
+  startOver,
+  useAccount,
 } from "@/lib/account";
 import { openSettings } from "@/lib/prefs";
 import { queryClient } from "@/lib/query";
@@ -47,6 +55,56 @@ function Header({
       </div>
       <DialogDescription>{children}</DialogDescription>
     </DialogHeader>
+  );
+}
+
+/** The last step: another device has to let this Mac in. */
+function Join() {
+  // The server hears of it, and this asks the server.
+  const sharing = useAccount(1_000)?.sharing;
+  const { isBusy, error, run } = useRequest();
+  const [isStartingOver, setStartingOver] = useState(false);
+  // It may be over because another device signed this Mac out.
+  useEffect(() => () => void checkAccount().catch(() => {}), []);
+  const code = sharing?.code;
+  return (
+    <>
+      <Header title="Enter this code on another device">
+        Open Thinkite on your phone or another computer that is signed in. This
+        Mac then uses the API keys of your account. Its own are off until you
+        sign out.
+      </Header>
+      <FieldGroup>
+        {code ? (
+          <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
+            {code.slice(0, 3)} {code.slice(3)}
+          </div>
+        ) : (
+          <Button disabled={isBusy} onClick={() => void run(newJoinCode)}>
+            {isBusy && <Spinner />}
+            Get a new code
+          </Button>
+        )}
+        <Field data-invalid={error !== null}>
+          <FieldError>{error}</FieldError>
+          <Button
+            variant="ghost"
+            disabled={isBusy}
+            onClick={() => setStartingOver(true)}
+          >
+            I don't have another device
+          </Button>
+        </Field>
+      </FieldGroup>
+      <ConfirmDialog
+        open={isStartingOver}
+        onOpenChange={setStartingOver}
+        title="Start over with this Mac?"
+        description="The API keys in your account are replaced by those of this Mac. Your other devices keep the keys they have now, and need a code from this Mac to share keys again."
+        action="Start over"
+        onConfirm={() => void run(startOver)}
+      />
+    </>
   );
 }
 
@@ -92,11 +150,23 @@ function Steps() {
 }
 
 export function SignInDialog() {
-  const open = useSelector(signInOpen);
+  const wanted = useSelector(signInOpen);
+  // Without that step nobody is signed in, also after a restart.
+  const state = useAccount()?.sharing?.state;
+  const isJoining = state === "waiting";
+  const open = isJoining ? "join" : wanted;
+  // One that was left behind came here by itself, and is in again.
+  useEffect(() => {
+    if (wanted === "join" && state === "in") signInOpen.set(false);
+  }, [wanted, state]);
   return (
     <Dialog
-      open={open}
-      onOpenChange={(next) => signInOpen.set(next)}
+      open={open !== false}
+      onOpenChange={(next) => {
+        if (next) return;
+        signInOpen.set(false);
+        if (isJoining) void signOut();
+      }}
       // While the user looks for the code, a stray click outside must not
       // lose this step.
       disablePointerDismissal
@@ -114,7 +184,8 @@ export function SignInDialog() {
           return false;
         }}
       >
-        <Steps />
+        {open === "email" && <Steps />}
+        {open === "join" && <Join />}
       </DialogContent>
     </Dialog>
   );

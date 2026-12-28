@@ -31,22 +31,28 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
   "desktop account + service",
   () => {
     let service: TestService;
+    let web: Awaited<ReturnType<TestService["listen"]>>;
     beforeAll(async () => {
       service = await makeTestService();
+      web = await service.listen();
     });
-    afterAll(() => service?.close());
+    afterAll(async () => {
+      web?.close();
+      await service?.close();
+    });
 
     /** A Mac with the app. The service's own e2e test covers a device that
      *  connects to one. */
     async function makeMac(name: string) {
       const home = mkdtempSync(join(tmpdir(), "desktop-account-e2e-"));
       cleanups.push(() => rmSync(home, { recursive: true, force: true }));
-      const computer = await startComputer(service.signer.publicKey);
+      const computer = await startComputer(service.signer.publicKey, web.url);
       cleanups.push(computer.stop);
       const account = createAccount({
         home,
         serviceUrl: "http://localhost:8787",
         host: computer.remoteControl,
+        sharing: computer.sharing,
         vault: { seal: async (text) => text, open: async (sealed) => sealed },
         appVersion: "1.2.3",
         computerName: async () => name,
@@ -61,7 +67,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         }) as typeof fetch,
       });
       cleanups.push(() => account.stop());
-      return { account, publicKey: computer.publicKey };
+      return { account, computer, publicKey: computer.publicKey };
     }
 
     async function signIn(account: Account, email: string) {
@@ -153,14 +159,14 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       await studio.account.setRemoteControl(true);
       await signIn(air.account, "two@x.example");
 
-      const { devices } = await air.account.devices();
+      const devices = await air.account.devices();
       expect(devices).toMatchObject([
         { name: "Air", platform: "macOS", current: true },
         { name: "Studio", platform: "macOS", current: false },
       ]);
 
-      await air.account.signOutDevice(devices[1]?.id ?? "");
-      expect((await air.account.devices()).devices).toHaveLength(1);
+      await air.account.removeDevice(devices[1]!);
+      expect(await air.account.devices()).toHaveLength(1);
       await studio.account.sync();
       expect(await studio.account.status()).toMatchObject({
         user: null,
@@ -168,5 +174,59 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         notice: "signed_out_elsewhere",
       });
     });
+
+    it("lets a second Mac in with the code it shows, and takes it out again", async () => {
+      const old = await makeMac("Old");
+      const fresh = await makeMac("Fresh");
+      const addKey = (mac: typeof old, id: string) =>
+        mac.computer.ask("POST", `/integration/${id}/connect/key`, {
+          key: `made-up-${id}`,
+          label: id,
+        });
+      await addKey(old, "openai");
+      await addKey(fresh, "deepseek");
+      await signIn(old.account, "keys@x.example");
+      expect((await old.account.status()).sharing?.state).toBe("in");
+      await signIn(fresh.account, "keys@x.example");
+      const { user, sharing } = await fresh.account.status();
+      expect(user).toBeNull();
+      expect(sharing).toMatchObject({ state: "waiting" });
+      const code = sharing!.code!;
+
+      await old.account.check();
+      const { waiting } = (await old.account.status()).sharing!;
+      expect(waiting).toMatchObject([{ name: "Fresh" }]);
+      expect(await old.account.devices()).toMatchObject([
+        { name: "Fresh", isIn: false, current: false },
+        { name: "Old", isIn: true, current: true },
+      ]);
+      const wrong = code === "000000" ? "111111" : "000000";
+      const { publicKey } = waiting[0]!;
+      await expect(old.account.approve(publicKey, wrong)).rejects.toMatchObject(
+        { code: "wrong_code" },
+      );
+      await old.account.approve(publicKey, code);
+      expect(await fresh.account.status()).toMatchObject({
+        user: { email: "keys@x.example" },
+        sharing: { state: "in", code: null },
+      });
+      await expect(old.account.approve(publicKey, code)).rejects.toMatchObject({
+        code: "not_asking",
+      });
+
+      const devices = await old.account.devices();
+      expect(devices).toMatchObject([
+        { name: "Old", isIn: true },
+        { name: "Fresh", isIn: true },
+      ]);
+      await old.account.removeDevice(devices[1]!);
+      expect(await old.account.devices()).toHaveLength(1);
+      await fresh.account.check();
+      expect(await fresh.account.status()).toMatchObject({
+        user: null,
+        sharing: null,
+        notice: "signed_out_elsewhere",
+      });
+    }, 60_000);
   },
 );

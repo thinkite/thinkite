@@ -132,6 +132,7 @@ const account = createAccount({
     process.env.THINKITE_ACCOUNT_URL ??
     (app.isPackaged ? "https://account.thinkite.dev" : "http://localhost:8787"),
   host: link.remoteControl,
+  sharing: link.sharing,
   vault: {
     seal: async (text) =>
       (await safeStorage.encryptStringAsync(text)).toString("base64"),

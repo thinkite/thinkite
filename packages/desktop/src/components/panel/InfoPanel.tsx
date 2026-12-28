@@ -15,8 +15,8 @@ import {
   ChevronRightIcon,
   FileDiffIcon,
   FolderIcon,
+  FolderXIcon,
   GitBranchIcon,
-  MessageCircleIcon,
   GlobeIcon,
   SquareIcon,
   XIcon,
@@ -153,7 +153,7 @@ function Environment({
   return (
     <InfoCard id="environment" title="Environment">
       <p className="flex items-center gap-2" title={directory}>
-        {isProject ? <FolderIcon /> : <MessageCircleIcon />}
+        {isProject ? <FolderIcon /> : <FolderXIcon />}
         <span className="truncate">
           {isProject ? projectName(directory) : NO_PROJECT}
         </span>
