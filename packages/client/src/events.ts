@@ -43,6 +43,8 @@ export interface SubscribeEventsOptions {
    *  Default 10 000. */
   maxBackoffMs?: () => number;
   onError?: (error: unknown) => void;
+  /** After a connection that ended or could not be made. */
+  onDown?: () => void;
 }
 
 /**
@@ -88,6 +90,7 @@ export async function subscribeEvents(
       connection.abort();
     }
     if (options.signal.aborted) return;
+    options.onDown?.();
     backoff = Math.min(backoff, options.maxBackoffMs?.() ?? backoff);
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, backoff);

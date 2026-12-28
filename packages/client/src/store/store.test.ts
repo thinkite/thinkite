@@ -438,8 +438,11 @@ describe("session list", () => {
       await tick();
       expect(listCalls).toHaveLength(1);
       bus.close();
+      await tick();
+      expect(s.status.get().status).toBe("connecting");
       // subscribeEvents waits 1 s before it reconnects.
       await tick(1200);
+      expect(s.status.get().status).toBe("ready");
       expect(bus.connections).toBeGreaterThan(1);
       expect(listCalls.length).toBeGreaterThan(1);
     },

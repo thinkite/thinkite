@@ -787,6 +787,13 @@ export function createChatStore({
       // started (by the first prompt, or another app) shows up promptly.
       maxBackoffMs: () => (status.get().status === "ready" ? 10_000 : 2_000),
       onError: (error) => onError("bus", error),
+      // Out of reach only if it cannot be found again either. The next
+      // connection reads everything (resync) and makes the store ready.
+      onDown: () => {
+        skipConnected = false;
+        const lost = status.get().status === "ready";
+        status.set({ status: lost ? "connecting" : "error", error: null });
+      },
     });
     try {
       await loadSessions();
