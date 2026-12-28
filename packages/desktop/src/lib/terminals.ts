@@ -1,5 +1,6 @@
 import { createAtom } from "@tanstack/store";
 import { client } from "./client";
+import { current } from "./computers";
 import { server } from "./server";
 
 // Each chat session's terminals, as tabs. The shells live in Thinkite's own
@@ -68,8 +69,12 @@ export async function terminalAddress(ptyID: string): Promise<string> {
     ptyID,
     "x-opencode-ticket": "1",
   });
-  const { url } = await server.address();
-  return `${url.replace(/^http/, "ws")}/api/experimental/persistent-pty/${ptyID}/connect?ticket=${ticket}`;
+  const { url, password } = await server.address();
+  const query = new URLSearchParams({ ticket });
+  // The ticket is the other computer's; this Mac's server wants its own proof.
+  if (current.id !== null)
+    query.set("auth_token", btoa(`opencode:${password}`));
+  return `${url.replace(/^http/, "ws")}${current.path}/api/experimental/persistent-pty/${ptyID}/connect?${query}`;
 }
 
 /** Open a new terminal after the others and switch to it. */

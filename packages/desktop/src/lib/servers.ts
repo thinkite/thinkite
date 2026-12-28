@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { SERVER_URL, server } from "./server";
+import { current, portHere } from "./computers";
+import { SERVER_URL } from "./server";
 
 // The web pages and APIs that the agent shows to the user. It registers them
 // with the server's `server` tool, by name and port; the page of one is
@@ -25,7 +26,7 @@ const LIST = `${SERVER_URL}/api/experimental/server`;
 export const serverKeys = ["servers"] as const;
 
 async function listServers(): Promise<HostedServer[]> {
-  const res = await server.ask(LIST);
+  const res = await current.ask(LIST);
   if (!res.ok) throw new Error(await res.text());
   return ((await res.json()) as { data: HostedServer[] }).data;
 }
@@ -39,7 +40,7 @@ export function useServers(directory: string): HostedServer[] {
 /** Stops it, or takes one off the list that has ended or that the agent
  *  didn't start. */
 export async function endServer(id: string): Promise<void> {
-  const res = await server.ask(`${LIST}/${id}`, { method: "DELETE" });
+  const res = await current.ask(`${LIST}/${id}`, { method: "DELETE" });
   if (!res.ok) throw new Error(await res.text());
 }
 
@@ -71,6 +72,14 @@ export function localPort(url: string): number | undefined {
     host.startsWith("127.");
   if (!local) return undefined;
   return Number(u.port || (u.protocol === "https:" ? 443 : 80));
+}
+
+/** Opens a page in the user's browser, also one of another computer. */
+export async function openInBrowser(href: string): Promise<void> {
+  const url = new URL(href);
+  const port = localPort(href);
+  if (port !== undefined) url.port = String(await portHere(port));
+  window.open(url, "_blank");
 }
 
 /** The running server that serves `href`, by its port. */

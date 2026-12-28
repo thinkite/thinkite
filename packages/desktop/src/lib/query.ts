@@ -24,34 +24,36 @@ focusManager.setEventListener((setFocused) => {
 
 /**
  * Keys of the reads about the service's providers, accounts and models, all
- * under `["catalog"]`: they change only when the bus says so (lib/oc), so
+ * under `["catalog", computer]`: they change only when the bus says so (lib/oc), so
  * they never go stale on their own.
  */
 export const catalogKeys = {
-  all: ["catalog"] as const,
-  models: ["catalog", "models"] as const,
-  defaultModel: (directory: string) =>
-    ["catalog", "default-model", directory] as const,
-  integrations: ["catalog", "integrations"] as const,
+  all: (computer: string | null) => ["catalog", computer] as const,
+  models: (computer: string | null) => ["catalog", computer, "models"] as const,
+  defaultModel: (computer: string | null, directory: string) =>
+    ["catalog", computer, "default-model", directory] as const,
+  integrations: (computer: string | null) =>
+    ["catalog", computer, "integrations"] as const,
 };
 
 /** Read every catalog query again (a provider was connected, say). */
-export const invalidateCatalog = () =>
-  queryClient.invalidateQueries({ queryKey: catalogKeys.all });
+export const invalidateCatalog = (computer: string | null) =>
+  queryClient.invalidateQueries({ queryKey: catalogKeys.all(computer) });
 
 /** Keys of the reads about MCP servers, skills and commands, all under `["extensions"]`: read
  *  again on the bus's config, MCP and skill events (lib/oc). */
 export const extensionKeys = {
-  all: ["extensions"] as const,
-  mcp: ["extensions", "mcp"] as const,
-  skills: ["extensions", "skills"] as const,
+  all: (computer: string | null) => ["extensions", computer] as const,
+  mcp: (computer: string | null) => ["extensions", computer, "mcp"] as const,
+  skills: (computer: string | null) =>
+    ["extensions", computer, "skills"] as const,
   /** What the composer suggests in a folder. */
-  suggestions: (directory: string) =>
-    ["extensions", "suggestions", directory] as const,
+  suggestions: (computer: string | null, directory: string) =>
+    ["extensions", computer, "suggestions", directory] as const,
 };
 
-export const invalidateExtensions = () =>
-  queryClient.invalidateQueries({ queryKey: extensionKeys.all });
+export const invalidateExtensions = (computer: string | null) =>
+  queryClient.invalidateQueries({ queryKey: extensionKeys.all(computer) });
 
 /** The attached service's identity and version, on two pages of Settings. */
 export const serviceInfoKey = ["service", "info"] as const;

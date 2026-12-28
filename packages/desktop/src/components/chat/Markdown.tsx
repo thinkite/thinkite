@@ -5,6 +5,7 @@ import { createMermaidPlugin } from "@pierre/words/mermaid";
 import { Markdown as Words } from "@pierre/words/react";
 import { render } from "pele";
 import type { MouseEvent } from "react";
+import { openInBrowser } from "@/lib/servers";
 import "@pierre/words/styles.css";
 import "./markdown.css";
 
@@ -53,7 +54,7 @@ export function Markdown({
     if (link === null || e.defaultPrevented) return;
     e.preventDefault();
     if (!e.metaKey && !e.ctrlKey && onOpenLink?.(link.href)) return;
-    window.open(link.href, "_blank");
+    void openInBrowser(link.href);
   };
   return (
     <Words

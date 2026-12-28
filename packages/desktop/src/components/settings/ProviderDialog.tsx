@@ -45,7 +45,8 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { client } from "@/lib/client";
+import { type Computer, useComputer } from "@/lib/computers";
+import { integrationsQuery } from "@/lib/models";
 import { catalogKeys, invalidateCatalog } from "@/lib/query";
 import { messageOf, Note, Row, Section } from "./parts";
 import { ProviderIcon } from "./ProviderIcon";
@@ -57,13 +58,9 @@ import { ProviderIcon } from "./ProviderIcon";
 /** The list, an address of one's own, or a provider of the list. */
 export type Step = "add" | "custom" | IntegrationInfo;
 
-export const integrationsQuery = {
-  queryKey: catalogKeys.integrations,
-  queryFn: () => client.listIntegrations(),
-};
-
 /** One save at a time, and what went wrong with the last. */
 function useSave(onDone: () => void) {
+  const { id } = useComputer();
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const save = (work: () => Promise<unknown>) => {
@@ -72,7 +69,7 @@ function useSave(onDone: () => void) {
     setError(null);
     work()
       .then(() => {
-        void invalidateCatalog();
+        void invalidateCatalog(id);
         onDone();
       })
       .catch(setError)
@@ -125,6 +122,7 @@ function KeyForm({
   onDone: () => void;
 }) {
   const [key, setKey] = useState("");
+  const { client } = useComputer();
   const { isSaving, error, save, clear } = useSave(onDone);
   const site = keySiteOf(provider);
   return (
@@ -156,9 +154,9 @@ function KeyForm({
 }
 
 /** What is saved of an address of one's own. */
-export const customQuery = (id: string) => ({
-  queryKey: [...catalogKeys.all, "custom", id],
-  queryFn: () => client.customProvider(id),
+export const customQuery = (computer: Computer, id: string) => ({
+  queryKey: [...catalogKeys.all(computer.id), "custom", id],
+  queryFn: () => computer.client.customProvider(id),
 });
 
 /** An address of one's own. The service reads its models before it saves, so
@@ -179,6 +177,7 @@ function CustomForm({
   const [url, setUrl] = useState(saved.url);
   const [key, setKey] = useState("");
   const [models, setModels] = useState(saved.models.join("\n"));
+  const { client } = useComputer();
   const { isSaving, error, save, clear } = useSave(onDone);
   const lacksModels =
     error instanceof OwnServerError && error.field === "models";
@@ -291,14 +290,14 @@ function SavedCustomForm({
   provider: IntegrationInfo;
   onDone: () => void;
 }) {
-  const { data, error } = useQuery(customQuery(provider.id));
+  const { data, error } = useQuery(customQuery(useComputer(), provider.id));
   if (data === undefined)
     return error ? <ErrorLine message={error.message} /> : <Spinner />;
   return <CustomForm provider={provider} saved={data} onDone={onDone} />;
 }
 
 function ProviderList({ onPick }: { onPick: (step: Step) => void }) {
-  const { data, error } = useQuery(integrationsQuery);
+  const { data, error } = useQuery(integrationsQuery(useComputer()));
   return (
     <>
       <DialogHeader>

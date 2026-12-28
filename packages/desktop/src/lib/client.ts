@@ -1,21 +1,12 @@
-import {
-  createClient,
-  createChatStore,
-  type Client,
-  subscribeEvents,
-} from "@thinkite/client";
+import { createChatStore, subscribeEvents } from "@thinkite/client";
 import { rereadAccount } from "./account";
+import { current } from "./computers";
 import { invalidateCatalog, invalidateExtensions, queryClient } from "./query";
-import { SERVER_URL, server } from "./server";
 import { serverKeys } from "./servers";
 
 // One client and one store serve the whole window.
 
-export const client: Client = createClient({
-  baseUrl: SERVER_URL,
-  // The client never passes a `Request`.
-  fetch: server.ask as typeof fetch,
-});
+export const { client } = current;
 
 export const chatStore = createChatStore({
   client: client,
@@ -55,8 +46,8 @@ const catalogBus = new AbortController();
 void subscribeEvents(
   client,
   (event) => {
-    if (CATALOG_EVENTS.has(event.type)) void invalidateCatalog();
-    if (EXTENSION_EVENTS.has(event.type)) void invalidateExtensions();
+    if (CATALOG_EVENTS.has(event.type)) void invalidateCatalog(current.id);
+    if (EXTENSION_EVENTS.has(event.type)) void invalidateExtensions(current.id);
     if (ACCOUNT_EVENTS.has(event.type)) void rereadAccount();
     if (SERVER_EVENTS.has(event.type))
       void queryClient.invalidateQueries({ queryKey: serverKeys });

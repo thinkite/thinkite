@@ -54,10 +54,12 @@ import { Separator } from "@/components/ui/separator";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { showBrowserPage } from "@/lib/browser";
 import { client, chatsReady, chatStore } from "@/lib/client";
+import { current, isHere } from "@/lib/computers";
 import { draftTaken, handDraft, handedDrafts } from "@/lib/drafts";
 import { useGitEvents } from "@/lib/git-events";
 import { useDefaultModel } from "@/lib/models";
 import { openSettings } from "@/lib/prefs";
+import { openInBrowser } from "@/lib/servers";
 
 // A chat: its messages, the composer below them, and a panel beside them.
 //
@@ -379,14 +381,14 @@ function ChatPage({ session }: { session: SessionInfo }) {
   // Shows a page in the panel's browser. Without a browser connected to it,
   // the page opens in the user's own.
   const openPage = (url: string) => {
-    if (showBrowserPage(url)) show("browser");
-    else window.open(url, "_blank");
+    if (isHere && showBrowserPage(url)) show("browser");
+    else openInBrowser(url).catch(fail);
   };
   // A web link in a reply opens in the panel's browser, in the tab already
   // at it or a tab of its own.
   const openLink = (href: string) => {
     if (!/^https?:\/\//i.test(href)) return false;
-    if (!showBrowserPage(href, "url")) return false;
+    if (!isHere || !showBrowserPage(href, "url")) return false;
     show("browser");
     return true;
   };
@@ -404,13 +406,15 @@ function ChatPage({ session }: { session: SessionInfo }) {
     <div className="flex h-svh flex-col">
       <TopBar className="border-b">
         <ChatTitle ref={title} session={session} />
-        <div className="flex items-center gap-2 max-md:hidden">
-          <OpenIn directory={directory} />
-          <Separator
-            orientation="vertical"
-            className="my-auto data-vertical:h-4"
-          />
-        </div>
+        {isHere && (
+          <div className="flex items-center gap-2 max-md:hidden">
+            <OpenIn directory={directory} />
+            <Separator
+              orientation="vertical"
+              className="my-auto data-vertical:h-4"
+            />
+          </div>
+        )}
         <SurfaceToggle value={surface} onChange={show} />
       </TopBar>
       <ResizablePanelGroup className="relative min-h-0 flex-1">
@@ -421,7 +425,12 @@ function ChatPage({ session }: { session: SessionInfo }) {
             onUndo={undo}
             onRestore={restore}
             onFork={fork}
-            onOpenSettings={() => openSettings("models")}
+            onOpenSettings={() =>
+              openSettings("devices", {
+                computer: current.id,
+                part: "models",
+              })
+            }
             onOpenLink={openLink}
           />
           <Composer

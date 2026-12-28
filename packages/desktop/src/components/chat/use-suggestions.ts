@@ -4,6 +4,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { client } from "@/lib/client";
+import { current } from "@/lib/computers";
 import { extensionKeys } from "@/lib/query";
 import type { Mention, Token } from "./composer-parts";
 
@@ -30,7 +31,7 @@ export interface Suggestion {
 
 export const listsQuery = (directory: string) =>
   queryOptions({
-    queryKey: extensionKeys.suggestions(directory),
+    queryKey: extensionKeys.suggestions(current.id, directory),
     queryFn: async () => {
       const [agents, skills, commands] = await Promise.all([
         client.listAgents(directory),

@@ -20,13 +20,14 @@ import { ProviderDialog } from "../components/settings/ProviderDialog";
 import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { SignInDialog } from "../components/settings/SignInDialog";
 import { chatStore } from "../lib/client";
+import { isHere } from "../lib/computers";
 import { isDesktopShell } from "../lib/desktop-shell";
 import { useNeedsKey } from "../lib/models";
 import {
   addKeyOpen,
   prefs,
   searchOpen,
-  settingsOpen,
+  openSettings,
   updatePrefs,
 } from "../lib/prefs";
 
@@ -72,8 +73,9 @@ function Connected() {
 }
 
 /** Longest the window waits on the first connection before it shows the
- *  app anyway (with the service notice). */
-const FIRST_CONNECT_MAX_MS = 15_000;
+ *  app anyway (with the service notice). Another computer may be off, and
+ *  the way back to this Mac is in the app. */
+const FIRST_CONNECT_MAX_MS = isHere ? 15_000 : 3_000;
 /** A spinner only if the wait is noticeable. */
 const SPINNER_DELAY_MS = 600;
 
@@ -117,7 +119,7 @@ function useAppShortcuts() {
     const actions: Record<string, () => void> = {
       n: () => void navigate({ to: "/" }),
       k: () => searchOpen.set(true),
-      ",": () => settingsOpen.set(true),
+      ",": () => openSettings(),
     };
     const onKey = (e: KeyboardEvent) => {
       if (!e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;

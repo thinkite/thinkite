@@ -33,7 +33,7 @@ export function createServerConnection(
   const ask = async (input: string | URL, init?: RequestInit) => {
     const { pathname, search } = new URL(input);
     // The event stream opens at the start and after it broke off.
-    if (pathname === "/api/event") known = null;
+    if (pathname.endsWith("/api/event")) known = null;
     const at = address();
     const { url, password } = await at;
     const headers = new Headers(init?.headers);

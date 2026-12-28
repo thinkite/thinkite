@@ -20,7 +20,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { client } from "@/lib/client";
+import { type Computer, current, useComputer } from "@/lib/computers";
 import { handDraft, NEW_CHAT, textDraft } from "@/lib/drafts";
 import { settingsOpen } from "@/lib/prefs";
 import { projectName, useCurrentProject, useHome } from "@/lib/projects";
@@ -36,7 +36,7 @@ const at = (directory: string | null) =>
   directory === null ? {} : { location: { directory } };
 
 type McpServer = Awaited<
-  ReturnType<typeof client.raw.mcp.list>
+  ReturnType<Computer["client"]["raw"]["mcp"]["list"]>
 >["data"][number];
 
 interface Lists<T> {
@@ -63,7 +63,7 @@ async function readLists<T>(
 }
 
 function useLists<T>(
-  key: readonly string[],
+  key: readonly (string | null)[],
   directory: string | null,
   read: (directory: string | null) => Promise<T[]>,
   idOf: (item: T) => string,
@@ -119,6 +119,7 @@ function McpRow({
   server: McpServer;
   directory: string | null;
 }) {
+  const { id, client } = useComputer();
   // Shows the position asked for until the list has it.
   const [asked, setAsked] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -127,7 +128,7 @@ function McpRow({
     setError(null);
     client
       .switchMcpServer(name, isOn, directory)
-      .then(invalidateExtensions)
+      .then(() => invalidateExtensions(id))
       .catch((err: unknown) => setError(messageOf(err)))
       .finally(() => setAsked(null));
   };
@@ -200,8 +201,10 @@ function Groups<T>({
   );
 }
 
+/** Asks the agent of this window's computer, so only its settings have it. */
 function AskAgent({ title, example }: { title: string; example: string }) {
   const navigate = useNavigate();
+  if (useComputer() !== current) return null;
   return (
     <Section>
       <Row title={title} description={`Ask the agent, such as “${example}”`}>
@@ -221,13 +224,25 @@ function AskAgent({ title, example }: { title: string; example: string }) {
   );
 }
 
-function McpServers({ directory }: { directory: string | null }) {
-  const { data, error } = useLists(
-    extensionKeys.mcp,
-    directory,
+/** The project at hand is one of this window's computer. */
+function useDirectory(): string | null {
+  const project = useCurrentProject();
+  return useComputer() === current ? project : null;
+}
+
+export function useMcpServers() {
+  const { id, client } = useComputer();
+  return useLists(
+    extensionKeys.mcp(id),
+    useDirectory(),
     (dir) => client.raw.mcp.list(at(dir)).then((r) => r.data),
     (server) => server.name,
   );
+}
+
+function McpServers() {
+  const directory = useDirectory();
+  const { data, error } = useMcpServers();
   return (
     <Groups lists={data} error={error} directory={directory}>
       {(servers, title) => (
@@ -241,13 +256,19 @@ function McpServers({ directory }: { directory: string | null }) {
   );
 }
 
-function Skills({ directory }: { directory: string | null }) {
-  const { data, error } = useLists(
-    extensionKeys.skills,
-    directory,
+export function useSkills() {
+  const { id, client } = useComputer();
+  return useLists(
+    extensionKeys.skills(id),
+    useDirectory(),
     (dir) => client.raw.skill.list(at(dir)).then((r) => r.data),
     (skill) => skill.path,
   );
+}
+
+function Skills() {
+  const directory = useDirectory();
+  const { data, error } = useSkills();
   return (
     <Groups lists={data} error={error} directory={directory}>
       {(skills, title) => (
@@ -270,7 +291,6 @@ function Skills({ directory }: { directory: string | null }) {
 }
 
 export function Extensions() {
-  const directory = useCurrentProject();
   return (
     <Tabs defaultValue="mcp" className="gap-5">
       <TabsList>
@@ -278,14 +298,14 @@ export function Extensions() {
         <TabsTrigger value="skills">Skills</TabsTrigger>
       </TabsList>
       <TabsContent value="mcp" className="flex flex-col gap-5">
-        <McpServers directory={directory} />
+        <McpServers />
         <AskAgent
           title="Add an MCP server"
           example="Add the Notion MCP server"
         />
       </TabsContent>
       <TabsContent value="skills" className="flex flex-col gap-5">
-        <Skills directory={directory} />
+        <Skills />
         <AskAgent
           title="Add a skill"
           example="Make a skill that writes our release notes"

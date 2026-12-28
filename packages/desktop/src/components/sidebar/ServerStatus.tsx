@@ -4,7 +4,10 @@ import { useState } from "react";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { chatStore } from "@/lib/client";
+import { isHere } from "@/lib/computers";
 import { server } from "@/lib/server";
+
+const DOWN = isHere ? "Server not running" : "Can't reach this computer";
 
 /** The server while it can't be reached; nothing once it can. The store
  *  keeps looking for it, so a server that was started shows up by itself. */
@@ -25,13 +28,15 @@ export function ServerStatus() {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        disabled={!down}
+        disabled={!down || !isHere}
         className="disabled:opacity-100"
         onClick={restart}
       >
         {down ? <CircleAlertIcon className="text-destructive" /> : <Spinner />}
-        <span>{down ? "Server not running" : "Connecting"}</span>
-        {down && <span className="ml-auto text-muted-foreground">Restart</span>}
+        <span>{down ? DOWN : "Connecting"}</span>
+        {down && isHere && (
+          <span className="ml-auto text-muted-foreground">Restart</span>
+        )}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );

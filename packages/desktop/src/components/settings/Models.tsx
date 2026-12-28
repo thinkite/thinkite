@@ -27,17 +27,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { client } from "@/lib/client";
-import { isVisible, modelsQuery } from "@/lib/models";
+import { useComputer } from "@/lib/computers";
+import { integrationsQuery, isVisible, modelsQuery } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
 import { invalidateCatalog } from "@/lib/query";
 import { ConfirmButton, messageOf, Note, Row, Section } from "./parts";
-import {
-  customQuery,
-  integrationsQuery,
-  ProviderDialog,
-  type Step,
-} from "./ProviderDialog";
+import { customQuery, ProviderDialog, type Step } from "./ProviderDialog";
 import { ProviderIcon } from "./ProviderIcon";
 
 /** More than this need scrolling, and so a search. */
@@ -45,7 +40,7 @@ const SEARCH_NEEDS = 10;
 
 /** Which models the picker shows, and how to change it. */
 function useShown() {
-  const { data: list, isFetching } = useQuery(modelsQuery);
+  const { data: list, isFetching } = useQuery(modelsQuery(useComputer()));
   const visibility = useSelector(prefs, (p) => p.models);
   const latest = useMemo(() => newestOfFamilies(list?.models ?? []), [list]);
   const isShown = (m: ModelInfo) => isVisible(m, latest, visibility);
@@ -82,10 +77,12 @@ function Connection({
   onChange: () => void;
   onGone: () => void;
 }) {
+  const computer = useComputer();
+  const { client } = computer;
   const [error, setError] = useState<string | null>(null);
   const isOwn = isCustom(provider);
   const { data: saved } = useQuery({
-    ...customQuery(provider.id),
+    ...customQuery(computer, provider.id),
     enabled: isOwn,
   });
   const env = envDetected(provider);
@@ -97,7 +94,7 @@ function Connection({
       : client.removeCredential(account?.id ?? "");
     work
       .then(() => {
-        void invalidateCatalog();
+        void invalidateCatalog(computer.id);
         onGone();
       })
       .catch((err: unknown) => setError(messageOf(err)));
@@ -109,7 +106,7 @@ function Connection({
         isOwn
           ? saved?.url
           : account
-            ? "Stored on this Mac"
+            ? "Stored on this computer"
             : `From the environment variable ${env}`
       }
       footer={error !== null && <ErrorLine message={error} />}
@@ -207,7 +204,7 @@ export function Models({
   sub: string | null;
   onSub: (sub: string | null) => void;
 }) {
-  const { data, error } = useQuery(integrationsQuery);
+  const { data, error } = useQuery(integrationsQuery(useComputer()));
   const { modelsOf, noModels, isShown } = useShown();
   const [step, setStep] = useState<Step | null>(null);
   if (data === undefined)

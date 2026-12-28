@@ -1,17 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { createAtom } from "@tanstack/store";
-import type { Device } from "@thinkite/protocol";
+import type { Device as ListedDevice } from "@thinkite/protocol";
+import { picked } from "./computers";
 import { queryClient } from "./query";
 import { SERVER_URL, server } from "./server";
 
 // The Thinkite account that this Mac is in. The server has the sign-in, and
 // `thinkite login` in a terminal is the same one: the sign-in dialog and
-// Settings → Account show what it says.
+// Settings › Devices show what it says.
 
 export interface AccountStatus {
   user: { email: string } | null;
   /** Another device signed this Mac out. */
   wasTurnedOut: boolean;
+}
+
+export interface Device extends ListedDevice {
+  /** A computer, whose ID is its public key. Its chats and settings can be opened here. */
+  isComputer: boolean;
 }
 
 /** What the server says, as far as it is needed here. */
@@ -75,14 +81,31 @@ export function useAccount(): AccountStatus | null {
 export const rereadAccount = () =>
   queryClient.invalidateQueries({ queryKey: ["account"] });
 
-/** Where the account is signed in. The server hears with it whether this Mac
- *  still is. */
-export function useDevices(email: string) {
+/** Where the account is signed in; undefined while it is not known, and
+ *  without an account. The server hears with it whether this Mac still is.
+ *  `isWatched` while the user looks at the list. */
+export function useDevices(isWatched = false) {
+  const email = useAccount()?.user?.email;
   return useQuery({
     queryKey: [...accountKeys.devices, email],
     queryFn: () => ask<Device[]>("GET", "/device"),
-    refetchInterval: 30_000,
+    enabled: email !== undefined,
+    // The account service sleeps while nobody asks it.
+    staleTime: isWatched ? 0 : 5 * 60_000,
+    refetchInterval: isWatched && 30_000,
   });
+}
+
+/** The computers that the window can work on, this Mac first. */
+export function useComputers(): { id: string | null; name: string }[] {
+  const { data = [] } = useDevices();
+  const others = data
+    .filter((device) => device.isComputer && !device.current)
+    .map(({ id, name }) => ({ id, name: name ?? "Computer" }));
+  // The one in use stays there while the account can't be asked.
+  if (picked !== null && !others.some(({ id }) => id === picked?.id))
+    others.push(picked);
+  return [{ id: null, name: "This Mac" }, ...others];
 }
 
 /** Send a change; the answer is the new state. */

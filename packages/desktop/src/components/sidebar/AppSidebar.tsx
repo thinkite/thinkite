@@ -41,6 +41,7 @@ import { openSettings, searchOpen } from "@/lib/prefs";
 import { UNREAD_SINCE } from "@/lib/unread";
 import { installUpdate, readyVersion, useUpdate } from "@/lib/update";
 import { ChatRow, type ChatStatus } from "./ChatRow";
+import { ComputerSwitch } from "./ComputerSwitch";
 import { ServerStatus } from "./ServerStatus";
 
 /** Shows its shortcut beside the row on hover only: the focus also comes
@@ -151,6 +152,7 @@ export function AppSidebar() {
       {isDesktopShell && <div className="h-12 shrink-0" data-window-drag />}
       <SidebarHeader className={isDesktopShell ? "pt-0" : undefined}>
         <SidebarMenu>
+          <ComputerSwitch />
           <SidebarMenuItem>
             <KeyHint label="New chat" keys="⌘N">
               <SidebarMenuButton

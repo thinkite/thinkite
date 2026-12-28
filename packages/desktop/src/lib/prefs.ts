@@ -77,21 +77,29 @@ export const modelMenuOpen = createAtom(false);
 /** Whether the settings dialog is open (⌘, or the sidebar's gear). */
 export const settingsOpen = createAtom(false);
 
-export type SettingsPage =
-  | "general"
-  | "models"
-  | "extensions"
-  | "account"
-  | "about";
+export type SettingsPage = "general" | "devices" | "about";
 
 /** The settings page shown. */
 export const settingsPage = createAtom<SettingsPage>("general");
+
+/** What the page of the devices led to: a part of one computer's settings,
+ *  and there maybe one provider. */
+export interface DeviceSettings {
+  computer: string | null;
+  part: "models" | "extensions";
+  provider?: string;
+}
+export const deviceSettings = createAtom<DeviceSettings | null>(null);
 
 /** Whether the dialog that finds a chat is open (⌘K). */
 export const searchOpen = createAtom(false);
 
 /** Open settings, on `page` when given. */
-export function openSettings(page?: SettingsPage): void {
+export function openSettings(
+  page?: SettingsPage,
+  settings: DeviceSettings | null = null,
+): void {
   if (page !== undefined) settingsPage.set(page);
+  deviceSettings.set(settings);
   settingsOpen.set(true);
 }

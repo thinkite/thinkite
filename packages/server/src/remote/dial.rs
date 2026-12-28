@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex as StdMutex, PoisonError, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use axum::body::Body;
 use axum::extract::Request;
@@ -39,6 +39,8 @@ struct Place {
     link: Weak<Link>,
     /// Kept with its time, so that asking again and again for a computer that is off does not bother the account service.
     credential: Option<(i64, String)>,
+    /// When it last was out of reach: whoever asked before then has waited long enough.
+    missed: Option<Instant>,
 }
 
 #[derive(Default)]
@@ -136,9 +138,13 @@ impl Remote {
             let mut links = self.links.places.lock().unwrap_or_else(PoisonError::into_inner);
             links.entry(computer).or_default().clone()
         };
+        let asked = Instant::now();
         let mut place = place.lock().await;
         if let Some(link) = place.link.upgrade().filter(|link| link.requests.close_reason().is_none()) {
             return Ok(link);
+        }
+        if place.missed.is_some_and(|missed| missed > asked) {
+            return Err(unreachable());
         }
         let endpoint = self.endpoint().await.ok_or(Trouble::SignedOut)?;
         let known = place.credential.take().filter(|(time, _)| id::now() - time < RENEWAL.as_millis() as i64);
@@ -147,6 +153,7 @@ impl Remote {
             None => (id::now(), self.credential(&computer).await?),
         };
         let dialed = timeout(PATIENCE, dial(&endpoint, computer, &credential)).await;
+        place.missed = dialed.is_err().then(Instant::now);
         // Refused, it is not shown a second time.
         if !matches!(dialed, Ok(Err(_))) {
             place.credential = Some((time, credential));

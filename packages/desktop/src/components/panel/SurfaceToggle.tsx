@@ -10,6 +10,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { isHere } from "@/lib/computers";
 
 const SURFACES = [
   { value: "info", label: "Session info", icon: LayoutListIcon },
@@ -17,6 +18,7 @@ const SURFACES = [
   { value: "browser", label: "Browser", icon: GlobeIcon },
   { value: "diff", label: "Changes", icon: FileDiffIcon },
 ] as const;
+const shown = SURFACES.filter(({ value }) => isHere || value !== "browser");
 
 /** What the panel beside a chat shows. */
 export type Surface = (typeof SURFACES)[number]["value"];
@@ -37,7 +39,7 @@ export function SurfaceToggle({
       value={value ? [value] : []}
       onValueChange={([next]) => onChange((next as Surface) ?? null)}
     >
-      {SURFACES.map(({ value, label, icon: Icon }) => (
+      {shown.map(({ value, label, icon: Icon }) => (
         <Tooltip key={value}>
           <TooltipTrigger
             render={

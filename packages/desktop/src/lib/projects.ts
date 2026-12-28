@@ -4,12 +4,13 @@ import type { SessionInfo } from "@thinkite/client";
 import { useSession, useSessions } from "@thinkite/client/react";
 import { useMemo, useState } from "react";
 import { chatStore } from "./client";
+import { current } from "./computers";
 import { readFolder } from "./folders";
 
 // The project a new chat is about: a folder. The last one chosen, else the
 // latest chat's, else none: a chat without a project is in the home folder.
 
-const KEY = "thinkite:last-directory";
+const KEY = ["thinkite:last-directory", current.id ?? []].flat().join(":");
 const MAX_RECENT = 30;
 
 function load(): string | null {

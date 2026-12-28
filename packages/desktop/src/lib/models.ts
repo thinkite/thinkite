@@ -7,7 +7,7 @@ import {
   type ModelInfo,
   type ModelRef,
 } from "@thinkite/client";
-import { client } from "./client";
+import { type Computer, current, useComputer } from "./computers";
 import { catalogKeys } from "./query";
 
 // The models the user can send to, and which of them the picker shows: like
@@ -23,24 +23,33 @@ export interface ModelList {
 /** The models the user's connected providers offer. One read shared by every
  *  composer (lib/query), read again when the catalog changes; the last list
  *  stays on screen until the new one is in. */
-export const modelsQuery = queryOptions({
-  queryKey: catalogKeys.models,
-  queryFn: async (): Promise<ModelList> => {
-    const [providers, models] = await Promise.all([
-      client.listProviders(),
-      client.listModels(),
-    ]);
-    return {
-      providers: new Map(providers.map((p) => [p.id, p.name])),
-      models: models.filter((m) => m.enabled && m.status !== "deprecated"),
-    };
-  },
-  staleTime: Number.POSITIVE_INFINITY,
-});
+export const modelsQuery = ({ id, client }: Computer) =>
+  queryOptions({
+    queryKey: catalogKeys.models(id),
+    queryFn: async (): Promise<ModelList> => {
+      const [providers, models] = await Promise.all([
+        client.listProviders(),
+        client.listModels(),
+      ]);
+      return {
+        providers: new Map(providers.map((p) => [p.id, p.name])),
+        models: models.filter((m) => m.enabled && m.status !== "deprecated"),
+      };
+    },
+    // Only this window's computer says when they change.
+    staleTime: id === current.id ? Number.POSITIVE_INFINITY : 0,
+  });
+
+/** What the providers of a computer are, and which are connected. */
+export const integrationsQuery = ({ id, client }: Computer) =>
+  queryOptions({
+    queryKey: catalogKeys.integrations(id),
+    queryFn: () => client.listIntegrations(),
+  });
 
 /** Those models; null while loading. */
 export function useModels(): ModelList | null {
-  return useQuery(modelsQuery).data ?? null;
+  return useQuery(modelsQuery(useComputer())).data ?? null;
 }
 
 /**
@@ -51,11 +60,9 @@ export function useModels(): ModelList | null {
  * the service cannot say.
  */
 export function useNeedsKey(): boolean | null | undefined {
-  const models = useQuery(modelsQuery);
-  const providers = useQuery({
-    queryKey: catalogKeys.integrations,
-    queryFn: () => client.listIntegrations(),
-  });
+  const computer = useComputer();
+  const models = useQuery(modelsQuery(computer));
+  const providers = useQuery(integrationsQuery(computer));
   if (models.isPending || providers.isPending) return undefined;
   if (models.data === undefined || providers.data === undefined) return null;
   return (
@@ -70,8 +77,9 @@ export function useNeedsKey(): boolean | null | undefined {
  * default, so it is read again with the catalog.
  */
 export function useDefaultModel(directory: string | null): string | null {
+  const { id, client } = useComputer();
   const { data } = useQuery({
-    queryKey: catalogKeys.defaultModel(directory ?? ""),
+    queryKey: catalogKeys.defaultModel(id, directory ?? ""),
     queryFn: async () => {
       const m = await client.defaultModel(directory as string);
       return m ? formatModelRef(m.providerID, m.id) : null;

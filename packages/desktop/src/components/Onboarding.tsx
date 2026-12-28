@@ -15,19 +15,17 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item";
+import { useComputer } from "@/lib/computers";
+import { integrationsQuery } from "@/lib/models";
 import { updatePrefs } from "@/lib/prefs";
-import {
-  integrationsQuery,
-  ProviderDialog,
-  type Step,
-} from "./settings/ProviderDialog";
+import { ProviderDialog, type Step } from "./settings/ProviderDialog";
 import { ProviderIcon } from "./settings/ProviderIcon";
 import { ThinkiteMark } from "./ThinkiteMark";
 
 /** In place of the app the first time it opens without a model to work with:
  *  connect a provider, or look around first. Later the composer asks. */
 export function Onboarding() {
-  const { data } = useQuery(integrationsQuery);
+  const { data } = useQuery(integrationsQuery(useComputer()));
   const [step, setStep] = useState<Step | null>(null);
   const choice = (id: string, name: string, start: Step) => (
     <div key={id} role="listitem">

@@ -2,12 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import { nameOf } from "@thinkite/client";
 import {
-  ArrowLeftIcon,
-  BlocksIcon,
-  BoxIcon,
+  ChevronLeftIcon,
   InfoIcon,
+  LaptopIcon,
   Settings2Icon,
-  UserRoundIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -30,55 +28,86 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { type SettingsPage, settingsOpen, settingsPage } from "@/lib/prefs";
+import { useComputers } from "@/lib/account";
+import { ComputerContext, computerOf } from "@/lib/computers";
+import { integrationsQuery } from "@/lib/models";
+import {
+  type DeviceSettings,
+  deviceSettings,
+  type SettingsPage,
+  settingsOpen,
+  settingsPage,
+} from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import { About } from "./About";
-import { Account } from "./Account";
+import { Devices, HERE } from "./Devices";
 import { Extensions } from "./Extensions";
 import { General } from "./General";
 import { Models } from "./Models";
-import { integrationsQuery } from "./ProviderDialog";
 
 const PAGES = [
   { value: "general", label: "General", icon: Settings2Icon },
-  { value: "models", label: "Models", icon: BoxIcon },
-  { value: "extensions", label: "Extensions", icon: BlocksIcon },
-  { value: "account", label: "Account", icon: UserRoundIcon },
+  { value: "devices", label: "Devices", icon: LaptopIcon },
   { value: "about", label: "About", icon: InfoIcon },
 ] satisfies { value: SettingsPage; [key: string]: unknown }[];
 
-function Page({
-  page,
-  sub,
-  onSub,
-}: {
-  page: SettingsPage;
-  sub: string | null;
-  onSub: (sub: string | null) => void;
-}) {
-  switch (page) {
-    case "general":
-      return <General />;
-    case "models":
-      return <Models sub={sub} onSub={onSub} />;
-    case "extensions":
-      return <Extensions />;
-    case "account":
-      return <Account />;
-    case "about":
-      return <About />;
-  }
+const PARTS = { models: "Models", extensions: "Extensions" };
+
+function Page({ page, inside }: { page: SettingsPage; inside: Inside }) {
+  // The way back from a computer's settings leads to where they were opened.
+  const [opened, setOpened] = useState([HERE]);
+  if (page === "general") return <General />;
+  if (page === "about") return <About />;
+  if (inside === null) return <Devices opened={opened} onOpen={setOpened} />;
+  return (
+    <ComputerContext value={computerOf(inside.computer)}>
+      {inside.part === "extensions" ? (
+        <Extensions />
+      ) : (
+        <Models
+          sub={inside.provider ?? null}
+          onSub={(provider) =>
+            deviceSettings.set({
+              computer: inside.computer,
+              part: "models",
+              ...(provider !== null && { provider }),
+            })
+          }
+        />
+      )}
+    </ComputerContext>
+  );
+}
+
+type Inside = DeviceSettings | null;
+
+/** The title, and where the way back leads. */
+function useTitle(page: SettingsPage, inside: Inside) {
+  const computers = useComputers();
+  const { data: integrations } = useQuery({
+    ...integrationsQuery(computerOf(inside?.computer ?? null)),
+    enabled: inside?.provider !== undefined,
+  });
+  if (inside === null)
+    return { title: PAGES.find((p) => p.value === page)?.label };
+  const { computer, part } = inside;
+  const provider = integrations?.find((i) => i.id === inside.provider);
+  if (provider)
+    return {
+      title: nameOf(provider),
+      from: { title: PARTS[part], inside: { computer, part } },
+    };
+  const name = computers.find(({ id }) => id === computer)?.name ?? "Devices";
+  return { title: PARTS[part], from: { title: name, inside: null } };
 }
 
 function Pages() {
   const page = useSelector(settingsPage);
-  // The provider a click on Models' page led to: the only second level.
-  const [sub, setSub] = useState<string | null>(null);
-  const { data: integrations } = useQuery(integrationsQuery);
-  const provider = integrations?.find((i) => i.id === sub);
+  const inside = useSelector(deviceSettings);
+  const { title, from } = useTitle(page, inside);
   const goTo = (next: SettingsPage) => {
     settingsPage.set(next);
-    setSub(null);
+    deviceSettings.set(null);
   };
   return (
     <>
@@ -106,28 +135,23 @@ function Pages() {
       </Sidebar>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-2 pr-14 pl-5">
-          {provider && (
+          {from && (
             <Button
               // For the keyboard to go on from.
               autoFocus
               variant="ghost"
-              size="icon-sm"
-              aria-label="Back"
-              className="-ml-1.5"
-              onClick={() => setSub(null)}
+              size="sm"
+              className="-ml-2 text-muted-foreground"
+              onClick={() => deviceSettings.set(from.inside)}
             >
-              <ArrowLeftIcon />
+              <ChevronLeftIcon data-icon="inline-start" />
+              {from.title}
             </Button>
           )}
           <DialogTitle
-            className={cn(
-              "min-w-0 flex-1 truncate",
-              !provider && "max-md:sr-only",
-            )}
+            className={cn("min-w-0 flex-1 truncate", !from && "max-md:sr-only")}
           >
-            {provider
-              ? nameOf(provider)
-              : PAGES.find((p) => p.value === page)?.label}
+            {title}
           </DialogTitle>
           {/* In a narrow window, in place of the list on the left. */}
           <Select
@@ -138,7 +162,7 @@ function Pages() {
             <SelectTrigger
               aria-label="Settings page"
               size="sm"
-              className={cn("mr-auto w-32 md:hidden", provider && "hidden")}
+              className={cn("mr-auto w-32 md:hidden", from && "hidden")}
             >
               <SelectValue />
             </SelectTrigger>
@@ -155,10 +179,10 @@ function Pages() {
         </header>
         <div
           // Each page from its top.
-          key={`${page}/${provider?.id}`}
+          key={`${page}/${title}`}
           className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-5"
         >
-          <Page page={page} sub={sub} onSub={setSub} />
+          <Page page={page} inside={inside} />
         </div>
       </div>
     </>
