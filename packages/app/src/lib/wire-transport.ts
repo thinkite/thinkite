@@ -76,7 +76,7 @@ export interface WireTransport {
 export class IncompatibleProtocolError extends Error {
   readonly appProtocolVersion = PROTOCOL_VERSION;
   readonly computerProtocolVersion: string | null;
-  /** Which side is too old. `"computer"` → update the Mac app, `"app"` →
+  /** Which side is too old. `"computer"` → update the computer, `"app"` →
    *  update this app, `"unknown"` → no usable computer version, update both. */
   readonly outdatedSide: "app" | "computer" | "unknown";
   constructor(computerProtocolVersion: string | null = null) {
@@ -86,10 +86,10 @@ export class IncompatibleProtocolError extends Error {
         : outdatedSide(computerProtocolVersion);
     super(
       side === "remote"
-        ? "The Mac app is out of date. Update Thinkite on your Mac, then try again."
+        ? "Thinkite on your computer is out of date. Update it there, then try again."
         : side === "local"
           ? "This app is out of date. Update Thinkite from the App Store, then try again."
-          : "Thinkite is out of date. Update both the iPhone app and the Mac app to the latest version, then try again.",
+          : "Thinkite is out of date. Update it on this phone and on your computer, then try again.",
     );
     this.name = "IncompatibleProtocolError";
     this.computerProtocolVersion = computerProtocolVersion;

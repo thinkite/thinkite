@@ -64,14 +64,14 @@ export default function UpdateRequiredRoute() {
         {/* Diagnostics footnote — protocol (wire) versions, not marketing
             versions. Useful in a bug report screenshot. */}
         <Text className="mt-3 text-xs text-gray-400 dark:text-gray-500">
-          App protocol {protocolError.appProtocolVersion} · Mac protocol{" "}
+          App protocol {protocolError.appProtocolVersion} · Computer protocol{" "}
           {protocolError.computerProtocolVersion ?? "unknown"}
         </Text>
       </View>
 
       {side === "computer" ? (
         <Text className="mb-3 text-sm text-gray-500 dark:text-gray-400 text-center">
-          On your Mac: Thinkite menu → Check for updates.
+          On a Mac: Thinkite menu → Check for updates.
         </Text>
       ) : null}
 
@@ -90,7 +90,7 @@ export default function UpdateRequiredRoute() {
         />
       </View>
 
-      {/* Without it a user with another, updated Mac is stuck here. */}
+      {/* Without it a user with another, updated computer is stuck here. */}
       <Pressable
         onPress={() => void account.select(null)}
         hitSlop={8}

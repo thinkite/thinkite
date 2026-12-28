@@ -44,7 +44,7 @@ export default function DeleteAccountScreen() {
           {`This deletes the Thinkite account ${email} and its list of computers. Every device is signed out and remote control goes off on all of them. It can't be undone.`}
         </Text>
         <Text className="mt-3 text-base text-gray-500 dark:text-gray-400">
-          Your sessions and projects are on your Mac, and stay there.
+          Your sessions and projects are on your computers, and stay there.
         </Text>
         <View className="mt-8">
           {sent ? (

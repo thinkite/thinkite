@@ -38,7 +38,7 @@ describe("macPageNotice", () => {
       "Port 5173 is taken on this phone",
     );
     expect(macPageNotice(3000, null).title).toBe(
-      "Your Mac isn't connected yet",
+      "Your computer isn't connected yet",
     );
     expect(macPageNotice(5173, ports).title).toBe(`"web" isn't connected yet`);
   });

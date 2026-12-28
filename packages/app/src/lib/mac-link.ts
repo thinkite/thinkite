@@ -38,22 +38,22 @@ export function macPageNotice(
 ): { title: string; message: string } {
   if (ports === null)
     return {
-      title: "Your Mac isn't connected yet",
+      title: "Your computer isn't connected yet",
       message: "Thinkite is still connecting to it. Try again in a moment.",
     };
   const server = ports.find((p) => p.port === port);
   if (server === undefined)
     return {
       title: "Not reachable from your phone",
-      message: `This link points to your Mac itself, and no server the agent started is listening on port ${port}.`,
+      message: `This link points to your computer itself, and no server the agent started is listening on port ${port}.`,
     };
   if (failure !== undefined)
     return {
       title: `Port ${port} is taken on this phone`,
-      message: `"${server.name}" serves this page on your Mac, but something on the phone already listens on port ${port}, so it can't be brought over. (${failure})`,
+      message: `"${server.name}" serves this page on your computer, but something on the phone already listens on port ${port}, so it can't be brought over. (${failure})`,
     };
   return {
     title: `"${server.name}" isn't connected yet`,
-    message: `It serves this page on your Mac at port ${port}. The phone connects to it while Thinkite is open and online; try again in a moment.`,
+    message: `It serves this page on your computer at port ${port}. The phone connects to it while Thinkite is open and online; try again in a moment.`,
   };
 }

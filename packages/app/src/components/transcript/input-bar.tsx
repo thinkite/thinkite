@@ -325,7 +325,7 @@ export function InputBar({
           numberOfLines={5}
           value={text}
           onChangeText={setText}
-          placeholder="Message opencode"
+          placeholder="Ask anything"
           // placeholderTextColor is a native prop with no className
           // equivalent — keep the colorScheme ternary for this one.
           placeholderTextColor={colorScheme === "dark" ? "#71717a" : "#a1a1aa"}

@@ -62,7 +62,7 @@ export default function SignInRoute() {
             {step === "email"
               ? signedOut
                 ? "You've been signed out. Sign in again to reach your computers."
-                : "Control OpenCode on your Mac from your phone."
+                : "Control the coding agent on your computer from your phone."
               : `Enter the 6-digit code sent to ${address}.`}
           </Text>
 
