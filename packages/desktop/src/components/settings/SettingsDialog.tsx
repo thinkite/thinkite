@@ -7,7 +7,6 @@ import {
   LaptopIcon,
   Settings2Icon,
 } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -40,7 +39,7 @@ import {
 } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 import { About } from "./About";
-import { Devices, HERE } from "./Devices";
+import { Devices } from "./Devices";
 import { Extensions } from "./Extensions";
 import { General } from "./General";
 import { Models } from "./Models";
@@ -54,11 +53,9 @@ const PAGES = [
 const PARTS = { models: "Models", extensions: "Extensions" };
 
 function Page({ page, inside }: { page: SettingsPage; inside: Inside }) {
-  // The way back from a computer's settings leads to where they were opened.
-  const [opened, setOpened] = useState([HERE]);
   if (page === "general") return <General />;
   if (page === "about") return <About />;
-  if (inside === null) return <Devices opened={opened} onOpen={setOpened} />;
+  if (inside === null) return <Devices />;
   return (
     <ComputerContext value={computerOf(inside.computer)}>
       {inside.part === "extensions" ? (

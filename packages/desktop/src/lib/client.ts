@@ -21,7 +21,7 @@ chatsReady.catch(() => {});
 
 // Whenever the service's providers, accounts or models change, on the
 // events opencode's own client re-reads them on, the catalog queries
-// (the model picker, Settings › Models; lib/query) read again.
+// (the model picker, Settings › Devices; lib/query) read again.
 const CATALOG_EVENTS = new Set([
   "integration.updated",
   "provider.updated",
@@ -29,7 +29,7 @@ const CATALOG_EVENTS = new Set([
   "credential.updated",
   "credential.switched",
 ]);
-// Settings › Extensions reads again when MCP servers connect or skills
+// Settings › Devices reads again when MCP servers connect or skills
 // change.
 const EXTENSION_EVENTS = new Set([
   "config.updated",

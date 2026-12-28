@@ -19,15 +19,12 @@ import {
   truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { useQueryClient } from "@tanstack/react-query";
-import { connectedOf, nameOf } from "@thinkite/client";
 import type { Device } from "@thinkite/protocol";
 import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
 import { useDevices } from "@/hooks/use-devices";
-import { useIntegrations } from "@/hooks/use-integrations";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
-import { useServerModels } from "@/hooks/use-server-models";
 import {
   useSetThemePreference,
   useThemePreference,
@@ -101,7 +98,6 @@ export default function SettingsIndexScreen() {
           <Section title="General">
             <AppearanceMenu />
           </Section>
-          {current && <Models />}
           <Section title="Devices">
             {computers.map((computer) => (
               <Button
@@ -203,55 +199,6 @@ export default function SettingsIndexScreen() {
 }
 
 const GRAY = "#8E8E93";
-
-/** The model providers of the computer that the app is on. */
-function Models() {
-  const { connectionStatus } = useComputerClient();
-  const { data } = useIntegrations();
-  const models = useServerModels();
-  if (data === undefined || connectionStatus !== "online")
-    return (
-      <Section title="Models">
-        <Text modifiers={[foregroundStyle(GRAY)]}>
-          Shown while your computer is online
-        </Text>
-      </Section>
-    );
-  const countOf = (id: string) => {
-    const count = models.filter((m) => m.providerID === id).length;
-    return count === 1 ? "1 model" : `${count} models`;
-  };
-  return (
-    <Section title="Models">
-      {connectedOf(data).map((provider) => (
-        <Button
-          key={provider.id}
-          onPress={() =>
-            router.push({
-              pathname: "/settings/provider",
-              params: { id: provider.id },
-            })
-          }
-        >
-          <HStack alignment="center" spacing={8}>
-            <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
-              {nameOf(provider)}
-            </Text>
-            <Spacer />
-            <Text modifiers={[foregroundStyle(GRAY)]}>
-              {countOf(provider.id)}
-            </Text>
-            <Image systemName="chevron.right" size={14} color={GRAY} />
-          </HStack>
-        </Button>
-      ))}
-      <Button
-        label="Add provider"
-        onPress={() => router.push("/settings/connect")}
-      />
-    </Section>
-  );
-}
 
 /** A phone, or a computer with an older Thinkite. */
 function DeviceRow({ device }: { device: Device }) {

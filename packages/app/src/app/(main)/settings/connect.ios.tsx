@@ -134,13 +134,15 @@ function ProviderList({ all }: { all: readonly IntegrationInfo[] }) {
 function useSave(isNew: boolean) {
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const key = useAccount((s) => s.selected?.publicKey);
   const save = async (work: () => Promise<unknown>) => {
     setSaving(true);
     setError(null);
     try {
       await work();
       rereadCatalog();
-      if (isNew) router.dismissTo("/settings");
+      if (isNew && key)
+        router.dismissTo({ pathname: "/settings/computer", params: { key } });
       else router.back();
     } catch (err) {
       setError(err);

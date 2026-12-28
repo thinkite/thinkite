@@ -1,15 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { connectedOf } from "@thinkite/client";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ItemGroup } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import {
   type Device,
@@ -20,20 +13,12 @@ import {
   useDevices,
 } from "@/lib/account";
 import { ComputerContext, computerOf, useComputer } from "@/lib/computers";
-import { integrationsQuery } from "@/lib/models";
 import { type DeviceSettings, deviceSettings } from "@/lib/prefs";
-import { useMcpServers, useSkills } from "./Extensions";
-import { ConfirmButton, messageOf, Note, Row, Section } from "./parts";
+import { ConfirmButton, messageOf, Row, Section } from "./parts";
 import { Shell } from "./Shell";
 
 // The devices of the account, each computer with its own settings. Those of
 // another computer are its own server's, so they are there while it is.
-
-/** This Mac in the accordion, whose values can't be null. */
-export const HERE = "here";
-
-const count = (n: number, what: string) =>
-  `${n === 0 ? "No" : n} ${what}${n === 1 ? "" : "s"}`;
 
 function RemoveButton({
   device: { id, name },
@@ -69,12 +54,33 @@ const signedIn = ({ createdAt }: Device) =>
     day: "numeric",
   })}`;
 
-/** A device, which can be removed. */
-function DeviceRow({ title, device }: { title: string; device: Device }) {
+/** Another device, which can be removed. */
+function DeviceRow({
+  device,
+  name,
+  isOnline,
+}: {
+  device: Device;
+  name: string;
+  /** Unknown for a phone, and while a computer has not answered. */
+  isOnline?: boolean | undefined;
+}) {
   const [error, setError] = useState<string | null>(null);
   return (
     <Row
-      title={title}
+      title={
+        <>
+          {name}
+          {isOnline !== undefined && (
+            <Badge variant={isOnline ? "secondary" : "outline"}>
+              {isOnline && (
+                <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+              )}
+              {isOnline ? "Online" : "Offline"}
+            </Badge>
+          )}
+        </>
+      }
       description={signedIn(device)}
       footer={error !== null && <ErrorLine message={error} />}
     >
@@ -83,90 +89,42 @@ function DeviceRow({ title, device }: { title: string; device: Device }) {
   );
 }
 
-function Parts() {
-  const computer = useComputer();
-  const { data: providers } = useQuery(integrationsQuery(computer));
-  const servers = useMcpServers().data;
-  const skills = useSkills().data;
+function Parts({ isOff = false }: { isOff?: boolean }) {
+  const { id: computer } = useComputer();
   const open = (part: DeviceSettings["part"]) => () =>
-    deviceSettings.set({ computer: computer.id, part });
+    deviceSettings.set({ computer, part });
   return (
     <>
-      <Row
-        title="Models"
-        description={
-          providers && count(connectedOf(providers).length, "provider")
-        }
-        onClick={open("models")}
-      />
-      <Row
-        title="Extensions"
-        description={
-          servers &&
-          skills &&
-          `${count(servers.project.length + servers.everywhere.length, "MCP server")}, ${count(skills.project.length + skills.everywhere.length, "skill")}`
-        }
-        onClick={open("extensions")}
-      />
-      <Shell />
+      <Row title="Models" isOff={isOff} onClick={open("models")} />
+      <Row title="Extensions" isOff={isOff} onClick={open("extensions")} />
+      <Shell isOff={isOff} />
     </>
   );
 }
 
-/** The settings of another computer once it answers. */
-function Reached({ children }: { children: ReactNode }) {
-  const { id, client } = useComputer();
-  const { isPending, error } = useQuery({
-    queryKey: ["reached", id],
-    queryFn: () => client.info(),
-    retry: false,
-    gcTime: 0,
+/** Another computer, whose settings can be changed while it answers. */
+function OtherComputer({ device }: { device: Device }) {
+  const computer = computerOf(device.id);
+  const { data: isOnline } = useQuery({
+    queryKey: ["online", device.id],
+    queryFn: () =>
+      computer.client.info().then(
+        () => true,
+        () => false,
+      ),
+    refetchInterval: 10_000,
   });
-  if (isPending) return <Note>Connecting…</Note>;
-  return error ? <Note>Can't reach this computer</Note> : children;
-}
-
-/** `device` is unknown for this Mac without an account. */
-function Computer({
-  id,
-  name,
-  about,
-  device,
-}: {
-  id: string | null;
-  name: string;
-  about?: string | undefined;
-  device?: Device | undefined;
-}) {
   return (
-    <AccordionItem value={id ?? HERE}>
-      <AccordionTrigger>
-        <span>
-          {name}
-          {about && (
-            <span className="ml-2 font-normal text-muted-foreground">
-              {about}
-            </span>
-          )}
-        </span>
-      </AccordionTrigger>
-      <AccordionContent>
-        <ComputerContext value={computerOf(id)}>
-          <ItemGroup className="gap-0! overflow-hidden rounded-2xl border bg-background">
-            {id === null ? (
-              <Parts />
-            ) : (
-              <Reached>
-                <Parts />
-              </Reached>
-            )}
-            {id !== null && device && (
-              <DeviceRow title="Account" device={device} />
-            )}
-          </ItemGroup>
-        </ComputerContext>
-      </AccordionContent>
-    </AccordionItem>
+    <ComputerContext value={computer}>
+      <Section>
+        <DeviceRow
+          device={device}
+          name={device.name ?? "Computer"}
+          isOnline={isOnline}
+        />
+        <Parts isOff={!isOnline} />
+      </Section>
+    </ComputerContext>
   );
 }
 
@@ -210,43 +168,39 @@ function Account() {
   );
 }
 
-/** `opened` is the computer whose settings show, for the way back to them. */
-export function Devices({
-  opened,
-  onOpen,
-}: {
-  opened: string[];
-  onOpen: (opened: string[]) => void;
-}) {
+export function Devices() {
   const { data: devices = [], error } = useDevices(true);
   const here = devices.find((device) => device.current);
-  const others = devices.filter((device) => !device.current);
+  const others = devices
+    .filter((device) => !device.current)
+    .toSorted((a, b) => Number(b.isComputer) - Number(a.isComputer));
   return (
     <>
-      <Accordion value={opened} onValueChange={onOpen}>
-        <Computer
-          id={null}
-          name={here?.name ?? "This Mac"}
-          about={here?.name ? "This Mac" : undefined}
-        />
-        {others.map((device) =>
-          device.isComputer ? (
-            <Computer
-              key={device.id}
-              id={device.id}
-              name={device.name ?? "Computer"}
-              about={device.platform ?? undefined}
-              device={device}
-            />
-          ) : (
-            <DeviceRow
-              key={device.id}
-              title={device.name ?? "Web browser"}
-              device={device}
-            />
-          ),
-        )}
-      </Accordion>
+      <ComputerContext value={computerOf(null)}>
+        <Section>
+          <Row
+            title={
+              here?.name ? (
+                <>
+                  {here.name} <Badge variant="secondary">This Mac</Badge>
+                </>
+              ) : (
+                "This Mac"
+              )
+            }
+          />
+          <Parts />
+        </Section>
+      </ComputerContext>
+      {others.map((device) =>
+        device.isComputer ? (
+          <OtherComputer key={device.id} device={device} />
+        ) : (
+          <Section key={device.id}>
+            <DeviceRow device={device} name={device.name ?? "Web browser"} />
+          </Section>
+        ),
+      )}
       {error && <ErrorLine message={error.message} />}
       <Section>
         <Account />

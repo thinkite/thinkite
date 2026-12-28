@@ -8,11 +8,19 @@ import {
   Spacer,
   Text,
 } from "@expo/ui/swift-ui";
-import { disabled, font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import {
+  disabled,
+  font,
+  foregroundStyle,
+  lineLimit,
+} from "@expo/ui/swift-ui/modifiers";
+import { connectedOf, nameOf } from "@thinkite/client";
 import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
+import { useIntegrations } from "@/hooks/use-integrations";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
+import { useServerModels } from "@/hooks/use-server-models";
 import { account, useAccount } from "@/lib/account-instance";
 import type { TransportDiagnostics } from "@/lib/computer-client";
 import {
@@ -22,11 +30,14 @@ import {
 } from "@/lib/computer-client-context";
 import { confirmRemoval } from "@/lib/confirm-removal";
 
+const GRAY = "#8E8E93";
+
 /**
  * One computer of the account, iOS-only. See settings/index.ios.tsx for why
  * this lives in the SwiftUI namespace instead of the universal API.
  *
- * The one the app is on shows its connection; any other can be switched to.
+ * The one the app is on shows its model providers and its connection; any
+ * other can be switched to.
  * Destructive action uses `<Button role="destructive" label="...">` —
  * SwiftUI gives us systemRed (auto light/dark adapt), red-tinted cell
  * highlight on press, and a "destructive" VoiceOver hint, all native.
@@ -85,6 +96,7 @@ export default function SettingsComputerScreen() {
               ) : null}
             </Section>
           )}
+          {isCurrent && <Models />}
           {isCurrent ? (
             <Section>
               <InfoRow label="Status">
@@ -172,6 +184,55 @@ export default function SettingsComputerScreen() {
         </Form>
       </Host>
     </>
+  );
+}
+
+/** The model providers of the computer that the app is on. */
+function Models() {
+  const { connectionStatus } = useComputerClient();
+  const { data } = useIntegrations();
+  const models = useServerModels();
+  if (data === undefined || connectionStatus !== "online")
+    return (
+      <Section title="Models">
+        <Text modifiers={[foregroundStyle(GRAY)]}>
+          Shown while your computer is online
+        </Text>
+      </Section>
+    );
+  const countOf = (id: string) => {
+    const count = models.filter((m) => m.providerID === id).length;
+    return count === 1 ? "1 model" : `${count} models`;
+  };
+  return (
+    <Section title="Models">
+      {connectedOf(data).map((provider) => (
+        <Button
+          key={provider.id}
+          onPress={() =>
+            router.push({
+              pathname: "/settings/provider",
+              params: { id: provider.id },
+            })
+          }
+        >
+          <HStack alignment="center" spacing={8}>
+            <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
+              {nameOf(provider)}
+            </Text>
+            <Spacer />
+            <Text modifiers={[foregroundStyle(GRAY)]}>
+              {countOf(provider.id)}
+            </Text>
+            <Image systemName="chevron.right" size={14} color={GRAY} />
+          </HStack>
+        </Button>
+      ))}
+      <Button
+        label="Add provider"
+        onPress={() => router.push("/settings/connect")}
+      />
+    </Section>
   );
 }
 

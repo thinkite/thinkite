@@ -39,11 +39,16 @@ export function computerOf(id: string | null): Computer {
 
 const KEY = "thinkite:computer";
 
+function load(): { id: string; name: string } | null {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
 /** What the user picked, with its name for while it can't be asked. */
-export const picked = JSON.parse(localStorage.getItem(KEY) ?? "null") as {
-  id: string;
-  name: string;
-} | null;
+export const picked = load();
 
 /** The computer that this window works on. */
 export const current = computerOf(picked?.id ?? null);

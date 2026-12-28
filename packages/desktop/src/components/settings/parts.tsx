@@ -49,6 +49,7 @@ export function Row({
   footer,
   onClick,
   href,
+  isOff = false,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -61,6 +62,8 @@ export function Row({
   onClick?: () => void;
   /** The whole row is a link, which opens in the browser. */
   href?: string;
+  /** Nothing can be done with it now. */
+  isOff?: boolean;
 }) {
   return (
     <div role="listitem" className="not-last:border-b">
@@ -70,13 +73,14 @@ export function Row({
           href ? (
             <a href={href} target="_blank" rel="noreferrer" />
           ) : onClick ? (
-            <button type="button" onClick={onClick} />
+            <button type="button" disabled={isOff} onClick={onClick} />
           ) : undefined
         }
         // The rows touch: square, with the focus ring inside.
         className={cn(
           "rounded-none focus-visible:ring-inset",
-          onClick && "text-left hover:bg-muted",
+          onClick && "text-left not-disabled:hover:bg-muted",
+          isOff && "opacity-50",
         )}
       >
         {icon && <ItemMedia variant="icon">{icon}</ItemMedia>}

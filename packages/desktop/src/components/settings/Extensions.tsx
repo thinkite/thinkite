@@ -179,10 +179,18 @@ function Groups<T>({
   children: (items: T[], title: string) => ReactNode;
 }) {
   const home = useHome();
+  const isCurrent = useComputer() === current;
   if (lists === undefined)
     return (
       <Section>
         <Note>{error ? error.message : "Loading…"}</Note>
+      </Section>
+    );
+  // Of this window's computer, the page says how to add one.
+  if (!isCurrent && lists.everywhere.length === 0)
+    return (
+      <Section>
+        <Note>None yet</Note>
       </Section>
     );
   return (
@@ -230,19 +238,15 @@ function useDirectory(): string | null {
   return useComputer() === current ? project : null;
 }
 
-export function useMcpServers() {
+function McpServers() {
   const { id, client } = useComputer();
-  return useLists(
+  const directory = useDirectory();
+  const { data, error } = useLists(
     extensionKeys.mcp(id),
-    useDirectory(),
+    directory,
     (dir) => client.raw.mcp.list(at(dir)).then((r) => r.data),
     (server) => server.name,
   );
-}
-
-function McpServers() {
-  const directory = useDirectory();
-  const { data, error } = useMcpServers();
   return (
     <Groups lists={data} error={error} directory={directory}>
       {(servers, title) => (
@@ -256,19 +260,15 @@ function McpServers() {
   );
 }
 
-export function useSkills() {
-  const { id, client } = useComputer();
-  return useLists(
-    extensionKeys.skills(id),
-    useDirectory(),
+function Skills() {
+  const { id: computer, client } = useComputer();
+  const directory = useDirectory();
+  const { data, error } = useLists(
+    extensionKeys.skills(computer),
+    directory,
     (dir) => client.raw.skill.list(at(dir)).then((r) => r.data),
     (skill) => skill.path,
   );
-}
-
-function Skills() {
-  const directory = useDirectory();
-  const { data, error } = useSkills();
   return (
     <Groups lists={data} error={error} directory={directory}>
       {(skills, title) => (

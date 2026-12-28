@@ -45,7 +45,7 @@ They are under `mcp.servers`, not directly under `mcp`:
 - `timeout` is an object with `startup`, `catalog` and `execution`, in milliseconds.
 - `"codemode": false` gives the model the tools directly instead of inside `execute`.
 
-Check that it works, in the folder of the project: `"${PROGRAM}" mcp list` shows each server and what is wrong with it. The user sees the same in Settings → Extensions → MCP, and can switch each server on and off there.
+Check that it works, in the folder of the project: `"${PROGRAM}" mcp list` shows each server and what is wrong with it. The user sees the same in Settings → Devices → Extensions → MCP, and can switch each server on and off there.
 
 If a server needs a sign-in, run `"${PROGRAM}" mcp auth <name>` in the background and tell the user to sign in on the page that opens in the browser. It ends when they are done, or after ten minutes. If no browser opens, give them the address it prints. `mcp logout <name>` forgets the sign-in. A server that takes a token instead gets it through `headers`.
 
@@ -115,7 +115,7 @@ The last rule that fits decides. `effect` is `allow`, `ask` or `deny`; `*` stand
 
 ## Models and providers
 
-`"model": "provider/model"` is the usual model, `"default_agent"` the usual agent. Providers and their keys are added in Settings → Models. Do not ask for a key in the conversation.
+`"model": "provider/model"` is the usual model, `"default_agent"` the usual agent. Providers and their keys are added in Settings → Devices → Models. Do not ask for a key in the conversation.
 
 ## Others
 
@@ -128,6 +128,6 @@ There are no plugins, formatters, language servers, references or themes, and fi
 
 ## When something is wrong
 
-- Settings → About shows whether the server runs, Settings → Extensions which MCP servers and skills it found.
+- Settings → About shows whether the server runs, Settings → Devices → Extensions which MCP servers and skills it found.
 - `${STATE}/server.log` has its messages, for example about settings that do not fit.
 - Never change or delete the database or `service.json`.

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createAtom } from "@tanstack/store";
 import type { Device as ListedDevice } from "@thinkite/protocol";
-import { picked } from "./computers";
+import { picked, switchTo } from "./computers";
 import { queryClient } from "./query";
 import { SERVER_URL, server } from "./server";
 
@@ -121,7 +121,8 @@ export const sendCode = (email: string) => ask("POST", "/mail", { email });
 export const signIn = (email: string, code: string) =>
   change("PUT", { email, code });
 
-export const signOut = () => change("DELETE");
+/** Without the account, only this Mac is left to work on. */
+export const signOut = () => change("DELETE").then(() => switchTo(null));
 
 export const removeDevice = (id: string) =>
   ask("DELETE", `/device/${encodeURIComponent(id)}`).finally(() =>

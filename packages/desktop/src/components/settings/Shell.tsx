@@ -58,18 +58,14 @@ export function Shell() {
   };
   const shown = problem ?? error?.message;
   return (
-    <Row
-      title="Shell"
-      description="Used by the terminal and the agent"
-      footer={shown && <ErrorLine message={shown} />}
-    >
+    <Row title="Shell" footer={shown && <ErrorLine message={shown} />}>
       {data && (
         <Select
           items={data.options}
           value={picked ?? data.configured}
           onValueChange={(next) => next && change(next)}
         >
-          <SelectTrigger aria-label="Shell" className="w-44">
+          <SelectTrigger size="sm" aria-label="Shell" className="w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
