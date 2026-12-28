@@ -200,6 +200,8 @@ try {
   socket.onmessage = ({ data }) => { shown_there += typeof data === "string" ? data : Buffer.from(data) }
   await late("the terminal", new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail })); socket.send(new TextEncoder().encode("echo $((40+2))\n"))
   check("a terminal there", await until("the shell", () => shown_there.includes("42")), shown_there); socket.close()
+  const led = await go("POST", `${remote}/port/${host}/${page.port}`), again_led = await go("POST", `${remote}/port/${host}/${page.port}`)
+  check("a page there", led.told.port !== page.port && again_led.told.port === led.told.port && (await (await fetch(`http://127.0.0.1:${led.told.port}/`)).text()) === "hello from a page", led)
   check("strangers stay out", (await fetch(`${base}${first}/api/info`)).status === 401 && (await go("GET", "/api/experimental/computer/abc/api/info")).told.kind === "unknown_computer")
 
   // Changes.

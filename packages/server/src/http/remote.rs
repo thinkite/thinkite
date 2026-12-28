@@ -1,11 +1,11 @@
 //! The account that this computer is in, and the devices that can reach it.
 
 use axum::Json;
-use axum::extract::{Request, State};
+use axum::extract::{Path, Request, State};
 use axum::http::StatusCode;
 use axum::response::Response;
 use serde::Deserialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::input::{Item, Json as Input};
 use crate::error::{Error, Result};
@@ -86,6 +86,11 @@ pub async fn forward(State(app): super::State, request: Request) -> Result<Respo
     let path = path.trim_end_matches('?').parse().map_err(|_| refuse())?;
     let computer = computer.to_owned();
     app.remote.forward(&computer, path, request).await
+}
+
+/// Where a port of another computer can be reached on this one.
+pub async fn port(State(app): super::State, Path((computer, port)): Path<(String, u16)>) -> Result<Json<Value>> {
+    Ok(Json(json!({"port": app.remote.port(&computer, port).await?})))
 }
 
 /// Where the app on this computer gets notifications. The account service knows what an address looks like.

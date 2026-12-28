@@ -16,14 +16,16 @@ use hyper_util::rt::TokioIo;
 use iroh::endpoint::{Connection, Endpoint};
 use iroh::{EndpointAddr, PublicKey};
 use serde_json::{Value, json};
-use tokio::io::{copy_bidirectional, join};
-use tokio::sync::Mutex;
+use tokio::io::{AsyncWriteExt, copy_bidirectional, join};
+use tokio::net::TcpListener;
+use tokio::sync::{Mutex, OnceCell};
 use tokio::time::{sleep, timeout};
 
 use super::calls::{VERSION, Wire, framed, send};
 use super::service::Trouble;
 use super::{Remote, key};
 use crate::error::{Error, Result};
+use crate::id;
 use crate::paths::setting;
 
 /// How long the way to another computer may take to find.
@@ -32,13 +34,27 @@ const PATIENCE: Duration = Duration::from_secs(15);
 const RENEWAL: Duration = Duration::from_secs(8 * 60);
 
 /// One at a time looks for the way to a computer, and the others then take the same.
-type Place = Arc<Mutex<Weak<Link>>>;
+#[derive(Default)]
+struct Place {
+    link: Weak<Link>,
+    /// Kept with its time, so that asking again and again for a computer that is off does not bother the account service.
+    credential: Option<(i64, String)>,
+}
 
 #[derive(Default)]
-pub struct Links(StdMutex<HashMap<PublicKey, Place>>);
+pub struct Links {
+    places: StdMutex<HashMap<PublicKey, Arc<Mutex<Place>>>>,
+    /// The ports of this computer that lead to those of another.
+    ports: Mutex<HashMap<(String, u16), u16>>,
+}
 
-/// The connection for requests to another computer. It ends when nobody has used it for a while.
-struct Link(Connection);
+/// The connections to another computer. They end when nobody has used them for a while.
+struct Link {
+    endpoint: Endpoint,
+    address: EndpointAddr,
+    requests: Connection,
+    ports: OnceCell<Connection>,
+}
 
 impl Remote {
     /// Has another computer of the account answer a request. `path` is what it is asked for there.
@@ -49,7 +65,7 @@ impl Remote {
         mut request: Request,
     ) -> Result<Response<Body>> {
         let link = self.link(computer).await?;
-        let (send, recv) = link.0.open_bi().await.map_err(|_| unreachable())?;
+        let (send, recv) = link.requests.open_bi().await.map_err(|_| unreachable())?;
         let handshake = http1::handshake::<_, Body>(TokioIo::new(join(recv, send)));
         let (mut sender, connection) = handshake.await.map_err(|_| unreachable())?;
         tokio::spawn(connection.with_upgrades());
@@ -83,23 +99,60 @@ impl Remote {
         Ok(response.map(|body| Body::from_stream(Body::new(body).into_data_stream().inspect(part))))
     }
 
+    /// The port of this computer that leads to one of another.
+    pub async fn port(self: &Arc<Self>, computer: &str, port: u16) -> Result<u16> {
+        // Says at once if the computer is out of reach.
+        self.link(computer).await?;
+        let mut ports = self.links.ports.lock().await;
+        if let Some(known) = ports.get(&(computer.to_owned(), port)) {
+            return Ok(*known);
+        }
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
+        let here = listener.local_addr()?.port();
+        let (remote, computer) = (self.clone(), computer.to_owned());
+        ports.insert((computer.clone(), port), here);
+        tokio::spawn(async move {
+            while let Ok((mut client, _)) = listener.accept().await {
+                let (remote, computer) = (remote.clone(), computer.clone());
+                tokio::spawn(async move {
+                    let Ok(link) = remote.link(&computer).await else { return };
+                    let connect = || link.endpoint.connect(link.address.clone(), b"thinkite/tcp/1");
+                    let Ok(there) = link.ports.get_or_try_init(connect).await else { return };
+                    let Ok((mut send, recv)) = there.open_bi().await else { return };
+                    if send.write_u16(port).await.is_ok() {
+                        let _ = copy_bidirectional(&mut client, &mut join(recv, send)).await;
+                    }
+                });
+            }
+        });
+        Ok(here)
+    }
+
     /// The connection to another computer, which is made if there is none.
     async fn link(self: &Arc<Self>, computer: &str) -> Result<Arc<Link>> {
         let computer =
             key(computer).and_then(|key| PublicKey::from_bytes(&key).ok()).ok_or(Trouble::UnknownComputer)?;
         let place = {
-            let mut links = self.links.0.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut links = self.links.places.lock().unwrap_or_else(PoisonError::into_inner);
             links.entry(computer).or_default().clone()
         };
         let mut place = place.lock().await;
-        if let Some(link) = place.upgrade().filter(|link| link.0.close_reason().is_none()) {
+        if let Some(link) = place.link.upgrade().filter(|link| link.requests.close_reason().is_none()) {
             return Ok(link);
         }
         let endpoint = self.endpoint().await.ok_or(Trouble::SignedOut)?;
-        let credential = self.credential(&computer).await?;
+        let known = place.credential.take().filter(|(time, _)| id::now() - time < RENEWAL.as_millis() as i64);
+        let (time, credential) = match known {
+            Some(known) => known,
+            None => (id::now(), self.credential(&computer).await?),
+        };
         let dialed = timeout(PATIENCE, dial(&endpoint, computer, &credential)).await;
+        // Refused, it is not shown a second time.
+        if !matches!(dialed, Ok(Err(_))) {
+            place.credential = Some((time, credential));
+        }
         let (wire, link) = dialed.map_err(|_| unreachable())??;
-        *place = Arc::downgrade(&link);
+        place.link = Arc::downgrade(&link);
         tokio::spawn(self.clone().keep(computer, wire, link.clone()));
         Ok(link)
     }
@@ -148,8 +201,9 @@ async fn dial(endpoint: &Endpoint, computer: PublicKey, credential: &str) -> Res
         }
         _ => return Err(unreachable()),
     }
-    let requests = endpoint.connect(address, b"thinkite/http/1").await.map_err(|_| unreachable())?;
-    Ok((wire, Arc::new(Link(requests))))
+    let requests = endpoint.connect(address.clone(), b"thinkite/http/1").await.map_err(|_| unreachable())?;
+    let link = Link { endpoint: endpoint.clone(), address, requests, ports: OnceCell::new() };
+    Ok((wire, Arc::new(link)))
 }
 
 fn unreachable() -> Error {
