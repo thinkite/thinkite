@@ -62,6 +62,8 @@ impl Sharing {
                 Ok(false) => sharing.stop_joining(question),
                 Err(error) => {
                     tracing::warn!(%error, "this computer was not let in");
+                    // Perhaps another device took it out. Then it is signed out, and the code did not just run out.
+                    let _ = sharing.sync().await;
                     sharing.stop_joining(question);
                 }
             }

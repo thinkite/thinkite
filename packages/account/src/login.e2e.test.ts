@@ -179,6 +179,28 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect((await mac.remote()).ownerID).toBeNull();
   });
 
+  it("has remote control on again only once another device let it in", async () => {
+    const old = await makeMac("Old");
+    const mac = await makeMac("Mac");
+    const letIn = async (code: string | null) => {
+      const res = await old.ask("POST", `${CIRCLE}/approve`, { code });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+    };
+    await signIn(old, "wait@x.example");
+    await letIn((await signIn(mac, "wait@x.example")).code);
+    await mac.remote("PUT");
+    await mac.ask("DELETE", CIRCLE);
+    // The key that the Mac has kept is worth nothing from here on.
+    await old.ask("DELETE", `${CIRCLE}/device/${mac.publicKey}`);
+    const { state, code } = await signIn(mac, "wait@x.example");
+    expect(state).toBe("waiting");
+    expect((await mac.remote()).ownerID).toBeNull();
+    await letIn(code);
+    await vi.waitFor(async () =>
+      expect((await mac.remote()).listening).toBe(true),
+    );
+  }, 40_000);
+
   it("says what is wrong with an address or a code", async () => {
     const mac = await makeMac();
     expect((await askCode(mac, "nonsense")).body.kind).toBe("invalid_email");
@@ -252,6 +274,26 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
       expect(await fresh.remote()).toMatchObject({ ownerID: null }),
     );
   }, 30_000);
+
+  it("hears at once that another device refused it", async () => {
+    const old = await makeMac("Old");
+    const fresh = await makeMac("Fresh");
+    await signIn(old, "refused@x.example");
+    expect((await signIn(fresh, "refused@x.example")).state).toBe("waiting");
+    await old.ask("DELETE", `${CIRCLE}/device/${fresh.publicKey}`);
+    const seen: View[] = [];
+    await vi.waitFor(async () => {
+      seen.push(await view(fresh));
+      expect(seen.at(-1)).toMatchObject({
+        state: "signedOut",
+        wasTurnedOut: true,
+      });
+    }, 6_000);
+    // Never as if the code had only run out.
+    expect(seen.some((one) => one.state === "waiting" && !one.code)).toBe(
+      false,
+    );
+  });
 
   it("waits with one code, however often somebody asks for one", async () => {
     const old = await makeMac("Old");

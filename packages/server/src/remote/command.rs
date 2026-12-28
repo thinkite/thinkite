@@ -234,11 +234,13 @@ pub async fn devices(server: &Server) -> Result<()> {
         println!("This computer does not have the API keys of your account yet.");
         println!("Enter the code {code} on a device that has them. It is good for 15 minutes.");
     }
-    if !now.members.is_empty() {
+    // One that was left behind still knows who shared them before.
+    if now.state == "in" {
         println!("These devices share the API keys of your account:\n");
-    }
-    for device in &now.members {
-        println!("  {}{}", device.name, if device.public_key == now.public_key { " (this computer)" } else { "" });
+        for device in &now.members {
+            let is_this = device.public_key == now.public_key;
+            println!("  {}{}", device.name, if is_this { " (this computer)" } else { "" });
+        }
     }
     for device in &now.waiting {
         println!("\n{} asks to be let in. `thinkite approve <code>` does that, with the code it shows.", device.name);
