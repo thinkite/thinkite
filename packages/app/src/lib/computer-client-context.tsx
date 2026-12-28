@@ -275,6 +275,7 @@ export function ComputerClientProvider({ children }: { children: ReactNode }) {
           if (epoch !== epochRef.current) return;
           // Timestamp of loss DETECTION, however the wire noticed.
           console.log(`[transport] lost ${new Date().toISOString()}`);
+          facade._detachTransport();
           setConnection({
             publicKey: key,
             state: { status: "offline", attempt: 0 },

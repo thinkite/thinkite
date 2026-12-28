@@ -54,6 +54,7 @@ type GitStatusCallback = () => void;
 const CONNECT_TIMEOUT_MS = 10_000;
 
 const CONNECT_TIMEOUT_MESSAGE = "the computer did not answer in time";
+const CLOSED_MESSAGE = "the connection to the computer closed";
 
 /**
  * When to replace the credential in use, as a share of its lifetime (ten
@@ -444,6 +445,7 @@ export class Transport {
   private request(
     frame: { type: string; requestId: string } & Record<string, unknown>,
   ): Promise<unknown> {
+    if (this.closed) return Promise.reject(new Error(CLOSED_MESSAGE));
     return new Promise((resolve, reject) => {
       this.pending.set(frame.requestId, { resolve, reject });
       try {
@@ -516,7 +518,7 @@ export class Transport {
   private onTransportClosed(): void {
     this.closed = true;
     this.stopTimers();
-    const err = new Error("the connection to the computer closed");
+    const err = new Error(CLOSED_MESSAGE);
     for (const [, slot] of this.pending) slot.reject(err);
     this.pending.clear();
     this.gitStatusCallbacks.clear();
@@ -586,10 +588,12 @@ export class ComputerClient {
     this.resolveReady(t);
   }
 
-  /** Provider hook. Called BEFORE the transport is closed, so the
-   *  pending readyPromise gets re-armed before any RPC tries to resolve
-   *  against a dead handle. */
+  /** Provider hook. Called BEFORE the transport is closed, or once it is
+   *  lost, so the pending readyPromise gets re-armed before any RPC tries
+   *  to resolve against a dead handle. */
   _detachTransport(): void {
+    // Those who wait already must not be left with a promise of their own.
+    if (this.transport === null) return;
     this.transport = null;
     // Re-arm readyPromise so any in-flight `await` blocks until the
     // next _attachTransport.
