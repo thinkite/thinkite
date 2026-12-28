@@ -86,7 +86,7 @@ function ProjectPicker({
             <div
               className="min-h-0 scroll-py-1 overflow-y-auto overscroll-contain p-1"
               style={{
-                height: `min(18rem, ${Math.max(recent.length, 3) * 2 + 0.5}rem)`,
+                height: `min(18rem, ${Math.max(recent.length, 1) * 2 + 0.5}rem)`,
               }}
             >
               <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
