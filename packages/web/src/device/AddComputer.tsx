@@ -24,7 +24,7 @@ import {
   waitingComputer,
 } from "./api";
 
-// Where `thinkite login` sends people: they sign in, see which computer
+// Where `thinkite signup` sends people: they sign in, see which computer
 // waits with the code, and allow it or not. More ways to sign in belong
 // below the email address; the computer that waits does not notice.
 
@@ -67,7 +67,7 @@ function Page({
 }
 
 const Command = () => (
-  <code className="font-mono text-foreground">thinkite login</code>
+  <code className="font-mono text-foreground">thinkite signup</code>
 );
 
 const slots = (from: number, isInvalid: boolean) => (

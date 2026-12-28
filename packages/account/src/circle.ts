@@ -72,7 +72,8 @@ async function transaction<T>(
   }
 }
 
-/** Ties a device to the sign-in it has: when that ends, it is out. */
+/** Ties a device to the sign-in it has: when that ends, it is out. A
+ *  computer that was let in on the web page (pairing.ts) has none. */
 export async function enterDevice(
   pool: Pool,
   device: {
@@ -81,7 +82,7 @@ export async function enterDevice(
     name: string;
     kind: ComputerKind;
     userId: string;
-    sessionId: string;
+    sessionId: string | null;
   },
 ): Promise<void> {
   await pool.query(
@@ -103,20 +104,6 @@ export async function enterDevice(
       device.userId,
       device.sessionId,
     ],
-  );
-}
-
-/** The web page let the computer into an account (pairing.ts). It goes on
- *  asking for the key. */
-export async function adoptDevice(
-  pool: Pool,
-  publicKey: string,
-  userId: string,
-): Promise<void> {
-  await pool.query(
-    `update circle_device set user_id = $2, email = null, answer = null, answer_user = null
-     where public_key = $1`,
-    [publicKey, userId],
   );
 }
 

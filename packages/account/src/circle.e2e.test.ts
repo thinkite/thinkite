@@ -300,6 +300,40 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(box)).toEqual([]);
     });
 
+    it("can start with one without a screen, which lets in the others", async () => {
+      const [box, a] = await Promise.all([
+        makeHost(real.url),
+        makeHost(real.url),
+      ]);
+      await addKey(box, "from the box");
+      const account = await service.signIn("first@example.com");
+      const signup = box.run("signup", real.url);
+      const done = finish(signup);
+      let said = "";
+      signup.stdout!.on("data", (part) => (said += part));
+      const code = await until("a link", async () => {
+        return said.match(/device\?code=(\S+)/)?.[1] ?? false;
+      });
+      await service.request(`/v1/pairings/${code}/allow`, {
+        token: account.token,
+        method: "POST",
+      });
+      const { code: exit, said: all } = await done;
+      expect(exit, all).toBe(0);
+      expect(all).toContain("thinkite approve <code>");
+      expect(await view(box)).toMatchObject({ state: "in", code: null });
+
+      const second = await signIn(a, "first@example.com", "a");
+      expect(second.view.state).toBe("waiting");
+      const digits = second.view.code!;
+      const approved = await finish(box.run("approve", real.url, digits));
+      expect(approved, approved.said).toMatchObject({ code: 0 });
+      expect(await keys(a)).toEqual(["from the box"]);
+      expect(await dial(box, account.userId, secretOf(a))).toMatchObject({
+        type: "server_info",
+      });
+    });
+
     it("give up on a code after three wrong answers", async () => {
       const [a, b] = await Promise.all([
         makeHost(real.url),

@@ -19,7 +19,7 @@ const MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "That doesn't look like an email address.",
   unauthenticated: "You were signed out. Load this page again.",
   unknown_pairing:
-    "No computer is waiting with this code. Run thinkite login again for a new one.",
+    "No computer is waiting with this code. Run thinkite signup again for a new one.",
 };
 
 async function ask(

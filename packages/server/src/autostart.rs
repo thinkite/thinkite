@@ -46,7 +46,7 @@ fn file() -> Result<PathBuf> {
 /// prints hold its password, so they go nowhere.
 fn unit(program: &Path, path: &str) -> String {
     format!(
-        "# Written by `thinkite login`, and removed by `thinkite logout`.\n\
+        "# Written by `thinkite signup` or `login`, and removed by `thinkite logout`.\n\
          [Unit]\nDescription=Thinkite\n\n\
          [Service]\nExecStart={} serve --port 0\nEnvironment={}\nWorkingDirectory=%h\n\
          StandardOutput=null\nRestart=on-failure\n\n\

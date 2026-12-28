@@ -3,7 +3,7 @@ import type { ComputerKind } from "@thinkite/protocol";
 import type { Pool } from "pg";
 
 /**
- * How a computer without a screen gets into an account (`thinkite login`):
+ * How a computer without a screen gets into an account (`thinkite signup`):
  * it asks for a code, somebody signed in opens the page (`/device` in packages/web),
  * sees which computer asks, and allows it.
  *

@@ -127,7 +127,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         return { heard, ended };
       }
 
-      const login = run("login", "headless@e2e.example");
+      const login = run("signup");
       const code = await vi.waitFor(() => {
         const found = /web\.example\/device\?code=(\S+)/.exec(
           login.heard.text,

@@ -18,7 +18,6 @@ import type { Auth } from "./auth.ts";
 import {
   acceptAnswer,
   accountOf,
-  adoptDevice,
   answerAsking,
   ASK_TTL_SECONDS,
   ask,
@@ -226,7 +225,8 @@ export function createApp(deps: AppDeps) {
   // it, so that one that gave up meanwhile is not on the list.
   app.post("/v1/pairings/:code/collect", async (c) => {
     const body = v.safeParse(
-      v.object({ secret: v.string() }),
+      // Computers that know nothing of the box leave the address out.
+      v.object({ secret: v.string(), address: v.optional(keyText) }),
       await c.req.json().catch(() => null),
     );
     if (!body.success) return fail("invalid_request", 400);
@@ -246,7 +246,15 @@ export function createApp(deps: AppDeps) {
     });
     await endPairing(pool, code);
     if (!computer) return fail("too_many_computers", 409);
-    await adoptDevice(pool, state.computer.publicKey, state.user.id);
+    const { address } = body.output;
+    if (address) {
+      await enterDevice(pool, {
+        ...state.computer,
+        address,
+        userId: state.user.id,
+        sessionId: null,
+      });
+    }
     return c.json({ status: "allowed", user: state.user });
   });
 
