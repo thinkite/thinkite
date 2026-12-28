@@ -39,6 +39,10 @@ pub(super) const OFFERED: [(&str, &str); 11] = [
     ("vercel", "deepseek/deepseek-v4.1-flash-1214"),
 ];
 
+pub fn is_offered(provider: &str) -> bool {
+    OFFERED.iter().any(|(id, _)| *id == provider)
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Head {
     pub id: String,

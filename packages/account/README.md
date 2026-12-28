@@ -1,14 +1,15 @@
 # @thinkite/account
 
-The Thinkite account service. It does five things:
+The Thinkite account service. It does six things:
 
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
 - **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
 - **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `app.thinkite.dev/device`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`). The page is in [`packages/web`](../web), the only other site that may ask this service from a browser (`WEB_URL`).
+- **The box** with the API keys that the devices of an account share, and the messages by which a new device gets in (`src/circle.ts`). The service cannot open the box: [how that works](../server/CODE.md#the-same-keys-on-all-devices).
 - **The list of devices** the account is signed in on, each of which can be signed out from another.
 - **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer checks offline before it lets a device in.
 
-The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts), except those for codes, which only the page and `packages/server/src/remote/command.rs` use. The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
+The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts), except those for codes, which only the page and `packages/server/src/remote/command.rs` use, and those for the box, which `packages/server/src/sharing/service.rs` uses. The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
 
 ## Run it locally
 
@@ -33,7 +34,7 @@ Tests that need Postgres are skipped unless `ACCOUNT_TEST_DATABASE_URL` is set. 
 bun run test:db
 ```
 
-Each test file works in its own schema and drops it afterwards. `computer.e2e.test.ts` runs the service against the real server: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses.
+Each test file works in its own schema and drops it afterwards. `computer.e2e.test.ts` runs the service against the real server: sign-in, a computer listing itself, a credential issued over HTTP, and an iroh handshake that the host admits or refuses. `circle.e2e.test.ts` has several servers share keys, also through a service that cheats.
 
 ## Limits on verification emails
 

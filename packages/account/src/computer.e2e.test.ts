@@ -49,8 +49,11 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     });
     afterAll(() => service?.close());
 
-    async function makeHost(key = service.signer.publicKey) {
-      const host = await startComputer(key);
+    async function makeHost(
+      key = service.signer.publicKey,
+      serviceUrl?: string,
+    ) {
+      const host = await startComputer(key, serviceUrl);
       cleanups.push(host.stop);
       return host;
     }
@@ -102,9 +105,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
     it("a computer without a screen is added with a code, and leaves", async () => {
       const account = await service.signIn("headless@e2e.example");
-      const host = await makeHost();
       const web = await service.listen();
       cleanups.push(web.close);
+      const host = await makeHost(undefined, web.url);
       const listed = async () => {
         const res = await service.request("/v1/computers", {
           token: account.token,
@@ -151,7 +154,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       );
       const { credential } = (await res.json()) as IssuedCredential;
       const reply = await phone.hello(host.address(), credential);
-      expect(reply.type).toBe("server_info");
+      // It is the first that shares keys, and has not let the phone in.
+      expect(reply).toMatchObject({ type: "error", reason: "not_let_in" });
 
       const logout = run("logout");
       expect(await logout.ended, logout.heard.text).toBe(0);

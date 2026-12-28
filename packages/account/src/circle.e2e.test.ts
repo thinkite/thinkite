@@ -1,0 +1,525 @@
+import { type ChildProcess } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import {
+  makeDevice,
+  SERVER,
+  startComputer,
+  type TestComputer,
+} from "./testing/computer.ts";
+import {
+  makeTestService,
+  TEST_DATABASE_URL,
+  type TestService,
+} from "./testing/service.ts";
+
+/**
+ * Computers that share keys, with the real service between them, and with
+ * one that does whatever it likes. `THINKITE_SERVER` names their program.
+ */
+
+interface View {
+  state: "signedOut" | "waiting" | "in" | "leftBehind";
+  accountID: string | null;
+  publicKey: string;
+  address: string;
+  code: string | null;
+  members: Array<{ publicKey: string; name: string }>;
+  waiting: Array<{ publicKey: string; name: string }>;
+}
+interface Failure {
+  kind?: string;
+  message: string;
+}
+
+/** Changes what the service answers. */
+type Evil = (path: string, answer: any, method: string) => unknown;
+
+const CIRCLE = "/experimental/circle";
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+async function until<T>(what: string, look: () => Promise<T | false>) {
+  for (const end = Date.now() + 25_000; Date.now() < end; await sleep(100)) {
+    const found = await look();
+    if (found) return found;
+  }
+  throw new Error(`waited in vain for ${what}`);
+}
+
+describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
+  "computers that share keys",
+  { timeout: 60_000, concurrent: true },
+  () => {
+    let service: TestService;
+    let real: { url: string; close(): void };
+    beforeAll(async () => {
+      service = await makeTestService();
+      real = await service.listen();
+    });
+    // The tests run side by side, so each leaves this to the end.
+    const cleanups: Array<() => unknown> = [];
+    afterAll(async () => {
+      await Promise.all(cleanups.map((clean) => clean()));
+      real?.close();
+      await service?.close();
+    });
+
+    /** Passes everything on, until it is told to do evil. */
+    async function makeProxy() {
+      const proxy = {
+        url: "",
+        evil: null as Evil | null,
+        /** Everything that went through, both ways. */
+        seen: [] as string[],
+      };
+      const server = createServer(async (req, res) => {
+        const parts: Buffer[] = [];
+        for await (const part of req) parts.push(part as Buffer);
+        const body = Buffer.concat(parts);
+        const answer = await fetch(real.url + req.url, {
+          method: req.method ?? "GET",
+          headers: Object.fromEntries(
+            ["authorization", "content-type"].flatMap((name) =>
+              req.headers[name] ? [[name, String(req.headers[name])]] : [],
+            ),
+          ),
+          ...(body.length ? { body: body.toString() } : {}),
+        });
+        let text = await answer.text();
+        let status = answer.status;
+        if (proxy.evil && text) {
+          const changed = proxy.evil(
+            req.url!,
+            JSON.parse(text),
+            req.method!,
+          ) as any;
+          if (changed?.status) status = changed.status;
+          text = JSON.stringify(changed);
+        }
+        proxy.seen.push(`${req.method} ${req.url} ${body} ${text}`);
+        res.writeHead(status, { "content-type": "application/json" });
+        res.end(text);
+      });
+      await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+      proxy.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      cleanups.push(() => void server.close());
+      return proxy;
+    }
+
+    async function makeHost(url: string) {
+      const host = await startComputer(service.signer.publicKey, url);
+      cleanups.push(host.stop);
+      return host;
+    }
+
+    const view = async (host: TestComputer) =>
+      (await host.ask<View>("GET", CIRCLE)).body;
+    const sync = (host: TestComputer) =>
+      host.ask<View & Failure>("POST", `${CIRCLE}/sync`);
+    const approve = (host: TestComputer, code: string, publicKey?: string) =>
+      host.ask<{ name: string } & Failure>("POST", `${CIRCLE}/approve`, {
+        code,
+        publicKey,
+      });
+    const addKey = async (host: TestComputer, label: string, id = "openai") => {
+      const res = await host.ask("POST", `/integration/${id}/connect/key`, {
+        key: `sk-secret-${label}`,
+        label,
+      });
+      expect(res.status).toBe(204);
+    };
+    const keys = async (host: TestComputer, id = "openai") => {
+      const { body } = await host.ask<{
+        data: { connections: Array<{ label: string }> };
+      }>("GET", `/integration/${id}`);
+      return body.data.connections.map((one) => one.label);
+    };
+
+    /** What the desktop will do once the user has signed in. */
+    async function signIn(host: TestComputer, email: string, name: string) {
+      const account = await service.signIn(email);
+      const { address, publicKey } = await view(host);
+      const proof = await host.remoteControl.signRegistration(account.userId);
+      const entered = await service.request(`/v1/devices/${publicKey}`, {
+        method: "PUT",
+        token: account.token,
+        body: { name, kind: "laptop", address, ...proof },
+      });
+      expect(entered.status).toBe(204);
+      const res = await host.ask<View>("PUT", CIRCLE, {
+        userID: account.userId,
+        name,
+        kind: "laptop",
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return { ...account, view: res.body };
+    }
+
+    /** Two computers of one account that share keys. */
+    async function makePair(email: string, url: string) {
+      const [a, b] = await Promise.all([makeHost(url), makeHost(url)]);
+      await addKey(a, "from a");
+      const first = await signIn(a, email, "a");
+      expect(first.view.state).toBe("in");
+      const second = await signIn(b, email, "b");
+      expect(second.view).toMatchObject({ state: "waiting", members: [] });
+      const { status, body } = await approve(a, second.view.code!);
+      expect(status, body.message).toBe(200);
+      expect(body.name).toBe("b");
+      expect((await view(b)).state).toBe("in");
+      return { a, b, first, second };
+    }
+
+    /** A device that has a credential of the service, dialing a computer. */
+    async function dial(
+      host: TestComputer,
+      userId: string,
+      secret?: Buffer<ArrayBuffer>,
+    ) {
+      const device = await makeDevice(secret);
+      cleanups.push(() => void device.close());
+      const { credential } = service.signer.mint(
+        { sub: userId, client: device.publicKey, host: host.publicKey },
+        Date.now(),
+      );
+      const said = await device.hello(host.address(), credential);
+      return said as { type: string; reason?: string };
+    }
+    const secretOf = (host: TestComputer) =>
+      Buffer.from(JSON.parse(host.read("remote.json")).key, "base64url");
+
+    const finish = async (child: ChildProcess) => {
+      let said = "";
+      child.stdout!.on("data", (part) => (said += part));
+      child.stderr!.on("data", (part) => (said += part));
+      const code = await new Promise((done) => child.once("exit", done));
+      return { code, said };
+    };
+
+    it("use the keys of the account, and their own again after signing out", async () => {
+      const proxy = await makeProxy();
+      const [a, b] = await Promise.all([
+        makeHost(proxy.url),
+        makeHost(proxy.url),
+      ]);
+      await Promise.all([addKey(a, "from a"), addKey(b, "from b")]);
+      await signIn(a, "share@example.com", "a");
+      const { view: waiting } = await signIn(b, "share@example.com", "b");
+      expect(waiting.code).toMatch(/^\d{6}$/);
+      // Until it is let in, it works with what it has.
+      expect(await keys(b)).toEqual(["from b"]);
+      await sync(a);
+      expect((await view(a)).waiting).toMatchObject([{ name: "b" }]);
+      expect((await approve(a, waiting.code!)).status).toBe(200);
+      expect(await keys(b)).toEqual(["from a"]);
+
+      await addKey(b, "new");
+      expect(await keys(b)).toEqual(["new", "from a"]);
+      await until("the new key", async () => {
+        await sync(a);
+        return (await keys(a)).length === 2;
+      });
+      expect(await keys(a)).toEqual(["new", "from a"]);
+      // A provider that was added by its address stays where it is.
+      expect(b.read("circle.json")).not.toContain("from b");
+
+      await b.ask("DELETE", CIRCLE);
+      expect(await keys(b)).toEqual(["from b"]);
+      expect(b.read("circle.json")).not.toContain("sk-secret");
+      // It needs no code to come back.
+      const back = await signIn(b, "share@example.com", "b");
+      expect(back.view).toMatchObject({ state: "in", code: null });
+      expect(await keys(b)).toEqual(["new", "from a"]);
+
+      // All that went over the wire, and all that is stored.
+      const tables = await Promise.all(
+        ["circle", "circle_device"].map((name) =>
+          service.pool.query(`select * from ${name}`),
+        ),
+      );
+      const known = JSON.stringify([
+        proxy.seen,
+        tables.map((table) => table.rows),
+      ]);
+      const [saved] = Object.values(
+        JSON.parse(a.read("circle.json")).known,
+      ) as Array<{ key: string }>;
+      expect(known).toContain("/v1/circle/answer");
+      for (const secret of ["sk-secret", "from a", waiting.code!, saved!.key]) {
+        expect(known.includes(secret), secret).toBe(false);
+      }
+    });
+
+    it("let in a computer without a screen by its code", async () => {
+      const [a, box] = await Promise.all([
+        makeHost(real.url),
+        makeHost(real.url),
+      ]);
+      await addKey(a, "from a");
+      const account = await signIn(a, "box@example.com", "a");
+      const login = box.run("login", real.url);
+      const done = finish(login);
+      let said = "";
+      login.stdout!.on("data", (part) => (said += part));
+      const code = await until("a code", async () => {
+        return said.match(/[A-Z]{4}-\d{6}/)?.[0] ?? false;
+      });
+      const approved = await finish(a.run("approve", real.url, code));
+      expect(approved).toMatchObject({ code: 0 });
+      expect(await done).toMatchObject({ code: 0 });
+      expect(await keys(box)).toEqual(["from a"]);
+      expect(await view(box)).toMatchObject({
+        state: "in",
+        accountID: account.userId,
+      });
+      expect(await box.remoteControl.status()).toMatchObject({
+        ownerID: account.userId,
+        listening: true,
+      });
+      const listed = await finish(box.run("devices", real.url));
+      expect(listed.said).toContain("(this computer)");
+      const out = await finish(box.run("logout", real.url));
+      expect(out, out.said).toMatchObject({ code: 0 });
+      expect(await keys(box)).toEqual([]);
+    });
+
+    it("give up on a code after three wrong answers", async () => {
+      const [a, b] = await Promise.all([
+        makeHost(real.url),
+        makeHost(real.url),
+      ]);
+      await signIn(a, "wrong@example.com", "a");
+      const { view: waiting } = await signIn(b, "wrong@example.com", "b");
+      const wrong = waiting.code === "000000" ? "111111" : "000000";
+      for (let attempt = 0; attempt < 3; attempt++) {
+        expect((await approve(a, wrong)).body.kind).toBe("wrong_code");
+      }
+      // Now the right one is too late.
+      expect(await view(b)).toMatchObject({ state: "waiting", code: null });
+      expect((await approve(a, waiting.code!)).status).not.toBe(200);
+      const again = await b.ask<View>("POST", `${CIRCLE}/code`, {});
+      expect(again.body.code).toMatch(/^\d{6}$/);
+      expect((await approve(a, again.body.code!)).status).toBe(200);
+    });
+
+    it("take a device out", async () => {
+      const { a, b, first } = await makePair("out@example.com", real.url);
+      const c = await makeHost(real.url);
+      const { view: waiting } = await signIn(c, "out@example.com", "c");
+      expect((await approve(b, waiting.code!)).status).toBe(200);
+      await a.remoteControl.enable(first.userId);
+      await sync(a);
+      const stolen = secretOf(b);
+      expect(await dial(a, first.userId, stolen)).toMatchObject({
+        type: "server_info",
+      });
+
+      const old = b.read("circle.json");
+      const removed = await a.ask("DELETE", `${CIRCLE}/member/${b.publicKey}`);
+      expect(removed.status).toBe(200);
+      expect(await dial(a, first.userId, stolen)).toMatchObject({
+        reason: "not_let_in",
+      });
+      await sync(b);
+      expect(await view(b)).toMatchObject({ state: "signedOut" });
+      expect(await keys(b)).toEqual([]);
+
+      // The others go on without a code, with a key that b does not have.
+      await sync(c);
+      expect((await view(c)).members.map((one) => one.name).sort()).toEqual([
+        "a",
+        "c",
+      ]);
+      const keyIn = (text: string) =>
+        (Object.values(JSON.parse(text).known) as Array<{ key: string }>)[0]!
+          .key;
+      expect(keyIn(c.read("circle.json"))).toBe(keyIn(a.read("circle.json")));
+      expect(keyIn(old)).not.toBe(keyIn(a.read("circle.json")));
+
+      // Back again, it needs a code.
+      const back = await signIn(b, "out@example.com", "b");
+      expect(back.view.state).toBe("waiting");
+      expect((await approve(c, back.view.code!)).status).toBe(200);
+    });
+
+    it("keep their keys when somebody starts over", async () => {
+      const { a, b } = await makePair("over@example.com", real.url);
+      const thief = await makeHost(real.url);
+      await signIn(thief, "over@example.com", "thief");
+      expect((await thief.ask("POST", `${CIRCLE}/start-over`)).status).toBe(
+        200,
+      );
+      expect(await keys(thief)).toEqual([]);
+      for (const host of [a, b]) {
+        await sync(host);
+        expect((await view(host)).state).toBe("leftBehind");
+        expect(await keys(host)).toEqual(["from a"]);
+      }
+      // One of them starts over too, and the other joins it.
+      expect((await a.ask("POST", `${CIRCLE}/start-over`)).status).toBe(200);
+      expect(await keys(a)).toEqual(["from a"]);
+      const { code } = (await b.ask<View>("POST", `${CIRCLE}/code`, {})).body;
+      await sync(a);
+      expect((await approve(a, code!, b.publicKey)).status).toBe(200);
+      expect((await view(b)).state).toBe("in");
+    });
+
+    it.for([["publicKey"], ["address"]] as const)(
+      "do not hand the key to a device that the service puts in between: %s",
+      async ([field]) => {
+        const proxy = await makeProxy();
+        const [a, b] = await Promise.all([
+          makeHost(proxy.url),
+          makeHost(real.url),
+        ]);
+        await addKey(a, "from a");
+        const { userId } = await signIn(
+          a,
+          `between-${field.toLowerCase()}@example.com`,
+          "a",
+        );
+        const { view: waiting } = await signIn(
+          b,
+          `between-${field.toLowerCase()}@example.com`,
+          "b",
+        );
+        const other = randomBytes(32).toString("base64url");
+
+        proxy.evil = (path, answer) => {
+          for (const one of answer?.waiting ?? []) one[field] = other;
+          // It lets everything look fine.
+          return path.endsWith("/answer") ? { status: 204 } : answer;
+        };
+        const res = await approve(a, waiting.code!);
+        expect(res.status, field).not.toBe(200);
+        proxy.evil = null;
+        await sync(a);
+        expect((await view(a)).members).toHaveLength(1);
+        await a.remoteControl.enable(userId);
+        expect(await dial(a, userId)).toMatchObject({ reason: "not_let_in" });
+      },
+    );
+
+    it("do not go back to an older box", async () => {
+      const proxy = await makeProxy();
+      // The first box, in which there was only a.
+      let old: any;
+      proxy.evil = (path, answer) => {
+        if (path.includes("/box?") && answer.box) old ??= answer;
+        return answer;
+      };
+      const { a } = await makePair("older@example.com", proxy.url);
+      expect(old.version).toBe(1);
+      proxy.evil = (path, answer) => (path.includes("/box?") ? old : answer);
+      const before = await view(a);
+      const res = await sync(a);
+      expect(res.status).toBe(500);
+      expect(before.members).toHaveLength(2);
+      expect((await view(a)).members).toEqual(before.members);
+      expect(await keys(a)).toEqual(["from a"]);
+    });
+
+    it("do not believe a new key that no device of theirs wrote", async () => {
+      const proxy = await makeProxy();
+      const { a, b, first } = await makePair("forged@example.com", proxy.url);
+      // What a stranger would write: a real box and a real letter, but of
+      // another account.
+      const other = await makePair("forger@example.com", real.url);
+      await other.a.ask("DELETE", `${CIRCLE}/member/${other.b.publicKey}`);
+      const { rows } = await service.pool.query(
+        `select c.box, d.letter from circle c join circle_device d on d.user_id = c.user_id
+         where c.user_id = $1`,
+        [other.first.userId],
+      );
+      for (const from of [other.a.publicKey, b.publicKey, a.publicKey]) {
+        proxy.evil = (path, answer) =>
+          path.includes("/box?")
+            ? {
+                ...answer,
+                epoch: 2,
+                version: 9,
+                box: rows[0].box,
+                letter: { from, text: rows[0].letter },
+              }
+            : answer;
+        await sync(a);
+        expect((await view(a)).state).toBe("leftBehind");
+      }
+      // It writes nothing that could be read with that key.
+      proxy.seen.length = 0;
+      await addKey(a, "later");
+      await sync(a);
+      expect(proxy.seen.some((line) => line.startsWith("PUT"))).toBe(false);
+      expect(await keys(a)).toEqual(["later", "from a"]);
+      await a.remoteControl.enable(first.userId);
+      expect(await dial(a, first.userId)).toMatchObject({
+        reason: "not_let_in",
+      });
+      // The service comes to its senses, and nothing is lost.
+      proxy.evil = null;
+      await sync(a);
+      expect((await view(a)).state).toBe("in");
+      await sync(b);
+      expect(await keys(b)).toEqual(["later", "from a"]);
+    });
+
+    it("let in no stranger, even if the service says that they are signed out", async () => {
+      const proxy = await makeProxy();
+      const { a, b, first } = await makePair("lie@example.com", proxy.url);
+      await a.remoteControl.enable(first.userId);
+      expect(await dial(a, first.userId)).toMatchObject({
+        reason: "not_let_in",
+      });
+      expect(await dial(a, first.userId, secretOf(b))).toMatchObject({
+        type: "server_info",
+      });
+      proxy.evil = () => ({ status: 401, error: "unauthenticated" });
+      await sync(a);
+      expect((await view(a)).state).toBe("signedOut");
+      expect(await dial(a, first.userId)).toMatchObject({
+        reason: "not_let_in",
+      });
+      // Not even if it then makes the computer lose its key.
+      proxy.evil = (path, answer) =>
+        path.includes("/box?")
+          ? { ...answer, epoch: 5, version: 50, box: "AAAA", letter: null }
+          : answer;
+      await a.ask("PUT", CIRCLE, {
+        userID: first.userId,
+        name: "a",
+        kind: "laptop",
+      });
+      expect((await view(a)).state).toBe("waiting");
+      expect(await dial(a, first.userId)).toMatchObject({
+        reason: "not_let_in",
+      });
+    });
+
+    it("do not follow an answer into another account", async () => {
+      const [a, b] = await Promise.all([
+        makeHost(real.url),
+        makeHost(real.url),
+      ]);
+      await addKey(a, "of the attacker");
+      await signIn(a, "attacker@example.com", "a");
+      const victim = await signIn(b, "victim@example.com", "b");
+      const thirdProxy = await makeProxy();
+      const c = await makeHost(thirdProxy.url);
+      const { view: waiting } = await signIn(c, "victim@example.com", "c");
+      // The service passes the attacker's answer to c, code and all.
+      const asking = await service.pool.query(
+        `update circle_device set user_id = (select user_id from circle_device where public_key = $1)
+         where public_key = $2 returning message`,
+        [a.publicKey, c.publicKey],
+      );
+      expect(asking.rowCount).toBe(1);
+      expect((await approve(a, waiting.code!)).status).not.toBe(200);
+      const now = await view(c);
+      expect(now.state).toBe("waiting");
+      expect(now.accountID).toBe(victim.userId);
+      expect(await keys(c)).toEqual([]);
+    });
+  },
+);

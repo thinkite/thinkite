@@ -9,7 +9,7 @@ fn joining<'a>(device: &'a [u8; 32], address: &'a [u8; 32]) -> Joining<'a> {
 }
 
 fn gift() -> Gift {
-    Gift { account: "ada".to_owned(), key: Key::new(), epoch: 3 }
+    Gift { account: "ada".to_owned(), key: Key::new(), epoch: 3, version: 9 }
 }
 
 #[test]

@@ -38,7 +38,9 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout` and `status` |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
+| `sharing/` | the API keys that all devices of an account share: `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
+| [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that |
 | `autostart.rs` | starts the server together with a Linux computer |
 | `changes.rs` | tells when git may say something new about a folder |
 | `mcp/` | tool servers: `server.rs` keeps one alive, `client.rs` talks to it, `login.rs` is OAuth, `command.rs` is `thinkite mcp`, `socket.rs` takes tools that a client of ours offers |
@@ -76,11 +78,39 @@ A device shows a credential that the account service signed: for this device, th
 The server checks it without asking the service, and closes every connection of the device when it runs out. Whoever is in can do all that
 the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
 
-`thinkite login` works without the app. The computer asks the account service for a code and signs with its key. Somebody signs in on a
-web page of the service, sees the name of the computer and the code, and allows it. The computer then learns which account that was. It
+Once the devices of the account share their keys (below), the credential is not enough: the server also has to find the device in the
+list that they share. So the account service alone cannot let anybody in.
+
+`thinkite login` works without the app. It shows a code to type on a device that is in the account. If there is none, somebody signs in on
+a web page of the service, sees the name of the computer and a code, and allows it. The computer then learns which account that was. It
 never gets a session, with which whoever breaks into it could reach the other computers of the account.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
+
+## The same keys on all devices
+
+The devices of an account share one box with the API keys and the list of devices. The account service stores it, but cannot open it:
+the key of the box is only on the devices. `circle.json` in the data folder has it, and only the user may read that file.
+
+**A new device** shows a code of six digits, and the user types it on any device that is in. From the code both make a common secret with
+SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. It can neither read them nor
+try codes at home: each guess costs one of three answers, and then the code is void. A computer that is in no account shows four letters
+before the digits. By these the service finds it. It never hears of the digits.
+
+**While a device is in**, it uses the keys of the account, and its own are left alone until it signs out. Three things stay on
+each computer: keys of providers that were added by their address, logins of tool servers, and keys in environment variables.
+
+**Signing out** removes the box, but not its key, so coming back takes no code. **Taking a device out** makes a new key for the
+box, which each of the others gets in a letter that only it can open. What the device has seen it may have kept, so the user should
+replace those keys at their providers.
+
+**When no device is left** that can open the box, one can start over with a new box. Others notice, go on with the keys they have, and need a code to
+take part again.
+
+Whoever controls the service can still hold things back or delete them. They can also start over in the user's name, which gives them an empty
+box. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
+
+`circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats.
 
 ## Compare with the reference
 
@@ -120,7 +150,7 @@ In use: `axum`, `tower-http` (compression), `tokio`, `serde`, `rusqlite` with `t
 `strsim` (names that look alike), `nucleo-matcher` (finds files), `htmd` (web pages), `rmcp` (tool servers and their
 logins), `flate2`, `nix` (stops whole process groups), `image` (makes pictures smaller), `serde-saphyr` (the head of Markdown files), `walkdir`.
 
-`iroh` connects other devices, with `hyper` for the requests that come that way.
+`iroh` connects other devices, with `hyper` for the requests that come that way. `circle/` uses `spake2`, `aes-gcm`, `hkdf` and `curve25519-dalek`.
 
 `psychoscript` runs the scripts of Code Mode. It is the engine that opencode uses, in its own Rust version. A script
 reaches nothing but what the server hands to it. `icu_segmenter` splits languages without spaces into words.

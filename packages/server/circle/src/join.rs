@@ -42,6 +42,8 @@ pub struct Gift {
     pub account: String,
     pub key: Key,
     pub epoch: u64,
+    /// The box has to be at least as new as this.
+    pub version: u64,
 }
 
 /// The new device, while it waits for an answer.
@@ -66,9 +68,11 @@ impl Newcomer {
         let shared = self.0.finish(message).map_err(|_| Forged)?;
         let gift = open(&strong(&shared), b"thinkite join 1: key", sealed)?;
         let (key, rest) = gift.split_first_chunk::<32>().ok_or(Forged)?;
-        let (epoch, account) = rest.split_first_chunk::<8>().ok_or(Forged)?;
+        let (epoch, rest) = rest.split_first_chunk::<8>().ok_or(Forged)?;
+        let (version, account) = rest.split_first_chunk::<8>().ok_or(Forged)?;
         let account = String::from_utf8(account.to_vec()).map_err(|_| Forged)?;
-        Ok(Gift { account, key: Key::from_bytes(*key), epoch: u64::from_be_bytes(*epoch) })
+        let [epoch, version] = [epoch, version].map(|number| u64::from_be_bytes(*number));
+        Ok(Gift { account, key: Key::from_bytes(*key), epoch, version })
     }
 }
 
@@ -77,7 +81,8 @@ pub fn answer(code: &str, joining: Joining<'_>, message: &[u8], gift: &Gift) -> 
     let (new, old) = joining.sides();
     let (state, mut answer) = Spake2::<Ed25519Group>::start_b(&password(code), &new, &old);
     let shared = state.finish(message).map_err(|_| Forged)?;
-    let gift = [&gift.key.to_bytes()[..], &gift.epoch.to_be_bytes(), gift.account.as_bytes()].concat();
+    let numbers = [gift.epoch, gift.version].map(u64::to_be_bytes);
+    let gift = [&gift.key.to_bytes()[..], numbers.as_flattened(), gift.account.as_bytes()].concat();
     answer.extend(seal(&strong(&shared), b"thinkite join 1: key", &gift));
     Ok(answer)
 }

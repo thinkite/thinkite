@@ -4,7 +4,7 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Endpoint, EndpointAddr, EndpointId } from "@number0/iroh";
@@ -31,12 +31,24 @@ export interface TestComputer {
   /** Where devices reach it, once remote control is on. */
   address(): EndpointAddr;
   /** A command of the program there, such as `login`. */
-  run(command: string, serviceUrl: string): ChildProcess;
+  run(command: string, serviceUrl: string, ...rest: string[]): ChildProcess;
+  /** What clients on that computer ask, below `/api`. */
+  ask<T = unknown>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; body: T }>;
+  /** A file in the data folder. */
+  read(name: string): string;
   stop(): Promise<void>;
 }
 
-/** It trusts the account service with this key only. */
-export async function startComputer(serviceKey: string): Promise<TestComputer> {
+/** It trusts the account service with this key only, and asks the one at
+ *  `serviceUrl`. */
+export async function startComputer(
+  serviceKey: string,
+  serviceUrl = "http://127.0.0.1:1",
+): Promise<TestComputer> {
   if (!SERVER) throw new Error("THINKITE_SERVER not set");
   const home = mkdtempSync(join(tmpdir(), "computer-"));
   const password = randomBytes(16).toString("hex");
@@ -51,6 +63,7 @@ export async function startComputer(serviceKey: string): Promise<TestComputer> {
     ),
     THINKITE_SERVER_PASSWORD: password,
     THINKITE_ACCOUNT_KEYS: serviceKey,
+    THINKITE_ACCOUNT_URL: serviceUrl,
     THINKITE_REMOTE_LOCAL: "1",
     THINKITE_DISABLE_MODELS_FETCH: "1",
     THINKITE_LOG: "warn,thinkite=info",
@@ -98,8 +111,24 @@ export async function startComputer(serviceKey: string): Promise<TestComputer> {
       );
       return new EndpointAddr(id, null, [`127.0.0.1:${port}`]);
     },
-    run: (command, serviceUrl) =>
-      spawn(SERVER, [command], {
+    async ask<T>(method: string, path: string, body?: unknown) {
+      const res = await fetch(`${baseUrl}/api${path}`, {
+        method,
+        headers: {
+          authorization: `Basic ${btoa(`opencode:${password}`)}`,
+          "content-type": "application/json",
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+      const text = await res.text();
+      return {
+        status: res.status,
+        body: (text ? JSON.parse(text) : undefined) as T,
+      };
+    },
+    read: (name) => readFileSync(join(home, "DATA/thinkite", name), "utf8"),
+    run: (command, serviceUrl, ...rest) =>
+      spawn(SERVER, [command, ...rest], {
         cwd: home,
         env: { ...env, THINKITE_ACCOUNT_URL: serviceUrl },
         stdio: ["ignore", "pipe", "pipe"],
@@ -108,10 +137,11 @@ export async function startComputer(serviceKey: string): Promise<TestComputer> {
   };
 }
 
-export async function makeDevice() {
+/** With the key of a computer, it passes for that one. */
+export async function makeDevice(secret: Uint8Array = randomBytes(32)) {
   const builder = Endpoint.builder();
   builder.applyMinimal();
-  builder.secretKey(Array.from(randomBytes(32)));
+  builder.secretKey(Array.from(secret));
   const endpoint = await builder.bind();
   return {
     publicKey: Buffer.from(endpoint.id().toBytes()).toString("base64url"),

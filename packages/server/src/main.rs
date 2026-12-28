@@ -34,6 +34,7 @@ mod run;
 mod script;
 mod service;
 mod session;
+mod sharing;
 mod shell;
 mod skill;
 mod snapshot;
@@ -71,6 +72,7 @@ use crate::project::Projects;
 use crate::remote::Remote;
 use crate::service::Registration;
 use crate::session::Sessions;
+use crate::sharing::Sharing;
 use crate::watch::Watcher;
 use crate::websearch::Search;
 
@@ -93,10 +95,14 @@ enum Task {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         rest: Vec<String>,
     },
-    /// Reach this computer from your other devices: signs in on a web page and turns remote control on.
+    /// Put this computer into your account: it uses the API keys there, and your other devices can reach it.
     Login,
     /// Take this computer out of your account, and turn remote control off.
     Logout,
+    /// The devices that share the API keys of your account.
+    Devices,
+    /// Let a new device into your account, with the code that it shows.
+    Approve { code: String },
     /// Whether the server runs, and whether your other devices can reach it.
     Status,
     /// See the MCP servers of the current folder, and sign in to them.
@@ -144,13 +150,15 @@ async fn main() -> Result<()> {
             let file = Paths::from_env()?.registration;
             return remote::command::status(service::Server::running(&file, client().no_proxy().build()?).await).await;
         }
-        task @ (Task::Mcp(_) | Task::Login | Task::Logout) => {
+        task @ (Task::Mcp(_) | Task::Login | Task::Logout | Task::Devices | Task::Approve { .. }) => {
             let server = client().no_proxy().build()?;
             let file = Paths::from_env()?.registration;
             let server = service::Server::find(&file, VERSION, server, env::current_dir()?).await?;
             let result = match task {
                 Task::Mcp(action) => mcp::command::run(action, &server).await,
                 Task::Login => remote::command::log_in(&server, client().build()?).await,
+                Task::Devices => remote::command::devices(&server).await,
+                Task::Approve { code } => remote::command::approve(&server, &code).await,
                 _ => remote::command::log_out(&server, client().build()?).await,
             };
             // Does not wait for a thread that still reads what the user types.
@@ -175,8 +183,8 @@ async fn main() -> Result<()> {
     // Clients that find us from here on have to wait until we answer, but do not start a server of their own.
     let registration = Registration::new(&paths.registration, VERSION, &address, &password)?;
     let stop = CancellationToken::new();
-    let Workshop { bus, db, config, lists, sessions, engine } = Workshop::open(&paths, &stop).await?;
-    let remote = Arc::new(Remote::new(&paths, engine.clone()));
+    let Workshop { bus, db, config, lists, sessions, engine, sharing } = Workshop::open(&paths, &stop).await?;
+    let remote = Arc::new(Remote::new(&paths, engine.clone(), sharing.clone()));
     let app = App {
         version: VERSION,
         password,
@@ -189,6 +197,7 @@ async fn main() -> Result<()> {
         finder: Finder::default(),
         tickets: Default::default(),
         remote: remote.clone(),
+        sharing: sharing.clone(),
         branches: vcs::Watch::new(bus.clone())?,
         bus,
         sessions,
@@ -218,6 +227,12 @@ async fn main() -> Result<()> {
             tokio::join!(engine.close(), remote.close());
         }
     });
+    if sharing.is_used() {
+        match remote.key().await {
+            Ok(key) => sharing.begin(key, stop.clone()),
+            Err(error) => tracing::error!(%error, "cannot share keys with the other devices"),
+        }
+    }
     let router = http::router(Arc::new(app));
     if let Err(error) = remote.begin(router.clone()).await {
         tracing::error!(%error, "remote control does not go on");
@@ -254,6 +269,7 @@ struct Workshop {
     lists: Arc<Lists>,
     sessions: Arc<Sessions>,
     engine: Arc<run::Engine>,
+    sharing: Arc<Sharing>,
 }
 
 impl Workshop {
@@ -265,7 +281,8 @@ impl Workshop {
         let config = Config::new(paths.clone(), projects.clone(), bus.clone(), watcher.clone())?;
         let lists = Lists::new(paths.clone(), bus.clone(), config.clone(), watcher);
         let sessions = Arc::new(Sessions::new(db.clone(), VERSION, projects));
-        let accounts = Arc::new(Store::open(db.clone()).await?);
+        let sharing = Sharing::open(paths, bus.clone(), client().build()?)?;
+        let accounts = Arc::new(Store::open(db.clone(), sharing.clone()).await?);
         let search = Search::new(client().build()?, db.clone(), accounts.clone());
         let models = Arc::new(Models::new(paths, db.clone(), bus.clone(), accounts, client().build()?));
         tokio::spawn(models.clone().follow_addresses(stop.clone()));
@@ -274,6 +291,6 @@ impl Workshop {
         }
         let engine =
             run::Engine::new(db.clone(), bus.clone(), paths.clone(), config.clone(), sessions.clone(), models, search)?;
-        Ok(Self { bus, db, config, lists, sessions, engine })
+        Ok(Self { bus, db, config, lists, sessions, engine, sharing })
     }
 }

@@ -33,6 +33,7 @@ use crate::error::Result;
 use crate::id;
 use crate::paths::{Paths, setting};
 use crate::run::Engine;
+use crate::sharing::Sharing;
 
 /// Signs the credentials at account.thinkite.dev. To replace it, first release a version that knows both.
 const SERVICE_KEY: &str = "bONI2HiK1v7-I9BnF8FzgGG16RjP5-NYoyG736xk7cc";
@@ -103,16 +104,18 @@ pub struct Remote {
     file: PathBuf,
     trusted: Arc<[PublicKey]>,
     engine: Arc<Engine>,
+    sharing: Arc<Sharing>,
     /// Answers what devices ask.
     router: OnceLock<Router>,
     state: Mutex<Option<State>>,
 }
 
 impl Remote {
-    pub fn new(paths: &Paths, engine: Arc<Engine>) -> Self {
+    pub fn new(paths: &Paths, engine: Arc<Engine>, sharing: Arc<Sharing>) -> Self {
         let keys = setting("ACCOUNT_KEYS").unwrap_or_else(|| SERVICE_KEY.to_owned());
         let trusted = keys.split(',').filter_map(|text| PublicKey::from_bytes(&key(text.trim())?).ok()).collect();
-        Self { file: paths.data.join("remote.json"), trusted, engine, router: OnceLock::new(), state: Mutex::default() }
+        let file = paths.data.join("remote.json");
+        Self { file, trusted, engine, sharing, router: OnceLock::new(), state: Mutex::default() }
     }
 
     /// Opens the door again if remote control was on when the last server stopped.
@@ -124,6 +127,12 @@ impl Remote {
         let mut state = self.state.lock().await;
         self.open(self.load(&mut state)?).await;
         Ok(())
+    }
+
+    /// By its public half other devices know this computer.
+    pub async fn key(&self) -> Result<SecretKey> {
+        let mut state = self.state.lock().await;
+        Ok(self.load(&mut state)?.secret.clone())
     }
 
     pub async fn status(&self) -> Result<Status> {
@@ -180,7 +189,7 @@ impl Remote {
             Err(error) => return tracing::error!(%error, "other devices cannot connect"),
         };
         tracing::info!(sockets = ?endpoint.bound_sockets(), "other devices can connect");
-        let gate = Gate::new(owner, text(state.secret.public().as_bytes()), self.trusted.clone());
+        let gate = Gate::new(owner, text(state.secret.public().as_bytes()), self.trusted.clone(), self.sharing.clone());
         let door = iroh::protocol::Router::builder(endpoint)
             .accept(b"thinkite/rpc/1", Calls { gate: gate.clone(), engine: self.engine.clone() })
             .accept(b"thinkite/http/1", Http::new(gate.clone(), router))

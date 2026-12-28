@@ -1,4 +1,5 @@
-//! The accounts themselves: keys and tokens.
+//! The accounts themselves: keys and tokens. Keys of the user's Thinkite account come from `sharing/`, and hide those that
+//! were entered here.
 
 use std::sync::{Arc, RwLock};
 
@@ -11,6 +12,8 @@ use crate::db::{Database, Write};
 use crate::error::Result;
 use crate::event::Event;
 use crate::id;
+use crate::sharing::{ApiKey, Change, Sharing};
+use crate::{model, websearch};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Credential {
@@ -47,21 +50,57 @@ impl Secret {
     }
 }
 
+/// Whether all devices use the same key for it. For providers that were added by their address they do not, because
+/// another device may know another address by the same name, and must not get to see the key.
+fn is_shared(integration: &str, secret: &Secret) -> bool {
+    let is_offered = model::is_offered(integration) || websearch::is_offered(integration);
+    is_offered && matches!(secret, Secret::Key { .. })
+}
+
 /// The accounts in the database. A copy stays in memory, because every question about models needs them.
 pub struct Store {
     db: Database,
-    known: RwLock<Arc<Vec<Credential>>>,
+    known: Arc<RwLock<Arc<Vec<Credential>>>>,
+    sharing: Arc<Sharing>,
 }
 
 impl Store {
-    pub async fn open(db: Database) -> Result<Self> {
-        let known = RwLock::new(Arc::new(db.read(all).await?));
-        Ok(Self { db, known })
+    pub async fn open(db: Database, sharing: Arc<Sharing>) -> Result<Self> {
+        let known = Arc::new(RwLock::new(Arc::new(db.read(all).await?)));
+        let own = known.clone();
+        sharing.on_own_keys(move || {
+            let known = own.read().unwrap().clone();
+            let keys = known.iter().filter(|one| is_shared(&one.integration, &one.secret));
+            keys.filter_map(|one| match &one.secret {
+                Secret::Key { key } => Some(ApiKey {
+                    id: one.id.clone(),
+                    integration: one.integration.clone(),
+                    label: one.label.clone(),
+                    key: key.clone(),
+                }),
+                Secret::OAuth { .. } => None,
+            })
+            .collect()
+        });
+        Ok(Self { db, known, sharing })
     }
 
     /// The accounts, the one in use first and then the newest.
     pub fn all(&self) -> Arc<Vec<Credential>> {
-        self.known.read().unwrap().clone()
+        let own = self.known.read().unwrap().clone();
+        let Some(shared) = self.sharing.keys() else { return own };
+        let shared = shared.into_iter().map(|ApiKey { id, integration, label, key }| Credential {
+            id,
+            integration,
+            label,
+            secret: Secret::Key { key },
+        });
+        let own = own.iter().filter(|one| !is_shared(&one.integration, &one.secret)).cloned();
+        Arc::new(shared.chain(own).collect())
+    }
+
+    fn has_shared(&self, id: &str) -> bool {
+        self.sharing.keys().is_some_and(|keys| keys.iter().any(|key| key.id == id))
     }
 
     async fn change<T: Send + 'static>(
@@ -80,14 +119,18 @@ impl Store {
     /// Adds an account and uses it from now on. Without a label it is called like the integration.
     pub async fn create(&self, integration: &str, name: &str, label: Option<String>, secret: Secret) -> Result<String> {
         let (integration, name) = (integration.to_owned(), name.to_owned());
+        if let Secret::Key { key } = &secret
+            && is_shared(&integration, &secret)
+            && self.sharing.keys().is_some()
+        {
+            let label = label.unwrap_or_else(|| free_label(&self.all(), &integration, &name));
+            let id = id::ascending("cred");
+            self.sharing.change(Change::Add(ApiKey { id: id.clone(), integration, label, key: key.clone() }))?;
+            return Ok(id);
+        }
         self.change(move |write| {
             let taken = all(write)?;
-            let is_taken =
-                |label: &String| taken.iter().any(|one| one.integration == integration && one.label == *label);
-            let label = label.unwrap_or_else(|| {
-                let numbered = (2..).map(|number| format!("{name} {number}"));
-                [name.clone()].into_iter().chain(numbered).find(|label| !is_taken(label)).unwrap_or_default()
-            });
+            let label = label.unwrap_or_else(|| free_label(&taken, &integration, &name));
             let (id, now) = (id::ascending("cred"), id::now());
             write.execute("UPDATE credential SET active = 0 WHERE integration_id = ?1", [&integration])?;
             write.execute(
@@ -103,6 +146,9 @@ impl Store {
     }
 
     pub async fn activate(&self, id: String) -> Result<()> {
+        if self.has_shared(&id) {
+            return self.sharing.change(Change::Use { id });
+        }
         self.change(move |write| {
             let Some(integration) = integration(write, &id)? else { return Ok(()) };
             if active(write, &integration)?.as_ref() == Some(&id) {
@@ -117,6 +163,9 @@ impl Store {
     }
 
     pub async fn rename(&self, id: String, label: String) -> Result<()> {
+        if self.has_shared(&id) {
+            return self.sharing.change(Change::Rename { id, label });
+        }
         self.change(move |write| {
             let Some(integration) = integration(write, &id)? else { return Ok(()) };
             let query = "UPDATE credential SET label = ?1, time_updated = ?2 WHERE id = ?3 AND label <> ?1";
@@ -139,6 +188,9 @@ impl Store {
     }
 
     pub async fn remove(&self, id: String) -> Result<()> {
+        if self.has_shared(&id) {
+            return self.sharing.change(Change::Remove { id });
+        }
         self.change(move |write| {
             let Some(integration) = integration(write, &id)? else { return Ok(()) };
             let was_active = active(write, &integration)?.as_ref() == Some(&id);
@@ -154,6 +206,13 @@ impl Store {
         })
         .await
     }
+}
+
+/// The name of the integration, with a number if there is one already.
+fn free_label(taken: &[Credential], integration: &str, name: &str) -> String {
+    let is_taken = |label: &String| taken.iter().any(|one| one.integration == integration && one.label == *label);
+    let numbered = (2..).map(|number| format!("{name} {number}"));
+    [name.to_owned()].into_iter().chain(numbered).find(|label| !is_taken(label)).unwrap_or_default()
 }
 
 fn all(db: &rusqlite::Connection) -> Result<Vec<Credential>> {

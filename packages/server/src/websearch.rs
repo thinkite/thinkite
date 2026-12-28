@@ -196,6 +196,10 @@ struct State {
 }
 
 /// The accounts for these services, like those for models.
+pub fn is_offered(provider: &str) -> bool {
+    PROVIDERS.iter().any(|known| known.id == provider)
+}
+
 pub fn integrations() -> impl Iterator<Item = Integration> {
     PROVIDERS.iter().map(|provider| Integration {
         id: provider.id.to_owned(),

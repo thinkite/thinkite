@@ -14,6 +14,7 @@ mod place;
 mod remote;
 mod server;
 mod session;
+mod sharing;
 mod sites;
 mod terminal;
 mod vcs;
@@ -37,6 +38,7 @@ use crate::find::Finder;
 use crate::remote::Remote;
 use crate::run::Engine;
 use crate::session::Sessions;
+use crate::sharing::Sharing;
 
 pub struct App {
     pub version: &'static str,
@@ -53,6 +55,7 @@ pub struct App {
     pub finder: Finder,
     pub tickets: Tickets,
     pub remote: Arc<Remote>,
+    pub sharing: Arc<Sharing>,
     pub branches: Arc<crate::vcs::Watch>,
     /// Ends the open event feeds when the server stops.
     pub stop: CancellationToken,
@@ -192,6 +195,12 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/remote", get(remote::status).put(remote::open).delete(remote::close))
         .route("/api/experimental/remote/registration", post(remote::register))
         .route("/api/experimental/remote/proof", post(remote::prove))
+        .route("/api/experimental/circle", get(sharing::view).put(sharing::sign_in).delete(sharing::sign_out))
+        .route("/api/experimental/circle/code", post(sharing::new_code))
+        .route("/api/experimental/circle/sync", post(sharing::sync))
+        .route("/api/experimental/circle/approve", post(sharing::approve))
+        .route("/api/experimental/circle/start-over", post(sharing::start_over))
+        .route("/api/experimental/circle/member/{item}", delete(sharing::remove))
         .route("/api/shell", get(place::shells).post(place::start_shell))
         .route("/api/shell/{item}", get(place::shell).delete(place::remove_shell))
         .route("/api/shell/{item}/output", get(place::output))

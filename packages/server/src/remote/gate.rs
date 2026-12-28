@@ -12,6 +12,7 @@ use tokio::time::{sleep, timeout};
 use super::credential::{Expected, Refusal, check};
 use super::text;
 use crate::id;
+use crate::sharing::Sharing;
 
 /// A phone that wakes up opens all its connections at once, and the one with the credential may not be the first.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -35,12 +36,30 @@ struct Inner {
     owner: String,
     host: String,
     trusted: Arc<[PublicKey]>,
+    sharing: Arc<Sharing>,
     devices: watch::Sender<HashMap<PublicKey, Stay>>,
 }
 
 impl Gate {
-    pub fn new(owner: String, host: String, trusted: Arc<[PublicKey]>) -> Self {
-        Self(Arc::new(Inner { owner, host, trusted, devices: watch::Sender::default() }))
+    pub fn new(owner: String, host: String, trusted: Arc<[PublicKey]>, sharing: Arc<Sharing>) -> Self {
+        let mut members = sharing.members();
+        let gate = Self(Arc::new(Inner { owner, host, trusted, sharing, devices: watch::Sender::default() }));
+        let inner = Arc::downgrade(&gate.0);
+        tokio::spawn(async move {
+            while members.changed().await.is_ok() {
+                let Some(gate) = inner.upgrade().map(Self) else { return };
+                let devices: Vec<_> = gate.0.devices.borrow().keys().copied().collect();
+                for device in devices.into_iter().filter(|device| !gate.knows(*device)) {
+                    gate.turn_out(device, Refusal::NotLetIn);
+                }
+            }
+        });
+        gate
+    }
+
+    /// The service says which account a device is in. Whether it may come in is for the user's other devices to say.
+    fn knows(&self, device: PublicKey) -> bool {
+        self.0.sharing.admits(&self.0.owner, &text(device.as_bytes()))
     }
 
     /// Lets a device in, or stay longer.
@@ -48,6 +67,9 @@ impl Gate {
         let Inner { owner, host, trusted, .. } = &*self.0;
         let expected = Expected { trusted, owner, host, client: &text(device.as_bytes()) };
         let until = check(credential, &expected, id::now())?;
+        if !self.knows(device) {
+            return Err(Refusal::NotLetIn);
+        }
         self.set(device, Ok(until));
         let gate = Arc::downgrade(&self.0);
         tokio::spawn(async move {
