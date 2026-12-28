@@ -126,7 +126,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
       const login = run("login");
       const code = await vi.waitFor(() => {
-        const found = /\/add\?code=(\S+)/.exec(login.heard.text)?.[1];
+        const found = /web\.example\/device\?code=(\S+)/.exec(
+          login.heard.text,
+        )?.[1];
         if (!found) throw new Error(`no code yet: ${login.heard.text}`);
         return found;
       }, 10_000);

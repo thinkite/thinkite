@@ -14,6 +14,7 @@ if (!existsSync(path)) {
     "# Local development only. Written by `bun run setup`; not committed.",
     "DATABASE_URL=postgres://thinkite:thinkite@127.0.0.1:54319/thinkite_account",
     "BETTER_AUTH_URL=http://localhost:8787",
+    "WEB_URL=http://localhost:5173",
     `BETTER_AUTH_SECRET=${randomBytes(32).toString("base64url")}`,
     `CONNECT_SIGNING_KEY=${randomBytes(32).toString("base64url")}`,
     "EMAIL_MODE=console",

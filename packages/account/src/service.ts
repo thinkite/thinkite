@@ -18,10 +18,15 @@ export function createService(
     mailer: config.mailer,
     reviewAccount: config.reviewAccount,
     clientIpHeaders: config.clientIpHeaders,
-    trustedOrigins: config.trustedOrigins,
+    trustedOrigins: [config.webUrl, ...config.trustedOrigins],
     ...(options.background ? { background: options.background } : {}),
   };
   const signer = createSigner(config.signingKey);
-  const app = createApp({ auth: createAuth(authDeps), pool, signer });
+  const app = createApp({
+    auth: createAuth(authDeps),
+    pool,
+    signer,
+    webUrl: config.webUrl,
+  });
   return { app, pool, authDeps, signer };
 }

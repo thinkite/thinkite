@@ -1,0 +1,5 @@
+@import "tailwindcss" source(none);
+@import "../../desktop/src/theme.css";
+@source "./**/*.tsx";
+@source "../../desktop/src/components/ui/{button,field,input,input-otp,label,separator,spinner}.tsx";
+@source "../../desktop/src/components/{SignInForms,ThinkiteMark}.tsx";

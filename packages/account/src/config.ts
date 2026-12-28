@@ -9,6 +9,8 @@ import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
  *   BETTER_AUTH_SECRET   Better Auth's secret (32+ random bytes)
  *   CONNECT_SIGNING_KEY  Ed25519 seed that signs connect credentials,
  *                        base64url of 32 bytes
+ *   WEB_URL              the web app, which has the page for adding a
+ *                        computer; default https://app.thinkite.dev
  *   EMAIL_MODE           `resend` (default) or `console`
  *   RESEND_API_KEY       \ required unless EMAIL_MODE=console
  *   EMAIL_FROM           /
@@ -21,6 +23,7 @@ import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
 export interface AccountConfig {
   databaseUrl: string;
   baseUrl: string;
+  webUrl: string;
   authSecret: string;
   signingKey: string;
   mailer: OtpMailer;
@@ -67,6 +70,7 @@ export function readConfig(env: Env): AccountConfig {
   return {
     databaseUrl: required(env, "DATABASE_URL"),
     baseUrl: required(env, "BETTER_AUTH_URL"),
+    webUrl: env.WEB_URL?.trim() || "https://app.thinkite.dev",
     authSecret: required(env, "BETTER_AUTH_SECRET"),
     signingKey: required(env, "CONNECT_SIGNING_KEY"),
     mailer: mailerFrom(env),

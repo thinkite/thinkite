@@ -4,7 +4,7 @@ The Thinkite account service. It does five things:
 
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
 - **The list of computers** an account can reach. A computer adds itself when remote control is switched on and removes itself when it is switched off.
-- **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `/add`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`).
+- **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `app.thinkite.dev/device`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`). The page is in [`packages/web`](../web), the only other site that may ask this service from a browser (`WEB_URL`).
 - **The list of devices** the account is signed in on, each of which can be signed out from another.
 - **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer checks offline before it lets a device in.
 

@@ -1,0 +1,8 @@
+{
+  "name": "thinkite-web",
+  "compatibility_date": "2026-12-27",
+  "routes": [{ "pattern": "app.thinkite.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist"
+  }
+}

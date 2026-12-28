@@ -7,6 +7,7 @@ import {
   makeTestService,
   TEST_DATABASE_URL,
   type TestService,
+  WEB,
 } from "./testing/service.ts";
 
 function makeComputer(name = "box") {
@@ -41,7 +42,7 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
       body: computer.asks(),
     });
     expect(res.status).toBe(200);
-    return (await res.json()) as { code: string; secret: string };
+    return (await res.json()) as { code: string; secret: string; url: string };
   }
   const collect = (code: string, secret: string) =>
     service.request(`/v1/pairings/${code}/collect`, { body: { secret } });
@@ -58,8 +59,9 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
   it("lists the computer once it is allowed and hears of it", async () => {
     const { token, userId } = await service.signIn("pair@example.com");
     const computer = makeComputer("ubuntu");
-    const { code, secret } = await open(computer);
+    const { code, secret, url } = await open(computer);
     expect(code).toMatch(/^[A-Z]{4}-[A-Z]{4}$/);
+    expect(url).toBe(`${WEB}/device?code=${code}`);
     expect(await (await collect(code, secret)).json()).toEqual({
       status: "waiting",
     });
@@ -153,12 +155,31 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     expect(await listed(token)).toEqual([]);
   });
 
-  it("serves the page without letting others frame or script it", async () => {
-    const res = await service.request("/add?code=ABCD-EFGH");
-    expect(res.headers.get("content-type")).toContain("text/html");
-    const policy = res.headers.get("content-security-policy") ?? "";
-    expect(policy).toContain("frame-ancestors 'none'");
-    const nonce = /script-src 'nonce-([^']+)'/.exec(policy)?.[1];
-    expect(await res.text()).toContain(`nonce="${nonce}"`);
+  it("lets the web app ask, and no other site", async () => {
+    const email = "web@example.com";
+    const ask = (path: string, body: unknown, origin: string) =>
+      service.request(path, { body, origin });
+    const send = "/api/auth/email-otp/send-verification-otp";
+    await ask(send, { email, type: "sign-in" }, WEB);
+    const otp = service.sent.findLast((mail) => mail.email === email)?.otp;
+    const signedIn = await ask(
+      "/api/auth/sign-in/email-otp",
+      { email, otp },
+      WEB,
+    );
+    expect(signedIn.status).toBe(200);
+    expect(signedIn.headers.get("access-control-allow-origin")).toBe(WEB);
+    // Else the page could not read its session.
+    expect(signedIn.headers.get("access-control-expose-headers")).toContain(
+      "set-auth-token",
+    );
+    expect(signedIn.headers.get("access-control-allow-credentials")).toBeNull();
+
+    const other = await service.request("/v1/pairings/BCDF-GHJK", {
+      origin: "http://other.example",
+    });
+    expect(other.headers.get("access-control-allow-origin")).not.toBe(
+      "http://other.example",
+    );
   });
 });

@@ -45,6 +45,8 @@ impl Service {
 struct Opened {
     code: String,
     secret: String,
+    /// Where to allow it.
+    url: String,
     expires_in: u64,
 }
 
@@ -88,7 +90,7 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     let opened: Opened = serde_json::from_value(told).context("the account service gave a strange answer")?;
 
     println!("To add this computer to your account, open this page on any device:\n");
-    println!("  {}/add?code={}\n", service.url, opened.code);
+    println!("  {}\n", opened.url);
     println!("It shows the code {}. Waiting …", opened.code);
     let user = wait(&service, &opened).await?;
     let told = server.ask(Method::PUT, &REMOTE, Some(json!({"userID": user.id}))).await?;

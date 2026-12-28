@@ -21,6 +21,8 @@ import { createSigner } from "../signing.ts";
 export const TEST_DATABASE_URL = process.env.ACCOUNT_TEST_DATABASE_URL;
 
 const BASE = "http://localhost:8787";
+/** The web app. */
+export const WEB = "http://web.example";
 
 export interface TestService {
   app: ReturnType<typeof createApp>;
@@ -33,7 +35,13 @@ export interface TestService {
   /** A request from a fresh IP address, optionally signed in. */
   request(
     path: string,
-    init?: { method?: string; body?: unknown; token?: string; ip?: string },
+    init?: {
+      method?: string;
+      body?: unknown;
+      token?: string;
+      ip?: string;
+      origin?: string;
+    },
   ): Promise<Response>;
   /** Serve it on a port of this machine, for programs. */
   listen(): Promise<{ url: string; close(): void }>;
@@ -72,6 +80,7 @@ export async function makeTestService(
     },
     ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
     clientIpHeaders: ["x-forwarded-for"],
+    trustedOrigins: [WEB],
     log: () => {},
   };
   await migrate(pool, authOptions(authDeps));
@@ -82,6 +91,7 @@ export async function makeTestService(
     auth: createAuth(authDeps),
     pool,
     signer,
+    webUrl: WEB,
     now: () => clock.now ?? Date.now(),
   });
 
@@ -91,7 +101,7 @@ export async function makeTestService(
         method: init.method ?? (init.body === undefined ? "GET" : "POST"),
         headers: {
           "content-type": "application/json",
-          origin: BASE,
+          origin: init.origin ?? BASE,
           "x-forwarded-for": init.ip ?? freshIp(),
           ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
         },

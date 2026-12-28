@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 
 /**
  * How a computer without a screen gets into an account (`thinkite login`):
- * it asks for a code, somebody signed in opens the page (`add-page.ts`),
+ * it asks for a code, somebody signed in opens the page (`/device` in packages/web),
  * sees which computer asks, and allows it.
  *
  * The computer learns only which account let it in. It gets no session: a

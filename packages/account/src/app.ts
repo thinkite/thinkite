@@ -11,9 +11,9 @@ import {
   type IssuedCredential,
 } from "@thinkite/protocol";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import * as v from "valibot";
-import { addPage } from "./add-page.ts";
 import type { Auth } from "./auth.ts";
 import {
   forgetComputer,
@@ -45,6 +45,8 @@ export interface AppDeps {
   auth: Auth;
   pool: Pool;
   signer: CredentialSigner;
+  /** The web app, whose page `/device` asks from the browser. */
+  webUrl: string;
   now?: () => number;
 }
 
@@ -122,9 +124,20 @@ function provesPossession(
  * `@thinkite/protocol`).
  */
 export function createApp(deps: AppDeps) {
-  const { auth, pool, signer } = deps;
+  const { auth, pool, signer, webUrl } = deps;
   const now = deps.now ?? Date.now;
   const app = new Hono<Env>();
+
+  // The page keeps its session in memory, so no cookies are let through.
+  app.use(
+    cors({
+      origin: webUrl,
+      allowHeaders: ["authorization", "content-type"],
+      allowMethods: ["GET", "POST"],
+      exposeHeaders: ["set-auth-token"],
+      maxAge: 600,
+    }),
+  );
 
   const fail = (code: AccountApiErrorCode, status: 400 | 401 | 404 | 409) =>
     Response.json({ error: code } satisfies AccountApiError, { status });
@@ -134,8 +147,6 @@ export function createApp(deps: AppDeps) {
   app.get("/health", (c) => c.text("ok"));
 
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
-
-  app.get("/add", () => addPage());
 
   // ---- a computer that is in no account yet (pairing.ts)
 
@@ -152,6 +163,8 @@ export function createApp(deps: AppDeps) {
     if (!opened) return Response.json({ error: "busy" }, { status: 429 });
     return c.json({
       code: showCode(opened.code),
+      // Where to allow it.
+      url: `${webUrl}/device?code=${showCode(opened.code)}`,
       secret: opened.secret,
       expiresIn: PAIRING_TTL_SECONDS,
     });

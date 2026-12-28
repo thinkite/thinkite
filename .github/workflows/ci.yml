@@ -38,6 +38,10 @@ jobs:
           echo '/// <reference types="expo/types" />' > packages/app/expo-env.d.ts
           bun run typecheck
 
+      # Cloudflare builds it again to publish it.
+      - name: Web
+        run: bun run --cwd packages/web build
+
       - name: Tests
         run: bun run test # root script -> vp test (Vitest on Node), NOT `bun test`
 

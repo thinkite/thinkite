@@ -134,6 +134,7 @@ This is a bun monorepo:
 | `packages/client` | Client of the server, transcript reducers, and the TanStack Store data layer shared by both apps |
 | `packages/account` | Account service — email sign-in, the list of Macs, connect credentials (Hono, Better Auth, Postgres) |
 | `packages/protocol` | Wire protocol between a Mac and the devices that connect to it — zod schemas, version negotiation, framing |
+| `packages/web` | Pages of app.thinkite.dev (Vite, React) |
 | `packages/website` | Landing page (Astro) |
 
 ---
