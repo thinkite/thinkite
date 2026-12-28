@@ -272,6 +272,11 @@ impl Service {
         Ok(())
     }
 
+    /// Where Apple reaches the app on this computer.
+    pub async fn set_push_address(&self, device: &SecretKey, pass: &str, address: Value) -> Result<(), Trouble> {
+        self.call_with(pass, device, Method::PUT, "/v1/circle/push", Some(address)).await
+    }
+
     pub async fn ask(&self, device: &SecretKey, ask: Value) -> Result<(), Trouble> {
         self.call::<Value>(device, Method::POST, "/v1/circle/ask", Some(ask)).await?;
         Ok(())

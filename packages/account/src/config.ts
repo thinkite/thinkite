@@ -1,5 +1,6 @@
 import type { ReviewAccount } from "./auth.ts";
 import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
+import { applePusher, consolePusher, type Pusher } from "./push.ts";
 
 /**
  * Everything the service reads from its environment.
@@ -14,6 +15,9 @@ import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
  *   EMAIL_MODE           `resend` (default) or `console`
  *   RESEND_API_KEY       \ required unless EMAIL_MODE=console
  *   EMAIL_FROM           /
+ *   APNS_KEY             \ optional, all or none: Apple's key for
+ *   APNS_KEY_ID          | notifications (the whole .p8 file), its id, and
+ *   APNS_TEAM_ID         / the team it belongs to
  *   REVIEW_EMAIL         \ optional, both or neither: the account App
  *   REVIEW_CODE          / Review signs in to, and its fixed code
  *   CLIENT_IP_HEADER     header carrying the client IP, default
@@ -27,6 +31,8 @@ export interface AccountConfig {
   authSecret: string;
   signingKey: string;
   mailer: OtpMailer;
+  /** Null if nobody gets notifications. */
+  pusher: Pusher | null;
   reviewAccount: ReviewAccount | null;
   clientIpHeaders: string[];
   trustedOrigins: string[];
@@ -56,6 +62,18 @@ function mailerFrom(env: Env): OtpMailer {
   throw new Error(`EMAIL_MODE must be "resend" or "console", got "${mode}"`);
 }
 
+function pusherFrom(env: Env): Pusher | null {
+  const names = ["APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID"];
+  if (!names.some((name) => env[name]?.trim()))
+    return env.EMAIL_MODE?.trim() === "console" ? consolePusher() : null;
+  return applePusher({
+    // Its line breaks may be written as \n.
+    signingKey: required(env, "APNS_KEY").replaceAll("\\n", "\n"),
+    keyId: required(env, "APNS_KEY_ID"),
+    team: required(env, "APNS_TEAM_ID"),
+  });
+}
+
 function reviewAccountFrom(env: Env): ReviewAccount | null {
   if (!env.REVIEW_EMAIL?.trim() && !env.REVIEW_CODE?.trim()) return null;
   // Better Auth lowercases the address before it asks for a code.
@@ -74,6 +92,7 @@ export function readConfig(env: Env): AccountConfig {
     authSecret: required(env, "BETTER_AUTH_SECRET"),
     signingKey: required(env, "CONNECT_SIGNING_KEY"),
     mailer: mailerFrom(env),
+    pusher: pusherFrom(env),
     reviewAccount: reviewAccountFrom(env),
     clientIpHeaders: [env.CLIENT_IP_HEADER?.trim() || "x-forwarded-for"],
     trustedOrigins: (env.TRUSTED_ORIGINS ?? "")

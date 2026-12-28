@@ -53,6 +53,7 @@ import {
   showCode,
   waitingComputer,
 } from "./pairing.ts";
+import { PUSH_APPS, type Pusher, setPushAddress, tellOthers } from "./push.ts";
 import type { CredentialSigner } from "./signing.ts";
 
 /** An account lists at most this many computers. Far above real use; it
@@ -66,6 +67,9 @@ export interface AppDeps {
   /** The web app, whose page `/device` asks from the browser. */
   webUrl: string;
   mailer: OtpMailer;
+  pusher: Pusher | null;
+  /** Lets work finish after the answer was sent. */
+  background: (work: Promise<unknown>) => void;
   reviewAccount?: ReviewAccount | null;
   now?: () => number;
 }
@@ -111,6 +115,11 @@ const askBody = v.object({
   name: registerBody.entries.name,
   kind: deviceKind,
   message: text(100),
+});
+
+const pushBody = v.object({
+  app: v.picklist(PUSH_APPS),
+  token: v.pipe(v.string(), v.regex(/^[0-9a-f]{64,200}$/i)),
 });
 
 const boxBody = v.object({
@@ -360,14 +369,29 @@ export function createApp(deps: AppDeps) {
   app.post("/v1/circle/ask", async (c) => {
     const body = v.safeParse(askBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
-    const isAsked = await ask(
+    const publicKey = c.get("device");
+    const { name } = body.output;
+    const asked = await ask(
       pool,
-      { ...body.output, publicKey: c.get("device") },
+      { ...body.output, publicKey },
       new Date(now()),
     );
-    return isAsked
-      ? c.json({ expiresIn: ASK_TTL_SECONDS })
-      : fail("unauthenticated", 401);
+    if (asked === null) return fail("unauthenticated", 401);
+    const { userId, isAgain, expiresAt } = asked;
+    // After a wrong code the user is there already.
+    if (deps.pusher && !isAgain) {
+      const push = {
+        title: "Add a new device?",
+        text: `Enter the code shown on ${name}.`,
+        data: { kind: "let-in", key: publicKey, name },
+        id: publicKey,
+        expiresAt,
+      };
+      deps.background(
+        tellOthers(pool, deps.pusher, { userId, publicKey }, push),
+      );
+    }
+    return c.json({ expiresIn: ASK_TTL_SECONDS });
   });
 
   app.get("/v1/circle/ask", async (c) => {
@@ -385,6 +409,16 @@ export function createApp(deps: AppDeps) {
     if (userId === null) return fail("unauthenticated", 401);
     c.set("userId", userId);
     await next();
+  });
+
+  // Only from a device that was let in: a notification says who wants in.
+  app.put("/v1/circle/push", async (c) => {
+    const body = v.safeParse(pushBody, await c.req.json().catch(() => null));
+    if (!body.success) return fail("invalid_request", 400);
+    if (!(await hasKey(pool, c.get("userId"), c.req.header(PASS_HEADER))))
+      return refuse("not_let_in", 403);
+    await setPushAddress(pool, c.get("device"), body.output);
+    return c.body(null, 204);
   });
 
   app.get("/v1/circle/box", async (c) => {

@@ -33,6 +33,7 @@ import {
 import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
+import { askForNotifications, followNotifications } from "./notifications";
 import { handOverSignIn } from "./old-sign-in";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { keepsRunning, mayQuit, setKeepRunning } from "./quit";
@@ -183,6 +184,14 @@ const server = createServer(async (req, res) => {
       // The Dock badge: how many sessions wait on the user (sidebar).
       const count = Number(url.searchParams.get("count") ?? 0);
       app.setBadgeCount(Number.isInteger(count) && count > 0 ? count : 0);
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    if (url.pathname === "/api/notifications" && req.method === "POST") {
+      askForNotifications(link.server).catch((e: unknown) => {
+        console.warn(`[desktop] no notifications for this Mac: ${e}`);
+      });
       res.writeHead(204);
       res.end();
       return;
@@ -590,6 +599,7 @@ void app.whenReady().then(() => {
   // like the user does.
   for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, leave);
   setupTray();
+  followNotifications(link.server);
   // A logout as well, before the apps are asked to quit.
   powerMonitor.on("shutdown", () => {
     isLoggingOut = true;

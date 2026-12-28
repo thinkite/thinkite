@@ -29,6 +29,7 @@ export const account = createAccount({
     delete: (key) => SecureStore.deleteItemAsync(key, KEYCHAIN),
   },
   appVersion: Constants.expoConfig?.version ?? "0",
+  appId: Constants.expoConfig?.ios?.bundleIdentifier ?? "",
   // Apps no longer get the name the user gave the phone (iOS 16).
   deviceName: Device.modelName ?? "Phone",
   platform: Platform.OS === "ios" ? "iOS" : "Android",

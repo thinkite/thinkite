@@ -116,6 +116,8 @@ export interface AccountOptions {
   serviceUrl: string;
   storage: Storage;
   appVersion: string;
+  /** As Apple knows it. */
+  appId: string;
   /** What the account's device list calls this phone. */
   deviceName: string;
   platform: "iOS" | "Android";
@@ -593,6 +595,12 @@ export function createAccount(options: AccountOptions) {
         await sharing.startOver(current.userId, code);
         await arrive(current);
       }),
+
+    /** Hear from now on when a device wants to be let in. */
+    setPushAddress: (token: string): Promise<void> =>
+      inAccount(({ userId }) =>
+        sharing.setPushAddress(userId, { app: options.appId, token }),
+      ),
 
     /** Look whether a device wants to be let in. */
     checkWaiting: (): Promise<void> =>

@@ -200,6 +200,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/circle/code", post(sharing::new_code))
         .route("/api/experimental/circle/provider", post(sharing::share))
         .route("/api/experimental/circle/sync", post(sharing::sync))
+        .route("/api/experimental/circle/push", put(sharing::set_push_address))
         .route("/api/experimental/circle/approve", post(sharing::approve))
         .route("/api/experimental/circle/start-over", post(sharing::start_over))
         .route("/api/experimental/circle/start-over/mail", post(sharing::mail_start_over))

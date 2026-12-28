@@ -258,6 +258,43 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     service.clock.now = null;
   });
 
+  it("tells the others of a device that asks, once", async () => {
+    const { devices } = await makeAccount("push@example.com", "a", "b", "new");
+    const [a, b, fresh] = devices as Array<ReturnType<typeof makeDevice>>;
+    const { pushed, gone } = service;
+    const app = "dev.thinkite.ios";
+    const tokenOf = (n: number) => String(n).repeat(64);
+    const register = (device: typeof a, n: number, pass?: string) =>
+      device!.call(
+        "PUT",
+        "/v1/circle/push",
+        { app, token: tokenOf(n) },
+        pass ? { pass } : {},
+      );
+    await a!.write(1, 1);
+    expect((await register(a, 1, passOf(1))).status).toBe(204);
+    expect((await register(b, 2, passOf(1))).status).toBe(204);
+    // Who wants in is not for one that was not let in itself.
+    expect((await register(fresh, 3)).status).toBe(403);
+    gone.add(tokenOf(2));
+    await fresh!.ask();
+    await expect.poll(() => pushed.length).toBe(2);
+    expect(pushed[0]).toMatchObject({
+      to: { app },
+      push: {
+        text: "Enter the code shown on new.",
+        data: { kind: "let-in", key: fresh!.publicKey, name: "new" },
+      },
+    });
+    // After a wrong code it asks again.
+    await fresh!.ask();
+    service.clock.now = Date.now() + ASK_TTL_SECONDS * 1000 + 1;
+    await fresh!.ask();
+    service.clock.now = null;
+    await expect.poll(() => pushed.length).toBe(3);
+    expect(pushed[2]!.to.token).toBe(tokenOf(1));
+  });
+
   it("lets only devices of an account ask, and turns out one that is not known", async () => {
     expect((await makeDevice().ask()).status).toBe(401);
     const { devices } = await makeAccount("refuse@example.com", "a", "thief");

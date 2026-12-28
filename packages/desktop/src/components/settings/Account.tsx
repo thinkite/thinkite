@@ -1,5 +1,5 @@
 import { SmartphoneIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +14,6 @@ import { Spinner } from "@/components/ui/spinner";
 import {
   type AccountDevice,
   type Asking,
-  checkAccount,
   letInOpen,
   removeDevice,
   signInOpen,
@@ -114,23 +113,10 @@ function DeviceRow({
   );
 }
 
-/** How often to look for devices while the user has the list in front. */
-const CHECK_MS = 5_000;
-
 function SignedIn({ email, waiting }: { email: string; waiting: Asking[] }) {
-  const { data, error, refetch } = useDevices(true);
+  const { data, error } = useDevices();
   const isAsking = (device: AccountDevice) =>
     waiting.some((one) => one.publicKey === device.publicKey);
-  useEffect(() => {
-    const timer = setInterval(
-      () =>
-        void checkAccount()
-          .then(() => refetch())
-          .catch(() => {}),
-      CHECK_MS,
-    );
-    return () => clearInterval(timer);
-  }, [refetch]);
   const [isLeaving, setLeaving] = useState(false);
   return (
     <>

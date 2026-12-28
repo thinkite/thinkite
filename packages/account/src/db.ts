@@ -23,7 +23,8 @@ import type { Pool } from "pg";
  *
  * `circle` — the encrypted box of an account, and `circle_device` — the
  * devices that may ask for it (circle.ts). `message` to `ask_expires_at` are for as
- * long as one asks to be let in.
+ * long as one asks to be let in, and `push` is where it gets notifications
+ * (push.ts).
  *
  * `mailed_code` — the codes for what being signed in is not enough for, and
  * `sent_mail` — all codes of the last hour (mailed-code.ts).
@@ -70,6 +71,7 @@ create table if not exists circle_device (
   ask_expires_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table circle_device add column if not exists push jsonb;
 create index if not exists circle_device_user on circle_device (user_id);
 create table if not exists mailed_code (
   user_id uuid not null references "user" (id) on delete cascade,

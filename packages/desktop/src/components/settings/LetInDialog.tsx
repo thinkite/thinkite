@@ -23,6 +23,8 @@ import {
 
 /** Going back and forth between windows asks the service only so often. */
 const CHECK_PAUSE_MS = 10_000;
+/** The dialog is not open for longer than a device asks. */
+const CHECK_MS = 5_000;
 
 /** Looks for devices that want to be let in when the user comes to the
  *  window, and asks about each of them once. */
@@ -31,6 +33,7 @@ function useAsking() {
   const isSignedIn = Boolean(account?.user);
   useEffect(() => {
     if (!isSignedIn) return;
+    void fetch("/api/notifications", { method: "POST" }).catch(() => {});
     let last = 0;
     const check = () => {
       if (Date.now() - last < CHECK_PAUSE_MS) return;
@@ -68,6 +71,13 @@ function LetIn({ device }: { device: Pick<Asking, "publicKey" | "name"> }) {
   const close = () => letInOpen.set(null);
   const waiting = useAccount()?.sharing?.waiting ?? [];
   const isAsking = waiting.some((one) => one.publicKey === publicKey);
+  useEffect(() => {
+    const timer = setInterval(
+      () => void checkAccount().catch(() => {}),
+      CHECK_MS,
+    );
+    return () => clearInterval(timer);
+  }, []);
   // Another device was faster, or it gave up. It does not ask while its
   // answer to our code is on the way.
   const isOver = !isAsking && !isBusy && error === null;

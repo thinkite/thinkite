@@ -21,6 +21,7 @@ import {
   SafeAreaProvider,
 } from "react-native-safe-area-context";
 import { Uniwind } from "uniwind";
+import { useNotifications } from "@/hooks/use-notifications";
 import { useAccountSync } from "@/lib/account-instance";
 import { RuntimeGate } from "@/lib/client";
 import {
@@ -42,6 +43,7 @@ SplashScreen.setOptions({ duration: 200, fade: true });
 export default function RootLayout() {
   const scheme = useColorScheme() ?? "light";
   useAccountSync();
+  useNotifications();
 
   // Apply the persisted theme preference once on boot. `Uniwind.setTheme` drives
   // the className variants + Appearance.setColorScheme (→ every useColorScheme

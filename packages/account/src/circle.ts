@@ -103,7 +103,7 @@ export async function enterDevice(
            user_id = excluded.user_id,
            letter = case when circle_device.user_id = excluded.user_id then circle_device.letter end,
            letter_from = case when circle_device.user_id = excluded.user_id then circle_device.letter_from end,
-           message = null, answer = null, ask_expires_at = null`,
+           message = null, answer = null, ask_expires_at = null, push = null`,
     [
       device.publicKey,
       device.address,
@@ -339,28 +339,32 @@ export async function writeCircle(
   });
 }
 
-/** Asks to be let in, or asks again after an answer that did not fit. False
+/** Asks to be let in, or asks again after an answer that did not fit. Null
  *  if the device is in no account. */
 export async function ask(
   pool: Pool,
   device: Asking,
   now: Date,
-): Promise<boolean> {
-  const { rowCount } = await pool.query(
+): Promise<{ userId: string; isAgain: boolean; expiresAt: Date } | null> {
+  const expiresAt = new Date(now.getTime() + ASK_TTL_SECONDS * 1000);
+  const { rows } = await pool.query<{ userId: string; isAgain: boolean }>(
     `update circle_device
      set address = $2, name = $3, kind = $4, message = $5, answer = null,
          ask_expires_at = $6
-     where public_key = $1`,
+     where public_key = $1
+     returning user_id as "userId",
+       old.message is not null and old.ask_expires_at > $7 as "isAgain"`,
     [
       device.publicKey,
       device.address,
       device.name,
       device.kind,
       device.message,
-      new Date(now.getTime() + ASK_TTL_SECONDS * 1000),
+      expiresAt,
+      now,
     ],
   );
-  return rowCount === 1;
+  return rows[0] ? { ...rows[0], expiresAt } : null;
 }
 
 /** One that has the key of the box needs a new box as well (`writeCircle`),

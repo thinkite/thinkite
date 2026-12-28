@@ -142,6 +142,7 @@ function make(
     serviceUrl: SERVICE,
     storage,
     appVersion: "0.5.1",
+    appId: "dev.thinkite.ios",
     deviceName: "iPhone 18 Pro Max",
     platform: "iOS",
     device: async () => ({

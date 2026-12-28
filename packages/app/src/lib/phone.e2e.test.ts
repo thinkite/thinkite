@@ -89,6 +89,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
             delete: async (key) => void values.delete(key),
           },
           appVersion: "0.7.0",
+          appId: "dev.thinkite.ios",
           deviceName: name,
           platform: "iOS",
           device: async () => ({

@@ -148,14 +148,19 @@ export function useAccount(refetchInterval = 30_000): AccountStatus | null {
 
 /** The server says that something changed. */
 export const rereadAccount = () =>
-  queryClient.invalidateQueries({ queryKey: accountKeys.status });
+  queryClient.invalidateQueries({ queryKey: ["account"] });
 
-/** Where the account is signed in. */
-export function useDevices(enabled: boolean) {
+/** Where the account is signed in, and with it who wants to join. A
+ *  notification may not arrive, so it is asked now and then while the user
+ *  is in this window. */
+export function useDevices() {
   return useQuery({
     queryKey: accountKeys.devices,
-    queryFn: () => ask<AccountDevice[]>("GET", "circle/device"),
-    enabled,
+    queryFn: async () => {
+      await ask("POST", "circle/sync");
+      return ask<AccountDevice[]>("GET", "circle/device");
+    },
+    refetchInterval: 30_000,
   });
 }
 

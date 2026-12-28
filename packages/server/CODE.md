@@ -109,6 +109,9 @@ SPAKE2, and with it the old device sends the key of the box. The service passes 
 try codes at home: each guess costs one of three answers, and then the code is void. The first device of an
 account needs no code. It makes the box.
 
+The others hear of it from Apple's notifications (`src/push.ts` in [`packages/account`](../account)), when their window opens, or when
+the server looks after half an hour. The Mac app gets its address from Apple, and the server passes it on, as it has the sign-in.
+
 **A phone** is a device like the others: it can let new ones in and take devices out. It keeps the key of the box, but no API keys.
 
 `thinkite login` asks in the same way once the web page has let the computer into the account. The page shows the code, so that nobody has

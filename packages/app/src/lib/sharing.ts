@@ -398,6 +398,15 @@ export function createSharing(options: SharingOptions) {
         isDeleted ? null : { ...(await read(account)), isIn: false },
       ),
 
+    /** Where Apple reaches this phone. */
+    async setPushAddress(
+      account: string,
+      address: { app: string; token: string },
+    ): Promise<void> {
+      const pass = await passOf(account, await read(account));
+      await ask("PUT", "/v1/circle/push", { body: address, pass });
+    },
+
     /** Takes over what others changed. */
     async sync(account: string): Promise<{ isIn: boolean; waiting: Asking[] }> {
       const { secrets, waiting } = await sync(account);

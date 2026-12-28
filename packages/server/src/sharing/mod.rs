@@ -339,6 +339,11 @@ impl Sharing {
         Err(trouble(Trouble::Outdated))
     }
 
+    /// The account's devices tell this one there when somebody wants to be let in.
+    pub async fn set_push_address(&self, address: Value) -> Result<()> {
+        self.service.set_push_address(self.device()?, &self.pass()?, address).await.map_err(trouble)
+    }
+
     /// Takes over what others changed.
     pub async fn sync(&self) -> Result<()> {
         let _turn = self.turn.lock().await;
@@ -380,10 +385,13 @@ impl Sharing {
             }
             stored => stored.map_err(trouble)?,
         };
-        {
+        let is_same = {
             let mut state = self.state.lock().unwrap();
-            state.waiting.clone_from(&stored.waiting);
             state.is_listed = Some(stored.is_listed);
+            std::mem::replace(&mut state.waiting, stored.waiting.clone()) == stored.waiting
+        };
+        if !is_same {
+            self.bus.publish(Event::new("account.updated", json!({})));
         }
         self.changes.send_replace(());
         if stored.version == 0 && known.version == 0 {

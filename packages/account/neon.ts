@@ -21,6 +21,14 @@ export default defineConfig({
         EMAIL_MODE: fromEnv("EMAIL_MODE"),
         EMAIL_FROM: fromEnv("EMAIL_FROM"),
         RESEND_API_KEY: fromEnv("RESEND_API_KEY"),
+        // Left out, nobody gets notifications.
+        ...(process.env.APNS_KEY
+          ? {
+              APNS_KEY: fromEnv("APNS_KEY"),
+              APNS_KEY_ID: fromEnv("APNS_KEY_ID"),
+              APNS_TEAM_ID: fromEnv("APNS_TEAM_ID"),
+            }
+          : {}),
         // Left out, the service has no review account.
         ...(process.env.REVIEW_EMAIL
           ? {

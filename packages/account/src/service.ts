@@ -21,6 +21,8 @@ export function createService(
     trustedOrigins: [config.webUrl, ...config.trustedOrigins],
     ...(options.background ? { background: options.background } : {}),
   };
+  // Away from Neon the process waits for it anyway.
+  const background = options.background ?? (() => {});
   const signer = createSigner(config.signingKey);
   const app = createApp({
     auth: createAuth(authDeps),
@@ -28,6 +30,8 @@ export function createService(
     signer,
     webUrl: config.webUrl,
     mailer: config.mailer,
+    pusher: config.pusher,
+    background,
     reviewAccount: config.reviewAccount,
   });
   return { app, pool, authDeps, signer };

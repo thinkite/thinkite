@@ -15,6 +15,7 @@ import {
 } from "../auth.ts";
 import { migrate } from "../db.ts";
 import type { OtpPurpose } from "../email.ts";
+import type { Push, PushAddress } from "../push.ts";
 import { createSigner } from "../signing.ts";
 
 /** Tests that need Postgres run only when this is set (`bun run test:db`
@@ -31,6 +32,10 @@ export interface TestService {
   signer: ReturnType<typeof createSigner>;
   /** Every code "sent", oldest first. */
   sent: Array<{ email: string; otp: string; purpose?: OtpPurpose }>;
+  /** Every notification, oldest first. */
+  pushed: Array<{ to: PushAddress; push: Push }>;
+  /** Addresses that Apple does not know any more. */
+  gone: Set<string>;
   /** Controls the clock the `/v1` routes see. */
   clock: { now: number | null };
   /** A request from a fresh IP address, optionally signed in. */
@@ -90,12 +95,21 @@ export async function makeTestService(
 
   const signer = createSigner(randomBytes(32).toString("base64url"));
   const clock: TestService["clock"] = { now: null };
+  const pushed: TestService["pushed"] = [];
+  const gone: TestService["gone"] = new Set();
   const app = createApp({
     auth: createAuth(authDeps),
     pool,
     signer,
     webUrl: WEB,
     mailer: authDeps.mailer,
+    pusher: {
+      async send(to, push) {
+        pushed.push({ to, push });
+        return !gone.has(to.token);
+      },
+    },
+    background: () => {},
     reviewAccount: over.reviewAccount ?? null,
     now: () => clock.now ?? Date.now(),
   });
@@ -119,6 +133,8 @@ export async function makeTestService(
     pool,
     signer,
     sent,
+    pushed,
+    gone,
     clock,
     request,
     async listen() {

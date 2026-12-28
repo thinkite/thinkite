@@ -4,6 +4,7 @@ use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::App;
 use super::input::{Item, Json as Input};
@@ -122,6 +123,13 @@ pub async fn share(State(app): super::State, Input(chosen): Input<Chosen>) -> Re
         app.config.update(&Patch::provider(id, None))?;
     }
     view(State(app)).await
+}
+
+/// Where the app on this computer gets notifications. The account service knows what an address looks like.
+pub async fn set_push_address(State(app): super::State, Input(address): Input<Value>) -> Result<StatusCode> {
+    begin(&app).await?;
+    app.sharing.set_push_address(address).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Looks for changes that were made elsewhere.

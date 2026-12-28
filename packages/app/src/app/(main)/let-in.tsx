@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { CodeForm } from "@/components/code-form";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
+import { queryClient } from "@/lib/query-client";
+
+const CHECK_MS = 5_000;
 
 /**
  * `/let-in`: a device wants to join the account, and the user enters the
@@ -12,13 +15,17 @@ import { account, messageOf, useAccount } from "@/lib/account-instance";
  */
 export default function LetInRoute() {
   const link = useLocalSearchParams<{ key: string; name: string }>();
-  const { key } = link;
+  // The user may tap the notification of another device meanwhile.
+  return <LetIn key={link.key} device={link.key} linkName={link.name} />;
+}
+
+function LetIn({ device, linkName }: { device: string; linkName: string }) {
   const asking = useAccount((s) =>
-    s.waiting.find((one) => one.publicKey === key),
+    s.waiting.find((one) => one.publicKey === device),
   );
   const isAsking = asking !== undefined;
   // Anybody can make a link, so its name counts only if there is no other.
-  const name = asking?.name ?? link.name;
+  const name = asking?.name ?? linkName;
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [isDone, setDone] = useState(false);
@@ -27,10 +34,15 @@ export default function LetInRoute() {
   const [hasAsked, setHasAsked] = useState(isAsking);
   if (isAsking && !hasAsked) setHasAsked(true);
   useEffect(() => {
-    account
-      .checkWaiting()
-      .catch(() => undefined)
-      .finally(() => setChecked(true));
+    const check = () =>
+      account
+        .checkWaiting()
+        .catch(() => undefined)
+        .finally(() => setChecked(true));
+    void check();
+    // Another device may be faster.
+    const timer = setInterval(() => void check(), CHECK_MS);
+    return () => clearInterval(timer);
   }, []);
 
   // It does not ask while its answer to our code is on the way.
@@ -44,7 +56,8 @@ export default function LetInRoute() {
     setBusy(true);
     setFailed(false);
     try {
-      await account.letIn(key, code);
+      await account.letIn(device, code);
+      void queryClient.invalidateQueries({ queryKey: ["account", "devices"] });
       setDone(true);
     } catch (err) {
       setFailed(true);
@@ -65,7 +78,7 @@ export default function LetInRoute() {
           onPress: () => {
             setFailed(false);
             account
-              .removeDevice({ id: key, publicKey: key })
+              .removeDevice({ id: device, publicKey: device })
               .catch((err: unknown) =>
                 Alert.alert("Not signed out", messageOf(err)),
               );
