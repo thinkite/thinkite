@@ -44,15 +44,17 @@ import { ChatRow, type ChatStatus } from "./ChatRow";
 import { ComputerSwitch } from "./ComputerSwitch";
 import { ServerStatus } from "./ServerStatus";
 
-/** Shows its shortcut beside the row on hover only: the focus also comes
+/** Shows its shortcut on hover only: the focus also comes
  *  back to the row by itself, when a dialog closes. */
 function KeyHint({
   label,
   keys,
+  side = "right",
   children,
 }: {
   label: string;
   keys: string;
+  side?: "right" | "top";
   children: ReactElement;
 }) {
   return (
@@ -62,7 +64,7 @@ function KeyHint({
       }}
     >
       <TooltipTrigger render={children} />
-      <TooltipContent side="right">
+      <TooltipContent side={side}>
         {label} <Kbd>{keys}</Kbd>
       </TooltipContent>
     </Tooltip>
@@ -152,7 +154,6 @@ export function AppSidebar() {
       {isDesktopShell && <div className="h-12 shrink-0" data-window-drag />}
       <SidebarHeader className={isDesktopShell ? "pt-0" : undefined}>
         <SidebarMenu>
-          <ComputerSwitch />
           <SidebarMenuItem>
             <KeyHint label="New chat" keys="⌘N">
               <SidebarMenuButton
@@ -205,12 +206,19 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <ServerStatus />
-          <SidebarMenuItem className="flex items-center gap-2">
-            <KeyHint label="Settings" keys="⌘,">
-              <SidebarMenuButton onClick={leaving(() => openSettings())}>
+          <SidebarMenuItem className="flex items-center justify-end gap-1">
+            <ComputerSwitch />
+            <KeyHint label="Settings" keys="⌘," side="top">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Settings"
+                // As the rows: the usual gray is white on the window's glass.
+                className="hover:bg-sidebar-accent dark:hover:bg-sidebar-accent"
+                onClick={leaving(() => openSettings())}
+              >
                 <SettingsIcon />
-                <span>Settings</span>
-              </SidebarMenuButton>
+              </Button>
             </KeyHint>
             <UpdateButton />
           </SidebarMenuItem>
