@@ -92,7 +92,7 @@ The server checks it without asking the service, and closes every connection of 
 the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
 
 **Whoever is signed in to the account can control its computers.** Nothing else is asked, so the account is as safe as the user's inbox, and
-the account service has to be trusted: it could let itself in. It tells the other devices, and the user by email, of each new sign-in,
+the account service has to be trusted: it could let itself in. It tells the other devices of each new sign-in,
 and any of them can take a device out. A phone that was taken out gets no new credentials, so after ten minutes at the latest its
 connections close. A computer hears it when it asks, every half an hour.
 

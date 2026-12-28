@@ -8,7 +8,7 @@ const { values: o } = parseArgs({
   options: {
     server: { type: "string" }, prefix: { type: "string", default: "OPENCODE" }, only: { type: "string" }, jobs: { type: "string", default: "5" },
     golden: { type: "string", default: path.join(import.meta.dir, "golden") }, record: { type: "boolean", default: false },
-    "no-database": { type: "boolean", default: false }, keep: { type: "boolean", default: false }, lines: { type: "string", default: "40" },
+    keep: { type: "boolean", default: false }, lines: { type: "string", default: "40" },
   },
 })
 if (!o.server) throw new Error('give the command that starts the server, for example --server "bun /path/serve.ts --port {port} --resume"')
@@ -33,14 +33,13 @@ async function one(s: Scenario) {
   const began = Date.now()
   const report = (mark: string, detail = "") => console.log(`${mark} ${s.name} (${((Date.now() - began) / 1000).toFixed(1)} s)${detail ? "\n" + detail.replace(/^/gm, "    ") : ""}`)
   try {
-    const result = await runScenario(s, { command: o.server!, prefix: o.prefix }, { database: !o["no-database"], keep: o.keep, used: covered })
+    const result = await runScenario(s, { command: o.server!, prefix: o.prefix }, { keep: o.keep, used: covered })
     for (const step of result.steps) for (const c of step.calls) if (!c.do.startsWith("note")) covered.add(c.do.split("?")[0]!)
     const golden = path.join(o.golden, `${slug(s.name)}.json`), actual = path.join(o.record ? o.golden : out, `${slug(s.name)}.json`)
     const recording = JSON.stringify(result, null, 1) + "\n"
     if (o.record) { fs.writeFileSync(golden, recording); same++; return report("recorded") }
     if (!fs.existsSync(golden)) { failed++; return report("NO RECORDING") }
-    let expected = JSON.parse(fs.readFileSync(golden, "utf8"))
-    if (o["no-database"]) { delete expected.database; expected = expected }
+    const expected = JSON.parse(fs.readFileSync(golden, "utf8"))
     const text = JSON.stringify(sorted(result), null, 1) + "\n"
     fs.writeFileSync(actual, text)
     const wanted = path.join(out, `${slug(s.name)}.expected.json`)

@@ -54,267 +54,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#1",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "$greeting please",
-         "skills": [
-          {
-           "id": "greeting",
-           "name": "greeting",
-           "text": "<skill_content name=\"greeting\">\n# Skill: greeting\n\nAlways wave.\n\nBase directory for this skill: <root>/home/config/skill/greeting\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>",
-           "mention": {
-            "start": 0,
-            "end": 9,
-            "text": "$greeting"
-           }
-          },
-          {
-           "id": "greeting",
-           "name": "greeting"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 1,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 2,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "metadata": {
-       "instructions": {
-        "initial": true
-       }
-      },
-      "type": "session.instructions.updated",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "delta": {
-        "core/codemode": "sha256#1",
-        "core/skill-guidance": "sha256#2",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 3,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 4,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#2",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 5,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 6,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 7,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0,
-       "delta": "You said: </skill_content>$greeting please"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0,
-       "text": "You said: </skill_content>$greeting please"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 8,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 9,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 10,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 11,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -374,7 +113,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#3",
+       "id": "msg#2",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -395,231 +134,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#3",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "",
-         "skills": [
-          {
-           "id": "quiet",
-           "name": "quiet",
-           "text": "<skill_content name=\"quiet\">\n# Skill: quiet\n\nSay nothing.\n\nBase directory for this skill: <root>/home/config/skill/quiet\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 12,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 13,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#3"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 14,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#4",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 15,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 16,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 17,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "ordinal": 0,
-       "delta": "You said: </skill_content>"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "ordinal": 0,
-       "text": "You said: </skill_content>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 18,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 19,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 20,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 20,
-        "output": 10,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 21,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -651,7 +165,6 @@
      "got": " subagents:\n- Bare: This subagent should only be called when explicitly requested.\n- explore: Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it.\n- general: General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel.\n- writer: Writes"
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -675,7 +188,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -699,7 +211,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#5",
+       "id": "msg#3",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -723,234 +235,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#5",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "@general look",
-         "agents": [
-          {
-           "name": "general",
-           "mention": {
-            "start": 0,
-            "end": 8,
-            "text": "@general"
-           }
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 22,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 23,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#5"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 24,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#6",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 25,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 26,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 27,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "ordinal": 0,
-       "delta": "You said: @general look"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "ordinal": 0,
-       "text": "You said: @general look"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 28,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 29,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 30,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 30,
-        "output": 15,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 31,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -984,7 +268,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#7",
+       "id": "msg#4",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -998,243 +282,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#7",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "go on"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 32,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 33,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.instructions.updated",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "delta": {
-        "core/skill-guidance": "sha256#6"
-       },
-       "text": "New skills are available in addition to those previously listed:\n  <skill>\n    <id>loud</id>\n    <name>loud</name>\n    <description>How to be loud</description>\n  </skill>\nThe following skills have changed. Each entry replaces the previously listed skill with the same ID:\n  <skill>\n    <id>quiet</id>\n    <name>quiet</name>\n    <description>How to whisper</description>\n  </skill>\nThe following skill IDs are no longer available and must not be used: greeting."
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 34,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#7"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 35,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#8",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 36,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 37,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 38,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "ordinal": 0,
-       "delta": "You said: go on"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "ordinal": 0,
-       "text": "You said: go on"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 39,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 40,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 41,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 40,
-        "output": 20,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 42,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -1272,7 +319,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#9",
+       "id": "msg#5",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1293,7 +340,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#10",
+       "id": "msg#6",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1307,809 +354,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#9",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "DO skill {\"id\":\"loud\"}"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 43,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 44,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#9"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 45,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#11",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 46,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 47,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.input.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11",
-       "id": "call_t4n0",
-       "name": "skill"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 48,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.input.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11",
-       "id": "call_t4n0",
-       "text": "{\"id\":\"loud\"}"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 49,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.called",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11",
-       "id": "call_t4n0",
-       "input": {
-        "id": "loud"
-       },
-       "executed": false
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 50,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 51,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.success",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11",
-       "id": "call_t4n0",
-       "content": [
-        {
-         "type": "text",
-         "text": "<skill_content name=\"loud\">\n# Skill: loud\n\nShout.\n\nBase directory for this skill: <root>/home/config/skill/loud\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
-        }
-       ],
-       "metadata": {
-        "name": "loud",
-        "directory": "<root>/home/config/skill/loud",
-        "truncated": false
-       },
-       "executed": false
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 52,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#11",
-       "finish": "tool-calls",
-       "rawFinish": "tool_calls",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 53,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 50,
-        "output": 25,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#12",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 54,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 55,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 56,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "ordinal": 0,
-       "delta": "Tool said: <skill_content name=\"loud\">"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "ordinal": 0,
-       "text": "Tool said: <skill_content name=\"loud\">"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 57,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 58,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 59,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 60,
-        "output": 30,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 60,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#10",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "DO skill {\"id\":\"nope\"}"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 61,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 62,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#10"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 63,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#13",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 64,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 65,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.input.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13",
-       "id": "call_t6n0",
-       "name": "skill"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 66,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.input.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13",
-       "id": "call_t6n0",
-       "text": "{\"id\":\"nope\"}"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 67,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.called",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13",
-       "id": "call_t6n0",
-       "input": {
-        "id": "nope"
-       },
-       "executed": false
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 68,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 69,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.failed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13",
-       "id": "call_t6n0",
-       "error": {
-        "type": "tool.execution",
-        "message": "Unable to load skill nope"
-       },
-       "executed": false
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 70,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#13",
-       "finish": "tool-calls",
-       "rawFinish": "tool_calls",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 71,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 70,
-        "output": 35,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#14",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 72,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 73,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 74,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "ordinal": 0,
-       "delta": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Unable to load skill nope\"},\"content\":[]}"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "ordinal": 0,
-       "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Unable to load skill nope\"},\"content\":[]}"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 75,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 76,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 77,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 80,
-        "output": 40,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 78,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -2229,14 +473,13 @@
         "type": "user"
        },
        {
-        "id": "msg#2",
+        "id": "msg#7",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2265,18 +508,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#15",
+        "id": "msg#8",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#3",
+        "id": "msg#2",
         "time": {
          "created": "<time>"
         },
@@ -2291,14 +535,13 @@
         "type": "user"
        },
        {
-        "id": "msg#4",
+        "id": "msg#9",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2327,18 +570,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#16",
+        "id": "msg#10",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#5",
+        "id": "msg#3",
         "time": {
          "created": "<time>"
         },
@@ -2356,14 +600,13 @@
         "type": "user"
        },
        {
-        "id": "msg#6",
+        "id": "msg#11",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2392,36 +635,37 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#17",
+        "id": "msg#12",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#18",
+        "id": "msg#13",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "New skills are available in addition to those previously listed:\n  <skill>\n    <id>loud</id>\n    <name>loud</name>\n    <description>How to be loud</description>\n  </skill>\nThe following skills have changed. Each entry replaces the previously listed skill with the same ID:\n  <skill>\n    <id>quiet</id>\n    <name>quiet</name>\n    <description>How to whisper</description>\n  </skill>\nThe following skill IDs are no longer available and must not be used: greeting.",
+        "description": "Instructions updated: core/skill-guidance",
         "metadata": {
          "notice": "instructions",
          "instructionSources": [
           "core/skill-guidance"
          ],
          "instructionDelta": {
-          "core/skill-guidance": "sha256#6"
+          "core/skill-guidance": "sha256#1"
          }
         },
-        "time": {
-         "created": "<time>"
-        },
-        "type": "system",
-        "text": "New skills are available in addition to those previously listed:\n  <skill>\n    <id>loud</id>\n    <name>loud</name>\n    <description>How to be loud</description>\n  </skill>\nThe following skills have changed. Each entry replaces the previously listed skill with the same ID:\n  <skill>\n    <id>quiet</id>\n    <name>quiet</name>\n    <description>How to whisper</description>\n  </skill>\nThe following skill IDs are no longer available and must not be used: greeting.",
-        "description": "Instructions updated: core/skill-guidance"
+        "type": "system"
        },
        {
-        "id": "msg#7",
+        "id": "msg#4",
         "time": {
          "created": "<time>"
         },
@@ -2429,14 +673,13 @@
         "type": "user"
        },
        {
-        "id": "msg#8",
+        "id": "msg#14",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2465,18 +708,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#19",
+        "id": "msg#15",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#9",
+        "id": "msg#5",
         "time": {
          "created": "<time>"
         },
@@ -2484,14 +728,13 @@
         "type": "user"
        },
        {
-        "id": "msg#11",
+        "id": "msg#16",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2504,6 +747,11 @@
           "id": "call_t4n0",
           "name": "skill",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -2520,11 +768,6 @@
             "directory": "<root>/home/config/skill/loud",
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -2544,17 +787,17 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#12",
+        "id": "msg#17",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2583,18 +826,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#20",
+        "id": "msg#18",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#10",
+        "id": "msg#6",
         "time": {
          "created": "<time>"
         },
@@ -2602,14 +846,13 @@
         "type": "user"
        },
        {
-        "id": "msg#13",
+        "id": "msg#19",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2622,6 +865,11 @@
           "id": "call_t6n0",
           "name": "skill",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -2631,11 +879,6 @@
             "type": "tool.execution",
             "message": "Unable to load skill nope"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -2655,17 +898,17 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#14",
+        "id": "msg#20",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2694,15 +937,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#21",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -2712,885 +956,7 @@
      }
     }
    ],
-   "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#2",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 78,
-    "owner_id": null
-   }
-  ],
-  "instruction_blob": [
-   {
-    "hash": "sha256#5",
-    "value": "\"<root>/tmp/<app>\""
-   },
-   {
-    "hash": "sha256#4",
-    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
-   },
-   {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
-    "hash": "sha256#2",
-    "value": [
-     {
-      "id": "greeting",
-      "name": "greeting",
-      "description": "How to greet"
-     },
-     {
-      "id": "quiet",
-      "name": "quiet",
-      "description": "How to be quiet"
-     },
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#6",
-    "value": [
-     {
-      "id": "loud",
-      "name": "loud",
-      "description": "How to be loud"
-     },
-     {
-      "id": "quiet",
-      "name": "quiet",
-      "description": "How to whisper"
-     },
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#1",
-    "value": {
-     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
-     "blocks": [
-      {
-       "_tag": "namespace",
-       "path": [
-        "harness"
-       ],
-       "text": "- harness // Tools for reading MCP resources."
-      }
-     ]
-    }
-   }
-  ],
-  "instruction_state": [
-   {
-    "session_id": "ses#1",
-    "epoch_start": 3,
-    "through_seq": 34,
-    "initial_values": {
-     "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#2",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
-    },
-    "current_values": {
-     "core/codemode": "sha256#1",
-     "core/skill-guidance": "sha256#6",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5"
-    }
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#2",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 15,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#6",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 25,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#8",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 36,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#11",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 46,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 5,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#12",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 54,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#13",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 64,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#14",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 72,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#15",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 11,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#16",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 21,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#17",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 31,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#19",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 42,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#20",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 60,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#21",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 78,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#18",
-    "session_id": "ses#1",
-    "type": "system",
-    "seq": 34,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "metadata": {
-      "notice": "instructions",
-      "instructionSources": [
-       "core/skill-guidance"
-      ],
-      "instructionDelta": {
-       "core/skill-guidance": "sha256#6"
-      }
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "New skills are available in addition to those previously listed:\n  <skill>\n    <id>loud</id>\n    <name>loud</name>\n    <description>How to be loud</description>\n  </skill>\nThe following skills have changed. Each entry replaces the previously listed skill with the same ID:\n  <skill>\n    <id>quiet</id>\n    <name>quiet</name>\n    <description>How to whisper</description>\n  </skill>\nThe following skill IDs are no longer available and must not be used: greeting.",
-     "description": "Instructions updated: core/skill-guidance"
-    }
-   },
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 14,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "",
-     "skills": [
-      {
-       "id": "quiet",
-       "name": "quiet",
-       "text": "<skill_content name=\"quiet\">\n# Skill: quiet\n\nSay nothing.\n\nBase directory for this skill: <root>/home/config/skill/quiet\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#5",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 24,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "@general look",
-     "agents": [
-      {
-       "name": "general",
-       "mention": {
-        "start": 0,
-        "end": 8,
-        "text": "@general"
-       }
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#7",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 35,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "go on"
-    }
-   },
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 4,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "$greeting please",
-     "skills": [
-      {
-       "id": "greeting",
-       "name": "greeting",
-       "text": "<skill_content name=\"greeting\">\n# Skill: greeting\n\nAlways wave.\n\nBase directory for this skill: <root>/home/config/skill/greeting\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>",
-       "mention": {
-        "start": 0,
-        "end": 9,
-        "text": "$greeting"
-       }
-      },
-      {
-       "id": "greeting",
-       "name": "greeting"
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#9",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 45,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO skill {\"id\":\"loud\"}"
-    }
-   },
-   {
-    "id": "msg#10",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 63,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO skill {\"id\":\"nope\"}"
-    }
-   }
-  ],
-  "session_part": [
-   {
-    "message_id": "msg#12",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: <skill_content name=\"loud\">"
-    }
-   },
-   {
-    "message_id": "msg#14",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Unable to load skill nope\"},\"content\":[]}"
-    }
-   },
-   {
-    "message_id": "msg#4",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: </skill_content>"
-    }
-   },
-   {
-    "message_id": "msg#2",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: </skill_content>$greeting please"
-    }
-   },
-   {
-    "message_id": "msg#6",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: @general look"
-    }
-   },
-   {
-    "message_id": "msg#8",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: go on"
-    }
-   },
-   {
-    "message_id": "msg#11",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t4n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t4n0",
-     "name": "skill",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "id": "loud"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "<skill_content name=\"loud\">\n# Skill: loud\n\nShout.\n\nBase directory for this skill: <root>/home/config/skill/loud\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
-       }
-      ],
-      "metadata": {
-       "name": "loud",
-       "directory": "<root>/home/config/skill/loud",
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#13",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t6n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t6n0",
-     "name": "skill",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "id": "nope"
-      },
-      "error": {
-       "type": "tool.execution",
-       "message": "Unable to load skill nope"
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#2",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "skills",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 80,
-    "tokens_output": 40,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": null,
-    "model": {
-     "id": "fake",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": "<time>",
-    "time_idle": "<time>",
-    "time_viewed": null,
-    "idle_outcome": "succeeded",
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#2",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

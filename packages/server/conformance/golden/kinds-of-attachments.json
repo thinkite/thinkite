@@ -42,262 +42,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#1",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "look",
-         "files": [
-          {
-           "data": "aW5uZXIvCmIudHh0",
-           "mime": "application/x-directory",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/folder"
-           },
-           "name": "folder"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 1,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 2,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "metadata": {
-       "instructions": {
-        "initial": true
-       }
-      },
-      "type": "session.instructions.updated",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "delta": {
-        "core/codemode": "sha256#1",
-        "core/date": "sha256#3",
-        "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5",
-        "core/skill-guidance": "sha256#2"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 3,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 4,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#2",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 5,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 6,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 7,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0,
-       "delta": "You said: b.txt"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0,
-       "text": "You said: b.txt"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 8,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 9,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 10,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 11,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -358,7 +102,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#3",
+       "id": "msg#2",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -383,235 +127,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#3",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "look",
-         "files": [
-          {
-           "data": "bGluZSAzCmxpbmUgNApsaW5lIDU=",
-           "mime": "text/plain",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/long.txt?start=3&end=5"
-           },
-           "name": "long.txt"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 12,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 13,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#3"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 14,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#4",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 15,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 16,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 17,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "ordinal": 0,
-       "delta": "You said: line 5"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "ordinal": 0,
-       "text": "You said: line 5"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 18,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 19,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 20,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 20,
-        "output": 10,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 21,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -656,7 +171,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#5",
+       "id": "msg#3",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -686,240 +201,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#5",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "see @page.md now",
-         "files": [
-          {
-           "data": "IyBUaXRsZQo=",
-           "mime": "text/plain",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/page.md"
-           },
-           "name": "page.md",
-           "mention": {
-            "start": 4,
-            "end": 12,
-            "text": "@page.md"
-           }
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 22,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 23,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#5"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 24,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#6",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 25,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 26,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 27,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "ordinal": 0,
-       "delta": "You said: "
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "ordinal": 0,
-       "text": "You said: "
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 28,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 29,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#6",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 30,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 30,
-        "output": 15,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 31,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -963,7 +244,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#7",
+       "id": "msg#4",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -997,244 +278,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#7",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "look",
-         "files": [
-          {
-           "data": "AAECA/8=",
-           "mime": "application/octet-stream",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/data.bin"
-           },
-           "name": "data.bin"
-          },
-          {
-           "data": "bm90IGEgcGljdHVyZQo=",
-           "mime": "text/plain",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/fake.png"
-           },
-           "name": "fake.png"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 32,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 33,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#7"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 34,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#8",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 35,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 36,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 37,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "ordinal": 0,
-       "delta": "You said: "
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "ordinal": 0,
-       "text": "You said: "
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 38,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 39,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#8",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 40,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 40,
-        "output": 20,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 41,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -1278,7 +321,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#9",
+       "id": "msg#5",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1310,242 +353,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#9",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "look",
-         "files": [
-          {
-           "data": "aGkgdGhlcmU=",
-           "mime": "text/plain",
-           "source": {
-            "type": "inline"
-           },
-           "name": "note.txt"
-          },
-          {
-           "data": "eyJhIjoxfQ==",
-           "mime": "text/plain",
-           "source": {
-            "type": "inline"
-           },
-           "name": "a.json"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 42,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 43,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#9"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 44,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#10",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 45,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#10"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 46,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#10",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 47,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#10",
-       "ordinal": 0,
-       "delta": "You said: {\"a\":1}"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#10",
-       "ordinal": 0,
-       "text": "You said: {\"a\":1}"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 48,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#10"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 49,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#10",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 50,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 50,
-        "output": 25,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 51,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -1592,7 +399,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#11",
+       "id": "msg#6",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1632,250 +439,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#11",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "look",
-         "files": [
-          {
-           "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-           "mime": "image/png",
-           "source": {
-            "type": "inline"
-           },
-           "name": "a.png"
-          },
-          {
-           "data": "b25lCnR3bwo=",
-           "mime": "text/plain",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/a.txt"
-           },
-           "name": "a.txt"
-          },
-          {
-           "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-           "mime": "image/png",
-           "source": {
-            "type": "inline"
-           }
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 52,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 53,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#11"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 54,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#12",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 55,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 56,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 57,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "ordinal": 0,
-       "delta": "You said: "
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "ordinal": 0,
-       "text": "You said: "
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 58,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 59,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#12",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 60,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 60,
-        "output": 30,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 61,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -1936,7 +499,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#13",
+       "id": "msg#7",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1961,235 +524,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#13",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "",
-         "files": [
-          {
-           "data": "b25lCnR3bwo=",
-           "mime": "text/plain",
-           "source": {
-            "type": "uri",
-            "uri": "file://<root>/project/a.txt"
-           },
-           "name": "a.txt"
-          }
-         ]
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 62,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 63,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#13"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 64,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#14",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 65,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 66,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 67,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "ordinal": 0,
-       "delta": "You said: "
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "ordinal": 0,
-       "text": "You said: "
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 68,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 69,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#14",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 70,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 70,
-        "output": 35,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 71,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -2233,7 +567,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -2257,7 +590,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -2310,27 +642,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 80,
-        "output": 40,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -2381,14 +692,13 @@
         "type": "user"
        },
        {
-        "id": "msg#2",
+        "id": "msg#8",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2417,18 +727,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#15",
+        "id": "msg#9",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#3",
+        "id": "msg#2",
         "time": {
          "created": "<time>"
         },
@@ -2447,14 +758,13 @@
         "type": "user"
        },
        {
-        "id": "msg#4",
+        "id": "msg#10",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2483,18 +793,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#16",
+        "id": "msg#11",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#5",
+        "id": "msg#3",
         "time": {
          "created": "<time>"
         },
@@ -2518,14 +829,13 @@
         "type": "user"
        },
        {
-        "id": "msg#6",
+        "id": "msg#12",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2554,18 +864,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#17",
+        "id": "msg#13",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#7",
+        "id": "msg#4",
         "time": {
          "created": "<time>"
         },
@@ -2593,14 +904,13 @@
         "type": "user"
        },
        {
-        "id": "msg#8",
+        "id": "msg#14",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2629,18 +939,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#18",
+        "id": "msg#15",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#9",
+        "id": "msg#5",
         "time": {
          "created": "<time>"
         },
@@ -2666,14 +977,13 @@
         "type": "user"
        },
        {
-        "id": "msg#10",
+        "id": "msg#16",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2702,18 +1012,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#19",
+        "id": "msg#17",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#11",
+        "id": "msg#6",
         "time": {
          "created": "<time>"
         },
@@ -2747,14 +1058,13 @@
         "type": "user"
        },
        {
-        "id": "msg#12",
+        "id": "msg#18",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2783,18 +1093,19 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#20",
+        "id": "msg#19",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#13",
+        "id": "msg#7",
         "time": {
          "created": "<time>"
         },
@@ -2813,14 +1124,13 @@
         "type": "user"
        },
        {
-        "id": "msg#14",
+        "id": "msg#20",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -2849,15 +1159,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#21",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -2867,845 +1178,7 @@
      }
     }
    ],
-   "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#2",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 72,
-    "owner_id": null
-   }
-  ],
-  "instruction_blob": [
-   {
-    "hash": "sha256#5",
-    "value": "\"<root>/tmp/<app>\""
-   },
-   {
-    "hash": "sha256#4",
-    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
-   },
-   {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
-    "hash": "sha256#2",
-    "value": [
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#1",
-    "value": {
-     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
-     "blocks": [
-      {
-       "_tag": "namespace",
-       "path": [
-        "harness"
-       ],
-       "text": "- harness // Tools for reading MCP resources."
-      }
-     ]
-    }
-   }
-  ],
-  "instruction_state": [
-   {
-    "session_id": "ses#1",
-    "epoch_start": 3,
-    "through_seq": 3,
-    "initial_values": {
-     "core/codemode": "sha256#1",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
-    },
-    "current_values": {
-     "core/codemode": "sha256#1",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
-    }
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#2",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 15,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#6",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 25,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#8",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 35,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#10",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 45,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 5,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#12",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 55,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#14",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 65,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#15",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 11,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#16",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 21,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#17",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 31,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#18",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 41,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#19",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 51,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#20",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 61,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#21",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 71,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 14,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "look",
-     "files": [
-      {
-       "data": "bGluZSAzCmxpbmUgNApsaW5lIDU=",
-       "mime": "text/plain",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/long.txt?start=3&end=5"
-       },
-       "name": "long.txt"
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#5",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 24,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "see @page.md now",
-     "files": [
-      {
-       "data": "IyBUaXRsZQo=",
-       "mime": "text/plain",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/page.md"
-       },
-       "name": "page.md",
-       "mention": {
-        "start": 4,
-        "end": 12,
-        "text": "@page.md"
-       }
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#7",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 34,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "look",
-     "files": [
-      {
-       "data": "AAECA/8=",
-       "mime": "application/octet-stream",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/data.bin"
-       },
-       "name": "data.bin"
-      },
-      {
-       "data": "bm90IGEgcGljdHVyZQo=",
-       "mime": "text/plain",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/fake.png"
-       },
-       "name": "fake.png"
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 4,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "look",
-     "files": [
-      {
-       "data": "aW5uZXIvCmIudHh0",
-       "mime": "application/x-directory",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/folder"
-       },
-       "name": "folder"
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#9",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 44,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "look",
-     "files": [
-      {
-       "data": "aGkgdGhlcmU=",
-       "mime": "text/plain",
-       "source": {
-        "type": "inline"
-       },
-       "name": "note.txt"
-      },
-      {
-       "data": "eyJhIjoxfQ==",
-       "mime": "text/plain",
-       "source": {
-        "type": "inline"
-       },
-       "name": "a.json"
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#11",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 54,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "look",
-     "files": [
-      {
-       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-       "mime": "image/png",
-       "source": {
-        "type": "inline"
-       },
-       "name": "a.png"
-      },
-      {
-       "data": "b25lCnR3bwo=",
-       "mime": "text/plain",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/a.txt"
-       },
-       "name": "a.txt"
-      },
-      {
-       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-       "mime": "image/png",
-       "source": {
-        "type": "inline"
-       }
-      }
-     ]
-    }
-   },
-   {
-    "id": "msg#13",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 64,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "",
-     "files": [
-      {
-       "data": "b25lCnR3bwo=",
-       "mime": "text/plain",
-       "source": {
-        "type": "uri",
-        "uri": "file://<root>/project/a.txt"
-       },
-       "name": "a.txt"
-      }
-     ]
-    }
-   }
-  ],
-  "session_part": [
-   {
-    "message_id": "msg#6",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: "
-    }
-   },
-   {
-    "message_id": "msg#8",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: "
-    }
-   },
-   {
-    "message_id": "msg#12",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: "
-    }
-   },
-   {
-    "message_id": "msg#14",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: "
-    }
-   },
-   {
-    "message_id": "msg#2",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: b.txt"
-    }
-   },
-   {
-    "message_id": "msg#4",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: line 5"
-    }
-   },
-   {
-    "message_id": "msg#10",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: {\"a\":1}"
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#2",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "files",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 80,
-    "tokens_output": 40,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": null,
-    "model": {
-     "id": "fake",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": "<time>",
-    "time_idle": "<time>",
-    "time_viewed": null,
-    "idle_outcome": "succeeded",
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#2",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

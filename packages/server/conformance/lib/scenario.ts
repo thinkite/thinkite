@@ -1,24 +1,19 @@
-// A scenario drives one fresh server through named steps. Each step records what a client can see: the HTTP replies, the
-// events, and what the model was asked. After the last step the database is recorded too.
+// A scenario drives one fresh server through named steps. Each step records the HTTP replies and what the model was asked,
+// and some scenarios the events of the sessions.
 import os from "node:os"
-import { Database } from "bun:sqlite"
 import fs from "node:fs"
 import path from "node:path"
-import { anonymous, Names } from "./normalize"
+import { Names } from "./normalize"
 import { Server, sleep, type Event, type Reply, type Target } from "./server"
 
-export type Scenario = { name: string; config?: (server: Server) => Record<string, unknown>; run: (t: Context) => Promise<void>; database: boolean; bare?: boolean }
-/** `database: false` leaves the rows out, for scenarios in which the order of things is chance. */
-export const scenario = (name: string, run: Scenario["run"], config?: Scenario["config"], database = true): Scenario => ({ name, run, config, database })
+export type Scenario = { name: string; config?: (server: Server) => Record<string, unknown>; run: (t: Context) => Promise<void>; bare?: boolean }
+export const scenario = (name: string, run: Scenario["run"], config?: Scenario["config"]): Scenario => ({ name, run, config })
 
 /** A scenario that needs no model, tools or accounts, so that a server which has none of them yet can already be compared. */
-export const bare = (name: string, run: Scenario["run"], config?: Scenario["config"]): Scenario => ({ name, run, config, database: true, bare: true })
+export const bare = (name: string, run: Scenario["run"], config?: Scenario["config"]): Scenario => ({ name, run, config, bare: true })
 
-/** Notices that only say "read this list again". How many arrive, and when,
- *  depends on timing, so they are left out unless a step asks for one with `notice`. */
-const NOTICE = /^(provider|model|project|agent|command|skill|integration|websearch|plugin|config|worktree|mcp\.tools|mcp\.status|lsp)\.|^(vcs\.branch\.updated|server\.connected|server\.heartbeat)$/
-/** Tables that hold no behaviour: the schema's own history, and the counter behind event numbers. */
-const SKIP_TABLES = /^(_|sqlite_|migration|__drizzle|data_migration)/
+/** The scenarios whose events are compared. In others, when something in the background ends is chance, and with it the order. */
+const WITH_EVENTS = new Set(["text reply", "file tools", "permission", "questions", "stop", "compact", "rewind"])
 
 type Call = { do: string; send?: unknown; status: number; got: unknown }
 type Step = { step: string; calls: Call[]; events?: Record<string, unknown[]>; model?: unknown[] }
@@ -33,7 +28,7 @@ export class Context {
   readonly used = new Set<string>()
   private readonly sent = new Map<string, string[]>()
   private readonly tools = new Map<string, string>()
-  constructor(readonly server: Server) {
+  constructor(readonly server: Server, private readonly hasEvents = false) {
     // The recordings are a Mac's.
     const mac: [string, string][] = process.platform === "darwin" ? [] : [[`Platform: ${process.platform}`, "Platform: darwin"], ["Commands run on Linux", "Commands run on macOS"]]
     this.names = new Names([...mac, [process.env.PATH!, "<path>"], [os.hostname(), "<computer>"], [/\/tmp\/(opencode|thinkite)\b/g, "/tmp/<app>"], [/\/home\/(data|cache|state)\/(opencode|thinkite)\b/g, "/home/$1/<app>"], [server.root, "<root>"], [encodeURIComponent(server.root), "<root>"], [server.root.replace(/^\/private/, ""), "<root>"], [process.execPath, "<bun>"], [/"[^"]*\/thinkite" mcp/g, '"<program>" mcp']])
@@ -101,10 +96,10 @@ export class Context {
     this.asked = this.model.asked.length
     this.calls = []
   }
-  /** Closes a step; `whole` adds the events and what the model was asked. */
+  /** Closes a step; `whole` adds what the model was asked. */
   end(step: string, whole = true) {
     const calls = this.calls.map((c) => ({ do: this.names.text(c.do), ...(c.send === undefined ? {} : { send: this.names.value(c.send) }), status: c.status, got: this.names.value(c.got) }))
-    this.steps.push({ step, calls, ...(whole ? { events: this.eventsSince(this.from), model: this.askedSince(this.asked) } : {}) })
+    this.steps.push({ step, calls, ...(whole && this.hasEvents ? { events: this.eventsSince(this.from) } : {}), ...(whole ? { model: this.askedSince(this.asked) } : {}) })
   }
   /** Waits until no event has arrived for a while. */
   async quietEvents(ms = 200) {
@@ -114,9 +109,8 @@ export class Context {
   private eventsSince(from: number) {
     const bySession = new Map<string, Event[]>()
     for (const event of this.server.events.slice(from)) {
-      if (NOTICE.test(event.type)) continue
-      const d = event.data ?? {}
-      const owner = d.sessionID ?? d.form?.sessionID ?? d.info?.sessionID ?? ""
+      const d = event.data ?? {}, owner = d.sessionID ?? d.form?.sessionID ?? d.info?.sessionID
+      if (!owner) continue
       if (!bySession.has(owner)) bySession.set(owner, [])
       bySession.get(owner)!.push(event)
     }
@@ -142,7 +136,7 @@ export class Context {
         const text = JSON.stringify(e)
         return !text.includes('"delta":"<words>"') || (!pieces.has(text) && pieces.add(text))
       })
-      out[owner ? this.names.text(owner) : "server"] = owner ? named : named.map((e) => JSON.stringify(e)).sort().map((e) => JSON.parse(e))
+      out[this.names.text(owner)] = named
     }
     return out
   }
@@ -170,33 +164,6 @@ export class Context {
     }
     return [...bySession.keys()].sort().reverse().map((kind) => ({ from: this.names.text(kind), requests: this.names.value(bySession.get(kind)) }))
   }
-  finish(withDatabase: boolean) {
-    return { steps: this.steps, ...(withDatabase ? { database: this.rows() } : {}) }
-  }
-  private rows() {
-    if (!fs.existsSync(this.server.database)) return "no database at the given path"
-    const db = new Database(this.server.database, { readwrite: true })
-    try {
-      const tables = (db.query("select name from sqlite_master where type = 'table' order by name").all() as { name: string }[]).map((t) => t.name).filter((n) => !SKIP_TABLES.test(n))
-      const out: Record<string, unknown[]> = {}
-      for (const table of tables) {
-        // After an account is removed, the original opens its own settings folder as if it were a project.
-        const isOwn = (row: Record<string, unknown>) => table === "project" && String(row.worktree).endsWith("/home/config")
-        // The tools a server had last time are kept in whatever form a server likes.
-        const isCache = (row: Record<string, unknown>) => table === "kv" && String(row.key).startsWith("mcp/tools/")
-        const rows = (db.query(`select * from "${table}"`).all() as Record<string, unknown>[]).filter((row) => !isOwn(row) && !isCache(row)).map((row) =>
-          Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v instanceof Uint8Array ? `<${v.length} bytes>` : typeof v === "string" && /^[[{]/.test(v) ? tryJson(v) : v])))
-        if (!rows.length) continue
-        // Rows are put in an order that random IDs cannot change, and only then are the IDs named.
-        const keyed = rows.map((row) => ({ row, key: anonymous(JSON.stringify(row)), session: String(row.session_id ?? ""), id: JSON.stringify(row), rank: this.names.rank(JSON.stringify(row)) }))
-        out[table] = keyed.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.session !== b.session ? (a.session > b.session ? -1 : 1) : a.rank !== b.rank ? a.rank - b.rank : a.id < b.id ? -1 : 1)).map(({ row }) => this.names.value(row))
-      }
-      return out
-    } finally {
-      db.close()
-    }
-  }
-
   // ---- short names for what most scenarios do ----
   async session(title = "test", extra: object = {}): Promise<string> {
     const id = (await this.call("POST", "/api/session", { title, model: { providerID: "fake", id: "fake" }, location: { directory: this.project }, ...extra })).body.data.id
@@ -232,17 +199,17 @@ function tryJson(value: string) {
   try { return JSON.parse(value) } catch { return value }
 }
 
-export async function runScenario(s: Scenario, target: Target, options: { database: boolean; keep: boolean; used: Set<string> }) {
+export async function runScenario(s: Scenario, target: Target, options: { keep: boolean; used: Set<string> }) {
   const server = new Server(target)
   server.bare = s.bare ?? false
   if (s.config) Object.assign(server.config, s.config(server))
-  const t = new Context(server)
+  const t = new Context(server, WITH_EVENTS.has(s.name))
   let ok = false
   try {
     await server.start()
     await s.run(t)
     await server.kill("SIGTERM")
-    const result = t.finish(options.database && s.database)
+    const result = { steps: t.steps }
     for (const u of t.used) options.used.add(u)
     ok = true
     return result

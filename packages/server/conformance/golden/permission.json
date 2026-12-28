@@ -84,8 +84,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#1",
        "sessionID": "ses#1",
+       "inboxID": "msg#1",
        "item": {
         "type": "user",
         "payload": {
@@ -114,12 +114,12 @@
      },
      {
       "created": "<time>",
+      "type": "session.instructions.updated",
       "metadata": {
        "instructions": {
         "initial": true
        }
       },
-      "type": "session.instructions.updated",
       "location": {
        "directory": "<root>/project"
       },
@@ -127,10 +127,10 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
+        "core/skill-guidance": "sha256#2",
         "core/date": "sha256#3",
         "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5",
-        "core/skill-guidance": "sha256#2"
+        "core/temp-dir": "sha256#5"
        }
       },
       "durable": {
@@ -163,13 +163,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#2",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -408,7 +408,6 @@
       },
       "data": {
        "info": {
-        "kind": "shell",
         "id": "sh#1",
         "sessionID": "ses#1",
         "status": "completed",
@@ -417,6 +416,7 @@
          "started": "<time>",
          "completed": "<time>"
         },
+        "kind": "shell",
         "shellID": "sh#1",
         "command": "echo from-shell | tee out.txt"
        }
@@ -433,6 +433,7 @@
        "assistantMessageID": "msg#2",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -442,7 +443,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": [
         "out.txt"
@@ -479,13 +479,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#3",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -586,6 +586,7 @@
        "assistantMessageID": "msg#3",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -595,7 +596,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -632,45 +632,6 @@
        "aggregateID": "ses#1",
        "seq": 19,
        "version": 1
-      }
-     }
-    ],
-    "server": [
-     {
-      "created": "<time>",
-      "type": "shell.created",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "info": {
-        "id": "sh#1",
-        "status": "running",
-        "command": "echo from-shell | tee out.txt",
-        "cwd": "<root>/project",
-        "shell": "/bin/sh",
-        "file": "<root>/home/data/<app>/shell/sha#3/sh#1.out",
-        "metadata": {
-         "sessionID": "ses#1",
-         "callID": "call_t0n0"
-        },
-        "time": {
-         "started": "<time>"
-        },
-        "pid": "<pid>"
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "shell.exited",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "id": "sh#1",
-       "exit": 0,
-       "status": "exited"
       }
      }
     ]
@@ -762,8 +723,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#4",
        "sessionID": "ses#1",
+       "inboxID": "msg#4",
        "item": {
         "type": "user",
         "payload": {
@@ -814,13 +775,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#5",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -991,7 +952,6 @@
       },
       "data": {
        "info": {
-        "kind": "shell",
         "id": "sh#2",
         "sessionID": "ses#1",
         "status": "completed",
@@ -1000,6 +960,7 @@
          "started": "<time>",
          "completed": "<time>"
         },
+        "kind": "shell",
         "shellID": "sh#2",
         "command": "printf again"
        }
@@ -1016,6 +977,7 @@
        "assistantMessageID": "msg#5",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1025,7 +987,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -1060,13 +1021,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#6",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#6",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -1167,6 +1128,7 @@
        "assistantMessageID": "msg#6",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1176,7 +1138,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -1213,45 +1174,6 @@
        "aggregateID": "ses#1",
        "seq": 37,
        "version": 1
-      }
-     }
-    ],
-    "server": [
-     {
-      "created": "<time>",
-      "type": "shell.created",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "info": {
-        "id": "sh#2",
-        "status": "running",
-        "command": "printf again",
-        "cwd": "<root>/project",
-        "shell": "/bin/sh",
-        "file": "<root>/home/data/<app>/shell/sha#3/sh#2.out",
-        "metadata": {
-         "sessionID": "ses#1",
-         "callID": "call_t2n0"
-        },
-        "time": {
-         "started": "<time>"
-        },
-        "pid": "<pid>"
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "shell.exited",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "id": "sh#2",
-       "exit": 0,
-       "status": "exited"
       }
      }
     ]
@@ -1353,8 +1275,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#7",
        "sessionID": "ses#1",
+       "inboxID": "msg#7",
        "item": {
         "type": "user",
         "payload": {
@@ -1405,13 +1327,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#8",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -1578,6 +1500,7 @@
        "assistantMessageID": "msg#8",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1587,7 +1510,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -1622,13 +1544,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#9",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#9",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -1729,6 +1651,7 @@
        "assistantMessageID": "msg#9",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1738,7 +1661,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -1875,8 +1797,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#10",
        "sessionID": "ses#1",
+       "inboxID": "msg#10",
        "item": {
         "type": "user",
         "payload": {
@@ -1927,13 +1849,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#11",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#11",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -2103,6 +2025,7 @@
         "message": "Step interrupted"
        },
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2112,7 +2035,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -2218,8 +2140,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#12",
        "sessionID": "ses#1",
+       "inboxID": "msg#12",
        "item": {
         "type": "user",
         "payload": {
@@ -2270,13 +2192,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#13",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#13",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -2453,7 +2375,6 @@
       },
       "data": {
        "info": {
-        "kind": "shell",
         "id": "sh#3",
         "sessionID": "ses#1",
         "status": "completed",
@@ -2462,6 +2383,7 @@
          "started": "<time>",
          "completed": "<time>"
         },
+        "kind": "shell",
         "shellID": "sh#3",
         "command": "echo oops >&2; exit 5"
        }
@@ -2478,6 +2400,7 @@
        "assistantMessageID": "msg#13",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2487,7 +2410,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -2522,13 +2444,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#14",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#14",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -2629,6 +2551,7 @@
        "assistantMessageID": "msg#14",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2638,7 +2561,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -2675,45 +2597,6 @@
        "aggregateID": "ses#1",
        "seq": 85,
        "version": 1
-      }
-     }
-    ],
-    "server": [
-     {
-      "created": "<time>",
-      "type": "shell.created",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "info": {
-        "id": "sh#3",
-        "status": "running",
-        "command": "echo oops >&2; exit 5",
-        "cwd": "<root>/project",
-        "shell": "/bin/sh",
-        "file": "<root>/home/data/<app>/shell/sha#3/sh#3.out",
-        "metadata": {
-         "sessionID": "ses#1",
-         "callID": "call_t7n0"
-        },
-        "time": {
-         "started": "<time>"
-        },
-        "pid": "<pid>"
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "shell.exited",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "id": "sh#3",
-       "exit": 5,
-       "status": "exited"
       }
      }
     ]
@@ -2822,8 +2705,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#15",
        "sessionID": "ses#1",
+       "inboxID": "msg#15",
        "item": {
         "type": "user",
         "payload": {
@@ -2874,13 +2757,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#16",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#16",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -3051,7 +2934,6 @@
       },
       "data": {
        "info": {
-        "kind": "shell",
         "id": "sh#4",
         "sessionID": "ses#1",
         "status": "completed",
@@ -3060,6 +2942,7 @@
          "started": "<time>",
          "completed": "<time>"
         },
+        "kind": "shell",
         "shellID": "sh#4",
         "command": "seq 1 40000"
        }
@@ -3076,6 +2959,7 @@
        "assistantMessageID": "msg#16",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -3085,7 +2969,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -3120,13 +3003,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#17",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#17",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -3227,6 +3110,7 @@
        "assistantMessageID": "msg#17",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -3236,7 +3120,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -3273,45 +3156,6 @@
        "aggregateID": "ses#1",
        "seq": 103,
        "version": 1
-      }
-     }
-    ],
-    "server": [
-     {
-      "created": "<time>",
-      "type": "shell.created",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "info": {
-        "id": "sh#4",
-        "status": "running",
-        "command": "seq 1 40000",
-        "cwd": "<root>/project",
-        "shell": "/bin/sh",
-        "file": "<root>/home/data/<app>/shell/sha#3/sh#4.out",
-        "metadata": {
-         "sessionID": "ses#1",
-         "callID": "call_t9n0"
-        },
-        "time": {
-         "started": "<time>"
-        },
-        "pid": "<pid>"
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "shell.exited",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "id": "sh#4",
-       "exit": 0,
-       "status": "exited"
       }
      }
     ]
@@ -3387,7 +3231,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3400,6 +3243,11 @@
           "id": "call_t0n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -3416,11 +3264,6 @@
             "truncated": false,
             "exit": 0
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -3442,7 +3285,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#3",
@@ -3452,7 +3296,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3481,15 +3324,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#18",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#4",
@@ -3507,7 +3351,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3520,6 +3363,11 @@
           "id": "call_t2n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -3536,11 +3384,6 @@
             "truncated": false,
             "exit": 0
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -3560,7 +3403,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#6",
@@ -3570,7 +3414,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3599,15 +3442,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#19",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#7",
@@ -3625,7 +3469,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3638,6 +3481,11 @@
           "id": "call_t4n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -3647,11 +3495,6 @@
             "type": "permission.rejected",
             "message": "not now"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -3671,7 +3514,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#9",
@@ -3681,7 +3525,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3710,15 +3553,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#20",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#10",
@@ -3736,7 +3580,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3749,6 +3592,11 @@
           "id": "call_t6n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -3758,11 +3606,6 @@
             "type": "aborted",
             "message": "The user declined this tool call"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -3786,15 +3629,16 @@
         "error": {
          "type": "aborted",
          "message": "Step interrupted"
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#21",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "interrupted"
+        "outcome": "interrupted",
+        "type": "idle"
        },
        {
         "id": "msg#12",
@@ -3812,7 +3656,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3825,6 +3668,11 @@
           "id": "call_t7n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -3845,11 +3693,6 @@
             "truncated": false,
             "exit": 5
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -3869,7 +3712,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#14",
@@ -3879,7 +3723,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3908,15 +3751,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#22",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#15",
@@ -3934,7 +3778,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -3947,6 +3790,11 @@
           "id": "call_t9n0",
           "name": "shell",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -3963,11 +3811,6 @@
             "truncated": true,
             "exit": 0
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -3987,7 +3830,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#17",
@@ -3997,7 +3841,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -4026,15 +3869,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#23",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -4047,1053 +3891,5 @@
    "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#3",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 103,
-    "owner_id": null
-   }
-  ],
-  "instruction_blob": [
-   {
-    "hash": "sha256#5",
-    "value": "\"<root>/tmp/<app>\""
-   },
-   {
-    "hash": "sha256#4",
-    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
-   },
-   {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
-    "hash": "sha256#2",
-    "value": [
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#1",
-    "value": {
-     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
-     "blocks": [
-      {
-       "_tag": "namespace",
-       "path": [
-        "harness"
-       ],
-       "text": "- harness // Tools for reading MCP resources."
-      }
-     ]
-    }
-   }
-  ],
-  "instruction_state": [
-   {
-    "session_id": "ses#1",
-    "epoch_start": 3,
-    "through_seq": 3,
-    "initial_values": {
-     "core/codemode": "sha256#1",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
-    },
-    "current_values": {
-     "core/codemode": "sha256#1",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
-    }
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#3",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 13,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#5",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 23,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#6",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 31,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#8",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 41,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#9",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 49,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 5,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#2",
-      "files": [
-       "out.txt"
-      ]
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#11",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 59,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "error",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     },
-     "error": {
-      "type": "aborted",
-      "message": "Step interrupted"
-     }
-    }
-   },
-   {
-    "id": "msg#13",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 71,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#14",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 79,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#16",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 89,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#17",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 97,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#23",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 103,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#18",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 19,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#19",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 37,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#20",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 55,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#21",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 67,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "interrupted"
-    }
-   },
-   {
-    "id": "msg#22",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 85,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 22,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO shell {\"command\":\"printf again\"}"
-    }
-   },
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 4,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO shell {\"command\":\"echo from-shell | tee out.txt\"}"
-    }
-   },
-   {
-    "id": "msg#7",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 40,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO shell {\"command\":\"echo no > no.txt\"}"
-    }
-   },
-   {
-    "id": "msg#10",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 58,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO shell {\"command\":\"echo no > no.txt\"}"
-    }
-   },
-   {
-    "id": "msg#12",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 70,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO shell {\"command\":\"echo oops >&2; exit 5\"}"
-    }
-   },
-   {
-    "id": "msg#15",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 88,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO shell {\"command\":\"seq 1 40000\"}"
-    }
-   }
-  ],
-  "session_part": [
-   {
-    "message_id": "msg#17",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: 1"
-    }
-   },
-   {
-    "message_id": "msg#6",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: again"
-    }
-   },
-   {
-    "message_id": "msg#3",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: from-shell"
-    }
-   },
-   {
-    "message_id": "msg#14",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: oops"
-    }
-   },
-   {
-    "message_id": "msg#9",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"permission.rejected\",\"message\":\"not now\"},\"content\":[]}"
-    }
-   },
-   {
-    "message_id": "msg#2",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t0n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t0n0",
-     "name": "shell",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "command": "echo from-shell | tee out.txt"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "from-shell\n"
-       }
-      ],
-      "metadata": {
-       "status": "completed",
-       "truncated": false,
-       "exit": 0
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#5",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t2n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t2n0",
-     "name": "shell",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "command": "printf again"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "again"
-       }
-      ],
-      "metadata": {
-       "status": "completed",
-       "truncated": false,
-       "exit": 0
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#8",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t4n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t4n0",
-     "name": "shell",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "command": "echo no > no.txt"
-      },
-      "error": {
-       "type": "permission.rejected",
-       "message": "not now"
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#11",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t6n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t6n0",
-     "name": "shell",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "command": "echo no > no.txt"
-      },
-      "error": {
-       "type": "aborted",
-       "message": "The user declined this tool call"
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#13",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t7n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t7n0",
-     "name": "shell",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "command": "echo oops >&2; exit 5"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "oops\n"
-       },
-       {
-        "type": "text",
-        "text": "Exit code: 5"
-       }
-      ],
-      "metadata": {
-       "status": "completed",
-       "truncated": false,
-       "exit": 5
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#16",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t9n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t9n0",
-     "name": "shell",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "command": "seq 1 40000"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137\n138\n139\n140\n141\n142\n143\n144\n145\n146\n147\n148\n149\n150\n151\n152\n153\n154\n155\n156\n157\n158\n159\n160\n161\n162\n163\n164\n165\n166\n167\n168\n169\n170\n171\n172\n173\n174\n175\n176\n177\n178\n179\n180\n181\n182\n183\n184\n185\n186\n187\n188\n189\n190\n191\n192\n193\n194\n195\n196\n197\n198\n199\n200\n201\n202\n203\n204\n205\n206\n207\n208\n209\n210\n211\n212\n213\n214\n215\n216\n217\n218\n219\n220\n221\n222\n223\n224\n225\n226\n227\n228\n229\n230\n231\n232\n233\n234\n235\n236\n237\n238\n239\n240\n241\n242\n243\n244\n245\n246\n247\n248\n249\n250\n251\n252\n253\n254\n255\n256\n257\n258\n259\n260\n261\n262\n263\n264\n265\n266\n267\n268\n269\n270\n271\n272\n273\n274\n275\n276\n277\n278\n279\n280\n281\n282\n283\n284\n285\n286\n287\n288\n289\n290\n291\n292\n293\n294\n295\n296\n297\n298\n299\n300\n301\n302\n303\n304\n305\n306\n307\n308\n309\n310\n311\n312\n313\n314\n315\n316\n317\n318\n319\n320\n321\n322\n323\n324\n325\n326\n327\n328\n329\n330\n331\n332\n333\n334\n335\n336\n337\n338\n339\n340\n341\n342\n343\n344\n345\n346\n347\n348\n349\n350\n351\n352\n353\n354\n355\n356\n357\n358\n359\n360\n361\n362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n392\n393\n394\n395\n396\n397\n398\n399\n400\n401\n402\n403\n404\n405\n406\n407\n408\n409\n410\n411\n412\n413\n414\n415\n416\n417\n418\n419\n420\n421\n422\n423\n424\n425\n426\n427\n428\n429\n430\n431\n432\n433\n434\n435\n436\n437\n438\n439\n440\n441\n442\n443\n444\n445\n446\n447\n448\n449\n450\n451\n452\n453\n454\n455\n456\n457\n458\n459\n460\n461\n462\n463\n464\n465\n466\n467\n468\n469\n470\n471\n472\n473\n474\n475\n476\n477\n478\n479\n480\n481\n482\n483\n484\n485\n486\n487\n488\n489\n490\n491\n492\n493\n494\n495\n496\n497\n498\n499\n500\n501\n502\n503\n504\n505\n506\n507\n508\n509\n510\n511\n512\n513\n514\n515\n516\n517\n518\n519\n520\n521\n522\n523\n524\n525\n526\n527\n528\n529\n530\n531\n532\n533\n534\n535\n536\n537\n538\n539\n540\n541\n542\n543\n544\n545\n546\n547\n548\n549\n550\n551\n552\n553\n554\n555\n556\n557\n558\n559\n560\n561\n562\n563\n564\n565\n566\n567\n568\n569\n570\n571\n572\n573\n574\n575\n576\n577\n578\n579\n580\n581\n582\n583\n584\n585\n586\n587\n588\n589\n590\n591\n592\n593\n594\n595\n596\n597\n598\n599\n600\n601\n602\n603\n604\n605\n606\n607\n608\n609\n610\n611\n612\n613\n614\n615\n616\n617\n618\n619\n620\n621\n622\n623\n624\n625\n626\n627\n628\n629\n630\n631\n632\n633\n634\n635\n636\n637\n638\n639\n640\n641\n642\n643\n644\n645\n646\n647\n648\n649\n650\n651\n652\n653\n654\n655\n656\n657\n658\n659\n660\n661\n662\n663\n664\n665\n666\n667\n668\n669\n670\n671\n672\n673\n674\n675\n676\n677\n678\n679\n680\n681\n682\n683\n684\n685\n686\n687\n688\n689\n690\n691\n692\n693\n694\n695\n696\n697\n698\n699\n700\n701\n702\n703\n704\n705\n706\n707\n708\n709\n710\n711\n712\n713\n714\n715\n716\n717\n718\n719\n720\n721\n722\n723\n724\n725\n726\n727\n728\n729\n730\n731\n732\n733\n734\n735\n736\n737\n738\n739\n740\n741\n742\n743\n744\n745\n746\n747\n748\n749\n750\n751\n752\n753\n754\n755\n756\n757\n758\n759\n760\n761\n762\n763\n764\n765\n766\n767\n768\n769\n770\n771\n772\n773\n774\n775\n776\n777\n778\n779\n780\n781\n782\n783\n784\n785\n786\n787\n788\n789\n790\n791\n792\n793\n794\n795\n796\n797\n798\n799\n800\n801\n802\n803\n804\n805\n806\n807\n808\n809\n810\n811\n812\n813\n814\n815\n816\n817\n818\n819\n820\n821\n822\n823\n824\n825\n826\n827\n828\n829\n830\n831\n832\n833\n834\n835\n836\n837\n838\n839\n840\n841\n842\n843\n844\n845\n846\n847\n848\n849\n850\n851\n852\n853\n854\n855\n856\n857\n858\n859\n860\n861\n862\n863\n864\n865\n866\n867\n868\n869\n870\n871\n872\n873\n874\n875\n876\n877\n878\n879\n880\n881\n882\n883\n884\n885\n886\n887\n888\n889\n890\n891\n892\n893\n894\n895\n896\n897\n898\n899\n900\n901\n902\n903\n904\n905\n906\n907\n908\n909\n910\n911\n912\n913\n914\n915\n916\n917\n918\n919\n920\n921\n922\n923\n924\n925\n926\n927\n928\n929\n930\n931\n932\n933\n934\n935\n936\n937\n938\n939\n940\n941\n942\n943\n944\n945\n946\n947\n948\n949\n950\n951\n952\n953\n954\n955\n956\n957\n958\n959\n960\n961\n962\n963\n964\n965\n966\n967\n968\n969\n970\n971\n972\n973\n974\n975\n976\n977\n978\n979\n980\n981\n982\n983\n984\n985\n986\n987\n988\n989\n990\n991\n992\n993\n994\n995\n996\n997\n998\n999\n1000\n\n[lines 1001-39000 of 40000 cut (214 KB); full output saved to <root>/home/data/<app>/shell/sha#3/sh#4.out]\n\n39001\n39002\n39003\n39004\n39005\n39006\n39007\n39008\n39009\n39010\n39011\n39012\n39013\n39014\n39015\n39016\n39017\n39018\n39019\n39020\n39021\n39022\n39023\n39024\n39025\n39026\n39027\n39028\n39029\n39030\n39031\n39032\n39033\n39034\n39035\n39036\n39037\n39038\n39039\n39040\n39041\n39042\n39043\n39044\n39045\n39046\n39047\n39048\n39049\n39050\n39051\n39052\n39053\n39054\n39055\n39056\n39057\n39058\n39059\n39060\n39061\n39062\n39063\n39064\n39065\n39066\n39067\n39068\n39069\n39070\n39071\n39072\n39073\n39074\n39075\n39076\n39077\n39078\n39079\n39080\n39081\n39082\n39083\n39084\n39085\n39086\n39087\n39088\n39089\n39090\n39091\n39092\n39093\n39094\n39095\n39096\n39097\n39098\n39099\n39100\n39101\n39102\n39103\n39104\n39105\n39106\n39107\n39108\n39109\n39110\n39111\n39112\n39113\n39114\n39115\n39116\n39117\n39118\n39119\n39120\n39121\n39122\n39123\n39124\n39125\n39126\n39127\n39128\n39129\n39130\n39131\n39132\n39133\n39134\n39135\n39136\n39137\n39138\n39139\n39140\n39141\n39142\n39143\n39144\n39145\n39146\n39147\n39148\n39149\n39150\n39151\n39152\n39153\n39154\n39155\n39156\n39157\n39158\n39159\n39160\n39161\n39162\n39163\n39164\n39165\n39166\n39167\n39168\n39169\n39170\n39171\n39172\n39173\n39174\n39175\n39176\n39177\n39178\n39179\n39180\n39181\n39182\n39183\n39184\n39185\n39186\n39187\n39188\n39189\n39190\n39191\n39192\n39193\n39194\n39195\n39196\n39197\n39198\n39199\n39200\n39201\n39202\n39203\n39204\n39205\n39206\n39207\n39208\n39209\n39210\n39211\n39212\n39213\n39214\n39215\n39216\n39217\n39218\n39219\n39220\n39221\n39222\n39223\n39224\n39225\n39226\n39227\n39228\n39229\n39230\n39231\n39232\n39233\n39234\n39235\n39236\n39237\n39238\n39239\n39240\n39241\n39242\n39243\n39244\n39245\n39246\n39247\n39248\n39249\n39250\n39251\n39252\n39253\n39254\n39255\n39256\n39257\n39258\n39259\n39260\n39261\n39262\n39263\n39264\n39265\n39266\n39267\n39268\n39269\n39270\n39271\n39272\n39273\n39274\n39275\n39276\n39277\n39278\n39279\n39280\n39281\n39282\n39283\n39284\n39285\n39286\n39287\n39288\n39289\n39290\n39291\n39292\n39293\n39294\n39295\n39296\n39297\n39298\n39299\n39300\n39301\n39302\n39303\n39304\n39305\n39306\n39307\n39308\n39309\n39310\n39311\n39312\n39313\n39314\n39315\n39316\n39317\n39318\n39319\n39320\n39321\n39322\n39323\n39324\n39325\n39326\n39327\n39328\n39329\n39330\n39331\n39332\n39333\n39334\n39335\n39336\n39337\n39338\n39339\n39340\n39341\n39342\n39343\n39344\n39345\n39346\n39347\n39348\n39349\n39350\n39351\n39352\n39353\n39354\n39355\n39356\n39357\n39358\n39359\n39360\n39361\n39362\n39363\n39364\n39365\n39366\n39367\n39368\n39369\n39370\n39371\n39372\n39373\n39374\n39375\n39376\n39377\n39378\n39379\n39380\n39381\n39382\n39383\n39384\n39385\n39386\n39387\n39388\n39389\n39390\n39391\n39392\n39393\n39394\n39395\n39396\n39397\n39398\n39399\n39400\n39401\n39402\n39403\n39404\n39405\n39406\n39407\n39408\n39409\n39410\n39411\n39412\n39413\n39414\n39415\n39416\n39417\n39418\n39419\n39420\n39421\n39422\n39423\n39424\n39425\n39426\n39427\n39428\n39429\n39430\n39431\n39432\n39433\n39434\n39435\n39436\n39437\n39438\n39439\n39440\n39441\n39442\n39443\n39444\n39445\n39446\n39447\n39448\n39449\n39450\n39451\n39452\n39453\n39454\n39455\n39456\n39457\n39458\n39459\n39460\n39461\n39462\n39463\n39464\n39465\n39466\n39467\n39468\n39469\n39470\n39471\n39472\n39473\n39474\n39475\n39476\n39477\n39478\n39479\n39480\n39481\n39482\n39483\n39484\n39485\n39486\n39487\n39488\n39489\n39490\n39491\n39492\n39493\n39494\n39495\n39496\n39497\n39498\n39499\n39500\n39501\n39502\n39503\n39504\n39505\n39506\n39507\n39508\n39509\n39510\n39511\n39512\n39513\n39514\n39515\n39516\n39517\n39518\n39519\n39520\n39521\n39522\n39523\n39524\n39525\n39526\n39527\n39528\n39529\n39530\n39531\n39532\n39533\n39534\n39535\n39536\n39537\n39538\n39539\n39540\n39541\n39542\n39543\n39544\n39545\n39546\n39547\n39548\n39549\n39550\n39551\n39552\n39553\n39554\n39555\n39556\n39557\n39558\n39559\n39560\n39561\n39562\n39563\n39564\n39565\n39566\n39567\n39568\n39569\n39570\n39571\n39572\n39573\n39574\n39575\n39576\n39577\n39578\n39579\n39580\n39581\n39582\n39583\n39584\n39585\n39586\n39587\n39588\n39589\n39590\n39591\n39592\n39593\n39594\n39595\n39596\n39597\n39598\n39599\n39600\n39601\n39602\n39603\n39604\n39605\n39606\n39607\n39608\n39609\n39610\n39611\n39612\n39613\n39614\n39615\n39616\n39617\n39618\n39619\n39620\n39621\n39622\n39623\n39624\n39625\n39626\n39627\n39628\n39629\n39630\n39631\n39632\n39633\n39634\n39635\n39636\n39637\n39638\n39639\n39640\n39641\n39642\n39643\n39644\n39645\n39646\n39647\n39648\n39649\n39650\n39651\n39652\n39653\n39654\n39655\n39656\n39657\n39658\n39659\n39660\n39661\n39662\n39663\n39664\n39665\n39666\n39667\n39668\n39669\n39670\n39671\n39672\n39673\n39674\n39675\n39676\n39677\n39678\n39679\n39680\n39681\n39682\n39683\n39684\n39685\n39686\n39687\n39688\n39689\n39690\n39691\n39692\n39693\n39694\n39695\n39696\n39697\n39698\n39699\n39700\n39701\n39702\n39703\n39704\n39705\n39706\n39707\n39708\n39709\n39710\n39711\n39712\n39713\n39714\n39715\n39716\n39717\n39718\n39719\n39720\n39721\n39722\n39723\n39724\n39725\n39726\n39727\n39728\n39729\n39730\n39731\n39732\n39733\n39734\n39735\n39736\n39737\n39738\n39739\n39740\n39741\n39742\n39743\n39744\n39745\n39746\n39747\n39748\n39749\n39750\n39751\n39752\n39753\n39754\n39755\n39756\n39757\n39758\n39759\n39760\n39761\n39762\n39763\n39764\n39765\n39766\n39767\n39768\n39769\n39770\n39771\n39772\n39773\n39774\n39775\n39776\n39777\n39778\n39779\n39780\n39781\n39782\n39783\n39784\n39785\n39786\n39787\n39788\n39789\n39790\n39791\n39792\n39793\n39794\n39795\n39796\n39797\n39798\n39799\n39800\n39801\n39802\n39803\n39804\n39805\n39806\n39807\n39808\n39809\n39810\n39811\n39812\n39813\n39814\n39815\n39816\n39817\n39818\n39819\n39820\n39821\n39822\n39823\n39824\n39825\n39826\n39827\n39828\n39829\n39830\n39831\n39832\n39833\n39834\n39835\n39836\n39837\n39838\n39839\n39840\n39841\n39842\n39843\n39844\n39845\n39846\n39847\n39848\n39849\n39850\n39851\n39852\n39853\n39854\n39855\n39856\n39857\n39858\n39859\n39860\n39861\n39862\n39863\n39864\n39865\n39866\n39867\n39868\n39869\n39870\n39871\n39872\n39873\n39874\n39875\n39876\n39877\n39878\n39879\n39880\n39881\n39882\n39883\n39884\n39885\n39886\n39887\n39888\n39889\n39890\n39891\n39892\n39893\n39894\n39895\n39896\n39897\n39898\n39899\n39900\n39901\n39902\n39903\n39904\n39905\n39906\n39907\n39908\n39909\n39910\n39911\n39912\n39913\n39914\n39915\n39916\n39917\n39918\n39919\n39920\n39921\n39922\n39923\n39924\n39925\n39926\n39927\n39928\n39929\n39930\n39931\n39932\n39933\n39934\n39935\n39936\n39937\n39938\n39939\n39940\n39941\n39942\n39943\n39944\n39945\n39946\n39947\n39948\n39949\n39950\n39951\n39952\n39953\n39954\n39955\n39956\n39957\n39958\n39959\n39960\n39961\n39962\n39963\n39964\n39965\n39966\n39967\n39968\n39969\n39970\n39971\n39972\n39973\n39974\n39975\n39976\n39977\n39978\n39979\n39980\n39981\n39982\n39983\n39984\n39985\n39986\n39987\n39988\n39989\n39990\n39991\n39992\n39993\n39994\n39995\n39996\n39997\n39998\n39999\n40000"
-       }
-      ],
-      "metadata": {
-       "status": "completed",
-       "truncated": true,
-       "exit": 0
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#3",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "permission",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 110,
-    "tokens_output": 55,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": null,
-    "model": {
-     "id": "fake",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": "<time>",
-    "time_idle": "<time>",
-    "time_viewed": null,
-    "idle_outcome": "succeeded",
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#3",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

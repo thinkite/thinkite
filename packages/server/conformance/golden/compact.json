@@ -27,8 +27,8 @@
       "created": "<time>",
       "type": "session.inbox.enqueued",
       "data": {
-       "inboxID": "msg#1",
        "sessionID": "ses#1",
+       "inboxID": "msg#1",
        "item": {
         "type": "compaction",
         "payload": {},
@@ -116,10 +116,10 @@
      },
      {
       "created": "<time>",
+      "type": "session.compaction.ended",
       "metadata": {
        "keepID": "msg#2"
       },
-      "type": "session.compaction.ended",
       "location": {
        "directory": "<root>/project"
       },
@@ -132,6 +132,7 @@
         "variant": "default"
        },
        "text": "## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -140,8 +141,7 @@
          "read": 0,
          "write": 0
         }
-       },
-       "cost": 0
+       }
       },
       "durable": {
        "aggregateID": "ses#1",
@@ -267,7 +267,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -296,15 +295,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#6",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#2",
@@ -322,7 +322,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -351,24 +350,24 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#8",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "type": "compaction",
         "id": "msg#1",
-        "metadata": {
-         "keepID": "msg#2"
-        },
         "time": {
          "created": "<time>"
+        },
+        "metadata": {
+         "keepID": "msg#2"
         },
         "status": "completed",
         "reason": "manual",
@@ -387,15 +386,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "compaction"
        },
        {
         "id": "msg#9",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#3",
@@ -413,7 +413,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -442,15 +441,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#11",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -465,14 +465,13 @@
      "got": {
       "data": [
        {
-        "type": "compaction",
         "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
         "metadata": {
          "keepID": "msg#2",
          "recent": "[User]: two\n\n[Assistant]: You said: two"
-        },
-        "time": {
-         "created": "<time>"
         },
         "status": "completed",
         "reason": "manual",
@@ -491,15 +490,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "compaction"
        },
        {
         "id": "msg#9",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#3",
@@ -517,7 +517,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -546,15 +545,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#11",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ]
      }
@@ -569,8 +569,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#3",
        "sessionID": "ses#1",
+       "inboxID": "msg#3",
        "item": {
         "type": "user",
         "payload": {
@@ -621,13 +621,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#10",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#10",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -728,6 +728,7 @@
        "assistantMessageID": "msg#10",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -737,7 +738,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#1",
        "files": []
       },
@@ -800,453 +800,5 @@
     }
    ]
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#2",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 38,
-    "owner_id": null
-   }
-  ],
-  "instruction_blob": [
-   {
-    "hash": "sha256#1",
-    "value": "\"<root>/tmp/<app>\""
-   },
-   {
-    "hash": "sha256#2",
-    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
-   },
-   {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
-    "hash": "sha256#4",
-    "value": [
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#5",
-    "value": {
-     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
-     "blocks": [
-      {
-       "_tag": "namespace",
-       "path": [
-        "harness"
-       ],
-       "text": "- harness // Tools for reading MCP resources."
-      }
-     ]
-    }
-   }
-  ],
-  "instruction_state": [
-   {
-    "session_id": "ses#1",
-    "epoch_start": 27,
-    "through_seq": 27,
-    "initial_values": {
-     "core/codemode": "sha256#5",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#2",
-     "core/temp-dir": "sha256#1",
-     "core/skill-guidance": "sha256#4"
-    },
-    "current_values": {
-     "core/codemode": "sha256#5",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#2",
-     "core/temp-dir": "sha256#1",
-     "core/skill-guidance": "sha256#4"
-    }
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#2",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#7",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 15,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#10",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 32,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#5",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 5,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "compaction",
-    "seq": 25,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "metadata": {
-      "keepID": "msg#2"
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "status": "completed",
-     "reason": "manual",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "summary": "## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#6",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 11,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#8",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 21,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#9",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 28,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#11",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 38,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 14,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "two"
-    }
-   },
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 31,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "three"
-    }
-   },
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 4,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "one"
-    }
-   }
-  ],
-  "session_part": [
-   {
-    "message_id": "msg#5",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: one"
-    }
-   },
-   {
-    "message_id": "msg#10",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: three"
-    }
-   },
-   {
-    "message_id": "msg#7",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: two"
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#2",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "compact",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 40,
-    "tokens_output": 20,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": null,
-    "model": {
-     "id": "fake",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": "<time>",
-    "time_idle": "<time>",
-    "time_viewed": null,
-    "idle_outcome": "succeeded",
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#2",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

@@ -13,21 +13,21 @@ bun conformance/run.ts --server "…" --prefix THINKITE --only "text reply,permi
 
 `--server` is the command that starts the server. `{port}` is replaced. `--prefix` names its environment variables
 (`<PREFIX>_CONFIG_DIR`, `_DB`, `_SERVER_PASSWORD`, `_DISABLE_MODELS_FETCH`). `--only` picks scenarios by name,
-`--no-database` skips the rows, `--record` writes the recording anew, `--keep` keeps the server's folder.
+`--record` writes the recording anew, `--keep` keeps the server's folder.
 
 Scenarios made with `bare(…)` (the file `00-skeleton.ts`) need no model, agents or commands: they only wait for
 `/api/info` and the event feed. A new server can start with those.
 
-The recording comes from a trimmed copy of the original server, which is not in this repository. Only to record anew, one needs
-it (`--server "bun /path/to/opencode/packages/server/script/serve.ts --port {port} --resume" --record`).
+The recording comes from thinkite, at a time when all it did was compared with a trimmed copy of the original server.
+After a change on purpose, record the scenario anew and read the difference.
 
 Each scenario gets its own server, folder and git project, so a new server can be tested one feature at a time. For
-every step the recording in `golden/` holds four things:
+every step the recording in `golden/` holds:
 
 - `calls`: requests and replies
-- `events`: what `/api/event` sent, in order, for each session
 - `model`: what the model was asked
-- `database`: all rows at the end
+- `events`: what `/api/event` sent, in order, for each session. Only a few scenarios have them (`WITH_EVENTS` in
+  `lib/scenario.ts`): when something in the background ends is chance, and with it the order
 
 IDs, times, paths and ports are replaced (`ses#1`, `<time>`, `<root>`). IDs are numbered in order of appearance, so
 two places that name the same message still have to name the same message.
@@ -41,7 +41,7 @@ bun conformance/official.ts "$PWD/target/debug/thinkite serve --port {port}" THI
 bun conformance/official.ts "…" THINKITE "a part of a name"
 ```
 
-The recording above comes from a trimmed copy, and from one made-up model and a new database. `official/` asks what those cannot
+The recording above has one made-up model and a new database. `official/` asks what those cannot
 answer: rows that something else has left, the prompts and tools of single models, scripts that try to get around the rules,
 settings from everywhere, and answers that break off. `official/answers.json` holds what opencode 2.6.7 did. To ask it
 again, with opencode 2.6.7 installed (it runs in folders of its own):

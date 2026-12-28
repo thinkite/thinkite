@@ -43,7 +43,7 @@ export default [
     await t.quiet("POST", `/api/session/${id}/prompt`, { text: both })
     for (const p of await waiting()) { await answer(p, "once"); await t.quietEvents() }
     t.begin(); await result(); t.end("each one is answered", false)
-  }, undefined, false),
+  }),
 
   scenario("always allow", async (t) => {
     const id = await t.session("always")

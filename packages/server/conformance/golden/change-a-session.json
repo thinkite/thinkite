@@ -53,36 +53,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.renamed",
-      "data": {
-       "sessionID": "ses#1",
-       "title": "two"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 1,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.renamed",
-      "data": {
-       "sessionID": "ses#1",
-       "title": "two"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 2,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -156,44 +126,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.metadata.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "metadata": {
-        "k": "v"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 3,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.permissions",
-      "data": {
-       "sessionID": "ses#1",
-       "permissions": [
-        {
-         "action": "read",
-         "resource": "*.env",
-         "effect": "ask"
-        }
-       ]
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 4,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -247,61 +179,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.renamed",
-      "data": {
-       "sessionID": "ses#1",
-       "title": "three"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 5,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.metadata.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "metadata": {}
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 6,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.permissions",
-      "data": {
-       "sessionID": "ses#1",
-       "permissions": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 7,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.archived",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 8,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -367,22 +244,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.unarchived",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 9,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -430,7 +291,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -497,37 +357,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.agent.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "plan"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 10,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.agent.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "previous": "plan"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 11,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -616,53 +445,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.model.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "model": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "low"
-       },
-       "previous": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 12,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.model.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "model": {
-        "id": "other",
-        "providerID": "fake"
-       },
-       "previous": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "low"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 13,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -713,7 +495,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -862,7 +643,6 @@
      "got": ""
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -978,177 +758,7 @@
      }
     }
    ],
-   "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#1",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 13,
-    "owner_id": null
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#1",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "agent-switched",
-    "seq": 10,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "agent": "plan"
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "agent-switched",
-    "seq": 11,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "agent": "build",
-     "previous": "plan"
-    }
-   },
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "model-switched",
-    "seq": 12,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "model": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "low"
-     },
-     "previous": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     }
-    }
-   },
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "model-switched",
-    "seq": 13,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "model": {
-      "id": "other",
-      "providerID": "fake"
-     },
-     "previous": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "low"
-     }
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#1",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "three",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": {},
-    "cost": 0,
-    "tokens_input": 0,
-    "tokens_output": 0,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": [],
-    "agent": "build",
-    "model": {
-     "id": "other",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": null,
-    "time_idle": null,
-    "time_viewed": null,
-    "idle_outcome": null,
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#1",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

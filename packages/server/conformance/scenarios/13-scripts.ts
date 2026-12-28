@@ -102,7 +102,7 @@ export default [
     })
     await t.step("a tool that is forbidden", async () => { await t.say(id, code('const out = []; for (const f of [() => tools.edit({ path: "a.txt", oldString: "one", newString: "2" }), () => tools.glob({ pattern: "*" })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out')); await t.idle(id) })
     await t.step("another agent", async () => { await t.say(id, code('const r = await tools.subagent({ agent: "general", description: "Say hello", prompt: "DO later hello" }); return [r.status, typeof r.sessionID, r.output.length]')); await t.idle(id); await t.server.until("the result", () => t.seen("background-result")); await t.idle(id) })
-  }, () => ({ permissions: [{ action: "shell", resource: "*", effect: "ask" }, { action: "edit", resource: "a.txt", effect: "deny" }, { action: "glob", resource: "*", effect: "deny" }] }), false),
+  }, () => ({ permissions: [{ action: "shell", resource: "*", effect: "ask" }, { action: "edit", resource: "a.txt", effect: "deny" }, { action: "glob", resource: "*", effect: "deny" }] })),
 
   scenario("a script and its commands", async (t) => {
     const id = await t.session("commands")

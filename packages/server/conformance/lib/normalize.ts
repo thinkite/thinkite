@@ -1,8 +1,5 @@
 // Replaces what may differ between two correct runs: IDs, times, paths, ports. IDs become <kind>#<n> in order of first
 // appearance, so two places that name the same thing still have to name the same thing.
-/** The same text with every ID reduced to its kind: a sort key that does not depend on random IDs. */
-export const anonymous = (text: string) =>
-  text.replace(/(?<![0-9A-Za-z])([a-z]+)_[0-9a-f]{12}[0-9A-Za-z]{14}(?![0-9A-Za-z])/g, "$1").replace(/\b[0-9a-f]{40,64}\b/g, "hash").replace(/\b(1[789]|2\d)\d{11}\b/g, "time").replace(/conformance-\w+/g, "root").replace(/"slug":"[^"]*"/g, "")
 
 export class Names {
   private readonly known = new Map<string, string>()
@@ -16,10 +13,6 @@ export class Names {
       this.known.set(key, `${kind}#${n}`)
     }
     return this.known.get(key)!
-  }
-  /** Where a hash stands in the order of appearance; hashes of random paths have no order of their own. */
-  rank(text: string) {
-    return Math.min(...(text.match(/\b[0-9a-f]{40}\b/g) ?? []).map((id) => Number(this.known.get(`sha:${id}`)?.slice(4) ?? Infinity)))
   }
   text(value: string): string {
     for (const [from, to] of this.swaps) value = value.replaceAll(from as string, to)

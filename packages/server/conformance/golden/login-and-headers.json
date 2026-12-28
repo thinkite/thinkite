@@ -148,7 +148,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -213,7 +212,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -242,7 +240,6 @@
      "got": 200
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -334,50 +331,6 @@
      ]
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.created",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "slug": "<slug>",
-       "version": "<version>",
-       "projectID": "sha#1",
-       "location": {
-        "directory": "<root>/project"
-       },
-       "subpath": "",
-       "title": "before",
-       "model": {
-        "id": "fake",
-        "providerID": "fake"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 0,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.renamed",
-      "data": {
-       "sessionID": "ses#1",
-       "title": "after"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 1,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   },
   {
@@ -402,101 +355,7 @@
      }
     }
    ],
-   "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#1",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 1,
-    "owner_id": null
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#1",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#1",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "after",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 0,
-    "tokens_output": 0,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": null,
-    "model": {
-     "id": "fake",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": null,
-    "time_idle": null,
-    "time_viewed": null,
-    "idle_outcome": null,
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#1",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

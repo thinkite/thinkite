@@ -34,8 +34,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#1",
        "sessionID": "ses#1",
+       "inboxID": "msg#1",
        "item": {
         "type": "user",
         "payload": {
@@ -64,12 +64,12 @@
      },
      {
       "created": "<time>",
+      "type": "session.instructions.updated",
       "metadata": {
        "instructions": {
         "initial": true
        }
       },
-      "type": "session.instructions.updated",
       "location": {
        "directory": "<root>/project"
       },
@@ -77,10 +77,10 @@
        "sessionID": "ses#1",
        "delta": {
         "core/codemode": "sha256#1",
+        "core/skill-guidance": "sha256#2",
         "core/date": "sha256#3",
         "core/environment": "sha256#4",
-        "core/temp-dir": "sha256#5",
-        "core/skill-guidance": "sha256#2"
+        "core/temp-dir": "sha256#5"
        }
       },
       "durable": {
@@ -113,13 +113,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#2",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#2",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -256,6 +256,7 @@
        "assistantMessageID": "msg#2",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -265,7 +266,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#1",
        "files": []
       },
@@ -300,13 +300,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#3",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#3",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -407,6 +407,7 @@
        "assistantMessageID": "msg#3",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -416,7 +417,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#1",
        "files": []
       },
@@ -559,8 +559,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#4",
        "sessionID": "ses#1",
+       "inboxID": "msg#4",
        "item": {
         "type": "user",
         "payload": {
@@ -611,13 +611,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#5",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#5",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -749,6 +749,7 @@
        "assistantMessageID": "msg#5",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -758,7 +759,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#1",
        "files": []
       },
@@ -793,13 +793,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#6",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#6",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -900,6 +900,7 @@
        "assistantMessageID": "msg#6",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -909,7 +910,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#1",
        "files": []
       },
@@ -1036,8 +1036,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#7",
        "sessionID": "ses#1",
+       "inboxID": "msg#7",
        "item": {
         "type": "user",
         "payload": {
@@ -1088,13 +1088,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#8",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#8",
        "snapshot": "sha#1",
        "started": "<time>"
       },
@@ -1232,6 +1232,7 @@
        "assistantMessageID": "msg#8",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1241,7 +1242,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": [
         "w.txt"
@@ -1278,13 +1278,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#9",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#9",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -1385,6 +1385,7 @@
        "assistantMessageID": "msg#9",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1394,7 +1395,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#2",
        "files": []
       },
@@ -1521,8 +1521,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#10",
        "sessionID": "ses#1",
+       "inboxID": "msg#10",
        "item": {
         "type": "user",
         "payload": {
@@ -1573,13 +1573,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#11",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#11",
        "snapshot": "sha#2",
        "started": "<time>"
       },
@@ -1727,6 +1727,7 @@
        "assistantMessageID": "msg#11",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1736,7 +1737,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": [
         "a.txt"
@@ -1773,13 +1773,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#12",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#12",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -1880,6 +1880,7 @@
        "assistantMessageID": "msg#12",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -1889,7 +1890,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -2016,8 +2016,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#13",
        "sessionID": "ses#1",
+       "inboxID": "msg#13",
        "item": {
         "type": "user",
         "payload": {
@@ -2068,13 +2068,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#14",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#14",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -2208,6 +2208,7 @@
        "assistantMessageID": "msg#14",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2217,7 +2218,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -2252,13 +2252,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#15",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#15",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -2359,6 +2359,7 @@
        "assistantMessageID": "msg#15",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2368,7 +2369,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -2490,8 +2490,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#16",
        "sessionID": "ses#1",
+       "inboxID": "msg#16",
        "item": {
         "type": "user",
         "payload": {
@@ -2542,13 +2542,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#17",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#17",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -2686,6 +2686,7 @@
        "assistantMessageID": "msg#17",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2695,7 +2696,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -2730,13 +2730,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#18",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#18",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -2837,6 +2837,7 @@
        "assistantMessageID": "msg#18",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -2846,7 +2847,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -2968,8 +2968,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#19",
        "sessionID": "ses#1",
+       "inboxID": "msg#19",
        "item": {
         "type": "user",
         "payload": {
@@ -3020,13 +3020,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#20",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#20",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -3164,6 +3164,7 @@
        "assistantMessageID": "msg#20",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -3173,7 +3174,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -3208,13 +3208,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#21",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#21",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -3315,6 +3315,7 @@
        "assistantMessageID": "msg#21",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -3324,7 +3325,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -3446,8 +3446,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#22",
        "sessionID": "ses#1",
+       "inboxID": "msg#22",
        "item": {
         "type": "user",
         "payload": {
@@ -3498,13 +3498,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#23",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#23",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -3634,6 +3634,7 @@
        "assistantMessageID": "msg#23",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -3643,7 +3644,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -3678,13 +3678,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#24",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#24",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -3785,6 +3785,7 @@
        "assistantMessageID": "msg#24",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -3794,7 +3795,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -3916,8 +3916,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#25",
        "sessionID": "ses#1",
+       "inboxID": "msg#25",
        "item": {
         "type": "user",
         "payload": {
@@ -3968,13 +3968,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#26",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#26",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -4106,6 +4106,7 @@
        "assistantMessageID": "msg#26",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -4115,7 +4116,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -4150,13 +4150,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#27",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#27",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -4257,6 +4257,7 @@
        "assistantMessageID": "msg#27",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -4266,7 +4267,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -4388,8 +4388,8 @@
        "directory": "<root>/project"
       },
       "data": {
-       "inboxID": "msg#28",
        "sessionID": "ses#1",
+       "inboxID": "msg#28",
        "item": {
         "type": "user",
         "payload": {
@@ -4440,13 +4440,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#29",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#29",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -4583,6 +4583,7 @@
        "assistantMessageID": "msg#29",
        "finish": "tool-calls",
        "rawFinish": "tool_calls",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -4592,7 +4593,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -4627,13 +4627,13 @@
       },
       "data": {
        "sessionID": "ses#1",
+       "assistantMessageID": "msg#30",
        "agent": "build",
        "model": {
         "id": "fake",
         "providerID": "fake",
         "variant": "default"
        },
-       "assistantMessageID": "msg#30",
        "snapshot": "sha#3",
        "started": "<time>"
       },
@@ -4734,6 +4734,7 @@
        "assistantMessageID": "msg#30",
        "finish": "stop",
        "rawFinish": "stop",
+       "cost": 0,
        "tokens": {
         "input": 10,
         "output": 5,
@@ -4743,7 +4744,6 @@
          "write": 0
         }
        },
-       "cost": 0,
        "snapshot": "sha#3",
        "files": []
       },
@@ -4855,7 +4855,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -4868,6 +4867,11 @@
           "id": "call_t0n0",
           "name": "read",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -4882,11 +4886,6 @@
            "metadata": {
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -4906,7 +4905,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#3",
@@ -4916,7 +4916,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -4945,15 +4944,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#31",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#4",
@@ -4971,7 +4971,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -4984,6 +4983,11 @@
           "id": "call_t2n0",
           "name": "read",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -4993,11 +4997,6 @@
             "type": "tool.execution",
             "message": "File not found: missing.txt"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5017,7 +5016,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#6",
@@ -5027,7 +5027,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5056,15 +5055,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#32",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#7",
@@ -5082,7 +5082,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5095,6 +5094,11 @@
           "id": "call_t4n0",
           "name": "write",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -5110,11 +5114,6 @@
            "metadata": {
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5136,7 +5135,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#9",
@@ -5146,7 +5146,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5175,15 +5174,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#33",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#10",
@@ -5201,7 +5201,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5214,6 +5213,11 @@
           "id": "call_t6n0",
           "name": "edit",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -5239,11 +5243,6 @@
             ],
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5265,7 +5264,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#12",
@@ -5275,7 +5275,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5304,15 +5303,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#34",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#13",
@@ -5330,7 +5330,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5343,6 +5342,11 @@
           "id": "call_t8n0",
           "name": "edit",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -5354,11 +5358,6 @@
             "type": "tool.execution",
             "message": "Could not find oldString in a.txt. It must match exactly, including whitespace and indentation."
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5378,7 +5377,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#15",
@@ -5388,7 +5388,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5417,15 +5416,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#35",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#16",
@@ -5443,7 +5443,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5456,6 +5455,11 @@
           "id": "call_t10n0",
           "name": "glob",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -5471,11 +5475,6 @@
             "count": 2,
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5495,7 +5494,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#18",
@@ -5505,7 +5505,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5534,15 +5533,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#36",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#19",
@@ -5560,7 +5560,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5573,6 +5572,11 @@
           "id": "call_t12n0",
           "name": "grep",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -5588,11 +5592,6 @@
             "matches": 1,
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5612,7 +5611,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#21",
@@ -5622,7 +5622,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5651,15 +5650,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#37",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#22",
@@ -5677,7 +5677,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5690,6 +5689,11 @@
           "id": "call_t14n0",
           "name": "nonsense",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {},
@@ -5697,11 +5701,6 @@
             "type": "tool.execution",
             "message": "No tool named \"nonsense\" is currently available. Please use a tool from the available tool list."
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5721,7 +5720,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#24",
@@ -5731,7 +5731,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5760,15 +5759,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#38",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#25",
@@ -5786,7 +5786,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5799,6 +5798,11 @@
           "id": "call_t16n0",
           "name": "read",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -5808,11 +5812,6 @@
             "type": "tool.execution",
             "message": "Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{\n  \"wrong\": 1\n}\n\nUpdate the arguments and call the tool again."
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5832,7 +5831,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#27",
@@ -5842,7 +5842,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5871,15 +5870,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#39",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#28",
@@ -5897,7 +5897,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5910,6 +5909,11 @@
           "id": "call_t18n0",
           "name": "read",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "completed",
            "input": {
@@ -5924,11 +5928,6 @@
            "metadata": {
             "truncated": false
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -5948,7 +5947,8 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#30",
@@ -5958,7 +5958,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -5987,15 +5986,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#40",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -6008,1720 +6008,5 @@
    "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#4",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 181,
-    "owner_id": null
-   }
-  ],
-  "instruction_blob": [
-   {
-    "hash": "sha256#5",
-    "value": "\"<root>/tmp/<app>\""
-   },
-   {
-    "hash": "sha256#4",
-    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
-   },
-   {
-    "hash": "sha256#3",
-    "value": "\"<time>\""
-   },
-   {
-    "hash": "sha256#2",
-    "value": [
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#1",
-    "value": {
-     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
-     "blocks": [
-      {
-       "_tag": "namespace",
-       "path": [
-        "harness"
-       ],
-       "text": "- harness // Tools for reading MCP resources."
-      }
-     ]
-    }
-   }
-  ],
-  "instruction_state": [
-   {
-    "session_id": "ses#1",
-    "epoch_start": 3,
-    "through_seq": 3,
-    "initial_values": {
-     "core/codemode": "sha256#1",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
-    },
-    "current_values": {
-     "core/codemode": "sha256#1",
-     "core/date": "sha256#3",
-     "core/environment": "sha256#4",
-     "core/temp-dir": "sha256#5",
-     "core/skill-guidance": "sha256#2"
-    }
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#4",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#18",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 103,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#20",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 113,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#21",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 121,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 13,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#23",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 131,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#24",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 139,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#26",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 149,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#27",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 157,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#29",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 167,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#30",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 175,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#5",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 23,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#6",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 31,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#8",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 41,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#2",
-      "files": [
-       "w.txt"
-      ]
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#9",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 49,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#2",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 5,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#11",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 59,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#2",
-      "end": "sha#3",
-      "files": [
-       "a.txt"
-      ]
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#12",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 67,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#14",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 77,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#15",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 85,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#17",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 95,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#3",
-      "end": "sha#3",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#36",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 109,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#37",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 127,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#38",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 145,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#39",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 163,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#40",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 181,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#31",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 19,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#32",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 37,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#33",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 55,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#34",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 73,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#35",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 91,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#19",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 112,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO grep {\"pattern\":\"three\"}"
-    }
-   },
-   {
-    "id": "msg#22",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 130,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO nonsense {}"
-    }
-   },
-   {
-    "id": "msg#25",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 148,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO read {\"wrong\":1}"
-    }
-   },
-   {
-    "id": "msg#28",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 166,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO read {\"path\":\"<root>/outside.txt\"}"
-    }
-   },
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 22,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO read {\"path\":\"missing.txt\"}"
-    }
-   },
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 4,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO read {\"path\":\"a.txt\"}"
-    }
-   },
-   {
-    "id": "msg#7",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 40,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO write {\"path\":\"w.txt\",\"content\":\"new file\\n\"}"
-    }
-   },
-   {
-    "id": "msg#10",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 58,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO edit {\"path\":\"a.txt\",\"oldString\":\"two\",\"newString\":\"three\"}"
-    }
-   },
-   {
-    "id": "msg#13",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 76,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO edit {\"path\":\"a.txt\",\"oldString\":\"nowhere\",\"newString\":\"x\"}"
-    }
-   },
-   {
-    "id": "msg#16",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 94,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO glob {\"pattern\":\"*.txt\"}"
-    }
-   }
-  ],
-  "session_part": [
-   {
-    "message_id": "msg#18",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: <root>/project/a.txt"
-    }
-   },
-   {
-    "message_id": "msg#9",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: Created file successfully: w.txt"
-    }
-   },
-   {
-    "message_id": "msg#12",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: Edited a.txt (1 replacement)"
-    }
-   },
-   {
-    "message_id": "msg#21",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: Found 1 matches"
-    }
-   },
-   {
-    "message_id": "msg#30",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: Read file <root>/outside.txt, lines 1-1"
-    }
-   },
-   {
-    "message_id": "msg#3",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: Read file a.txt, lines 1-2"
-    }
-   },
-   {
-    "message_id": "msg#15",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Could not find oldString in a.txt. It must match"
-    }
-   },
-   {
-    "message_id": "msg#6",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"File not found: missing.txt\"},\"content\":[]}"
-    }
-   },
-   {
-    "message_id": "msg#27",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Invalid arguments for tool \\\"read\\\":\\n- path: Missing key\\n\\nArguments provided:\\n{\\n"
-    }
-   },
-   {
-    "message_id": "msg#24",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"No tool named \\\"nonsense\\\" is currently available. Please use"
-    }
-   },
-   {
-    "message_id": "msg#2",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t0n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t0n0",
-     "name": "read",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "path": "a.txt"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "Read file a.txt, lines 1-2\n1: one\n2: two"
-       }
-      ],
-      "metadata": {
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#17",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t10n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t10n0",
-     "name": "glob",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "pattern": "*.txt"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "<root>/project/a.txt\n<root>/project/w.txt"
-       }
-      ],
-      "metadata": {
-       "count": 2,
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#20",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t12n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t12n0",
-     "name": "grep",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "pattern": "three"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "Found 1 matches\n<root>/project/a.txt:\n  Line 2: three\n"
-       }
-      ],
-      "metadata": {
-       "matches": 1,
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#23",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t14n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t14n0",
-     "name": "nonsense",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {},
-      "error": {
-       "type": "tool.execution",
-       "message": "No tool named \"nonsense\" is currently available. Please use a tool from the available tool list."
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#26",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t16n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t16n0",
-     "name": "read",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "wrong": 1
-      },
-      "error": {
-       "type": "tool.execution",
-       "message": "Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{\n  \"wrong\": 1\n}\n\nUpdate the arguments and call the tool again."
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#29",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t18n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t18n0",
-     "name": "read",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "path": "<root>/outside.txt"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "Read file <root>/outside.txt, lines 1-1\n1: outside"
-       }
-      ],
-      "metadata": {
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#5",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t2n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t2n0",
-     "name": "read",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "path": "missing.txt"
-      },
-      "error": {
-       "type": "tool.execution",
-       "message": "File not found: missing.txt"
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#8",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t4n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t4n0",
-     "name": "write",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "path": "w.txt",
-       "content": "new file\n"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "Created file successfully: w.txt"
-       }
-      ],
-      "metadata": {
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#11",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t6n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t6n0",
-     "name": "edit",
-     "executed": false,
-     "state": {
-      "status": "completed",
-      "input": {
-       "path": "a.txt",
-       "oldString": "two",
-       "newString": "three"
-      },
-      "content": [
-       {
-        "type": "text",
-        "text": "Edited a.txt (1 replacement)"
-       }
-      ],
-      "metadata": {
-       "files": [
-        {
-         "file": "a.txt",
-         "patch": "Index: a.txt\n===================================================================\n--- a.txt\n+++ a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n",
-         "status": "modified",
-         "additions": 1,
-         "deletions": 1
-        }
-       ],
-       "truncated": false
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   },
-   {
-    "message_id": "msg#14",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t8n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t8n0",
-     "name": "edit",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "path": "a.txt",
-       "oldString": "nowhere",
-       "newString": "x"
-      },
-      "error": {
-       "type": "tool.execution",
-       "message": "Could not find oldString in a.txt. It must match exactly, including whitespace and indentation."
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#4",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "files",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 200,
-    "tokens_output": 100,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": null,
-    "model": {
-     "id": "fake",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": "<time>",
-    "time_idle": "<time>",
-    "time_viewed": null,
-    "idle_outcome": "succeeded",
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#4",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

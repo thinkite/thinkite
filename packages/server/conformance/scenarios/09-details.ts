@@ -34,7 +34,7 @@ export default [
       { path: "src/helpr.ts" }, { path: "src/helper.js" }, { path: "it's here.txt" }, { path: "scr/deep/helper.ts" }, { path: "a.txt/x" }, { path: "src/../a.txt" }, { path: "many.txt", offset: "x" }, {},
     ]) await tell(t, id, "read", args)
     t.end("read", false)
-  }, allow, false),
+  }, allow),
 
   scenario("editing in detail", async (t) => {
     const id = await t.session("edit")
@@ -70,7 +70,7 @@ export default [
     await tell(t, id, "write", { path: "new/deep/file.txt", content: "y\n" })
     await tell(t, id, "write", { path: "new", content: "y\n" })
     t.end("edit", false)
-  }, allow, false),
+  }, allow),
 
   scenario("searching in detail", async (t) => {
     const id = await t.session("search")
@@ -85,7 +85,7 @@ export default [
       { pattern: "needle two" }, { pattern: "needle one", caseSensitive: false }, { pattern: "a.b", path: "src/deep" }, { pattern: "a.b", literal: true }, { pattern: "needle", include: "*.js" }, { pattern: "needle", path: "src/two.js" }, { pattern: "needle", path: "src/long.txt" }, { pattern: "nowhere" }, { pattern: "" }, { pattern: "x", path: "gone" }, { pattern: "l", path: "src/deep/three.ts", limit: 1 }, { pattern: "x|b", path: "src/deep", limit: 1 },
     ]) await tell(t, id, "grep", args)
     t.end("search", false)
-  }, allow, false),
+  }, allow),
 
   scenario("commands in detail", async (t) => {
     const id = await t.session("commands")
@@ -96,7 +96,7 @@ export default [
       { command: "seq 1 5000" }, { command: "i=0; while [ $i -lt 3000 ]; do printf 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; i=$((i+1)); done" }, { command: "echo $AGENT $THINKITE $AI_AGENT" }, { command: "cat" }, { command: "printf 'no newline'" },
     ]) await tell(t, id, "shell", args)
     t.end("shell", false)
-  }, allow, false),
+  }, allow),
 
   scenario("what a command asks for", async (t) => {
     const id = await t.session("ask")
@@ -118,7 +118,7 @@ export default [
       t.note(command, asked)
     }
     t.end("requests", false)
-  }, undefined, false),
+  }),
 
   scenario("messages in detail", async (t) => {
     const id = await t.session("messages"), other = await t.session("other")

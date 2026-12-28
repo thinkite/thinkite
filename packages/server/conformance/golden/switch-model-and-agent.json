@@ -36,245 +36,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.model.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "model": {
-        "id": "other",
-        "providerID": "fake"
-       },
-       "previous": {
-        "id": "fake",
-        "providerID": "fake",
-        "variant": "default"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 12,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#1",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "two"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 13,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 14,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 15,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#2",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 16,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 17,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 18,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0,
-       "delta": "You said: two"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "ordinal": 0,
-       "text": "You said: two"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 19,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 20,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#2",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 21,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 20,
-        "output": 10,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 22,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -345,7 +106,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#3",
+       "id": "msg#2",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -364,439 +125,6 @@
      "got": null
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.agent.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "plan"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 23,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#3",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "DO write {\"path\":\"plan.txt\",\"content\":\"x\"}"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 24,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 25,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.instructions.updated",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "delta": {
-        "core/agent": "sha256#1"
-       },
-       "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 26,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#3"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 27,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "plan",
-       "model": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#4",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 28,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 29,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.input.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "id": "call_t2n0",
-       "name": "write"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 30,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.input.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "id": "call_t2n0",
-       "text": "{\"path\":\"plan.txt\",\"content\":\"x\"}"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 31,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.called",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "id": "call_t2n0",
-       "input": {
-        "path": "plan.txt",
-        "content": "x"
-       },
-       "executed": false
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 32,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 33,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.tool.failed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "id": "call_t2n0",
-       "error": {
-        "type": "tool.execution",
-        "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"
-       },
-       "executed": false
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 34,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#4",
-       "finish": "tool-calls",
-       "rawFinish": "tool_calls",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 35,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 30,
-        "output": 15,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "plan",
-       "model": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#5",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 36,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#5"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 37,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#5",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 38,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#5",
-       "ordinal": 0,
-       "delta": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Cannot use write to modify files outside the Plan"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#5",
-       "ordinal": 0,
-       "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Cannot use write to modify files outside the Plan"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 39,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#5"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 40,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#5",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 41,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 40,
-        "output": 20,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 42,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -867,7 +195,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#6",
+       "id": "msg#3",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -886,7 +214,7 @@
      "got": {
       "data": [
        {
-        "id": "msg#7",
+        "id": "msg#4",
         "time": {
          "created": "<time>"
         },
@@ -894,14 +222,13 @@
         "type": "user"
        },
        {
-        "id": "msg#8",
+        "id": "msg#5",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "fake",
@@ -930,22 +257,22 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#9",
+        "id": "msg#6",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
-        "id": "msg#10",
+        "id": "msg#7",
         "time": {
          "created": "<time>"
         },
-        "type": "model-switched",
         "model": {
          "id": "other",
          "providerID": "fake"
@@ -954,7 +281,8 @@
          "id": "fake",
          "providerID": "fake",
          "variant": "default"
-        }
+        },
+        "type": "model-switched"
        },
        {
         "id": "msg#1",
@@ -965,14 +293,13 @@
         "type": "user"
        },
        {
-        "id": "msg#2",
+        "id": "msg#8",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "other",
@@ -1001,26 +328,32 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#9",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "agent": "plan",
+        "type": "agent-switched"
        },
        {
         "id": "msg#11",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
-       },
-       {
-        "id": "msg#12",
-        "time": {
-         "created": "<time>"
-        },
-        "type": "agent-switched",
-        "agent": "plan"
-       },
-       {
-        "id": "msg#13",
+        "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
+        "description": "Instructions updated: core/agent",
         "metadata": {
          "notice": "instructions",
          "instructionSources": [
@@ -1030,15 +363,10 @@
           "core/agent": "sha256#1"
          }
         },
-        "time": {
-         "created": "<time>"
-        },
-        "type": "system",
-        "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
-        "description": "Instructions updated: core/agent"
+        "type": "system"
        },
        {
-        "id": "msg#3",
+        "id": "msg#2",
         "time": {
          "created": "<time>"
         },
@@ -1046,14 +374,13 @@
         "type": "user"
        },
        {
-        "id": "msg#4",
+        "id": "msg#12",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "plan",
         "model": {
          "id": "other",
@@ -1066,6 +393,11 @@
           "id": "call_t2n0",
           "name": "write",
           "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
           "state": {
            "status": "error",
            "input": {
@@ -1076,11 +408,6 @@
             "type": "tool.execution",
             "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"
            }
-          },
-          "time": {
-           "created": "<time>",
-           "ran": "<time>",
-           "completed": "<time>"
           }
          }
         ],
@@ -1100,17 +427,17 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
-        "id": "msg#5",
+        "id": "msg#13",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "plan",
         "model": {
          "id": "other",
@@ -1139,27 +466,33 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#14",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        },
        {
         "id": "msg#15",
         "time": {
          "created": "<time>"
         },
-        "type": "agent-switched",
         "agent": "build",
-        "previous": "plan"
+        "previous": "plan",
+        "type": "agent-switched"
        },
        {
         "id": "msg#16",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
+        "description": "Instructions updated: core/agent",
         "metadata": {
          "notice": "instructions",
          "instructionSources": [
@@ -1169,15 +502,10 @@
           "core/agent": "removed"
          }
         },
-        "time": {
-         "created": "<time>"
-        },
-        "type": "system",
-        "text": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
-        "description": "Instructions updated: core/agent"
+        "type": "system"
        },
        {
-        "id": "msg#6",
+        "id": "msg#3",
         "time": {
          "created": "<time>"
         },
@@ -1192,7 +520,6 @@
          "streamed": "<time>",
          "completed": "<time>"
         },
-        "type": "assistant",
         "agent": "build",
         "model": {
          "id": "other",
@@ -1221,15 +548,16 @@
           "read": 0,
           "write": 0
          }
-        }
+        },
+        "type": "assistant"
        },
        {
         "id": "msg#18",
         "time": {
          "created": "<time>"
         },
-        "type": "idle",
-        "outcome": "succeeded"
+        "outcome": "succeeded",
+        "type": "idle"
        }
       ],
       "cursor": {
@@ -1239,257 +567,6 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.agent.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "previous": "plan"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 43,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#6",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "three"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 44,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 45,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.instructions.updated",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "delta": {
-        "core/agent": "removed"
-       },
-       "text": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active."
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 46,
-       "version": 2
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#6"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 47,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "agent": "build",
-       "model": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "default"
-       },
-       "assistantMessageID": "msg#17",
-       "snapshot": "sha#1",
-       "started": "<time>"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 48,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.first-token",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#17"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 49,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.started",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#17",
-       "ordinal": 0
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 50,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.delta",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#17",
-       "ordinal": 0,
-       "delta": "You said: three"
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.text.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#17",
-       "ordinal": 0,
-       "text": "You said: three"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 51,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.streamed",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#17"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 52,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.step.ended",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "assistantMessageID": "msg#17",
-       "finish": "stop",
-       "rawFinish": "stop",
-       "tokens": {
-        "input": 10,
-        "output": 5,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       },
-       "cost": 0,
-       "snapshot": "sha#1",
-       "files": []
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 53,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.usage.updated",
-      "data": {
-       "sessionID": "ses#1",
-       "cost": 0,
-       "tokens": {
-        "input": 50,
-        "output": 25,
-        "reasoning": 0,
-        "cache": {
-         "read": 0,
-         "write": 0
-        }
-       }
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.succeeded",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 54,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": [
     {
      "from": "ses#1 turn",
@@ -1552,813 +629,7 @@
      }
     }
    ],
-   "events": {
-    "ses#1": [
-     {
-      "created": "<time>",
-      "type": "session.model.selected",
-      "data": {
-       "sessionID": "ses#1",
-       "model": {
-        "id": "nothing",
-        "providerID": "fake"
-       },
-       "previous": {
-        "id": "other",
-        "providerID": "fake",
-        "variant": "default"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 55,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.enqueued",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "inboxID": "msg#19",
-       "sessionID": "ses#1",
-       "item": {
-        "type": "user",
-        "payload": {
-         "text": "four"
-        },
-        "delivery": "steer"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 56,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.started",
-      "data": {
-       "sessionID": "ses#1"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 57,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.inbox.delivered",
-      "location": {
-       "directory": "<root>/project"
-      },
-      "data": {
-       "sessionID": "ses#1",
-       "inboxID": "msg#19"
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 58,
-       "version": 1
-      }
-     },
-     {
-      "created": "<time>",
-      "type": "session.execution.failed",
-      "data": {
-       "sessionID": "ses#1",
-       "error": {
-        "type": "provider.no-route",
-        "message": "Model unavailable: fake/nothing"
-       }
-      },
-      "durable": {
-       "aggregateID": "ses#1",
-       "seq": 59,
-       "version": 1
-      }
-     }
-    ]
-   },
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#2",
-    "seq": 0,
-    "owner_id": null
-   },
-   {
-    "aggregate_id": "ses#1",
-    "seq": 59,
-    "owner_id": null
-   }
-  ],
-  "instruction_blob": [
-   {
-    "hash": "sha256#2",
-    "value": "\"<root>/tmp/<app>\""
-   },
-   {
-    "hash": "sha256#3",
-    "value": "\"<env>\\n  Working directory: <root>/project\\n  Workspace root folder: <root>/project\\n  Is directory a git repo: yes\\n  Platform: darwin\\n</env>\""
-   },
-   {
-    "hash": "sha256#4",
-    "value": "\"<time>\""
-   },
-   {
-    "hash": "sha256#5",
-    "value": [
-     {
-      "id": "thinkite",
-      "name": "Thinkite",
-      "description": "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
-     }
-    ]
-   },
-   {
-    "hash": "sha256#6",
-    "value": {
-     "header": "# Code Mode\n\nThe tools and namespaces below, and `search`, cannot be called directly: they only work as JavaScript inside `execute`. Every other tool you have is a normal tool call: call it directly, never inside `execute`.\n\nTools with signatures below are ready to call on `tools` with `await`. For any other tool (standalone tools without signatures, or tools in a namespace) call `search(...)` first and use the exact `path` and `signature` it returns, for example `await tools.github.get_issue({ ... })`. Search before saying you can't do something. Never guess names or arguments.\n\n- search(query: string | {\n  query?: string,\n  namespace?: string,\n  /** @integer @exclusiveMinimum 0 */\n  limit?: number,\n  /** @integer @minimum 0 */\n  offset?: number,\n}): {\n  items: Array<{\n      path: string,\n      description: string,\n      signature: string,\n    }>,\n  /** @integer @minimum 0 */\n  remaining: number,\n  next: {\n      /** @integer @minimum 0 */\n      offset: number,\n    } | null,\n}",
-     "blocks": [
-      {
-       "_tag": "namespace",
-       "path": [
-        "harness"
-       ],
-       "text": "- harness // Tools for reading MCP resources."
-      }
-     ]
-    }
-   },
-   {
-    "hash": "sha256#1",
-    "value": {
-     "id": "plan",
-     "active": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
-     "inactive": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
-     "changed": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
-    }
-   }
-  ],
-  "instruction_state": [
-   {
-    "session_id": "ses#1",
-    "epoch_start": 3,
-    "through_seq": 46,
-    "initial_values": {
-     "core/codemode": "sha256#6",
-     "core/date": "sha256#4",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#2",
-     "core/skill-guidance": "sha256#5"
-    },
-    "current_values": {
-     "core/codemode": "sha256#6",
-     "core/date": "sha256#4",
-     "core/environment": "sha256#3",
-     "core/temp-dir": "sha256#2",
-     "core/skill-guidance": "sha256#5"
-    }
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#2",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "session_message": [
-   {
-    "id": "msg#12",
-    "session_id": "ses#1",
-    "type": "agent-switched",
-    "seq": 23,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "agent": "plan"
-    }
-   },
-   {
-    "id": "msg#15",
-    "session_id": "ses#1",
-    "type": "agent-switched",
-    "seq": 43,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "agent": "build",
-     "previous": "plan"
-    }
-   },
-   {
-    "id": "msg#2",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 16,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#4",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 28,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "plan",
-     "model": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "tool-calls",
-     "rawFinish": "tool_calls",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#5",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 36,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "plan",
-     "model": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#17",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 48,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#8",
-    "session_id": "ses#1",
-    "type": "assistant",
-    "seq": 5,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>",
-      "firstToken": "<time>",
-      "streamed": "<time>",
-      "completed": "<time>"
-     },
-     "agent": "build",
-     "model": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     },
-     "content": [],
-     "snapshot": {
-      "start": "sha#1",
-      "end": "sha#1",
-      "files": []
-     },
-     "finish": "stop",
-     "rawFinish": "stop",
-     "cost": 0,
-     "tokens": {
-      "input": 10,
-      "output": 5,
-      "reasoning": 0,
-      "cache": {
-       "read": 0,
-       "write": 0
-      }
-     }
-    }
-   },
-   {
-    "id": "msg#9",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 11,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#11",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 22,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#14",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 42,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#18",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 54,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "succeeded"
-    }
-   },
-   {
-    "id": "msg#20",
-    "session_id": "ses#1",
-    "type": "idle",
-    "seq": 59,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "outcome": "failed",
-     "error": {
-      "type": "provider.no-route",
-      "message": "Model unavailable: fake/nothing"
-     }
-    }
-   },
-   {
-    "id": "msg#10",
-    "session_id": "ses#1",
-    "type": "model-switched",
-    "seq": 12,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "model": {
-      "id": "other",
-      "providerID": "fake"
-     },
-     "previous": {
-      "id": "fake",
-      "providerID": "fake",
-      "variant": "default"
-     }
-    }
-   },
-   {
-    "id": "msg#21",
-    "session_id": "ses#1",
-    "type": "model-switched",
-    "seq": 55,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "model": {
-      "id": "nothing",
-      "providerID": "fake"
-     },
-     "previous": {
-      "id": "other",
-      "providerID": "fake",
-      "variant": "default"
-     }
-    }
-   },
-   {
-    "id": "msg#13",
-    "session_id": "ses#1",
-    "type": "system",
-    "seq": 26,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "metadata": {
-      "notice": "instructions",
-      "instructionSources": [
-       "core/agent"
-      ],
-      "instructionDelta": {
-       "core/agent": "sha256#1"
-      }
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.",
-     "description": "Instructions updated: core/agent"
-    }
-   },
-   {
-    "id": "msg#16",
-    "session_id": "ses#1",
-    "type": "system",
-    "seq": 46,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "metadata": {
-      "notice": "instructions",
-      "instructionSources": [
-       "core/agent"
-      ],
-      "instructionDelta": {
-       "core/agent": "removed"
-      }
-     },
-     "time": {
-      "created": "<time>"
-     },
-     "text": "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.",
-     "description": "Instructions updated: core/agent"
-    }
-   },
-   {
-    "id": "msg#1",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 15,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "two"
-    }
-   },
-   {
-    "id": "msg#3",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 27,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "DO write {\"path\":\"plan.txt\",\"content\":\"x\"}"
-    }
-   },
-   {
-    "id": "msg#7",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 4,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "one"
-    }
-   },
-   {
-    "id": "msg#6",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 47,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "three"
-    }
-   },
-   {
-    "id": "msg#19",
-    "session_id": "ses#1",
-    "type": "user",
-    "seq": 58,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "time": {
-      "created": "<time>"
-     },
-     "text": "four"
-    }
-   }
-  ],
-  "session_part": [
-   {
-    "message_id": "msg#5",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "Tool said: {\"error\":{\"type\":\"tool.execution\",\"message\":\"Cannot use write to modify files outside the Plan"
-    }
-   },
-   {
-    "message_id": "msg#8",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: one"
-    }
-   },
-   {
-    "message_id": "msg#17",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: three"
-    }
-   },
-   {
-    "message_id": "msg#2",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "text",
-    "call_id": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "text",
-     "text": "You said: two"
-    }
-   },
-   {
-    "message_id": "msg#4",
-    "session_id": "ses#1",
-    "ordinal": 0,
-    "type": "tool",
-    "call_id": "call_t2n0",
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "data": {
-     "type": "tool",
-     "id": "call_t2n0",
-     "name": "write",
-     "executed": false,
-     "state": {
-      "status": "error",
-      "input": {
-       "path": "plan.txt",
-       "content": "x"
-      },
-      "error": {
-       "type": "tool.execution",
-       "message": "Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"
-      }
-     },
-     "time": {
-      "created": "<time>",
-      "ran": "<time>",
-      "completed": "<time>"
-     }
-    }
-   }
-  ],
-  "session_v2": [
-   {
-    "id": "ses#1",
-    "project_id": "sha#2",
-    "workspace_id": null,
-    "parent_id": null,
-    "fork_session_id": null,
-    "fork_boundary": null,
-    "slug": "<slug>",
-    "directory": "<root>/project",
-    "path": "",
-    "title": "switch",
-    "version": "<version>",
-    "share_url": null,
-    "summary_additions": null,
-    "summary_deletions": null,
-    "summary_files": null,
-    "summary_diffs": null,
-    "metadata": null,
-    "cost": 0,
-    "tokens_input": 50,
-    "tokens_output": 25,
-    "tokens_reasoning": 0,
-    "tokens_cache_read": 0,
-    "tokens_cache_write": 0,
-    "revert": null,
-    "permission": null,
-    "agent": "build",
-    "model": {
-     "id": "nothing",
-     "providerID": "fake"
-    },
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_busy": "<time>",
-    "time_idle": "<time>",
-    "time_viewed": null,
-    "idle_outcome": "failed",
-    "time_compacting": null,
-    "time_archived": null,
-    "time_suspended": null,
-    "resume_attempts": 0,
-    "doorbell": 0
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#2",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

@@ -12,15 +12,15 @@
        "modelID": "claude-fable-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-fable",
        "name": "Claude Fable 5",
+       "family": "claude-fable",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -114,16 +114,16 @@
        "modelID": "claude-fable-5-1",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-fable",
        "name": "Claude Fable 5.1",
+       "family": "claude-fable",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -220,16 +220,16 @@
        "modelID": "claude-fable-5-2",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-fable",
        "name": "Claude Fable 5.2",
+       "family": "claude-fable",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -326,16 +326,16 @@
        "modelID": "claude-fable-5-2",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-fable",
        "name": "Claude Fable 5.2 Fast",
+       "family": "claude-fable",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -435,12 +435,12 @@
        "modelID": "claude-haiku-4-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-haiku",
        "name": "Claude Haiku 4.5 (latest)",
+       "family": "claude-haiku",
        "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -510,12 +510,12 @@
        "modelID": "claude-haiku-4-5-20251001",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-haiku",
        "name": "Claude Haiku 4.5",
+       "family": "claude-haiku",
        "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -585,12 +585,12 @@
        "modelID": "claude-opus-4-6",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 4.6",
+       "family": "claude-opus",
        "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -682,12 +682,12 @@
        "modelID": "claude-opus-4-7",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 4.7",
+       "family": "claude-opus",
        "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -789,15 +789,15 @@
        "modelID": "claude-opus-4-8",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 4.8",
+       "family": "claude-opus",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -899,16 +899,16 @@
        "modelID": "claude-opus-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 5",
+       "family": "claude-opus",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1010,16 +1010,16 @@
        "modelID": "claude-opus-5-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 5.5",
+       "family": "claude-opus",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1116,16 +1116,16 @@
        "modelID": "claude-opus-5-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 5.5 Fast",
+       "family": "claude-opus",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1225,16 +1225,16 @@
        "modelID": "claude-opus-5-6",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "My Opus",
+       "family": "claude-opus",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1338,16 +1338,16 @@
        "modelID": "claude-opus-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-opus",
        "name": "Claude Opus 5 Fast",
+       "family": "claude-opus",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1",
@@ -1453,12 +1453,12 @@
        "modelID": "claude-sonnet-4-6",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-sonnet",
        "name": "Claude Sonnet 4.6",
+       "family": "claude-sonnet",
        "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1550,15 +1550,15 @@
        "modelID": "claude-sonnet-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-sonnet",
        "name": "Claude Sonnet 5",
+       "family": "claude-sonnet",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1660,16 +1660,16 @@
        "modelID": "claude-sonnet-5-5",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-sonnet",
        "name": "Claude Sonnet 5.5",
+       "family": "claude-sonnet",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1766,16 +1766,16 @@
        "modelID": "claude-sonnet-5-6",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-sonnet",
        "name": "Claude Sonnet 5.6",
+       "family": "claude-sonnet",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1872,16 +1872,16 @@
        "modelID": "claude-sonnet-5-6",
        "providerID": "anthropic",
        "type": "chat",
-       "family": "claude-sonnet",
        "name": "Copy",
+       "family": "claude-sonnet",
+       "package": "@opencode/ai/providers/anthropic",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "baseURL": "https://api.anthropic.com/v1",
+        "apiKey": "x"
        },
        "headers": {
         "X-Own": "1"
@@ -1985,16 +1985,16 @@
        "providerID": "my-openai",
        "canonical": "openai",
        "type": "chat",
-       "family": "gpt-astra",
        "name": "GPT-6.3 Astra",
+       "family": "gpt-astra",
+       "package": "@opencode/ai/providers/openai/responses",
        "compatibility": {
         "supportsEffortUpdates": true,
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/openai/responses",
        "settings": {
-        "apiKey": "y",
-        "baseURL": "http://127.0.0.1:1/v1"
+        "baseURL": "http://127.0.0.1:1/v1",
+        "apiKey": "y"
        },
        "capabilities": {
         "tools": true,
@@ -2117,8 +2117,8 @@
        "name": "local-one",
        "package": "@opencode/ai/providers/openai/responses",
        "settings": {
-        "apiKey": "y",
-        "baseURL": "http://127.0.0.1:1/v1"
+        "baseURL": "http://127.0.0.1:1/v1",
+        "apiKey": "y"
        },
        "capabilities": {
         "tools": true,
@@ -2344,14 +2344,14 @@
        "modelID": "deepseek-flash",
        "providerID": "deepseek",
        "type": "chat",
-       "family": "deepseek-flash",
        "name": "DeepSeek V4.1 Flash 1214",
+       "family": "deepseek-flash",
+       "package": "@opencode/ai/providers/deepseek",
        "compatibility": {
         "reasoningField": "reasoning_content",
         "maxTokensField": "max_tokens",
         "supportsSystemUpdates": true
        },
-       "package": "@opencode/ai/providers/deepseek",
        "settings": {
         "baseURL": "https://api.deepseek.com"
        },
@@ -2437,13 +2437,13 @@
        "modelID": "deepseek-v4-pro",
        "providerID": "deepseek",
        "type": "chat",
-       "family": "deepseek-pro",
        "name": "DeepSeek V4 Pro",
+       "family": "deepseek-pro",
+       "package": "@opencode/ai/providers/deepseek",
        "compatibility": {
         "reasoningField": "reasoning_content",
         "maxTokensField": "max_tokens"
        },
-       "package": "@opencode/ai/providers/deepseek",
        "settings": {
         "baseURL": "https://api.deepseek.com"
        },
@@ -2607,9 +2607,9 @@
        "activation": "enabled",
        "package": "@opencode/ai/providers/anthropic",
        "settings": {
-        "timeout": 5000,
+        "baseURL": "https://api.anthropic.com/v1",
         "apiKey": "x",
-        "baseURL": "https://api.anthropic.com/v1"
+        "timeout": 5000
        },
        "headers": {
         "X-Own": "1"
@@ -2656,8 +2656,8 @@
        "activation": "enabled",
        "package": "@opencode/ai/providers/openai/responses",
        "settings": {
-        "apiKey": "y",
-        "baseURL": "http://127.0.0.1:1/v1"
+        "baseURL": "http://127.0.0.1:1/v1",
+        "apiKey": "y"
        }
       }
      }
@@ -2788,51 +2788,7 @@
      }
     }
    ],
-   "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#1",
-    "seq": 0,
-    "owner_id": null
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#1",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#1",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }

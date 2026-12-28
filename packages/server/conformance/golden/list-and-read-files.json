@@ -290,7 +290,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -477,7 +476,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -668,7 +666,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -855,7 +852,6 @@
      }
     }
    ],
-   "events": {},
    "model": []
   },
   {
@@ -1122,51 +1118,7 @@
      }
     }
    ],
-   "events": {},
    "model": []
   }
- ],
- "database": {
-  "event_sequence": [
-   {
-    "aggregate_id": "sha#1",
-    "seq": 0,
-    "owner_id": null
-   }
-  ],
-  "kv": [
-   {
-    "key": "project.icon.discovery_version",
-    "value": "2",
-    "time_created": "<time>",
-    "time_updated": "<time>"
-   }
-  ],
-  "project": [
-   {
-    "id": "sha#1",
-    "worktree": "<root>/project",
-    "vcs": "git",
-    "name": null,
-    "icon_url": null,
-    "icon_url_override": null,
-    "icon_color": null,
-    "time_created": "<time>",
-    "time_updated": "<time>",
-    "time_initialized": null,
-    "time_active": "<time>",
-    "time_archived": null,
-    "sandboxes": [],
-    "commands": null
-   }
-  ],
-  "worktree": [
-   {
-    "project_id": "sha#1",
-    "directory": "<root>/project",
-    "strategy": null,
-    "time_created": "<time>"
-   }
-  ]
- }
+ ]
 }
