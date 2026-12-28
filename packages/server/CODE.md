@@ -88,6 +88,9 @@ credentials to reach other computers with: those take a session, and only phones
 Off until the app or `thinkite login` turns it on (`PUT /api/experimental/remote`). It is on exactly while the account service has this
 computer on the list of those that can be reached. The server looks every half hour, and when the app asks for it.
 
+Signing out turns it off and takes the computer off the list. `remote.json` remembers that it was on, and for which account, so it is on
+again when the user signs in to the same one.
+
 While it is on, the server listens over iroh, which finds a way between two computers and encrypts it; relays help where there is none, and
 cannot read along. `remote.json` in the data folder holds the key of this
 computer and the account, and only the user may read it.

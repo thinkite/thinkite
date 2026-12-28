@@ -155,6 +155,30 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect(await run(mac, "status")).toContain("none");
   }, 30_000);
 
+  it("has remote control on again after signing out and in, unless it was off", async () => {
+    const mac = await makeMac();
+    await signIn(mac, "back@x.example");
+    await mac.remote("PUT");
+    await mac.ask("DELETE", CIRCLE);
+    expect(await mac.remote()).toMatchObject({
+      ownerID: null,
+      listening: false,
+    });
+    expect(await listed("back@x.example")).toEqual([]);
+    // Not for somebody else.
+    await signIn(mac, "guest@x.example");
+    expect((await mac.remote()).ownerID).toBeNull();
+    await mac.ask("DELETE", CIRCLE);
+    await signIn(mac, "back@x.example");
+    expect((await mac.remote()).listening).toBe(true);
+    expect(await listed("back@x.example")).toHaveLength(1);
+
+    await mac.remote("DELETE");
+    await mac.ask("DELETE", CIRCLE);
+    await signIn(mac, "back@x.example");
+    expect((await mac.remote()).ownerID).toBeNull();
+  });
+
   it("says what is wrong with an address or a code", async () => {
     const mac = await makeMac();
     expect((await askCode(mac, "nonsense")).body.kind).toBe("invalid_email");

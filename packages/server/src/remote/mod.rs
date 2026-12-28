@@ -56,11 +56,15 @@ struct Saved {
     key: String,
     /// The account whose devices may come in, while remote control is on.
     owner: Option<String>,
+    /// The account for which it was on when the user signed out. It is on again once they are back.
+    #[serde(default)]
+    paused: Option<String>,
 }
 
 struct State {
     secret: SecretKey,
     owner: Option<String>,
+    paused: Option<String>,
     /// There is none if it did not start.
     door: Option<iroh::protocol::Router>,
 }
@@ -143,14 +147,33 @@ impl Remote {
     async fn turn(&self, owner: Option<String>) -> Result<Status> {
         let mut state = self.state.lock().await;
         let state = self.load(&mut state)?;
-        if state.owner != owner {
-            shut(state).await;
+        if state.owner != owner || state.paused.is_some() {
+            if state.owner != owner {
+                shut(state).await;
+            }
             state.owner = owner;
+            state.paused = None;
             // Before anybody can come in, so that a crash does not bring back the last owner.
             self.save(state)?;
         }
         self.open(state).await;
         Ok(self.describe(state))
+    }
+
+    /// The user signs out: off, but only until they are back.
+    pub async fn pause(&self) -> Result<()> {
+        let mut state = self.state.lock().await;
+        let state = self.load(&mut state)?;
+        shut(state).await;
+        state.paused = state.owner.take().or(state.paused.take());
+        self.was_removed.store(false, Relaxed);
+        Ok(self.save(state)?)
+    }
+
+    /// Whether it was on for this account when the user signed out.
+    async fn is_paused_for(&self, account: &str) -> Result<bool> {
+        let mut state = self.state.lock().await;
+        Ok(self.load(&mut state)?.paused.as_deref() == Some(account))
     }
 
     pub async fn prove(&self) -> Result<Proof> {
@@ -204,10 +227,11 @@ impl Remote {
                 Ok(text) => {
                     let saved: Saved = serde_json::from_slice(&text).context("cannot understand remote.json")?;
                     let secret = SecretKey::from_bytes(&key(&saved.key).context("the key in remote.json is damaged")?);
-                    State { secret, owner: saved.owner, door: None }
+                    State { secret, owner: saved.owner, paused: saved.paused, door: None }
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    let new = State { secret: SecretKey::from_bytes(&rand::random()), owner: None, door: None };
+                    let new =
+                        State { secret: SecretKey::from_bytes(&rand::random()), owner: None, paused: None, door: None };
                     self.save(&new)?;
                     new
                 }
@@ -219,7 +243,8 @@ impl Remote {
     }
 
     fn save(&self, state: &State) -> anyhow::Result<()> {
-        let saved = Saved { key: text(state.secret.to_bytes()), owner: state.owner.clone() };
+        let saved =
+            Saved { key: text(state.secret.to_bytes()), owner: state.owner.clone(), paused: state.paused.clone() };
         let draft = self.file.with_extension("json.tmp");
         let _ = fs::remove_file(&draft);
         let mut open = OpenOptions::new().create_new(true).write(true).mode(0o600).open(&draft)?;

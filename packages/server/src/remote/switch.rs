@@ -25,9 +25,19 @@ impl Remote {
         self.turn(Some(account)).await
     }
 
+    /// Turns it on again after the user signed out and in, but not before this computer has the keys of the account.
+    pub async fn resume(&self) -> Result<()> {
+        let Some(account) = self.sharing.account().filter(|_| self.sharing.keys().is_some()) else { return Ok(()) };
+        if self.is_paused_for(&account).await? {
+            self.allow().await?;
+        }
+        Ok(())
+    }
+
     /// Off at once, whatever the network does.
     pub async fn forbid(&self) -> Result<Status> {
-        let status = self.close_door().await?;
+        self.was_removed.store(false, Relaxed);
+        let status = self.turn(None).await?;
         let _switch = self.switch.lock().await;
         if self.sharing.account().is_some()
             && let Err(error) = self.sharing.unlist().await
@@ -37,22 +47,19 @@ impl Remote {
         Ok(status)
     }
 
-    /// Without a word to the account service.
-    pub async fn close_door(&self) -> Result<Status> {
-        self.was_removed.store(false, Relaxed);
-        self.turn(None).await
-    }
-
     pub(super) async fn keep_up(self: Arc<Self>, stop: CancellationToken) {
         let mut account = self.sharing.account();
         let mut changes = self.sharing.members();
         let mut pause = tokio::time::interval(PAUSE);
         loop {
             let done = tokio::select! {
-                _ = pause.tick() => self.compare().await,
+                _ = pause.tick() => match self.compare().await {
+                    Ok(()) => self.resume().await,
+                    failed => failed,
+                },
                 _ = changes.changed() => {
                     let before = std::mem::replace(&mut account, self.sharing.account());
-                    if before.is_some() && before != account { self.lock_out(before).await } else { Ok(()) }
+                    if before.is_some() && before != account { self.lock_out(before).await } else { self.resume().await }
                 }
                 () = stop.cancelled() => return,
             };
