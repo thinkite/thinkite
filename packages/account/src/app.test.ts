@@ -592,10 +592,8 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         token,
         body: { app: "dev.thinkite.ios", token: address },
       });
-    const heard = (email: string) =>
-      service.told.filter((mail) => mail.email === email);
 
-    it("is told to the devices that were there, and by email", async () => {
+    it("is told to the devices that were there", async () => {
       const { pushed, gone } = service;
       const address = (digit: number) => String(digit).repeat(64);
       const first = await service.signIn("notice@example.com");
@@ -605,9 +603,8 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
       await setAddress(first.token, address(1));
 
       const second = await service.signIn("notice@example.com", phone);
-      await expect.poll(() => heard("notice@example.com")).toHaveLength(1);
-      expect(heard("notice@example.com")[0]!.text).toContain("Ann’s iPhone");
       await expect.poll(() => pushed.length).toBe(1);
+      expect(pushed[0]!.push.text).toContain("Ann’s iPhone");
       expect(pushed[0]).toMatchObject({
         to: { app: "dev.thinkite.ios", token: address(1) },
         push: { data: { kind: "sign-in" } },
@@ -629,13 +626,6 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
           return (await service.pool.query(query, [address(2)])).rowCount;
         })
         .toBe(0);
-    });
-
-    it("is no news if it is the first", async () => {
-      const other = await service.signIn("quiet-start@example.com");
-      await service.signIn("quiet-start@example.com");
-      await expect.poll(() => heard("quiet-start@example.com")).toHaveLength(1);
-      expect(heard(other.email)).toHaveLength(1);
     });
   });
 

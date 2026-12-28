@@ -145,9 +145,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     const fresh = await makeMac("Fresh’s (2)");
     await signIn(old, "two@x.example");
     await signIn(fresh, "two@x.example");
-    const news = () => service.told.filter((m) => m.email === "two@x.example");
-    await expect.poll(news).toHaveLength(1);
-    expect(news()[0]!.text).toContain("Fresh’s (2)");
     const phone = await service.signIn("two@x.example");
     const all = await devices(old);
     expect(all).toMatchObject([

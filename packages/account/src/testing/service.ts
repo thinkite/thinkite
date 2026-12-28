@@ -16,7 +16,7 @@ import {
 import { migrate } from "../db.ts";
 import type { OtpPurpose } from "../email.ts";
 import type { Push, PushAddress, Pusher } from "../push.ts";
-import { type SignIn, tellOfSignIn } from "../sign-in-notice.ts";
+import { tellOfSignIn } from "../sign-in-notice.ts";
 import { createSigner } from "../signing.ts";
 
 /** Tests that need Postgres run only when this is set (`bun run test:db`
@@ -33,8 +33,6 @@ export interface TestService {
   signer: ReturnType<typeof createSigner>;
   /** Every code "sent", oldest first. */
   sent: Array<{ email: string; otp: string; purpose?: OtpPurpose }>;
-  /** Every email about a sign-in, oldest first. */
-  told: Array<{ email: string } & SignIn>;
   /** Every notification, oldest first. */
   pushed: Array<{ to: PushAddress; push: Push }>;
   /** Addresses that Apple does not know any more. */
@@ -81,7 +79,6 @@ export async function makeTestService(
   });
 
   const sent: TestService["sent"] = [];
-  const told: TestService["told"] = [];
   const pushed: TestService["pushed"] = [];
   const gone: TestService["gone"] = new Set();
   const pusher: Pusher = {
@@ -99,20 +96,11 @@ export async function makeTestService(
         if (over.failSending) throw new Error("mail server unreachable");
         sent.push({ email, otp, ...(purpose && { purpose }) });
       },
-      async tellSignIn(email, what) {
-        told.push({ email, ...what });
-      },
     },
     ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
     clientIpHeaders: ["x-forwarded-for"],
     trustedOrigins: [WEB],
-    onSignIn: (session) =>
-      void tellOfSignIn(session, {
-        pool,
-        mailer: authDeps.mailer,
-        pusher,
-        reviewAccount: over.reviewAccount ?? null,
-      }),
+    onSignIn: (session) => void tellOfSignIn(session, { pool, pusher }),
     log: () => {},
   };
   await migrate(pool, authOptions(authDeps));
@@ -149,7 +137,6 @@ export async function makeTestService(
     pool,
     signer,
     sent,
-    told,
     pushed,
     gone,
     clock,

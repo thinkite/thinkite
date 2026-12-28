@@ -1,13 +1,9 @@
-import type { SignIn } from "./sign-in-notice.ts";
-
 /** What a code is good for. */
 export type OtpPurpose = "sign-in" | "delete-account";
 
 export interface OtpMailer {
   /** Delivers a code to an email address. */
   send(email: string, otp: string, purpose?: OtpPurpose): Promise<void>;
-  /** Says that somebody signed in to the account. */
-  tellSignIn(email: string, what: SignIn): Promise<void>;
 }
 
 const textOf: Record<OtpPurpose, (otp: string) => [string, string[]]> = {
@@ -43,9 +39,6 @@ export function consoleMailer(
       const what = purpose === "sign-in" ? "verification" : purpose;
       log(`[account] ${what} code for ${email}: ${otp}`);
     },
-    async tellSignIn(email, { title, text }) {
-      log(`[account] to ${email}: ${title}. ${text}`);
-    },
   };
 }
 
@@ -60,35 +53,30 @@ export function resendMailer(options: {
   from: string;
   fetch?: typeof fetch;
 }): OtpMailer {
-  const send = async (email: string, subject: string, text: string) => {
-    const response = await (options.fetch ?? fetch)(
-      "https://api.resend.com/emails",
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${options.apiKey}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          from: options.from,
-          to: [email],
-          subject,
-          text,
-        }),
-      },
-    );
-    if (!response.ok) {
-      throw new Error(
-        `Resend refused the email: HTTP ${response.status} ${await response.text()}`,
-      );
-    }
-  };
   return {
     async send(email, otp, purpose = "sign-in") {
       const [subject, lines] = textOf[purpose](otp);
-      await send(email, subject, lines.join("\n"));
+      const response = await (options.fetch ?? fetch)(
+        "https://api.resend.com/emails",
+        {
+          method: "POST",
+          headers: {
+            authorization: `Bearer ${options.apiKey}`,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            from: options.from,
+            to: [email],
+            subject,
+            text: lines.join("\n"),
+          }),
+        },
+      );
+      if (!response.ok) {
+        throw new Error(
+          `Resend refused the email: HTTP ${response.status} ${await response.text()}`,
+        );
+      }
     },
-    tellSignIn: (email, { title, text }) =>
-      send(email, `${title} to Thinkite`, text),
   };
 }
