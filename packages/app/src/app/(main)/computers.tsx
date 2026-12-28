@@ -1,5 +1,5 @@
 import { SymbolView } from "expo-symbols";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
@@ -58,7 +58,7 @@ export default function ComputersRoute() {
         alwaysBounceVertical={false}
       >
         <Text className="text-3xl font-bold text-black dark:text-white">
-          {empty ? "Add your Mac" : "Choose a computer"}
+          {empty ? "Add a computer" : "Choose a computer"}
         </Text>
         {notice?.type === "computer_gone" ? (
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
@@ -66,7 +66,7 @@ export default function ComputersRoute() {
           </Text>
         ) : empty ? (
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
-            Do this once on the Mac you want to use from here.
+            Do this once on the computer you want to use from here.
           </Text>
         ) : null}
 
@@ -76,14 +76,15 @@ export default function ComputersRoute() {
           ) : null
         ) : empty ? (
           <View className="mt-8 gap-6">
-            <Step n={1} title="Open Thinkite on your Mac">
-              Get it at thinkite.dev/mac.
-            </Step>
-            <Step n={2} title="Sign in with the same email">
-              {email}
-            </Step>
+            <Way icon="laptopcomputer" title="On a Mac">
+              Open Thinkite and sign in. Get it at thinkite.dev/mac.
+            </Way>
+            <Way icon="terminal" title="On Linux">
+              Run <Text style={{ fontFamily: "Menlo" }}>thinkite login</Text>{" "}
+              and open the link it shows.
+            </Way>
             <Text className="text-base text-gray-500 dark:text-gray-400">
-              Your Mac then shows up here.
+              {`Sign in with ${email}. Your computer then shows up here.`}
             </Text>
           </View>
         ) : (
@@ -163,19 +164,19 @@ export default function ComputersRoute() {
   );
 }
 
-function Step({
-  n,
+function Way({
+  icon,
   title,
   children,
 }: {
-  n: number;
+  icon: "laptopcomputer" | "terminal";
   title: string;
-  children: string;
+  children: ReactNode;
 }) {
   return (
     <View className="flex-row gap-4">
-      <View className="h-8 w-8 items-center justify-center rounded-full bg-blue-500/15">
-        <Text className="text-base font-semibold text-blue-500">{n}</Text>
+      <View className="h-10 w-10 items-center justify-center rounded-full bg-blue-500/15">
+        <SymbolView name={icon} size={20} tintColor="#3b82f6" />
       </View>
       <View className="flex-1">
         <Text className="text-lg font-semibold text-black dark:text-white">

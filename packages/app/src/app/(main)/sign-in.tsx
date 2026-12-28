@@ -119,12 +119,12 @@ export default function SignInRoute() {
           <Pressable
             className="mt-4 self-center"
             hitSlop={8}
-            onPress={() => void Linking.openURL("https://thinkite.dev/mac")}
+            onPress={() => void Linking.openURL("https://thinkite.dev")}
           >
             <Text className="text-sm text-gray-500 dark:text-gray-400">
-              Need the Mac app?{" "}
+              Need it on your computer?{" "}
               <Text className="text-gray-900 underline dark:text-gray-200">
-                thinkite.dev/mac
+                thinkite.dev
               </Text>
             </Text>
           </Pressable>
