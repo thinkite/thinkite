@@ -1,0 +1,340 @@
+import {
+  Button,
+  Form,
+  Host,
+  HStack,
+  Image,
+  LabeledContent,
+  Picker,
+  ProgressView,
+  SecureField,
+  Section,
+  Spacer,
+  Text,
+  TextField,
+  useNativeState,
+} from "@expo/ui/swift-ui";
+import {
+  autocorrectionDisabled,
+  disabled,
+  foregroundStyle,
+  keyboardType,
+  multilineTextAlignment,
+  pickerStyle,
+  tag,
+  textContentType,
+  textInputAutocapitalization,
+  tint,
+} from "@expo/ui/swift-ui/modifiers";
+import {
+  accountOf,
+  addableOf,
+  CUSTOM_APIS,
+  CUSTOM_NAME,
+  type CustomProvider,
+  customId,
+  type IntegrationInfo,
+  isConnected,
+  isCustom,
+  keySiteOf,
+  modelIdsOf,
+  nameOf,
+  NEW_CUSTOM,
+  OwnServerError,
+} from "@thinkite/client";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { useCustomProvider, useIntegrations } from "@/hooks/use-integrations";
+import { messageOf, useAccount } from "@/lib/account-instance";
+import { getClient, rereadCatalog } from "@/lib/client";
+
+/** In place of an ID: an address of the user's own that is new. */
+const CUSTOM = "custom";
+
+const GRAY = "#8E8E93";
+
+/**
+ * Connects a model provider on the computer that the app is on, or changes
+ * one: the phone's twin of the desktop's ProviderDialog.tsx. Without an `id`
+ * it lists what can be added, and each leads to this page again. What is
+ * saved stays on the computer, which never shows a key again.
+ */
+export default function SettingsConnectScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { data, error } = useIntegrations();
+  const provider = data?.find((one) => one.id === id);
+  return (
+    <>
+      <Stack.Screen options={{ title: titleOf(id, provider) }} />
+      <Host style={{ flex: 1 }}>
+        {id === CUSTOM ? (
+          <CustomForm provider={null} saved={NEW_CUSTOM} />
+        ) : data === undefined ? (
+          <Waiting error={error} />
+        ) : id === undefined ? (
+          <ProviderList all={data} />
+        ) : provider === undefined ? null : isCustom(provider) ? (
+          <SavedCustomForm provider={provider} />
+        ) : (
+          <KeyForm provider={provider} />
+        )}
+      </Host>
+    </>
+  );
+}
+
+function titleOf(id?: string, provider?: IntegrationInfo): string {
+  if (id === undefined) return "Add provider";
+  if (id === CUSTOM) return CUSTOM_NAME;
+  return provider ? nameOf(provider) : "";
+}
+
+function Waiting({ error }: { error: Error | null }) {
+  return (
+    <Form>
+      <Section>
+        {error ? (
+          <Text modifiers={[foregroundStyle(GRAY)]}>{error.message}</Text>
+        ) : (
+          <ProgressView />
+        )}
+      </Section>
+    </Form>
+  );
+}
+
+function ProviderList({ all }: { all: readonly IntegrationInfo[] }) {
+  const choices = [
+    ...addableOf(all).map((one) => ({ id: one.id, name: nameOf(one) })),
+    { id: CUSTOM, name: CUSTOM_NAME },
+  ];
+  return (
+    <Form>
+      <Section>
+        {choices.map(({ id, name }) => (
+          <Button
+            key={id}
+            onPress={() =>
+              router.push({ pathname: "/settings/connect", params: { id } })
+            }
+          >
+            <HStack alignment="center" spacing={8}>
+              <Text modifiers={[foregroundStyle("primary")]}>{name}</Text>
+              <Spacer />
+              <Image systemName="chevron.right" size={14} color={GRAY} />
+            </HStack>
+          </Button>
+        ))}
+      </Section>
+    </Form>
+  );
+}
+
+/** One save at a time, and what went wrong with the last. */
+function useSave(isNew: boolean) {
+  const [isSaving, setSaving] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const save = async (work: () => Promise<unknown>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await work();
+      rereadCatalog();
+      if (isNew) router.dismissTo("/settings");
+      else router.back();
+    } catch (err) {
+      setError(err);
+    }
+    setSaving(false);
+  };
+  return { isSaving, error, save };
+}
+
+function SaveButton({
+  label,
+  isReady,
+  isSaving,
+  error,
+  onPress,
+}: {
+  label: string;
+  isReady: boolean;
+  isSaving: boolean;
+  error: unknown;
+  onPress: () => void;
+}) {
+  return (
+    <Section
+      footer={
+        error === null ? undefined : (
+          <Text modifiers={[foregroundStyle("red")]}>{messageOf(error)}</Text>
+        )
+      }
+    >
+      <Button
+        label={isSaving ? "One moment…" : label}
+        onPress={onPress}
+        modifiers={[disabled(!isReady || isSaving)]}
+      />
+    </Section>
+  );
+}
+
+function KeyForm({ provider }: { provider: IntegrationInfo }) {
+  const [key, setKey] = useState("");
+  const isNew = !isConnected(provider);
+  const { isSaving, error, save } = useSave(isNew);
+  const site = keySiteOf(provider);
+  const computer = useAccount((s) => s.selected?.name);
+  return (
+    <Form>
+      <Section
+        title={isNew ? "API key" : "New API key"}
+        footer={
+          <Text>{`${site ? `From ${site}. ` : ""}Stored on ${computer}.`}</Text>
+        }
+      >
+        <SecureField
+          autoFocus
+          placeholder="Paste it here"
+          onTextChange={setKey}
+          // Not one of the user's passwords.
+          modifiers={[textContentType("oneTimeCode")]}
+        />
+      </Section>
+      <SaveButton
+        label={isNew ? "Connect" : "Save"}
+        isReady={key.trim() !== ""}
+        isSaving={isSaving}
+        error={error}
+        onPress={() =>
+          void save(() => getClient().connectKey(provider.id, key.trim()))
+        }
+      />
+    </Form>
+  );
+}
+
+/** The form for one that exists starts from what is saved. */
+function SavedCustomForm({ provider }: { provider: IntegrationInfo }) {
+  const { data, error } = useCustomProvider(provider.id, true);
+  if (data === undefined) return <Waiting error={error} />;
+  return <CustomForm provider={provider} saved={data} />;
+}
+
+const PLAIN = [autocorrectionDisabled(), textInputAutocapitalization("never")];
+
+/** An address of the user's own. The computer reads its models before it
+ *  saves, so a wrong address or key shows up here. Only an address without a
+ *  list of them asks for model IDs. */
+function CustomForm({
+  provider,
+  saved,
+}: {
+  /** Null for a new one. */
+  provider: IntegrationInfo | null;
+  saved: Omit<CustomProvider, "key">;
+}) {
+  const [name, setName] = useState(saved.name);
+  const [api, setApi] = useState(saved.api);
+  const [url, setUrl] = useState(saved.url);
+  const [key, setKey] = useState("");
+  const [models, setModels] = useState(saved.models.join("\n"));
+  const nameField = useNativeState(name);
+  const urlField = useNativeState(url);
+  const modelsField = useNativeState(models);
+  const { isSaving, error, save } = useSave(provider === null);
+  const [asksModels, setAsksModels] = useState(saved.models.length > 0);
+  if (
+    error instanceof OwnServerError &&
+    error.field === "models" &&
+    !asksModels
+  )
+    setAsksModels(true);
+  const hasKey = provider !== null && accountOf(provider) !== undefined;
+
+  const send = async () => {
+    const client = getClient();
+    const id =
+      provider?.id ??
+      customId(
+        name,
+        (await client.listIntegrations()).map((one) => one.id),
+      );
+    await client.saveCustomProvider(id, {
+      name: name.trim(),
+      api,
+      url: url.trim(),
+      ...(key.trim() !== "" ? { key: key.trim() } : {}),
+      models: modelIdsOf(models),
+    });
+  };
+
+  return (
+    <Form>
+      <Section>
+        <LabeledContent label="Name">
+          <TextField
+            text={nameField}
+            onTextChange={setName}
+            placeholder="Required"
+            modifiers={[multilineTextAlignment("trailing")]}
+          />
+        </LabeledContent>
+        <LabeledContent label="URL">
+          <TextField
+            text={urlField}
+            onTextChange={setUrl}
+            placeholder={CUSTOM_APIS.find((one) => one.value === api)?.example}
+            modifiers={[
+              ...PLAIN,
+              keyboardType("url"),
+              // Or iOS takes it for a user name, as a key follows.
+              textContentType("URL"),
+              multilineTextAlignment("trailing"),
+            ]}
+          />
+        </LabeledContent>
+        <Picker
+          label="API"
+          selection={api}
+          onSelectionChange={(next: string) =>
+            setApi(next as CustomProvider["api"])
+          }
+          modifiers={[pickerStyle("menu"), tint("secondary")]}
+        >
+          {CUSTOM_APIS.map(({ value, label }) => (
+            <Text key={value} modifiers={[tag(value)]}>
+              {label}
+            </Text>
+          ))}
+        </Picker>
+      </Section>
+      <Section title="API key (optional)">
+        <SecureField
+          placeholder={hasKey ? "Leave blank to keep the saved key" : ""}
+          onTextChange={setKey}
+          modifiers={[textContentType("oneTimeCode")]}
+        />
+      </Section>
+      {asksModels && (
+        <Section title="Models">
+          <TextField
+            axis="vertical"
+            text={modelsField}
+            onTextChange={setModels}
+            placeholder="One ID per line"
+            modifiers={PLAIN}
+          />
+        </Section>
+      )}
+      <SaveButton
+        label={provider === null ? "Connect" : "Save"}
+        isReady={name.trim() !== "" && url.trim() !== ""}
+        isSaving={isSaving}
+        error={error}
+        onPress={() => void save(send)}
+      />
+    </Form>
+  );
+}

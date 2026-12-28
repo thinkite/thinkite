@@ -11,23 +11,18 @@ import type { Pool } from "pg";
 /**
  * The tables Thinkite adds next to Better Auth's own.
  *
- * `computer` — one row per (account, computer) that its devices can reach.
- * The public key is not unique on its own: the same computer may be
- * listed by several accounts, and only the one signed in on it is let in
- * (the host checks that, not this table). There is no status column: a
- * row says "switched on", never "reachable".
+ * `computer` — one row per computer in an account, which its devices can
+ * reach. A computer that gets into another account leaves the first. There is
+ * no status column: a row does not say "reachable".
  *
  * `pairing` — a computer that waits to be let into an account, for some
- * minutes (pairing.ts). `user_id` is who allowed it, and `epochs` the
- * accounts whose box it can open already.
+ * minutes (pairing.ts). `user_id` is who allowed it.
  *
- * `circle` — the encrypted box of an account, and `circle_device` — the
- * devices that may ask for it (circle.ts). `message` to `ask_expires_at` are for as
- * long as one asks to be let in, and `push` is where it gets notifications
- * (push.ts).
+ * `push_address` — where Apple reaches the app of a device (push.ts): a phone
+ * has a session, a computer its key.
  *
- * `mailed_code` — the codes for what being signed in is not enough for, and
- * `sent_mail` — all codes of the last hour (mailed-code.ts).
+ * `delete_code` — the codes to delete an account with, and `sent_mail` — all
+ * codes of the last hour (mailed-code.ts).
  */
 const OWN_SCHEMA = `
 create table if not exists computer (
@@ -48,38 +43,22 @@ create table if not exists pairing (
   user_id uuid references "user" (id) on delete cascade,
   expires_at timestamptz not null
 );
-alter table pairing add column if not exists epochs jsonb not null default '{}';
 alter table pairing add column if not exists ip text;
-create table if not exists circle (
-  user_id uuid primary key references "user" (id) on delete cascade,
-  epoch integer not null,
-  version integer not null,
-  pass_hash text not null,
-  box text not null
-);
-create table if not exists circle_device (
-  public_key text primary key,
-  address text not null,
-  name text not null,
-  kind text not null,
+create table if not exists push_address (
+  token text primary key,
+  app text not null,
   user_id uuid not null references "user" (id) on delete cascade,
   session_id uuid references session (id) on delete cascade,
-  letter text,
-  letter_from text,
-  message text,
-  answer text,
-  ask_expires_at timestamptz,
-  created_at timestamptz not null default now()
+  public_key text,
+  foreign key (user_id, public_key)
+    references computer (user_id, public_key) on delete cascade
 );
-alter table circle_device add column if not exists push jsonb;
-create index if not exists circle_device_user on circle_device (user_id);
-create table if not exists mailed_code (
-  user_id uuid not null references "user" (id) on delete cascade,
-  purpose text not null,
+create index if not exists push_address_user on push_address (user_id);
+create table if not exists delete_code (
+  user_id uuid primary key references "user" (id) on delete cascade,
   code_hash text not null,
   sent_at timestamptz not null,
-  tries integer not null default 0,
-  primary key (user_id, purpose)
+  tries integer not null default 0
 );
 create table if not exists sent_mail (
   email text not null,
@@ -130,9 +109,9 @@ export async function listComputers(
 }
 
 /**
- * List the computer under the account, in the lowest color not taken, or
- * refresh its name and kind if it is already there. Returns null when the account is at `max` computers and
- * this would be one more.
+ * Put the computer into the account, and out of any other, in the lowest color
+ * not taken, or refresh its name and kind if it is already there. Returns null
+ * when the account is at `max` computers and this would be one more.
  */
 export async function registerComputer(
   pool: Pool,
@@ -157,7 +136,24 @@ export async function registerComputer(
      returning public_key, name, kind, color, created_at`,
     [entry.userId, entry.publicKey, entry.name, entry.kind, entry.max],
   );
-  return rows[0] ? toComputer(rows[0]) : null;
+  if (!rows[0]) return null;
+  await pool.query(
+    "delete from computer where public_key = $1 and user_id <> $2",
+    [entry.publicKey, entry.userId],
+  );
+  return toComputer(rows[0]);
+}
+
+/** The account that a computer is in. */
+export async function accountOf(
+  pool: Pool,
+  publicKey: string,
+): Promise<string | null> {
+  const { rows } = await pool.query<{ user_id: string }>(
+    "select user_id from computer where public_key = $1",
+    [publicKey],
+  );
+  return rows[0]?.user_id ?? null;
 }
 
 export async function removeComputer(
@@ -169,20 +165,20 @@ export async function removeComputer(
     "delete from computer where user_id = $1 and public_key = $2",
     [userId, publicKey],
   );
+  // Or it could come back with the code that it got in with.
+  await pool.query(
+    "delete from pairing where user_id = $1 and public_key = $2",
+    [userId, publicKey],
+  );
 }
 
-/** Take a computer off every list it is on: it says itself that nobody can
- *  reach it any more. */
+/** Take a computer out of its account: it says itself that the user signed
+ *  out. */
 export async function forgetComputer(
   pool: Pool,
   publicKey: string,
 ): Promise<void> {
   await pool.query("delete from computer where public_key = $1", [publicKey]);
-}
-
-/** The account and all that hangs on it (foreign keys cascade). */
-export async function deleteAccount(pool: Pool, userId: string): Promise<void> {
-  await pool.query(`delete from "user" where id = $1`, [userId]);
 }
 
 export async function hasComputer(
@@ -197,37 +193,39 @@ export async function hasComputer(
   return rowCount === 1;
 }
 
+/** The account and all that hangs on it (foreign keys cascade). */
+export async function deleteAccount(pool: Pool, userId: string): Promise<void> {
+  await pool.query(`delete from "user" where id = $1`, [userId]);
+}
+
 /** Where the account is signed in: sessions, and computers, which have none.
  *  Newest first. `current` is the id of the one that asks. */
 export async function listDevices(
   pool: Pool,
   userId: string,
   current: string,
-): Promise<Array<Device & { publicKey: string | null }>> {
+): Promise<Device[]> {
   const { rows } = await pool.query<{
     id: string;
     userAgent: string | null;
     name: string | null;
     createdAt: Date;
-    publicKey: string | null;
   }>(
-    `select s.id::text, s."userAgent", d.name, s."createdAt", d.public_key as "publicKey"
-     from session s left join circle_device d on d.session_id = s.id
-     where s."userId" = $1 and s."expiresAt" > now()
+    `select id::text, "userAgent", null as name, "createdAt" from session
+     where "userId" = $1 and "expiresAt" > now()
      union all
-     select public_key, null, name, created_at, public_key
-     from circle_device where user_id = $1 and session_id is null
+     select public_key, null, name, created_at from computer where user_id = $1
      order by 4 desc, 1`,
     [userId],
   );
-  return rows.map(({ userAgent, name, createdAt, ...row }) => {
+  return rows.map(({ id, userAgent, name, createdAt }) => {
     const app = deviceFromUserAgent(userAgent);
     return {
-      ...row,
+      id,
       ...app,
       name: name ?? app.name,
       createdAt: createdAt.toISOString(),
-      current: row.id === current,
+      current: id === current,
     };
   });
 }

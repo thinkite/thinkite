@@ -1,15 +1,79 @@
-//! How the user's other devices reach this computer.
+//! The account that this computer is in, and the devices that can reach it.
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
+use serde::Deserialize;
+use serde_json::Value;
 
+use super::input::{Item, Json as Input};
 use crate::error::Result;
-use crate::remote::{Proof, Status};
+use crate::remote::{Device, User, View};
 
-pub async fn status(State(app): super::State) -> Result<Json<Status>> {
-    Ok(Json(app.remote.status().await?))
+pub async fn view(State(app): super::State) -> Result<Json<View>> {
+    Ok(Json(app.remote.view().await?))
 }
 
-pub async fn prove(State(app): super::State) -> Result<Json<Proof>> {
-    Ok(Json(app.remote.prove().await?))
+#[derive(Deserialize)]
+#[serde(rename = "object")]
+pub struct Address {
+    email: String,
+}
+
+pub async fn mail_code(State(app): super::State, Input(address): Input<Address>) -> Result<StatusCode> {
+    app.remote.mail_code(&address.email).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The account of the user.
+#[derive(Deserialize)]
+#[serde(rename = "object", untagged)]
+pub enum Account {
+    Mail {
+        email: String,
+        code: String,
+    },
+    Known {
+        #[serde(rename = "userID")]
+        user: String,
+        email: String,
+        /// Puts this computer into the account, and is ended then. Without one the account service did that already.
+        session: Option<String>,
+    },
+}
+
+pub async fn sign_in(state: super::State, Input(account): Input<Account>) -> Result<Json<View>> {
+    match account {
+        Account::Mail { email, code } => state.remote.sign_in_by_mail(&email, &code).await?,
+        Account::Known { user, email, session } => {
+            state.remote.sign_in(User { id: user, email }, session.as_deref()).await?;
+        }
+    }
+    view(state).await
+}
+
+pub async fn sign_out(state: super::State) -> Result<Json<View>> {
+    state.remote.sign_out().await?;
+    view(state).await
+}
+
+/// Shows the account service that this computer asks to be let into an account.
+pub async fn prove(State(app): super::State) -> Result<Json<Value>> {
+    Ok(Json(app.remote.prove("pairing-v1").await?))
+}
+
+/// Where the account is signed in.
+pub async fn devices(State(app): super::State) -> Result<Json<Vec<Device>>> {
+    Ok(Json(app.remote.devices().await?))
+}
+
+pub async fn remove(State(app): super::State, Item(device): Item) -> Result<StatusCode> {
+    app.remote.remove(&device).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Where the app on this computer gets notifications. The account service knows what an address looks like.
+pub async fn set_push_address(State(app): super::State, Input(address): Input<Value>) -> Result<StatusCode> {
+    app.remote.set_push_address(&address).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

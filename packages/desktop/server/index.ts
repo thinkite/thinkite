@@ -33,7 +33,7 @@ import {
 import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
-import { askForNotifications, followNotifications } from "./notifications";
+import { askForNotifications } from "./notifications";
 import { handOverSignIn } from "./old-sign-in";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { keepsRunning, mayQuit, setKeepRunning } from "./quit";
@@ -599,7 +599,6 @@ void app.whenReady().then(() => {
   // like the user does.
   for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, leave);
   setupTray();
-  followNotifications(link.server);
   // A logout as well, before the apps are asked to quit.
   powerMonitor.on("shutdown", () => {
     isLoggingOut = true;

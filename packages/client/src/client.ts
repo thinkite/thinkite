@@ -270,7 +270,7 @@ export interface Client {
   saveCustomProvider(id: string, provider: CustomProvider): Promise<void>;
   removeCustomProvider(id: string): Promise<void>;
   /** What was saved for one added by its address, without its key. */
-  customProvider(id: string): Promise<SavedCustomProvider>;
+  customProvider(id: string): Promise<Omit<CustomProvider, "key">>;
   /** Switch an MCP server on or off for good, in the settings file that has
    *  it: what is in every project changes for all of them. `directory` is
    *  where it was listed. Only Thinkite's own server has this. */
@@ -330,11 +330,6 @@ export interface CustomProvider {
    *  again now and then. */
   models: string[];
 }
-
-export type SavedCustomProvider = Omit<CustomProvider, "key"> & {
-  /** All devices of the user's Thinkite account have it. */
-  isShared?: true;
-};
 
 export class OwnServerError extends Error {
   /** "models" when the address has no list of them, so they must be named. */
@@ -443,7 +438,7 @@ export function createClient(options: ClientOptions): Client {
 
     async customProvider(id) {
       const reply = await own("GET", providerPath(id));
-      return (await reply.json()) as SavedCustomProvider;
+      return (await reply.json()) as Omit<CustomProvider, "key">;
     },
 
     async switchMcpServer(name, isOn, directory) {

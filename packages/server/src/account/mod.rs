@@ -28,7 +28,7 @@ pub struct Integration {
 /// An account that is there.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Connection {
-    Account(Box<Credential>),
+    Account(Credential),
     /// The variable that holds a key.
     Env(String),
 }
@@ -36,13 +36,8 @@ pub enum Connection {
 impl Connection {
     fn shown(&self) -> Value {
         match self {
-            Self::Account(account) => {
-                let Credential { id, label, secret, is_shared, .. } = &**account;
-                let mut shown = json!({"type": "credential", "id": id, "label": label, "method": secret.kind()});
-                if *is_shared {
-                    shown["isShared"] = true.into();
-                }
-                shown
+            Self::Account(Credential { id, label, secret, .. }) => {
+                json!({"type": "credential", "id": id, "label": label, "method": secret.kind()})
             }
             Self::Env(name) => json!({"type": "env", "name": name}),
         }
@@ -65,7 +60,7 @@ impl Integration {
             _ => None,
         });
         let set = names.flatten().filter(|name| env::var_os(name).is_some_and(|value| !value.is_empty()));
-        own.cloned().map(Box::new).map(Connection::Account).chain(set.cloned().map(Connection::Env)).collect()
+        own.cloned().map(Connection::Account).chain(set.cloned().map(Connection::Env)).collect()
     }
 
     pub fn shown(&self, known: &[Credential]) -> Value {

@@ -132,7 +132,7 @@ export async function startComputer(
     ask,
     remote,
     signIn: ({ userId, email, token }) =>
-      ask("PUT", "/experimental/circle", {
+      ask("PUT", "/experimental/remote", {
         userID: userId,
         email,
         session: token,

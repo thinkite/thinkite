@@ -16,8 +16,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { isMobileNow, useIsMobile } from "@/hooks/use-mobile";
 import { Onboarding } from "../components/Onboarding";
 import { PierrePool } from "../components/PierrePool";
-import { LetInDialog } from "../components/settings/LetInDialog";
-import { MoveDialog } from "../components/settings/MoveDialog";
 import { ProviderDialog } from "../components/settings/ProviderDialog";
 import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { SignInDialog } from "../components/settings/SignInDialog";
@@ -226,8 +224,6 @@ function RootChrome() {
         <SettingsDialog />
         {/* After Settings, which opens it: the later dialog is on top. */}
         <SignInDialog />
-        <MoveDialog />
-        <LetInDialog />
         <ProviderDialog
           start={addingKey ? "add" : null}
           onClose={() => addKeyOpen.set(false)}

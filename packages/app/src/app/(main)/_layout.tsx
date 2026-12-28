@@ -1,6 +1,7 @@
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
+import { useEffect } from "react";
 import { useColorScheme } from "react-native";
-import { useAsking } from "@/hooks/use-asking";
+import { useNotifications } from "@/hooks/use-notifications";
 import { useAccount } from "@/lib/account-instance";
 import { useComputerClient } from "@/lib/computer-client-context";
 
@@ -22,7 +23,7 @@ export default function MainLayout() {
   const onComputer = signedIn && computer !== null;
   const blocked = protocolError !== null;
   const scheme = useColorScheme() ?? "light";
-  // Without it the router goes to any page that is open now, such as `let-in`.
+  // Without it the router goes to any page that is open now, such as `settings`.
   const start = !signedIn
     ? "/sign-in"
     : !onComputer
@@ -30,7 +31,11 @@ export default function MainLayout() {
       : blocked
         ? "/update-required"
         : "/";
-  useAsking();
+  // Settings may be open, and would stay in front of nothing.
+  useEffect(() => {
+    if (signedIn) router.dismissTo(start);
+  }, [signedIn, start]);
+  useNotifications();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn} redirectTo={start}>
@@ -63,13 +68,6 @@ export default function MainLayout() {
             },
           }}
         />
-        {/* Settings rendered as iOS pageSheet — same physics as the
-            tool-detail BottomSheet but as a routable modal (gets a URL,
-            supports deep linking). The route is a group
-            (`settings/_layout.tsx`) hosting an inner native Stack so
-            list → computer detail pushes inside the sheet (with native
-            back arrow), instead of stacking a second sheet on top. */}
-        <Stack.Screen name="settings" options={{ presentation: "pageSheet" }} />
         {/* cwd picker — pageSheet hosting an inner Stack so each folder
             tap pushes a new in-sheet route with native edge-swipe back.
             Tapping ✓ confirms via `setLastUsedCwd.mutate(path)` +
@@ -95,18 +93,14 @@ export default function MainLayout() {
         <Stack.Screen name="dev/iroh" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn} redirectTo={start}>
-        {/* Over whatever is open, also before there is a computer. */}
-        <Stack.Screen
-          name="let-in"
-          options={{
-            presentation: "formSheet",
-            sheetGrabberVisible: true,
-            sheetAllowedDetents: [0.5],
-            headerShown: true,
-            headerTransparent: true,
-            headerTintColor: scheme === "dark" ? "#ffffff" : "#000000",
-          }}
-        />
+        {/* Settings rendered as iOS pageSheet — same physics as the
+            tool-detail BottomSheet but as a routable modal (gets a URL,
+            supports deep linking). The route is a group
+            (`settings/_layout.tsx`) hosting an inner native Stack so
+            list → computer detail pushes inside the sheet (with native
+            back arrow), instead of stacking a second sheet on top. It opens without a computer
+            too: the account's devices are there. */}
+        <Stack.Screen name="settings" options={{ presentation: "pageSheet" }} />
       </Stack.Protected>
     </Stack>
   );

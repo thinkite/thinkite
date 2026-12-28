@@ -1,4 +1,5 @@
 import { type ChildProcess } from "node:child_process";
+import type { IssuedCredential } from "@thinkite/protocol";
 import {
   afterAll,
   afterEach,
@@ -9,6 +10,7 @@ import {
   vi,
 } from "vite-plus/test";
 import {
+  makeDevice,
   SERVER,
   startComputer,
   type TestComputer,
@@ -25,22 +27,19 @@ import {
  */
 
 interface View {
-  state: string;
+  accountID: string | null;
   email: string | null;
-  code: string | null;
+  listening: boolean;
   isLeaving: boolean;
   wasTurnedOut: boolean;
 }
 interface Device {
   id: string;
-  name: string;
+  name: string | null;
   current: boolean;
-  isIn: boolean | null;
-  isAsking: boolean;
-  createdAt: string | null;
 }
 
-const CIRCLE = "/experimental/circle";
+const REMOTE = "/experimental/remote";
 const cleanups: Array<() => unknown> = [];
 afterEach(async () => {
   for (const clean of cleanups.splice(0).reverse()) await clean();
@@ -65,16 +64,16 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
   }
 
   const view = async (mac: TestComputer) =>
-    (await mac.ask<View>("GET", CIRCLE)).body;
+    (await mac.ask<View>("GET", REMOTE)).body;
   const devices = async (mac: TestComputer) =>
-    (await mac.ask<Device[]>("GET", `${CIRCLE}/device`)).body;
+    (await mac.ask<Device[]>("GET", `${REMOTE}/device`)).body;
 
   const askCode = (mac: TestComputer, email: string) =>
-    mac.ask<{ kind: string }>("POST", `${CIRCLE}/mail`, { email });
+    mac.ask<{ kind: string }>("POST", `${REMOTE}/mail`, { email });
   async function signIn(mac: TestComputer, email: string) {
     expect((await askCode(mac, email)).status).toBe(204);
     const code = service.sent.findLast((mail) => mail.email === email)?.otp;
-    const res = await mac.ask<View>("PUT", CIRCLE, { email, code });
+    const res = await mac.ask<View>("PUT", REMOTE, { email, code });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     return res.body;
   }
@@ -101,15 +100,13 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
   it("needs no session, and lets the devices of the account reach the computer", async () => {
     const mac = await makeMac("悦’s MacBook (Pro)");
     expect(await signIn(mac, "mac@x.example")).toMatchObject({
-      state: "in",
       email: "mac@x.example",
-      code: null,
+      listening: true,
     });
     const { rows } = await service.pool.query(
       `select 1 from session s join "user" u on u.id = s."userId" where u.email = 'mac@x.example'`,
     );
     expect(rows).toEqual([]);
-    expect((await mac.remote()).listening).toBe(true);
     expect(await listed("mac@x.example")).toMatchObject([
       { publicKey: mac.publicKey, name: "悦’s MacBook (Pro)" },
     ]);
@@ -117,31 +114,13 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect(await run(mac, "status")).toMatch(/mac@x\.example[^]*on/);
     expect(await run(mac, "login")).toContain("already");
     await run(mac, "logout");
-    expect(await view(mac)).toMatchObject({ state: "signedOut", email: null });
+    expect(await view(mac)).toMatchObject({
+      accountID: null,
+      email: null,
+      listening: false,
+    });
     expect(await run(mac, "status")).toMatch(/none[^]*off/);
   });
-
-  it("lets nobody reach a computer until another device let it in", async () => {
-    const old = await makeMac("Old");
-    const mac = await makeMac("Mac");
-    await signIn(old, "wait@x.example");
-    const { code } = await signIn(mac, "wait@x.example");
-    expect((await mac.remote()).listening).toBe(false);
-    expect(await listed("wait@x.example")).toMatchObject([{ name: "Old" }]);
-    const approved = old.ask("POST", `${CIRCLE}/approve`, { code });
-    let last = await view(mac);
-    while (last.state === "waiting") {
-      // Never as if it were void.
-      expect(last.code).toBe(code);
-      last = await view(mac);
-    }
-    expect(last).toMatchObject({ state: "in", code: null });
-    expect((await approved).status).toBe(200);
-    await vi.waitFor(async () =>
-      expect(await listed("wait@x.example")).toHaveLength(2),
-    );
-    expect((await mac.remote()).listening).toBe(true);
-  }, 30_000);
 
   it("says what is wrong with an address or a code", async () => {
     const mac = await makeMac();
@@ -150,7 +129,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     const code = service.sent.at(-1)!.otp;
     const enter = async (typed: string) =>
       (
-        await mac.ask<{ kind: string }>("PUT", CIRCLE, {
+        await mac.ask<{ kind: string }>("PUT", REMOTE, {
           email: "codes@x.example",
           code: typed,
         })
@@ -158,123 +137,75 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     const wrong = code === "000000" ? "111111" : "000000";
     for (let i = 0; i < 3; i++) expect(await enter(wrong)).toBe("invalid_code");
     expect(await enter(code)).toBe("too_many_attempts");
-    expect((await view(mac)).state).toBe("signedOut");
+    expect((await view(mac)).accountID).toBeNull();
   });
 
   it("lists where the account is signed in, and ends one of them", async () => {
     const old = await makeMac("Old");
-    const fresh = await makeMac("Fresh");
+    const fresh = await makeMac("Fresh’s (2)");
     await signIn(old, "two@x.example");
-    const { code } = await signIn(fresh, "two@x.example");
+    await signIn(fresh, "two@x.example");
+    const news = () => service.told.filter((m) => m.email === "two@x.example");
+    await expect.poll(news).toHaveLength(1);
+    expect(news()[0]!.text).toContain("Fresh’s (2)");
     const phone = await service.signIn("two@x.example");
-    await old.ask("POST", `${CIRCLE}/sync`);
-    expect(await devices(old)).toMatchObject([
-      { name: "Fresh", isAsking: true, isIn: false },
-      { name: "Old", isAsking: false, isIn: true, current: true },
-      { isIn: false },
+    const all = await devices(old);
+    expect(all).toMatchObject([
+      { name: "Old", current: true },
+      { name: null, current: false },
+      { name: "Fresh’s (2)", current: false },
     ]);
-    const approved = await old.ask("POST", `${CIRCLE}/approve`, { code });
-    expect(approved.status).toBe(200);
-    const [, , other] = await devices(old);
-    const session = (await devices(old)).find((one) => one.isIn === false)!;
-    expect(other).toBeDefined();
-    await old.ask("DELETE", `${CIRCLE}/device/${session.id}`);
+    await old.ask("DELETE", `${REMOTE}/device/${all[1]!.id}`);
     expect(
       (await service.request("/v1/devices", { token: phone.token })).status,
     ).toBe(401);
-    await old.ask("DELETE", `${CIRCLE}/device/${fresh.publicKey}`);
+    await old.ask("DELETE", `${REMOTE}/device/${fresh.publicKey}`);
     expect(await devices(old)).toHaveLength(1);
 
-    await fresh.ask("POST", `${CIRCLE}/sync`);
+    expect((await fresh.ask("GET", `${REMOTE}/device`)).status).toBe(400);
     expect(await view(fresh)).toMatchObject({
-      state: "signedOut",
+      accountID: null,
+      listening: false,
       wasTurnedOut: true,
     });
-    expect((await fresh.remote()).listening).toBe(false);
-  }, 30_000);
-
-  it("hears at once that another device refused it", async () => {
-    const old = await makeMac("Old");
-    const fresh = await makeMac("Fresh");
-    await signIn(old, "refused@x.example");
-    expect((await signIn(fresh, "refused@x.example")).state).toBe("waiting");
-    await old.ask("DELETE", `${CIRCLE}/device/${fresh.publicKey}`);
-    const seen: View[] = [];
-    await vi.waitFor(async () => {
-      seen.push(await view(fresh));
-      expect(seen.at(-1)).toMatchObject({
-        state: "signedOut",
-        wasTurnedOut: true,
-      });
-    }, 6_000);
-    // Never as if the code had only run out.
-    expect(seen.some((one) => one.state === "waiting" && !one.code)).toBe(
-      false,
-    );
   });
 
-  it("can be taken back on the page that allowed it", async () => {
-    const old = await makeMac("Old");
+  it("is allowed on the page, without a session on the computer", async () => {
     const box = await makeMac("Box");
-    await signIn(old, "oops@x.example");
     const child = box.run("login", web.url);
     let said = "";
     child.stdout!.on("data", (part) => (said += part));
     child.stderr!.on("data", (part) => (said += part));
     const ended = new Promise((done) => child.once("exit", done));
     const page = await vi.waitFor(() => {
-      const code = /device\?code=([A-Z-]+)#/.exec(said)?.[1];
+      const code = /device\?code=([A-Z-]+)/.exec(said)?.[1];
       if (!code) throw new Error(`no code yet: ${said}`);
       return code;
     }, 10_000);
-    const { token } = await service.signIn("oops@x.example");
-    const shown = await service.request(`/v1/pairings/${page}`, { token });
-    expect(await shown.json()).toMatchObject({ name: "Box", needsCode: true });
+    const { token, userId } = await service.signIn("box@x.example");
     await service.request(`/v1/pairings/${page}/allow`, {
       method: "POST",
       token,
     });
-    await vi.waitFor(() => expect(said).toContain("One more step"), 10_000);
-    await old.ask("POST", `${CIRCLE}/sync`);
-    expect(await devices(old)).toMatchObject([{ name: "Box" }, {}, {}]);
+    expect(await ended, said).toBe(0);
+    expect(said).toContain("Box is now in the account of box@x.example");
 
-    // The page has signed out by now.
-    const back = await service.request(`/v1/pairings/${page}/refuse`, {
-      method: "POST",
+    // The phone reaches it now, and no other device can use its credential.
+    const [phone, thief] = [await makeDevice(), await makeDevice()];
+    cleanups.push(phone.close, thief.close);
+    const res = await service.request("/v1/credentials", {
+      token,
+      body: { host: box.publicKey, client: phone.publicKey },
     });
-    expect(back.status).toBe(204);
-    expect(await ended).not.toBe(0);
-    expect(said).toContain("taken out of the account");
-    expect((await view(box)).state).toBe("signedOut");
-    await old.ask("POST", `${CIRCLE}/sync`);
-    expect((await devices(old)).map((one) => one.name)).not.toContain("Box");
-    expect(await listed("oops@x.example")).toMatchObject([{ name: "Old" }]);
+    const { credential } = (await res.json()) as IssuedCredential;
+    const address = box.address();
+    expect((await phone.hello(address, credential)).type).toBe("server_info");
+    expect(await thief.hello(address, credential)).toMatchObject({
+      reason: "wrong_client",
+    });
+    expect((await view(box)).accountID).toBe(userId);
+    expect(await run(box, "devices")).toContain("Box (this computer)");
   }, 30_000);
-
-  it("waits with one code, however often somebody asks for one", async () => {
-    const old = await makeMac("Old");
-    const fresh = await makeMac("Fresh");
-    await signIn(old, "race@x.example");
-    // A window asks for a code as soon as it sees that there is none.
-    let isDone = false;
-    const window = (async () => {
-      while (!isDone) {
-        const { state, code } = await view(fresh);
-        if (state !== "waiting" || code) continue;
-        await fresh.ask("POST", `${CIRCLE}/code`);
-        return "asked";
-      }
-      return "had one";
-    })();
-    await signIn(fresh, "race@x.example");
-    isDone = true;
-    expect(await window).toBe("had one");
-    await Promise.all([1, 2, 3].map(() => fresh.ask("POST", `${CIRCLE}/code`)));
-    const { code } = await view(fresh);
-    const approved = await old.ask("POST", `${CIRCLE}/approve`, { code });
-    expect(approved.status, JSON.stringify(approved.body)).toBe(200);
-    expect((await view(fresh)).state).toBe("in");
-  }, 40_000);
 
   it("ends here at once without a network, and there later", async () => {
     const mac = await makeMac();
@@ -283,28 +214,23 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
       .spyOn(service.app, "request")
       .mockImplementation(async () => new Response(null, { status: 503 }));
     cleanups.push(() => down.mockRestore());
-    await mac.ask("DELETE", CIRCLE);
+    await mac.ask("DELETE", REMOTE);
     expect(await view(mac)).toMatchObject({
-      state: "signedOut",
+      accountID: null,
+      listening: false,
       isLeaving: true,
     });
-    expect((await mac.remote()).listening).toBe(false);
     down.mockRestore();
     expect(await listed("offline@x.example")).toHaveLength(1);
-    await mac.ask("POST", `${CIRCLE}/sync`);
+    await mac.ask("DELETE", REMOTE);
     expect(await view(mac)).toMatchObject({ isLeaving: false });
     expect(await listed("offline@x.example")).toEqual([]);
   });
 
-  it("moves to another account without the keys of the first", async () => {
+  it("moves to another account", async () => {
     const mac = await makeMac();
     await signIn(mac, "one@x.example");
-    await mac.ask("POST", "/integration/openai/connect/key", {
-      key: "sk-secret-one",
-      label: "one",
-    });
     await signIn(mac, "other@x.example");
-    expect(mac.read("circle.json")).not.toContain("sk-secret-one");
     expect(await listed("one@x.example")).toEqual([]);
     expect(await listed("other@x.example")).toHaveLength(1);
   });

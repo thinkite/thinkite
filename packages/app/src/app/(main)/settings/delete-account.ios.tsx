@@ -41,7 +41,7 @@ export default function DeleteAccountScreen() {
         bottomOffset={24}
       >
         <Text className="mt-4 text-base text-black dark:text-white">
-          {`This deletes the Thinkite account ${email}, the API keys in it and its list of computers. Every device is signed out. It can't be undone.`}
+          {`This deletes the Thinkite account ${email} and its list of computers. Every device is signed out. It can't be undone.`}
         </Text>
         <Text className="mt-3 text-base text-gray-500 dark:text-gray-400">
           Your sessions and projects are on your computers, and stay there.
@@ -53,7 +53,7 @@ export default function DeleteAccountScreen() {
                 {`To confirm, enter the 6-digit code sent to ${email}.`}
               </Text>
               <CodeForm
-                label={`Code sent to ${email}`}
+                email={email}
                 submitLabel="Delete account"
                 destructive
                 onSubmit={(code) => account.deleteAccount(code)}

@@ -71,9 +71,8 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     expect(await (await page(token, typed)).json()).toEqual({
       name: "ubuntu",
       kind: "server",
-      needsCode: false,
     });
-    expect((await page(token, typed, "/allow")).status).toBe(200);
+    expect((await page(token, typed, "/allow")).status).toBe(204);
     expect(await listed(token)).toEqual([]);
 
     // It learns the account, and nothing it could sign in with.
@@ -93,21 +92,25 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
   it("tells nobody else", async () => {
     const { token } = await service.signIn("quiet@example.com");
     const { code } = await open(makeComputer());
-    expect((await page(token, code, "/allow")).status).toBe(200);
+    expect((await page(token, code, "/allow")).status).toBe(204);
     expect((await collect(code, "guessed")).status).toBe(404);
     // Without a session the page's routes say nothing.
     expect((await service.request(`/v1/pairings/${code}`)).status).toBe(401);
   });
 
-  it("hears it again if the answer got lost, but not after it was taken back", async () => {
+  it("hears it again if the answer got lost, but not once it was removed", async () => {
     const { token } = await service.signIn("once@example.com");
-    const { code, secret } = await open(makeComputer());
+    const computer = makeComputer();
+    const { code, secret } = await open(computer);
     await page(token, code, "/allow");
     expect((await collect(code, secret)).status).toBe(200);
     expect((await collect(code, secret)).status).toBe(200);
-    expect((await page(token, code, "/refuse")).status).toBe(204);
+    await service.request(`/v1/devices/${computer.publicKey}`, {
+      method: "DELETE",
+      token,
+    });
     expect((await collect(code, secret)).status).toBe(404);
-    expect((await page(token, code, "/refuse")).status).toBe(404);
+    expect(await listed(token)).toEqual([]);
   });
 
   it("does not let one place take the turns of all others", async () => {
@@ -131,7 +134,7 @@ describe.skipIf(!TEST_DATABASE_URL)("adding a computer with a code", () => {
     const first = await service.signIn("first@example.com");
     const second = await service.signIn("second@example.com");
     const { code, secret } = await open(makeComputer());
-    expect((await page(first.token, code, "/allow")).status).toBe(200);
+    expect((await page(first.token, code, "/allow")).status).toBe(204);
     expect((await page(second.token, code, "/allow")).status).toBe(404);
     const { user } = (await (await collect(code, secret)).json()) as {
       user: { id: string };

@@ -104,3 +104,18 @@ export {
   lastAssistantWithUsage,
   type TokenUsage,
 } from "./usage.ts";
+export {
+  accountOf,
+  addableOf,
+  connectedOf,
+  CUSTOM_APIS,
+  CUSTOM_NAME,
+  customId,
+  envDetected,
+  isConnected,
+  isCustom,
+  keySiteOf,
+  modelIdsOf,
+  nameOf,
+  NEW_CUSTOM,
+} from "./providers.ts";

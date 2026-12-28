@@ -4,6 +4,7 @@ import { bearer, emailOTP } from "better-auth/plugins";
 import type { Pool } from "pg";
 import type { OtpMailer } from "./email.ts";
 import { mayMail } from "./mailed-code.ts";
+import type { NewSession } from "./sign-in-notice.ts";
 
 /**
  * The account App Review signs in to: its code is always the same one, and
@@ -39,6 +40,8 @@ export interface AuthDeps {
    * sent before the response returns.
    */
   background?: (work: Promise<unknown>) => void;
+  /** Hears of every new session. */
+  onSignIn?: (session: NewSession) => void;
   log?: (line: string) => void;
 }
 
@@ -61,6 +64,11 @@ export function authOptions(deps: AuthDeps) {
       updateAge: 60 * 60 * 24,
     },
     rateLimit: { enabled: true, storage: "database" },
+    databaseHooks: {
+      session: {
+        create: { after: async (session) => deps.onSignIn?.(session) },
+      },
+    },
     hooks: {
       // The limit by IP address does not stop somebody who has many. Each
       // code allows three guesses, so there must not be many for an address.

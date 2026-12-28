@@ -14,7 +14,6 @@ mod place;
 mod remote;
 mod server;
 mod session;
-mod sharing;
 mod sites;
 mod terminal;
 mod vcs;
@@ -38,7 +37,6 @@ use crate::find::Finder;
 use crate::remote::Remote;
 use crate::run::Engine;
 use crate::session::Sessions;
-use crate::sharing::Sharing;
 
 pub struct App {
     pub version: &'static str,
@@ -55,7 +53,6 @@ pub struct App {
     pub finder: Finder,
     pub tickets: Tickets,
     pub remote: Arc<Remote>,
-    pub sharing: Arc<Sharing>,
     pub branches: Arc<crate::vcs::Watch>,
     /// Ends the open event feeds when the server stops.
     pub stop: CancellationToken,
@@ -191,19 +188,12 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/persistent-pty/{item}/connect", get(terminal::connect))
         .route("/api/experimental/server", get(place::hosted))
         .route("/api/experimental/server/{item}", delete(place::end_hosted))
-        .route("/api/experimental/remote", get(remote::status))
+        .route("/api/experimental/remote", get(remote::view).put(remote::sign_in).delete(remote::sign_out))
         .route("/api/experimental/remote/proof", post(remote::prove))
-        .route("/api/experimental/circle", get(sharing::view).put(sharing::sign_in).delete(sharing::sign_out))
-        .route("/api/experimental/circle/mail", post(sharing::mail_code))
-        .route("/api/experimental/circle/device", get(sharing::devices))
-        .route("/api/experimental/circle/device/{item}", delete(sharing::remove))
-        .route("/api/experimental/circle/code", post(sharing::new_code))
-        .route("/api/experimental/circle/provider", post(sharing::share))
-        .route("/api/experimental/circle/sync", post(sharing::sync))
-        .route("/api/experimental/circle/push", put(sharing::set_push_address))
-        .route("/api/experimental/circle/approve", post(sharing::approve))
-        .route("/api/experimental/circle/start-over", post(sharing::start_over))
-        .route("/api/experimental/circle/start-over/mail", post(sharing::mail_start_over))
+        .route("/api/experimental/remote/mail", post(remote::mail_code))
+        .route("/api/experimental/remote/device", get(remote::devices))
+        .route("/api/experimental/remote/device/{item}", delete(remote::remove))
+        .route("/api/experimental/remote/push", put(remote::set_push_address))
         .route("/api/shell", get(place::shells).post(place::start_shell))
         .route("/api/shell/{item}", get(place::shell).delete(place::remove_shell))
         .route("/api/shell/{item}/output", get(place::output))

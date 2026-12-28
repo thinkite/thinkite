@@ -19,23 +19,24 @@ const dayOf = (iso: string) =>
     year: "numeric",
   });
 
-/** Another device of the account that cannot be used from here: a phone, or
- *  a computer that is signed out. */
+/** Another device of the account that is not a computer: a phone. */
 export default function SettingsDeviceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const device = useDevices().data?.find((one) => one.id === id);
   return (
     <>
-      <Stack.Screen options={{ title: device?.name ?? "Device" }} />
+      <Stack.Screen options={{ title: device?.name ?? "Web browser" }} />
       <Host style={{ flex: 1 }}>
         {device && (
           <Form>
             <Section>
-              <Row
-                label="Signed in"
-                value={device.createdAt ? dayOf(device.createdAt) : "No"}
-              />
-              {!device.isIn && <Row label="Your API keys" value="Not shared" />}
+              <HStack alignment="center" spacing={8}>
+                <Text modifiers={[foregroundStyle("primary")]}>Signed in</Text>
+                <Spacer />
+                <Text modifiers={[foregroundStyle("#8E8E93")]}>
+                  {dayOf(device.createdAt)}
+                </Text>
+              </HStack>
             </Section>
             <Section>
               <Button
@@ -48,15 +49,5 @@ export default function SettingsDeviceScreen() {
         )}
       </Host>
     </>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <HStack alignment="center" spacing={8}>
-      <Text modifiers={[foregroundStyle("primary")]}>{label}</Text>
-      <Spacer />
-      <Text modifiers={[foregroundStyle("#8E8E93")]}>{value}</Text>
-    </HStack>
   );
 }

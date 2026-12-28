@@ -16,7 +16,10 @@ describe("the sign-in of an older version", () => {
   });
   afterEach(() => rmSync(home, { recursive: true, force: true }));
 
-  const handOver = (state: string, onSignIn: [number, object] = [200, {}]) =>
+  const handOver = (
+    email: string | null,
+    onSignIn: [number, object] = [200, {}],
+  ) =>
     handOverSignIn(
       home,
       async () => ({
@@ -33,35 +36,35 @@ describe("the sign-in of an older version", () => {
         const body = init.body ? JSON.parse(String(init.body)) : undefined;
         asked.push([init.method!, body]);
         const [status, answer] =
-          init.method === "PUT" ? onSignIn : [200, { state }];
+          init.method === "PUT" ? onSignIn : [200, { email }];
         return Response.json(answer, { status });
       }) as typeof fetch,
     );
 
   it("goes to the server", async () => {
-    await handOver("signedOut");
+    await handOver(null);
     expect(asked).toEqual([
       ["GET", undefined],
       ["PUT", { userID: "ada", email: "a@x.org", session: "token" }],
     ]);
     expect(existsSync(file())).toBe(false);
-    await handOver("signedOut");
+    await handOver(null);
     expect(asked).toHaveLength(2);
   });
 
   it("does not replace the one that the server has", async () => {
-    await handOver("in");
+    await handOver("b@x.org");
     expect(asked).toEqual([["GET", undefined]]);
     expect(existsSync(file())).toBe(false);
   });
 
   it("waits for the next start while the account service does not answer", async () => {
-    await expect(handOver("signedOut", [503, {}])).rejects.toThrow();
+    await expect(handOver(null, [503, {}])).rejects.toThrow();
     expect(existsSync(file())).toBe(true);
   });
 
   it("is over if it was ended elsewhere or cannot be opened, and then nobody gets in", async () => {
-    await handOver("signedOut", [400, { kind: "signed_out" }]);
+    await handOver(null, [400, { kind: "signed_out" }]);
     expect(asked.map(([method]) => method)).toEqual(["GET", "PUT", "DELETE"]);
     expect(existsSync(file())).toBe(false);
     asked = [];
@@ -69,7 +72,7 @@ describe("the sign-in of an older version", () => {
       file(),
       JSON.stringify({ session: { sealedToken: "x", userId: "", email: "" } }),
     );
-    await handOver("signedOut");
+    await handOver(null);
     expect(asked.map(([method]) => method)).toEqual(["GET", "DELETE"]);
     expect(existsSync(file())).toBe(false);
   });

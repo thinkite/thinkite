@@ -2,6 +2,7 @@ import pg from "pg";
 import { createApp } from "./app.ts";
 import { type AuthDeps, createAuth } from "./auth.ts";
 import type { AccountConfig } from "./config.ts";
+import { tellOfSignIn } from "./sign-in-notice.ts";
 import { createSigner } from "./signing.ts";
 
 /** The service wired from its configuration: one pool, one signer, one
@@ -20,9 +21,12 @@ export function createService(
     clientIpHeaders: config.clientIpHeaders,
     trustedOrigins: [config.webUrl, ...config.trustedOrigins],
     ...(options.background ? { background: options.background } : {}),
+    onSignIn(session) {
+      const told = tellOfSignIn(session, { ...config, pool });
+      // Away from Neon the process waits for it anyway.
+      options.background?.(told);
+    },
   };
-  // Away from Neon the process waits for it anyway.
-  const background = options.background ?? (() => {});
   const signer = createSigner(config.signingKey);
   const app = createApp({
     auth: createAuth(authDeps),
@@ -30,8 +34,6 @@ export function createService(
     signer,
     webUrl: config.webUrl,
     mailer: config.mailer,
-    pusher: config.pusher,
-    background,
     reviewAccount: config.reviewAccount,
   });
   return { app, pool, authDeps, signer };

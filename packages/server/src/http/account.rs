@@ -1,6 +1,5 @@
 //! Models, their providers, and the accounts for them.
 
-use anyhow::Context;
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -16,7 +15,7 @@ use crate::account::{Integration, in_order};
 use crate::config::{Entry, Patch};
 use crate::error::{Error, Result};
 use crate::model::Catalog;
-use crate::model::custom::{Custom, is_custom};
+use crate::model::custom::Custom;
 use crate::project::Location;
 use crate::websearch;
 
@@ -46,11 +45,6 @@ pub async fn provider(State(app): super::State, Here(location): Here, Item(id): 
     Ok(at(&location, serde_json::to_value(&found.provider)?))
 }
 
-/// Whether the user's Thinkite account has it, rather than the settings of this computer.
-fn is_shared(app: &App, id: &str) -> bool {
-    is_custom(id) && app.sharing.is_in()
-}
-
 /// Adds a provider by its address, or changes one that was added this way.
 pub async fn save_provider(
     State(app): super::State,
@@ -65,11 +59,6 @@ pub async fn save_provider(
     });
     let new = custom.key.as_deref().map(str::trim).filter(|key| !key.is_empty());
     let settings = custom.settings(&models.client, new.or(stored)).await?;
-    if is_shared(&app, &id) {
-        let saved = Custom::read(&settings).context("the new settings do not fit")?;
-        models.accounts.share_endpoint(&id, &saved, new).await?;
-        return Ok(StatusCode::NO_CONTENT);
-    }
     app.config.update(&Patch::provider(&id, Some(settings)))?;
     if let Some(key) = new {
         models.accounts.create(&id, custom.name.trim(), None, Secret::Key { key: key.to_owned() }).await?;
@@ -78,26 +67,17 @@ pub async fn save_provider(
 }
 
 /// What was saved for a provider, except its key.
-pub async fn saved_provider(State(app): super::State, Here(location): Here, Item(id): Item) -> Result<Json<Value>> {
-    if is_shared(&app, &id) {
-        let mut shown = json!(app.sharing.endpoints().get(&id).ok_or(Error::ProviderNotFound(id))?);
-        shown["isShared"] = true.into();
-        return Ok(Json(shown));
-    }
+pub async fn saved_provider(State(app): super::State, Here(location): Here, Item(id): Item) -> Result<Json<Custom>> {
     let entries = app.config.entries(&location.directory).await?;
     let mut saved = entries.iter().rev().filter_map(|entry| match entry {
         Entry::Document { info, .. } => Custom::read(info.providers.as_ref()?.get(&id)?),
         Entry::Directory { .. } => None,
     });
-    saved.next().map(|saved| Json(json!(saved))).ok_or(Error::ProviderNotFound(id))
+    saved.next().map(Json).ok_or(Error::ProviderNotFound(id))
 }
 
 pub async fn remove_provider(State(app): super::State, Item(id): Item) -> Result<StatusCode> {
     let accounts = &app.engine.models.accounts;
-    if is_shared(&app, &id) {
-        accounts.remove_shared_endpoint(&id).await?;
-        return Ok(StatusCode::NO_CONTENT);
-    }
     app.config.update(&Patch::provider(&id, None))?;
     if let Some(account) = accounts.all().iter().find(|account| account.integration == id) {
         accounts.remove(account.id.clone()).await?;

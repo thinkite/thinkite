@@ -10,10 +10,6 @@ on:
       - "packages/server/**"
       - "packages/desktop/server/thinkite/**"
       - "packages/account/**"
-      - "packages/desktop/server/account*"
-      - "packages/app/src/lib/account*"
-      - "packages/app/src/lib/sharing.ts"
-      - "packages/app/src/lib/phone.e2e.test.ts"
       - ".github/workflows/server.yml"
   pull_request:
     paths: *paths
@@ -47,12 +43,12 @@ jobs:
       - name: Check
         working-directory: packages/server
         run: |
-          cargo fmt --all --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
 
       - name: Tests
         working-directory: packages/server
-        run: cargo test --workspace --locked
+        run: cargo test --locked
 
   # The server as a program: the same answers as before (recorded in
   # conformance/golden), and sign-in, the list of computers and devices with
@@ -90,9 +86,7 @@ jobs:
 
       - name: Build the server
         working-directory: packages/server
-        run: |
-          cargo build --locked
-          cargo build --locked -p circle-phone --example lines
+        run: cargo build --locked
 
       - name: Compare with the recordings
         working-directory: packages/server
@@ -101,7 +95,6 @@ jobs:
       - name: Account tests
         env:
           THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/debug/thinkite
-          CIRCLE_LINES: ${{ github.workspace }}/packages/server/target/debug/examples/lines
         run: |
           bunx vp run -F '@thinkite/protocol' build
           bun run --cwd packages/account test:db

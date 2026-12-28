@@ -45,10 +45,9 @@ a copy of this repository.
 | `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for each user, the newest: a newer program replaces an older server and goes on with its work, and an older program uses a newer server |
 | `thinkite stop` | stops it, however it was started |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
-| `thinkite login` | puts this computer into your Thinkite account: it uses the API keys there, and your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with your email address and allow it. If you have other devices, it then shows a code to enter on one of them. On Linux with systemd, the server also starts together with the computer |
+| `thinkite login` | puts this computer into your Thinkite account, so that your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with your email address and allow it. On Linux with systemd, the server also starts together with the computer |
 | `thinkite logout` | takes it out again. The app on this computer uses the same sign-in, so it is signed out too |
-| `thinkite devices` | shows which devices share the API keys of your account, and a code if this computer does not yet |
-| `thinkite approve <code>` | lets a new device in, with the code that it shows |
+| `thinkite devices` | shows the devices that are signed in to your account |
 | `thinkite status` | tells whether the server runs, which account this computer is in, and whether your devices can reach it |
 | `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. |
 | `thinkite mcp auth [name]` | signs in to one of them with the browser, and `thinkite mcp logout <name>` forgets it |

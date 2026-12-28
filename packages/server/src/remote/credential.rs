@@ -23,8 +23,6 @@ pub enum Refusal {
     WrongOwner,
     NotYetValid,
     Expired,
-    /// The user has not let this device in (`sharing/`).
-    NotLetIn,
 }
 
 impl Refusal {
@@ -38,7 +36,6 @@ impl Refusal {
             Self::WrongOwner => "wrong_owner",
             Self::NotYetValid => "not_yet_valid",
             Self::Expired => "expired",
-            Self::NotLetIn => "not_let_in",
         }
     }
 }

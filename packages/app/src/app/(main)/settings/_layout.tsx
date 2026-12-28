@@ -1,6 +1,9 @@
 import { Stack } from "expo-router";
 import { useColorScheme } from "react-native";
 
+/** Below a page that is opened from outside of Settings. */
+export const unstable_settings = { anchor: "index" };
+
 /**
  * Nested Stack inside the root-level pageSheet modal. The root layout
  * registers `name="settings"` with `presentation: "pageSheet"`; this Stack

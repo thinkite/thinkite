@@ -9,6 +9,7 @@ import {
 } from "@thinkite/protocol";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 import { MAX_COMPUTERS_PER_ACCOUNT } from "./app.ts";
+import { requestMessage } from "./device-key.ts";
 import { CODES_PER_HOUR } from "./mailed-code.ts";
 import { CREDENTIAL_TTL_SECONDS } from "./signing.ts";
 import {
@@ -25,6 +26,19 @@ function makeComputer() {
   const key = (publicKey.export({ format: "jwk" }) as { x: string }).x;
   return {
     publicKey: key,
+    /** What it signs a request with, once it is in an account. */
+    signs(method: string, path: string, body = "", nowMs = Date.now()) {
+      const issuedAt = Math.floor(nowMs / 1000);
+      const message = requestMessage({
+        method,
+        path,
+        body,
+        publicKey: key,
+        issuedAt,
+      });
+      const signature = sign(null, Buffer.from(message), privateKey);
+      return `Thinkite ${key}.${issuedAt}.${signature.toString("base64url")}`;
+    },
     registration(userId: string, name = "Studio Mac", nowMs = Date.now()) {
       const issuedAt = Math.floor(nowMs / 1000);
       const message = computerRegistrationMessage({
@@ -299,13 +313,13 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
       expect(await listed(a.token)).toHaveLength(1);
     });
 
-    it("lets the same computer be listed by two accounts", async () => {
+    it("takes a computer out of its account when it gets into another", async () => {
       const a = await service.signIn("first-owner@example.com");
       const b = await service.signIn("second-owner@example.com");
       const mac = makeComputer();
-      expect((await register(a.token, a.userId, mac)).status).toBe(200);
+      await register(a.token, a.userId, mac);
       expect((await register(b.token, b.userId, mac)).status).toBe(200);
-      expect(await listed(a.token)).toHaveLength(1);
+      expect(await listed(a.token)).toEqual([]);
       expect(await listed(b.token)).toHaveLength(1);
     });
 
@@ -512,6 +526,103 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         (await service.request("/v1/devices", { token: other.token })).status,
       ).toBe(401);
       expect(await devices(mine.token)).toHaveLength(1);
+    });
+
+    it("lets a computer speak for itself while it is in the account", async () => {
+      const { token, userId } = await service.signIn("speaks@example.com");
+      const [mac, box] = [makeComputer(), makeComputer()];
+      const ask = (
+        computer: typeof mac,
+        method: string,
+        path: string,
+        authorization = computer.signs(method, path),
+      ) =>
+        service.app.request(`http://localhost:8787${path}`, {
+          method,
+          headers: { authorization },
+        });
+      expect((await ask(mac, "GET", "/v1/devices")).status).toBe(401);
+      await register(token, userId, mac, "Mac");
+      await register(token, userId, box, "Box");
+
+      const res = await ask(mac, "GET", "/v1/devices");
+      expect(await res.json()).toMatchObject({
+        devices: [
+          { id: box.publicKey, name: "Box", current: false },
+          { id: mac.publicKey, name: "Mac", current: true },
+          { current: false },
+        ],
+      });
+      // It gets no way into the others.
+      expect((await ask(mac, "POST", "/v1/credentials")).status).toBe(401);
+      const wrong = [
+        box.signs("GET", "/v1/devices").replace(box.publicKey, mac.publicKey),
+        mac.signs("DELETE", "/v1/devices"),
+        mac.signs("GET", "/v1/devices", "", Date.now() - 600_000),
+        "Thinkite nonsense",
+      ];
+      for (const one of wrong)
+        expect((await ask(mac, "GET", "/v1/devices", one)).status).toBe(401);
+
+      const path = `/v1/devices/${box.publicKey}`;
+      expect((await ask(mac, "DELETE", path)).status).toBe(204);
+      expect((await ask(box, "GET", "/v1/devices")).status).toBe(401);
+      expect(await listed(token)).toHaveLength(1);
+    });
+  });
+
+  describe("a new sign-in", () => {
+    const phone = "Thinkite/1.0.0 (iOS; Ann%E2%80%99s%20iPhone)";
+    const setAddress = (token: string, address: string) =>
+      service.request("/v1/push", {
+        method: "PUT",
+        token,
+        body: { app: "dev.thinkite.ios", token: address },
+      });
+    const heard = (email: string) =>
+      service.told.filter((mail) => mail.email === email);
+
+    it("is told to the devices that were there, and by email", async () => {
+      const { pushed, gone } = service;
+      const address = (digit: number) => String(digit).repeat(64);
+      const first = await service.signIn("notice@example.com");
+      expect((await setAddress(first.token, "nonsense")).status).toBe(400);
+      expect((await setAddress(first.token, address(0))).status).toBe(204);
+      // An app that gets another address has only that.
+      await setAddress(first.token, address(1));
+
+      const second = await service.signIn("notice@example.com", phone);
+      await expect.poll(() => heard("notice@example.com")).toHaveLength(1);
+      expect(heard("notice@example.com")[0]!.text).toContain("Ann’s iPhone");
+      await expect.poll(() => pushed.length).toBe(1);
+      expect(pushed[0]).toMatchObject({
+        to: { app: "dev.thinkite.ios", token: address(1) },
+        push: { data: { kind: "sign-in" } },
+      });
+
+      // One that is signed out hears nothing more, nor one without the app.
+      await setAddress(second.token, address(2));
+      await service.request("/api/auth/sign-out", {
+        method: "POST",
+        token: first.token,
+      });
+      gone.add(address(2));
+      await service.signIn("notice@example.com");
+      await expect.poll(() => pushed.length).toBe(2);
+      expect(pushed[1]!.to.token).toBe(address(2));
+      await expect
+        .poll(async () => {
+          const query = "select 1 from push_address where token = $1";
+          return (await service.pool.query(query, [address(2)])).rowCount;
+        })
+        .toBe(0);
+    });
+
+    it("is no news if it is the first", async () => {
+      const other = await service.signIn("quiet-start@example.com");
+      await service.signIn("quiet-start@example.com");
+      await expect.poll(() => heard("quiet-start@example.com")).toHaveLength(1);
+      expect(heard(other.email)).toHaveLength(1);
     });
   });
 

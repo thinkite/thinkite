@@ -3,7 +3,6 @@ import {
   type AccountApiError,
   type Computer,
   type ComputerList,
-  computerRegistrationMessage,
   type ConnectCredentialClaims,
   type Device,
   type DeviceList,
@@ -12,28 +11,17 @@ import {
   thinkiteUserAgent,
 } from "@thinkite/protocol";
 import { base64UrlToBytes } from "./base64";
-import {
-  type Asking,
-  type Circle,
-  createSharing,
-  type DeviceKey,
-  SharingError,
-} from "./sharing";
 
 // The Thinkite account on this phone: who is signed in, the computers they
 // can reach, which of them the app is on, and the credentials that let it
 // in. This file knows neither React nor Expo; `account-instance.ts` makes
 // the app's one account out of it.
 //
-// A computer puts itself on the account's list while it is signed in, so
-// the list is the service's to say. The phone
+// A computer is in the account's list exactly while it is signed in to that
+// account, so the list is the service's to say. The phone
 // keeps the last one it read, to open straight into the last used computer
 // without waiting for the network. The list never says whether a computer
 // can be reached right now: only connecting to it does.
-//
-// The user is only signed in once another device of theirs has let this one
-// in, or if there is none (see sharing.ts). Until then there is a session,
-// but `user` is null.
 
 /** What can go wrong, in the terms the screens put it. */
 export type AccountErrorCode =
@@ -45,13 +33,6 @@ export type AccountErrorCode =
   | "too_many_mails"
   /** The computer is no longer in the account's list. */
   | "unknown_computer"
-  /** The device that was let in shows another code. */
-  | "wrong_code"
-  | "not_asking"
-  /** Another device changed the same at that moment. */
-  | "outdated"
-  /** The phone's clock is wrong. */
-  | "clock"
   /** The session ended: signed out from another device, or expired. */
   | "signed_out"
   /** The service did not answer, or answered with a fault of its own. */
@@ -65,11 +46,6 @@ const MESSAGES: Record<AccountErrorCode, string> = {
   rate_limited: "Too many tries. Wait a minute, then try again.",
   too_many_mails: "Too many codes. Try again in an hour.",
   unknown_computer: "This computer is no longer in your account.",
-  wrong_code: "That code isn't right. Enter the one that the device shows now.",
-  not_asking:
-    "This device isn't waiting any more. Get a new code on it, and enter that one.",
-  outdated: "Another device changed something at the same time. Try again.",
-  clock: "This phone's clock seems to be wrong. Set it, then try again.",
   signed_out: "You've been signed out. Sign in again.",
   unreachable: "Couldn't reach Thinkite. Check your connection and try again.",
 };
@@ -93,11 +69,6 @@ export interface AccountState {
   /** The stored sign-in has been read; nothing else counts before. */
   ready: boolean;
   user: { id: string; email: string } | null;
-  /** Another device has to let this phone in. The code is null once it is
-   *  void. */
-  joining: { email: string; code: string | null } | null;
-  /** Devices that want to be let in. */
-  waiting: readonly Asking[];
   /** The list as last read; null until this account's first read. */
   computers: readonly Computer[] | null;
   /** The computer the app is on; always one of `computers`. */
@@ -121,8 +92,6 @@ export interface AccountOptions {
   /** What the account's device list calls this phone. */
   deviceName: string;
   platform: "iOS" | "Android";
-  device: () => Promise<DeviceKey>;
-  circle: Circle;
   fetch?: typeof fetch;
   now?: () => number;
 }
@@ -134,16 +103,6 @@ export interface HeldCredential {
    *  the service names: the phone's clock may disagree with the service's. */
   receivedAt: number;
   lifetimeMs: number;
-}
-
-/** Where the account is signed in. */
-export interface AccountDevice extends Omit<Device, "createdAt"> {
-  /** Null for apps that are too old to share keys. */
-  publicKey: string | null;
-  /** Null for one that has the key, but is signed out. */
-  createdAt: string | null;
-  /** Whether it was let in. */
-  isIn: boolean;
 }
 
 interface Session {
@@ -161,8 +120,6 @@ const CREDENTIAL_REUSE_MS = 2 * 60_000;
 
 const SIGNED_OUT = {
   user: null,
-  joining: null,
-  waiting: [],
   computers: null,
   selected: null,
 } satisfies Partial<AccountState>;
@@ -187,8 +144,6 @@ export function createAccount(options: AccountOptions) {
   /** Counts changes to the list made here, so that a read that was under
    *  way meanwhile does not undo them. */
   let listVersion = 0;
-  /** Counts the times this phone asked to be let in. Only the last counts. */
-  let question = 0;
   const credentials = new Map<string, HeldCredential>();
 
   // ---- the phone's storage
@@ -207,17 +162,14 @@ export function createAccount(options: AccountOptions) {
   };
 
   /** Forget the sign-in on this phone. */
-  const forget = async (notice: AccountNotice | null, isDeleted = false) => {
-    const account = session?.userId;
+  const forget = async (notice: AccountNotice | null) => {
     session = null;
-    question += 1;
     listVersion += 1;
     credentials.clear();
     patch({ ...SIGNED_OUT, notice });
     await Promise.all([
       storage.delete(SESSION_KEY),
       storage.delete(COMPUTERS_KEY),
-      account && sharing.end(account, isDeleted),
     ]);
   };
 
@@ -225,17 +177,8 @@ export function createAccount(options: AccountOptions) {
 
   const call = async (
     path: string,
-    init: {
-      method?: string;
-      body?: unknown;
-      /** The body as it is sent, if it was signed. */
-      text?: string;
-      token?: string;
-      headers?: Record<string, string>;
-    } = {},
+    init: { method?: string; body?: unknown; token?: string } = {},
   ): Promise<Response> => {
-    const text =
-      init.body === undefined ? init.text : JSON.stringify(init.body);
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
     let res: Response;
@@ -252,13 +195,14 @@ export function createAccount(options: AccountOptions) {
             platform: options.platform,
             deviceName: options.deviceName,
           }),
-          ...(text ? { "content-type": "application/json" } : {}),
+          ...(init.body === undefined
+            ? {}
+            : { "content-type": "application/json" }),
           ...(init.token === undefined
             ? {}
             : { authorization: `Bearer ${init.token}` }),
-          ...init.headers,
         },
-        ...(text ? { body: text } : {}),
+        ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
         signal: abort.signal,
       });
     } catch {
@@ -297,51 +241,13 @@ export function createAccount(options: AccountOptions) {
       const { error } = (await res
         .json()
         .catch(() => ({}))) as Partial<AccountApiError>;
-      if (error === "unknown_computer") throw new AccountError(error);
-      if (error && error in CODE_PROBLEMS)
-        throw new AccountError(CODE_PROBLEMS[error]!);
+      const known = KNOWN[error ?? ""];
+      if (known) throw new AccountError(known);
       console.warn(`[account] ${path}: ${res.status} ${error ?? ""}`);
       throw new AccountError("unreachable");
     }
     return res;
   };
-
-  /** Whether the service said that this phone is in no account any more. */
-  const isSignedOut = async (res: Response) =>
-    res.status === 401 &&
-    (
-      (await res
-        .clone()
-        .json()
-        .catch(() => ({}))) as Partial<AccountApiError>
-    ).error === "unauthenticated";
-
-  const sharing = createSharing({
-    storage,
-    circle: options.circle,
-    device: options.device,
-    name: options.deviceName,
-    now,
-    async send(path, init) {
-      const res = await call(path, init);
-      if (res.ok || res.status === 404 || res.status === 409) return res;
-      if (await isSignedOut(res)) {
-        await forget({ type: "signed_out" });
-        throw new AccountError("signed_out");
-      }
-      const { error } = (await res.json().catch(() => ({}))) as {
-        error?: string;
-      };
-      if (error && error in CODE_PROBLEMS)
-        throw new AccountError(CODE_PROBLEMS[error]!);
-      if (res.status === 401) throw new AccountError("clock");
-      console.warn(`[account] ${path}: ${res.status} ${error ?? ""}`);
-      throw new AccountError("unreachable");
-    },
-  });
-  /** What went wrong, in our terms. */
-  const told = (err: unknown) =>
-    err instanceof SharingError ? new AccountError(err.code) : err;
 
   const verifyCode = async (email: string, code: string): Promise<Session> => {
     const res = await call("/api/auth/sign-in/email-otp", {
@@ -391,99 +297,6 @@ export function createAccount(options: AccountOptions) {
     if (version === listVersion) await applyList(computers);
   };
 
-  // ---- being let in
-
-  /** The user is signed in for good. */
-  const arrive = async (current: Session) => {
-    // If it cannot be read now, the computers screen keeps trying.
-    const computers = await readList().catch(() => null);
-    if (session !== current) return; // signed out while reading it
-    question += 1;
-    patch({
-      user: { id: current.userId, email: current.email },
-      joining: null,
-      notice: null,
-    });
-    if (computers !== null) await applyList(computers);
-  };
-
-  /** Shows a code until another device has let this phone in. */
-  const join = async (current: Session) => {
-    const mine = ++question;
-    const isOpen = () => session === current && question === mine;
-    const show = (code: string | null) =>
-      patch({ joining: { email: current.email, code } });
-    let isIn = false;
-    try {
-      isIn = await sharing.join(current.userId, show, isOpen);
-    } catch (err) {
-      console.warn("[account] not let in:", err);
-    }
-    if (!isOpen()) return;
-    if (isIn) await arrive(current);
-    else show(null);
-  };
-
-  /** Whether this phone was let in. If not, the user is not signed in yet. */
-  const look = async (current: Session): Promise<boolean> => {
-    const { isIn, waiting } = await sharing.sync(current.userId);
-    if (session !== current) return false;
-    if (isIn) {
-      patch({ waiting });
-      return true;
-    }
-    if (state.get().joining === null) {
-      listVersion += 1;
-      credentials.clear();
-      patch({ ...SIGNED_OUT, joining: { email: current.email, code: null } });
-    }
-    return false;
-  };
-
-  /** Puts this phone among the devices of the account. */
-  const introduce = async ({ token, userId }: Session) => {
-    const { publicKey, ...body } = await sharing.introduction((proof) =>
-      computerRegistrationMessage({ userId, ...proof }),
-    );
-    const res = await call(`/v1/devices/${publicKey}`, {
-      method: "PUT",
-      body,
-      token,
-    });
-    if (!res.ok) {
-      const { error } = (await res.json().catch(() => ({}))) as {
-        error?: string;
-      };
-      throw new AccountError(
-        error === "invalid_proof" ? "clock" : "unreachable",
-      );
-    }
-    await sharing.begin(userId);
-  };
-
-  /** Work that only counts as long as somebody is signed in. */
-  const inAccount = async <T>(work: (current: Session) => Promise<T>) => {
-    if (session === null) throw new AccountError("signed_out");
-    try {
-      return await work(session);
-    } catch (err) {
-      throw told(err);
-    }
-  };
-
-  /** The user took a device out, so it is no news that it is gone. */
-  const drop = async (publicKey: string) => {
-    listVersion += 1;
-    credentials.delete(publicKey);
-    const { computers, selected, waiting } = state.get();
-    patch({
-      computers: (computers ?? []).filter((c) => c.publicKey !== publicKey),
-      selected: selected?.publicKey === publicKey ? null : selected,
-      waiting: waiting.filter((one) => one.publicKey !== publicKey),
-    });
-    await saveComputers();
-  };
-
   return {
     state: state as Pick<Atom<AccountState>, "get" | "subscribe">,
 
@@ -510,12 +323,6 @@ export function createAccount(options: AccountOptions) {
         patch({ ready: true });
         return;
       }
-      const { userId, email } = session;
-      const isIn = await sharing.isIn(userId);
-      if (isIn === false) {
-        patch({ ready: true, joining: { email, code: null } });
-        return;
-      }
       const cached = parse<{
         computers: Computer[] | null;
         selected: string | null;
@@ -523,26 +330,11 @@ export function createAccount(options: AccountOptions) {
       const computers = cached?.computers ?? null;
       patch({
         ready: true,
-        user: { id: userId, email },
+        user: { id: session.userId, email: session.email },
         computers,
         selected:
           computers?.find((c) => c.publicKey === cached?.selected) ?? null,
       });
-    },
-
-    /** Hear what changed while the app was away: whether this phone was let
-     *  in, who else wants to be, and which computers there are. */
-    async resume(): Promise<void> {
-      const current = session;
-      if (current === null) return;
-      // Somebody who signed in with an older app has yet to be let in.
-      if ((await sharing.isIn(current.userId)) === undefined)
-        await introduce(current);
-      if (!(await look(current))) {
-        if (session === current && !state.get().joining?.code)
-          void join(current);
-      } else if (state.get().user === null) await arrive(current);
-      else await refresh();
     },
 
     /** Email a sign-in code. */
@@ -556,110 +348,21 @@ export function createAccount(options: AccountOptions) {
 
     async signIn(email: string, code: string): Promise<void> {
       const next = await verifyCode(email, code);
-      try {
-        await introduce(next);
-      } catch (err) {
-        await endSession(next.token);
-        throw err;
-      }
       await storage.set(SESSION_KEY, JSON.stringify(next));
       session = next;
       listVersion += 1;
       credentials.clear();
-      patch({ notice: null });
-      // The user can go on without an answer: the next step has a button to
-      // ask again.
-      const isIn = await look(next).catch(() => false);
-      if (session !== next) return;
-      if (isIn) return arrive(next);
-      patch({ joining: { email: next.email, code: null } });
-      void join(next);
-    },
-
-    /** Another code for the other devices, once the last one is void. */
-    async newJoinCode(): Promise<void> {
-      await inAccount(async (current) => {
-        if (await look(current)) await arrive(current);
-        else void join(current);
+      // With the list in hand the app opens on the computer at once. If it
+      // cannot be read now, the computers screen keeps trying.
+      const computers = await readList().catch(() => null);
+      if (session !== next) return; // signed out while reading it
+      patch({
+        ...SIGNED_OUT,
+        user: { id: next.userId, email: next.email },
+        notice: null,
       });
+      if (computers !== null) await applyList(computers);
     },
-
-    /** Email the code that `startOver` needs. */
-    sendStartOverCode: (): Promise<void> =>
-      inAccount(() => sharing.mailStartOver()),
-
-    /** For somebody who has no device left that could let this one in. Signs
-     *  all others out. */
-    startOver: (code: string): Promise<void> =>
-      inAccount(async (current) => {
-        await sharing.startOver(current.userId, code);
-        await arrive(current);
-      }),
-
-    /** Hear from now on when a device wants to be let in. */
-    setPushAddress: (token: string): Promise<void> =>
-      inAccount(({ userId }) =>
-        sharing.setPushAddress(userId, { app: options.appId, token }),
-      ),
-
-    /** Look whether a device wants to be let in. */
-    checkWaiting: (): Promise<void> =>
-      inAccount(async (current) => void (await look(current))),
-
-    /** Let in a device that shows this code. */
-    letIn: (publicKey: string, code: string): Promise<void> =>
-      inAccount(async (current) => {
-        try {
-          await sharing.approve(current.userId, publicKey, code);
-        } finally {
-          await look(current).catch(() => undefined);
-        }
-      }),
-
-    /** Where the account is signed in. */
-    devices: (): Promise<AccountDevice[]> =>
-      inAccount(async ({ userId }) => {
-        const res = await callSignedIn("/v1/devices");
-        const { devices } = (await res.json()) as {
-          devices: Array<
-            DeviceList["devices"][number] & { publicKey: string | null }
-          >;
-        };
-        const members = await sharing.members(userId);
-        const isIn = (key: string | null) =>
-          members.some((member) => member.publicKey === key);
-        const isListed = (key: string) =>
-          devices.some((device) => device.publicKey === key);
-        return [
-          ...devices.map((one) => ({ ...one, isIn: isIn(one.publicKey) })),
-          // It keeps its place for when it comes back.
-          ...members
-            .filter((member) => !isListed(member.publicKey))
-            .map(({ publicKey, name }) => ({
-              id: publicKey,
-              publicKey,
-              name,
-              platform: null,
-              createdAt: null,
-              current: false,
-              isIn: true,
-            })),
-        ];
-      }),
-
-    /** Sign a device out. */
-    removeDevice: ({
-      id,
-      publicKey,
-    }: Pick<AccountDevice, "id" | "publicKey">): Promise<void> =>
-      inAccount(async ({ userId }) => {
-        if (publicKey === null) {
-          await callSignedIn(`/v1/devices/${id}`, { method: "DELETE" });
-          return;
-        }
-        await sharing.remove(userId, publicKey);
-        await drop(publicKey);
-      }),
 
     async signOut(): Promise<void> {
       const ended = session;
@@ -681,9 +384,22 @@ export function createAccount(options: AccountOptions) {
      */
     async deleteAccount(code: string): Promise<void> {
       const old = session;
-      if (old === null) throw new AccountError("signed_out");
       await callSignedIn("/v1/account", { method: "DELETE", body: { code } });
-      if (session === old) await forget(null, true);
+      if (session === old) await forget(null);
+    },
+
+    /** Hear from now on when somebody signs in to the account. */
+    async setPushAddress(token: string): Promise<void> {
+      await callSignedIn("/v1/push", {
+        method: "PUT",
+        body: { app: options.appId, token },
+      });
+    },
+
+    /** Where the account is signed in. The id of a computer is its key. */
+    async devices(): Promise<Device[]> {
+      const res = await callSignedIn("/v1/devices");
+      return ((await res.json()) as DeviceList).devices;
     },
 
     /** Read the list again. */
@@ -706,12 +422,17 @@ export function createAccount(options: AccountOptions) {
       await saveComputers();
     },
 
-    /** Take a computer off the list that is too old to be let in: that
-     *  switches its remote control off. Others are signed out with
-     *  `removeDevice`. */
-    async remove(publicKey: string): Promise<void> {
-      await callSignedIn(`/v1/computers/${publicKey}`, { method: "DELETE" });
-      await drop(publicKey);
+    /** Sign a device out of the account. */
+    async remove(id: string): Promise<void> {
+      await callSignedIn(`/v1/devices/${id}`, { method: "DELETE" });
+      listVersion += 1;
+      credentials.delete(id);
+      const { computers, selected } = state.get();
+      patch({
+        computers: (computers ?? []).filter((c) => c.publicKey !== id),
+        selected: selected?.publicKey === id ? null : selected,
+      });
+      await saveComputers();
     },
 
     /**
@@ -779,8 +500,9 @@ function lifetimeOf(credential: string): number {
   return (exp - iat) * 1000;
 }
 
-/** What can be wrong with a code to delete the account. */
-const CODE_PROBLEMS: Record<string, AccountErrorCode> = {
+/** The service's own refusals that the user can do something about. */
+const KNOWN: Record<string, AccountErrorCode> = {
+  unknown_computer: "unknown_computer",
   wrong_code: "invalid_code",
   code_expired: "code_expired",
   too_many_attempts: "too_many_attempts",

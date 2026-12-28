@@ -83,14 +83,26 @@ export function resetRuntime(): void {
   chatStore.reset();
 }
 
-// Which providers and models the computer has (use-server-models.ts) may
+// Which providers and models the computer has (use-server-models.ts, use-integrations.ts) may
 // change there at any time, also while the phone was away.
 const CATALOG_EVENTS = new Set([
   "server.connected",
+  "integration.updated",
   "provider.updated",
   "model.updated",
 ]);
-const CATALOG_KEYS = ["serverModels", "serverProviders", "serverDefaultModel"];
+const CATALOG_KEYS = [
+  "serverIntegrations",
+  "serverCustomProvider",
+  "serverModels",
+  "serverProviders",
+  "serverDefaultModel",
+];
+
+export function rereadCatalog(): void {
+  for (const key of CATALOG_KEYS)
+    void queryClient.invalidateQueries({ queryKey: [key] });
+}
 
 /**
  * Headless gate mounted inside `ComputerClientProvider`. It owns the
@@ -107,9 +119,7 @@ export function RuntimeGate(): null {
     void subscribeEvents(
       getClient(),
       (event) => {
-        if (!CATALOG_EVENTS.has(event.type)) return;
-        for (const key of CATALOG_KEYS)
-          void queryClient.invalidateQueries({ queryKey: [key] });
+        if (CATALOG_EVENTS.has(event.type)) rereadCatalog();
       },
       { signal: following.signal, onError: () => {} },
     );

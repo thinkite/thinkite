@@ -48,7 +48,7 @@ const EXTENSION_EVENTS = new Set([
 // The agent showed the user a server, one ended, or another server of ours
 // took over, which knows none.
 const SERVER_EVENTS = new Set(["server.updated", "server.connected"]);
-// `thinkite login` ran in a terminal, or another device let this Mac in.
+// `thinkite login` ran in a terminal, or another device signed this Mac out.
 const ACCOUNT_EVENTS = new Set(["account.updated", "server.connected"]);
 // A second subscriber on the client's one shared event stream.
 const catalogBus = new AbortController();

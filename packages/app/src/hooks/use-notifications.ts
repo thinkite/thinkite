@@ -1,21 +1,21 @@
 import * as Notifications from "expo-notifications";
+import { router, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { account, useAccount } from "@/lib/account-instance";
 import { queryClient } from "@/lib/query-client";
 
-// What arrives while the app is open is shown by the app itself.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowBanner: false,
-    shouldShowList: false,
-    shouldPlaySound: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
 
-/** Apple gives an address also to an app that may not show anything: then
- *  notifications only arrive while it is open. */
+/** Apple gives an address also to an app that may not show anything, so a
+ *  "no" can be taken back later in the phone's settings. */
 async function register(): Promise<void> {
   await Notifications.requestPermissionsAsync();
   const { data } = await Notifications.getDevicePushTokenAsync();
@@ -23,12 +23,16 @@ async function register(): Promise<void> {
 }
 
 /**
- * Mounted once, in the root layout: while the user is signed in, the account
- * service tells this phone when a device wants to be let in. Where a tap on
- * the notification leads is in use-asking.ts.
+ * Mounted once, inside the routes: while the user is signed in, the account
+ * service tells this phone when somebody signs in to the account. A tap on
+ * that leads to the list of devices.
  */
 export function useNotifications(): void {
   const userId = useAccount((s) => s.user?.id);
+  const isOpen = useSegments().some((part) => part === "settings");
+  const tapped =
+    Notifications.useLastNotificationResponse()?.notification.request.content
+      .data?.kind;
   useEffect(() => {
     // Android needs Google's service for it.
     if (userId === undefined || Platform.OS !== "ios") return;
@@ -37,10 +41,10 @@ export function useNotifications(): void {
     );
   }, [userId]);
   useEffect(() => {
-    const sub = Notifications.addNotificationReceivedListener(() => {
-      account.checkWaiting().catch(() => undefined);
-      void queryClient.invalidateQueries({ queryKey: ["account", "devices"] });
-    });
-    return () => sub.remove();
-  }, []);
+    // An app that was closed first has to find out who is signed in.
+    if (userId === undefined || tapped !== "sign-in") return;
+    Notifications.clearLastNotificationResponse();
+    void queryClient.invalidateQueries({ queryKey: ["account", "devices"] });
+    if (!isOpen) router.push("/settings");
+  }, [userId, tapped, isOpen]);
 }

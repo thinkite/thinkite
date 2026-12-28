@@ -20,9 +20,7 @@ const MESSAGES: Record<string, string> = {
   unauthenticated: "You were signed out. Load this page again.",
   TOO_MANY_MAILS: "Too many codes. Try again in an hour.",
   unknown_pairing:
-    "This page is too old. Remove the computer in Thinkite, under Settings, Account.",
-  too_late:
-    "This computer is in your account already. Remove it in Thinkite, under Settings, Account.",
+    "This link doesn't work any more. Run thinkite login on the computer again.",
 };
 
 class Failure extends Error {
@@ -94,18 +92,15 @@ export async function waitingComputer(code: string) {
     throw err;
   });
   if (!res) return null;
-  return (await res.json()) as { name: string; needsCode: boolean };
+  return (await res.json()) as { name: string };
 }
 
-/** Whether another device has to be told a code now. */
 export async function allow(code: string) {
-  const res = await ask("POST", `${pairing(code)}/allow`);
+  await ask("POST", `${pairing(code)}/allow`);
   await signOut();
-  return ((await res.json()) as { needsCode: boolean }).needsCode;
 }
 
-/** Also takes it back if it was allowed. */
 export async function refuse(code: string) {
   await ask("POST", `${pairing(code)}/refuse`);
-  if (token) await signOut();
+  await signOut();
 }

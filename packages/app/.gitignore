@@ -49,8 +49,5 @@ app-example
 /android
 assets/pierre/
 
-# Built by modules/circle/build.sh
-modules/circle/ios/CircleRust.xcframework/
-
 # EAS local build output (eas build --local)
 *.ipa

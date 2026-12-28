@@ -8,7 +8,6 @@ import {
   Section,
   Spacer,
   Text,
-  VStack,
 } from "@expo/ui/swift-ui";
 import {
   font,
@@ -20,17 +19,19 @@ import {
   truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { useQueryClient } from "@tanstack/react-query";
+import { connectedOf, nameOf } from "@thinkite/client";
+import type { Device } from "@thinkite/protocol";
 import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
 import { useDevices } from "@/hooks/use-devices";
+import { useIntegrations } from "@/hooks/use-integrations";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
-import { useServerModels, useServerProviders } from "@/hooks/use-server-models";
+import { useServerModels } from "@/hooks/use-server-models";
 import {
   useSetThemePreference,
   useThemePreference,
 } from "@/hooks/use-theme-preference";
-import type { AccountDevice } from "@/lib/account";
 import { useAccount } from "@/lib/account-instance";
 import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { computerIcon } from "@/lib/computer-icon";
@@ -65,22 +66,14 @@ export default function SettingsIndexScreen() {
   const offline = useOfflineComputers(
     computers.filter((c) => c.publicKey !== current?.publicKey),
   );
-  const waiting = useAccount((s) => s.waiting);
   const { data: devices = [] } = useDevices();
   const email = useAccount((s) => s.user?.email ?? "");
   const queryClient = useQueryClient();
   const version = Constants.expoConfig?.version ?? "—";
 
-  // Those above have a row already. An older Thinkite does not say which
-  // computer it is on, only its name.
+  // The computers have a row already.
   const others = devices.filter(
-    (device) =>
-      !waiting.some((one) => one.publicKey === device.publicKey) &&
-      !computers.some((one) =>
-        device.publicKey === null
-          ? device.platform === "macOS" && one.name === device.name
-          : one.publicKey === device.publicKey,
-      ),
+    ({ id }) => !computers.some((one) => one.publicKey === id),
   );
 
   // Wipe the persisted "last used cwd" so the next New-session lands on the
@@ -108,36 +101,8 @@ export default function SettingsIndexScreen() {
           <Section title="General">
             <AppearanceMenu />
           </Section>
-          <Models />
+          {current && <Models />}
           <Section title="Devices">
-            {waiting.map(({ publicKey, name }) => (
-              <Button
-                key={publicKey}
-                onPress={() =>
-                  router.push({
-                    pathname: "/let-in",
-                    params: { key: publicKey, name },
-                  })
-                }
-              >
-                <HStack alignment="center" spacing={8}>
-                  <VStack alignment="leading">
-                    <Text
-                      modifiers={[foregroundStyle("primary"), lineLimit(1)]}
-                    >
-                      {name}
-                    </Text>
-                    <Text
-                      modifiers={[font({ size: 13 }), foregroundStyle(GRAY)]}
-                    >
-                      Wants to join your account
-                    </Text>
-                  </VStack>
-                  <Spacer />
-                  <Text>Enter code</Text>
-                </HStack>
-              </Button>
-            ))}
             {computers.map((computer) => (
               <Button
                 key={computer.publicKey}
@@ -239,54 +204,57 @@ export default function SettingsIndexScreen() {
 
 const GRAY = "#8E8E93";
 
-/** The model providers of the computer that the app is on. They are changed
- *  there: this phone has no API keys. */
+/** The model providers of the computer that the app is on. */
 function Models() {
   const { connectionStatus } = useComputerClient();
-  const names = useServerProviders();
+  const { data } = useIntegrations();
   const models = useServerModels();
-  const providers = [...names]
-    .map(([id, name]) => ({
-      id,
-      name,
-      count: models.filter((m) => m.providerID === id).length,
-    }))
-    .filter(({ count }) => count > 0)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  if (data === undefined || connectionStatus !== "online")
+    return (
+      <Section title="Models">
+        <Text modifiers={[foregroundStyle(GRAY)]}>
+          Shown while your computer is online
+        </Text>
+      </Section>
+    );
+  const countOf = (id: string) => {
+    const count = models.filter((m) => m.providerID === id).length;
+    return count === 1 ? "1 model" : `${count} models`;
+  };
   return (
     <Section title="Models">
-      {providers.length === 0 && (
-        <Text modifiers={[foregroundStyle(GRAY)]}>
-          {connectionStatus === "online"
-            ? "No providers on this computer yet"
-            : "Shown while your computer is online"}
-        </Text>
-      )}
-      {providers.map(({ id, name, count }) => (
+      {connectedOf(data).map((provider) => (
         <Button
-          key={id}
+          key={provider.id}
           onPress={() =>
-            router.push({ pathname: "/settings/provider", params: { id } })
+            router.push({
+              pathname: "/settings/provider",
+              params: { id: provider.id },
+            })
           }
         >
           <HStack alignment="center" spacing={8}>
             <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
-              {name}
+              {nameOf(provider)}
             </Text>
             <Spacer />
             <Text modifiers={[foregroundStyle(GRAY)]}>
-              {count === 1 ? "1 model" : `${count} models`}
+              {countOf(provider.id)}
             </Text>
             <Image systemName="chevron.right" size={14} color={GRAY} />
           </HStack>
         </Button>
       ))}
+      <Button
+        label="Add provider"
+        onPress={() => router.push("/settings/connect")}
+      />
     </Section>
   );
 }
 
-/** A phone, or a computer that cannot be used from here now. */
-function DeviceRow({ device }: { device: AccountDevice }) {
+/** A phone, or a computer with an older Thinkite. */
+function DeviceRow({ device }: { device: Device }) {
   const { id, name, platform, current } = device;
   const row = (
     <HStack alignment="center" spacing={8}>
@@ -301,7 +269,7 @@ function DeviceRow({ device }: { device: AccountDevice }) {
         modifiers={[frame({ width: 26, height: 26 })]}
       />
       <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
-        {name ?? "Unknown device"}
+        {name ?? "Web browser"}
       </Text>
       <Spacer />
       {current ? (

@@ -6,7 +6,6 @@ import { createRequire } from "node:module"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { letIn } from "../../account/src/testing/box"
 import { Model } from "./lib/model"
 
 const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/thinkite`)
@@ -37,20 +36,8 @@ function credential(claims: object, key = service.privateKey) {
   return `${signed}.${sign(null, Buffer.from(signed), key).toString("base64url")}`
 }
 
-// What else the server asks of it. The computer is the first in each account, so it makes the box.
-const listed = new Set<string>(), boxes: Record<string, { epoch: number; version: number; box: string }> = {}
-let user = ""
-const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: async (request) => {
-  const { pathname } = new URL(request.url), [, , what, one] = pathname.split("/")
-  if (what === "circle" && one === "box") {
-    if (request.method === "PUT") { boxes[user] = await request.json() as any; return new Response(null, { status: 204 }) }
-    return Response.json({ epoch: 0, version: 0, box: null, letter: null, waiting: [], ...boxes[user], isListed: listed.has(host) })
-  }
-  if (what !== "computers") return new Response("null", { status: 404 })
-  if (request.method === "PUT") { listed.add(one!); return Response.json({ publicKey: one }) }
-  if (request.method === "DELETE") { listed.delete(one!); return new Response(null, { status: 204 }) }
-  return new Response("null", { status: 404 })
-} })
+// What else the server asks of it: who is in the account, and to forget this computer.
+const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => Response.json({ devices: [] }) })
 
 // The server.
 let url = "", host = "", port = 0, said = "", child: any
@@ -73,12 +60,7 @@ async function ask(method: string, where: string, body?: object) {
 }
 const remote = "/api/experimental/remote"
 /** The computer goes into the account. */
-const turnOn = async (userID: string) => { user = userID; await ask("PUT", "/api/experimental/circle", { userID, email: `${userID}@example.com` }); return ask("GET", remote) }
-/** The devices share the keys of the account from here on. */
-async function share(...keys: string[]) {
-  boxes[user] = letIn(fs.readFileSync(`${home}/data/thinkite/circle.json`, "utf8"), user, ...keys)
-  return ask("POST", "/api/experimental/circle/sync")
-}
+const turnOn = (userID: string) => ask("PUT", remote, { userID, email: `${userID}@example.com` })
 
 // A device.
 const open: any[] = []
@@ -125,11 +107,9 @@ try {
   const message = `thinkite-computer-pairing-v1\n${host}\n${proof.issuedAt}`, key = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: host }, format: "jwk" })
   check("signs for the account service", verify(null, Buffer.from(message), key, Buffer.from(proof.signature, "base64url")) && Math.abs(proof.issuedAt - now()) < 5, proof)
   const on = await turnOn("ada"); await door()
-  check("can be reached once it is in an account", on.listening && on.publicKey === host, on)
+  check("can be reached once it is in an account", on.listening && on.accountID === "ada" && on.publicKey === host, on)
 
   const phone = await device(), other = await device()
-  const unknown = await phone.talk(); check("a device that shares no keys stays out", (await unknown.hear("error")).reason === "not_let_in")
-  const { members } = await share(phone.key, other.key); check("until another one lets it in", members.length === 3, members)
   const main = await phone.talk()
   check("a device with a credential comes in", (await main.hear("server_info")).protocolVersion === "0.5.1")
   await main.send({ type: "ping", t: 7 }); const pong = await main.hear("pong")
@@ -225,6 +205,7 @@ try {
   check("the others stay", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
 
   // In and out.
+  await turnOn("ada"); check("signed in twice changes nothing", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
   await turnOn("bob"); await reason(web); await door()
   const mine = await phone.talk(); check("another account takes over", (await mine.hear("error")).reason === "wrong_owner")
   await turnOn("ada"); await door(); const back = await phone.talk(); await back.hear("server_info")
@@ -232,14 +213,14 @@ try {
   await serve(); await door()
   const again = await ask("GET", remote); check("still on with the next server", again.listening && again.publicKey === host, again)
   const last = await phone.talk(); check("and the device comes in", (await last.hear("server_info")) !== undefined)
-  await ask("DELETE", "/api/experimental/circle"); await reason(last.connection)
-  check("signed out means out", !(await ask("GET", remote)).listening)
+  const ended = await ask("DELETE", remote); await reason(last.connection)
+  check("signed out means out", !ended.accountID && !ended.listening && !ended.isLeaving && !JSON.parse(fs.readFileSync(file, "utf8")).owner, ended)
   child.kill(); await child.exited; await serve()
   check("and stays off", (await ask("GET", remote)).listening === false && !said.includes("other devices can connect"), said)
 } catch (error) {
   failed++; console.log("FAIL", error, said.slice(-1500))
 } finally {
-  child?.kill(); page.stop(true); model.stop(); await child?.exited
+  child?.kill(); page.stop(true); account.stop(true); model.stop(); await child?.exited
   fs.rmSync(home, { recursive: true, force: true })
 }
 console.log(failed ? `${failed} failed` : "all good")

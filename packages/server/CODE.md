@@ -38,9 +38,7 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in and asks the account once about a device that it does not know, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
-| `sharing/` | the account that this computer is in, and the API keys that all its devices share: `login.rs` signs in and out, `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
-| [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that. `circle/phone` is how the phone app calls it, with JSON in and out |
+| `remote/` | the account that this computer is in, and the user's other devices that come in over iroh: `account.rs` signs in and out, `service.rs` asks the account service, `credential.rs` checks what devices show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status` and `devices` |
 | `computer.rs` | what other devices call this computer, and what they draw it as |
 | `autostart.rs` | starts the server together with a Linux computer |
 | `changes.rs` | tells when git may say something new about a folder |
@@ -93,56 +91,15 @@ A device shows a credential that the account service signed: for this device, th
 The server checks it without asking the service, and closes every connection of the device when it runs out. Whoever is in can do all that
 the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
 
-The credential is not enough: the server also has to find the device in the list of those that share the keys of the account (below).
-So the account service alone cannot let anybody in. A computer that waits for another device to let it in has no such list, and does not
-listen.
+**Whoever is signed in to the account can control its computers.** Nothing else is asked, so the account is as safe as the user's inbox, and
+the account service has to be trusted: it could let itself in. It tells the other devices, and the user by email, of each new sign-in,
+and any of them can take a device out. A phone that was taken out gets no new credentials, so after ten minutes at the latest its
+connections close. A computer hears it when it asks, every half an hour.
+
+API keys belong to the computer that has them, and the account service never sees one. Another device can add, replace and remove
+providers here, but the server gives no stored key out.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
-
-## The same keys on all devices
-
-The devices of an account share one box with the API keys and the list of devices. The account service stores it, but cannot open it:
-the key of the box is only on the devices. `circle.json` in the data folder has it, and only the user may read that file.
-
-**A new device** shows a code of six digits, and the user types it on any device that is in. From the code both make a common secret with
-SPAKE2, and with it the old device sends the key of the box. The service passes the messages on. The service can neither read them nor
-try codes at home: each guess costs one of three answers, and then the code is void. The first device of an
-account needs no code. It makes the box.
-
-The others hear of it from Apple's notifications (`src/push.ts` in [`packages/account`](../account)), when their window opens, or when
-the server looks after half an hour. The Mac app gets its address from Apple, and the server passes it on, as it has the sign-in.
-
-**A phone** is a device like the others: it can let new ones in and take devices out. It keeps the key of the box, but no API keys.
-
-`thinkite login` asks in the same way once the web page has let the computer into the account. The page shows the code, so that nobody has
-to go back to the terminal. It gets it from the part of the link behind the `#`, which browsers do not send. So the code is in no
-database and no log. But whoever can change the page can read it, and with it get the keys of those who add a computer at that time.
-
-**While a device is in, only the account's providers count.** Those of the computer itself count when it is signed out, so there is never one
-from both sides. Each time a computer signs in, the user may move its own into the account (`Own::offers`). They are deleted on the
-computer once the account has them; the others wait there. One that was added by its address moves whole: name, address, kind of API, models
-and key. Its settings are built anew on each device, so nothing in them can read a variable or a file there. Logins of tool servers, keys in
-environment variables and providers that the user wrote into a settings file always belong to the computer. There is one key for each provider.
-
-**Changing a key** needs the account service, so that no change is known to one device only. Using the keys does not.
-
-**Signing out** removes the box, but not its key, so coming back takes no code. **Taking a device out** makes a new key for the
-box, which each of the others gets in a letter that only it can open. It counts only from a device that the reader knows. If the writer was let in
-since the reader looked last, the reader shows a code, like a new device. What the device has seen it may have kept, so the user should
-replace those keys at their providers.
-
-**When no device is left** that can open the box, one can start over with a new box. All others are signed out, so that a lost one does
-not go on with the keys of the account. This takes a code from the user's email, which is good for nothing else.
-
-**A device that is only signed in** can ask to be let in, leave, or start over. To do more, even to see the other devices, it
-has to show the service a pass, which follows from the key of the box. The service keeps a hash of it. This matters because a computer gets into
-an account with a click on a page, and somebody else may have sent the link.
-
-Whoever controls the service can still hold things back or delete them, and sign devices out. They can also start over in the user's name, which
-gives them an empty box. Together with a device that was taken out, they can fool one that has yet to hear of that, and get into it. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
-
-`circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats, `login.e2e.test.ts`
-the sign-in, and `phone.e2e.test.ts` in [`packages/app`](../app) the phone's side. That one needs `CIRCLE_LINES`, the path of the example `lines` of `circle-phone`.
 
 ## Compare with the reference
 
@@ -182,7 +139,7 @@ In use: `axum`, `tower-http` (compression), `tokio`, `serde`, `rusqlite` with `t
 `strsim` (names that look alike), `nucleo-matcher` (finds files), `htmd` (web pages), `rmcp` (tool servers and their
 logins), `flate2`, `nix` (stops whole process groups), `image` (makes pictures smaller), `serde-saphyr` (the head of Markdown files), `walkdir`.
 
-`iroh` connects other devices, with `hyper` for the requests that come that way. `circle/` uses `spake2`, `aes-gcm`, `hkdf` and `curve25519-dalek`.
+`iroh` connects other devices, with `hyper` for the requests that come that way.
 
 `psychoscript` runs the scripts of Code Mode. It is the engine that opencode uses, in its own Rust version. A script
 reaches nothing but what the server hands to it. `icu_segmenter` splits languages without spaces into words.

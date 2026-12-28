@@ -1,8 +1,7 @@
 import { useSelector } from "@tanstack/react-store";
 import { ArrowLeftIcon } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { CodeForm, EmailForm, useRequest } from "@/components/SignInForms";
+import { type ReactNode, useEffect, useState } from "react";
+import { CodeForm, EmailForm } from "@/components/SignInForms";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,19 +10,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup } from "@/components/ui/field";
-import { Spinner } from "@/components/ui/spinner";
 import {
   type AccountStatus,
   accountKeys,
-  checkAccount,
-  newJoinCode,
   sendCode,
-  sendStartOverCode,
   signIn,
   signInOpen,
-  signOut,
-  startOver,
   useAccount,
 } from "@/lib/account";
 import { queryClient } from "@/lib/query";
@@ -58,83 +50,6 @@ function Header({
   );
 }
 
-/** The last step: another device has to let this Mac in. */
-function Join({ email }: { email: string }) {
-  // The server hears of it, and this asks the server.
-  const code = useAccount(1_000)?.sharing?.code;
-  const { isBusy, error, run } = useRequest();
-  const [isStartingOver, setStartingOver] = useState(false);
-  const [isMailed, setMailed] = useState(false);
-  const isOpened = useRef(false);
-  useEffect(() => {
-    if (isOpened.current) return;
-    isOpened.current = true;
-    // The one from the last time was only good for minutes.
-    if (!code) void run(newJoinCode);
-  }, [code, run]);
-  // It may be over because another device signed this Mac out.
-  useEffect(() => () => void checkAccount().catch(() => {}), []);
-  return (
-    <>
-      {isMailed ? (
-        <>
-          <Header title="Check your email" onBack={() => setMailed(false)}>
-            Enter the 6-digit code sent to {email}.
-          </Header>
-          <CodeForm send={sendStartOverCode} signIn={startOver} />
-        </>
-      ) : (
-        <>
-          <Header title="Enter this code on another device">
-            Use one that is signed in as {email}.
-          </Header>
-          <FieldGroup>
-            {code ? (
-              <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
-                {code.slice(0, 3)} {code.slice(3)}
-              </div>
-            ) : (
-              <Button disabled={isBusy} onClick={() => void run(newJoinCode)}>
-                {isBusy && <Spinner />}
-                Get a new code
-              </Button>
-            )}
-            <Field data-invalid={error !== null}>
-              <FieldError>{error}</FieldError>
-              <Button
-                variant="ghost"
-                disabled={isBusy}
-                onClick={() => setStartingOver(true)}
-              >
-                I lost my other devices
-              </Button>
-              <Button
-                variant="ghost"
-                disabled={isBusy}
-                // Then the dialog is back at its first step.
-                onClick={() => void run(signOut)}
-              >
-                Use another account
-              </Button>
-            </Field>
-          </FieldGroup>
-        </>
-      )}
-      {/* Stays while it closes, or the focus would go behind this dialog. */}
-      <ConfirmDialog
-        open={isStartingOver}
-        onOpenChange={setStartingOver}
-        title="Start over with this Mac?"
-        description="Your other devices are signed out and lose your account's API keys. If a device was lost or stolen, also replace the keys at your providers."
-        action="Continue"
-        onConfirm={() =>
-          void run(() => sendStartOverCode().then(() => setMailed(true)))
-        }
-      />
-    </>
-  );
-}
-
 /** Gone with the dialog, so it opens on the first step. */
 function Steps() {
   // Still there on the way back from the code.
@@ -144,7 +59,7 @@ function Steps() {
     return (
       <>
         <Header title="Sign in to Thinkite">
-          You choose which API keys your devices share.
+          Use the same account on your phone.
         </Header>
         <EmailForm
           email={email}
@@ -165,31 +80,22 @@ function Steps() {
       <CodeForm
         send={() => sendCode(sentTo)}
         signIn={async (code) => {
-          const status = await signIn(sentTo, code);
-          // Else there is one more step.
-          if (status.sharing?.state !== "waiting") signInOpen.set(false);
+          await signIn(sentTo, code);
+          signInOpen.set(false);
         }}
       />
     </>
   );
 }
 
-/** Once each time the app starts. */
-let isReminded = false;
-
 export function SignInDialog() {
   const open = useSelector(signInOpen);
-  const sharing = useAccount()?.sharing;
-  const state = sharing?.state;
+  const isSignedIn = Boolean(useAccount()?.user);
   useEffect(() => {
-    if (state === "in") signInOpen.set(false);
-    // Signing in is not done yet, which nothing else says.
-    if (state === "waiting" && !isReminded) {
-      isReminded = true;
-      signInOpen.set(true);
-    }
-  }, [state]);
-  const isJoining = state === "waiting";
+    // The user hears of other sign-ins to their account.
+    if (isSignedIn)
+      void fetch("/api/notifications", { method: "POST" }).catch(() => {});
+  }, [isSignedIn]);
   return (
     <Dialog
       open={open}
@@ -211,9 +117,7 @@ export function SignInDialog() {
           return false;
         }}
       >
-        {sharing && isJoining && <Join email={sharing.email} />}
-        {/* Nothing while it closes, once signed in. */}
-        {!isJoining && state !== "in" && <Steps />}
+        <Steps />
       </DialogContent>
     </Dialog>
   );

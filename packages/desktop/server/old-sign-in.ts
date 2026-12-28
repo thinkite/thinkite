@@ -23,7 +23,7 @@ export async function handOverSignIn(
   if (!existsSync(path)) return;
   const conn = await resolve();
   const ask = async (method: string, body?: object) => {
-    const url = new URL("/api/experimental/circle", conn.baseUrl);
+    const url = new URL("/api/experimental/remote", conn.baseUrl);
     const res = await fetchImpl(url, {
       method,
       headers: {
@@ -33,7 +33,7 @@ export async function handOverSignIn(
       ...(body && { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(60_000),
     });
-    const told = (await res.json()) as { state?: string; kind?: string };
+    const told = (await res.json()) as { email?: string; kind?: string };
     return { isDone: res.ok, ...told };
   };
   let session: { userID: string; email: string; session: string } | null = null;
@@ -50,12 +50,13 @@ export async function handOverSignIn(
   }
   const now = await ask("GET");
   if (!now.isDone) throw new Error("the server has no account to offer");
-  if (now.state === "signedOut") {
+  // Else the user signed in with a newer version already.
+  if (!now.email) {
     const told = session && (await ask("PUT", session));
     if (told && !told.isDone && told.kind !== "signed_out")
       // Perhaps there is no network. The next start tries again.
       throw new Error("the account service did not take the sign-in");
-    // Remote control may still be on for whoever was signed in.
+    // This Mac may still be in the account of whoever was signed in.
     if (!told?.isDone) await ask("DELETE");
   }
   rmSync(path, { force: true });

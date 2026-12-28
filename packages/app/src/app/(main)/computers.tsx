@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import {
@@ -27,7 +26,6 @@ export default function ComputersRoute() {
   const computers = useAccount((s) => s.computers);
   const offline = useOfflineComputers(computers ?? []);
   const notice = useAccount((s) => s.notice);
-  const waiting = useAccount((s) => s.waiting);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,7 +34,7 @@ export default function ComputersRoute() {
     const poll = async () => {
       if (AppState.currentState !== "background") {
         try {
-          await account.resume();
+          await account.refresh();
           if (alive) setError(null);
         } catch (err) {
           if (alive) setError(messageOf(err));
@@ -71,34 +69,6 @@ export default function ComputersRoute() {
             Do this once on the Mac you want to use from here.
           </Text>
         ) : null}
-
-        {/* It asks by itself once. This is for whoever closed that. */}
-        {waiting.map(({ publicKey, name }) => (
-          <Pressable
-            key={publicKey}
-            accessibilityRole="button"
-            className="mt-6 flex-row items-center gap-3 rounded-2xl bg-gray-100 px-4 py-3 active:bg-gray-200 dark:bg-neutral-900 dark:active:bg-neutral-800"
-            onPress={() =>
-              router.push({
-                pathname: "/let-in",
-                params: { key: publicKey, name },
-              })
-            }
-          >
-            <View className="flex-1">
-              <Text
-                className="text-lg text-black dark:text-white"
-                numberOfLines={1}
-              >
-                {name}
-              </Text>
-              <Text className="text-sm text-gray-500 dark:text-gray-400">
-                Wants to join your account
-              </Text>
-            </View>
-            <Text className="text-base text-blue-500">Enter code</Text>
-          </Pressable>
-        ))}
 
         {computers === null ? (
           error === null ? (

@@ -4,7 +4,7 @@ mod edit;
 mod files;
 pub mod settings;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -13,9 +13,8 @@ use serde_json::json;
 
 use crate::error::{Error, Result};
 use crate::event::{Bus, Event};
-use crate::model::custom::{Custom, is_custom};
 use crate::paths::Paths;
-use crate::project::{GLOBAL, Location, Projects};
+use crate::project::{Location, Projects};
 use crate::watch::{self, Watcher};
 pub use edit::Patch;
 use files::{Files, Stamp};
@@ -81,20 +80,6 @@ impl Config {
             folder
         });
         Ok(folder.entries.clone())
-    }
-
-    /// The providers in the user's own settings that they added by their address.
-    pub fn endpoints(&self) -> BTreeMap<String, Custom> {
-        let entries = Files::new(&self.paths, &self.paths.config, GLOBAL).load(&mut vec![]);
-        let own = entries.iter().filter_map(|entry| match entry {
-            Entry::Document { path: Some(path), info } if path.parent() == Some(&self.paths.config) => Some(info),
-            _ => None,
-        });
-        let providers = own.filter_map(|info| info.providers.as_ref()?.as_object()).flatten();
-        providers
-            .filter(|(id, _)| is_custom(id))
-            .filter_map(|(id, settings)| Some((id.clone(), Custom::read(settings)?)))
-            .collect()
     }
 
     /// Changes the user's own settings file and keeps its comments and layout.

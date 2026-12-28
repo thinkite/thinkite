@@ -1,16 +1,15 @@
 # @thinkite/account
 
-The Thinkite account service. It does seven things:
+The Thinkite account service. It does six things:
 
 - **Sign-in** by email and a six-digit code ([Better Auth](https://www.better-auth.com), under `/api/auth`). An unknown address becomes a new account. There are no passwords.
-- **The list of computers** an account can reach. A computer adds itself when it gets into the account and leaves when it signs out.
+- **The list of computers** an account can reach. A computer adds itself when the user signs in there and leaves when they sign out.
 - **Adding a computer without a screen**: `thinkite login` gets a code, and somebody signed in allows it on the page `app.thinkite.dev/device`. The computer is put on the list and learns which account that is, but gets no session (`src/pairing.ts`). The page is in [`packages/web`](../web), the only other site that may ask this service from a browser (`WEB_URL`).
-- **The box** with the API keys that the devices of an account share, and the messages by which a new device gets in (`src/circle.ts`). Only devices with its key may change it, or somebody with a code from the user's email who starts over (`src/mailed-code.ts`). The service cannot open the box: [how that works](../server/CODE.md#the-same-keys-on-all-devices).
-- **The list of devices** the account is signed in on, each of which can be signed out from another. Phones have a session. A computer has none: it signs its requests with its own key (`requestMessage` in `src/circle.ts`), whether the user signed in with the app or `thinkite login`.
-- **Notifications** to iPhones and Macs through Apple's push service, when a device asks to be let in (`src/push.ts`). They hold the name and the public key of that device, which Apple can read. Without `APNS_KEY` there are none; in development they are printed in the terminal, as `xcrun simctl push` takes them.
+- **The list of devices** the account is signed in on, each of which can be signed out from another. Phones have a session. A computer has none once it is in: it signs its requests with its own key (`src/device-key.ts`), whether the user signed in with the app or `thinkite login`.
+- **Telling of a sign-in**: whoever is signed in can control the account's computers, so each new sign-in is told to its other devices, through Apple's push service (`src/push.ts`), and by email (`src/sign-in-notice.ts`). Apple can read these notifications. They hold the name of the new device. Without `APNS_KEY` there are none; in development they are printed in the terminal, as `xcrun simctl push` takes them.
 - **Connect credentials**: short-lived tokens, signed with the service's own Ed25519 key, that a computer checks offline before it lets a device in.
 
-The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts), except those for codes, which only the page and `packages/server/src/remote/command.rs` use, and those for the box, which `packages/server/src/sharing/service.rs` uses. The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
+The routes and their types are in [`@thinkite/protocol`](../protocol/src/account.ts), except those for `thinkite login`, which only the page and `packages/server` use. The service is a standard `fetch` handler (Hono) on Postgres; `src/function.ts` is the entry point for Neon Functions.
 
 ## Run it locally
 
@@ -35,13 +34,13 @@ Tests that need Postgres are skipped unless `ACCOUNT_TEST_DATABASE_URL` is set. 
 bun run test:db
 ```
 
-Each test file works in its own schema and drops it afterwards. `login.e2e.test.ts` signs the real server in and out. `circle.e2e.test.ts` has several servers share keys, also through a service that cheats, and `phone.e2e.test.ts` in [`packages/app`](../app) adds the phone, with a credential issued over HTTP and an iroh handshake. Whom the server refuses is in `packages/server/conformance/remote.ts`.
+Each test file works in its own schema and drops it afterwards. `login.e2e.test.ts` signs the real server in and out. Whom the server refuses is in `packages/server/conformance/remote.ts`.
 
 ## Limits on verification emails
 
 Better Auth's own: 3 requests a minute per IP address on the send route, and the same on the sign-in route. A code is void after 3 wrong tries. An address gets 5 codes of each kind an hour (`src/mailed-code.ts`).
 
-Codes for computers have no limit per IP address, only one for all: 1000 may wait at a time, each for 15 minutes.
+Of the computers that wait for `thinkite login` there may be 10 for each IP address and 10,000 in all, each for 15 minutes.
 
 ## The account for App Review
 

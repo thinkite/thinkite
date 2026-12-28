@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
+import { nameOf } from "@thinkite/client";
 import {
   ArrowLeftIcon,
   BlocksIcon,
@@ -30,7 +31,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { type SettingsPage, settingsOpen, settingsPage } from "@/lib/prefs";
-import { nameOf } from "@/lib/providers";
 import { cn } from "@/lib/utils";
 import { About } from "./About";
 import { Account } from "./Account";

@@ -15,7 +15,8 @@ import {
 } from "../auth.ts";
 import { migrate } from "../db.ts";
 import type { OtpPurpose } from "../email.ts";
-import type { Push, PushAddress } from "../push.ts";
+import type { Push, PushAddress, Pusher } from "../push.ts";
+import { type SignIn, tellOfSignIn } from "../sign-in-notice.ts";
 import { createSigner } from "../signing.ts";
 
 /** Tests that need Postgres run only when this is set (`bun run test:db`
@@ -32,6 +33,8 @@ export interface TestService {
   signer: ReturnType<typeof createSigner>;
   /** Every code "sent", oldest first. */
   sent: Array<{ email: string; otp: string; purpose?: OtpPurpose }>;
+  /** Every email about a sign-in, oldest first. */
+  told: Array<{ email: string } & SignIn>;
   /** Every notification, oldest first. */
   pushed: Array<{ to: PushAddress; push: Push }>;
   /** Addresses that Apple does not know any more. */
@@ -47,6 +50,7 @@ export interface TestService {
       token?: string;
       ip?: string;
       origin?: string;
+      userAgent?: string;
     },
   ): Promise<Response>;
   /** Serve it on a port of this machine, for programs. */
@@ -54,6 +58,7 @@ export interface TestService {
   /** Sign in (creating the account if new); returns the session token. */
   signIn(
     email: string,
+    userAgent?: string,
   ): Promise<{ token: string; userId: string; email: string }>;
   close(): Promise<void>;
 }
@@ -76,6 +81,15 @@ export async function makeTestService(
   });
 
   const sent: TestService["sent"] = [];
+  const told: TestService["told"] = [];
+  const pushed: TestService["pushed"] = [];
+  const gone: TestService["gone"] = new Set();
+  const pusher: Pusher = {
+    async send(to, push) {
+      pushed.push({ to, push });
+      return !gone.has(to.token);
+    },
+  };
   const authDeps: AuthDeps = {
     pool,
     baseUrl: BASE,
@@ -85,31 +99,32 @@ export async function makeTestService(
         if (over.failSending) throw new Error("mail server unreachable");
         sent.push({ email, otp, ...(purpose && { purpose }) });
       },
+      async tellSignIn(email, what) {
+        told.push({ email, ...what });
+      },
     },
     ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
     clientIpHeaders: ["x-forwarded-for"],
     trustedOrigins: [WEB],
+    onSignIn: (session) =>
+      void tellOfSignIn(session, {
+        pool,
+        mailer: authDeps.mailer,
+        pusher,
+        reviewAccount: over.reviewAccount ?? null,
+      }),
     log: () => {},
   };
   await migrate(pool, authOptions(authDeps));
 
   const signer = createSigner(randomBytes(32).toString("base64url"));
   const clock: TestService["clock"] = { now: null };
-  const pushed: TestService["pushed"] = [];
-  const gone: TestService["gone"] = new Set();
   const app = createApp({
     auth: createAuth(authDeps),
     pool,
     signer,
     webUrl: WEB,
     mailer: authDeps.mailer,
-    pusher: {
-      async send(to, push) {
-        pushed.push({ to, push });
-        return !gone.has(to.token);
-      },
-    },
-    background: () => {},
     reviewAccount: over.reviewAccount ?? null,
     now: () => clock.now ?? Date.now(),
   });
@@ -122,6 +137,7 @@ export async function makeTestService(
           "content-type": "application/json",
           origin: init.origin ?? BASE,
           "x-forwarded-for": init.ip ?? freshIp(),
+          ...(init.userAgent ? { "user-agent": init.userAgent } : {}),
           ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
         },
         ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
@@ -133,6 +149,7 @@ export async function makeTestService(
     pool,
     signer,
     sent,
+    told,
     pushed,
     gone,
     clock,
@@ -160,7 +177,7 @@ export async function makeTestService(
         close: () => void server.close(),
       };
     },
-    async signIn(email) {
+    async signIn(email, userAgent) {
       // Tests sign in more often than people.
       await pool.query("delete from sent_mail where email = $1", [email]);
       const asked = await request("/api/auth/email-otp/send-verification-otp", {
@@ -172,6 +189,7 @@ export async function makeTestService(
       const otp = sent.findLast((mail) => mail.email === email)?.otp;
       const res = await request("/api/auth/sign-in/email-otp", {
         body: { email, otp },
+        ...(userAgent && { userAgent }),
       });
       const token = res.headers.get("set-auth-token");
       const body = (await res.json()) as { user?: { id: string } };

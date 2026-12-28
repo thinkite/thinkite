@@ -9,7 +9,6 @@ pub mod info;
 mod lists;
 mod package;
 mod shelf;
-pub use shelf::is_offered;
 mod source;
 mod variants;
 

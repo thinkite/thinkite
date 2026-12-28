@@ -7,10 +7,6 @@ rust-version = "1.100"
 description = "A small agent server with the HTTP interface of opencode"
 publish = false
 
-# With `circle`, which phones use too.
-[workspace]
-members = ["circle/phone"]
-
 [dependencies]
 anyhow = "1"
 async-trait = "0.1.92"
@@ -18,7 +14,6 @@ axum = { version = "0.8.9", default-features = false, features = ["http1", "json
 base64 = "0.23.1"
 bytes = "1"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
-circle = { path = "circle" }
 clap = { version = "4.6", features = ["derive"] }
 etcetera = "0.11"
 fail-parallel = { version = "0.6", features = ["failpoints"], optional = true }

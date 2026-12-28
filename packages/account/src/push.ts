@@ -1,5 +1,6 @@
 import { ApnsClient, ApnsError, Errors, Host, Notification } from "apns2";
 import type { Pool } from "pg";
+import { isPublicKey } from "./device-key.ts";
 
 /** The apps that can get notifications, and which of Apple's two services
  *  has the addresses of each. */
@@ -81,47 +82,52 @@ export const consolePusher = (
   },
 });
 
+/** A device has one app, and an app one address. `device` is the id of its
+ *  session or the key of a computer. */
 export async function setPushAddress(
   pool: Pool,
-  publicKey: string,
-  address: PushAddress,
+  userId: string,
+  device: string,
+  { app, token }: PushAddress,
 ): Promise<void> {
-  await pool.query("update circle_device set push = $2 where public_key = $1", [
-    publicKey,
-    address,
-  ]);
+  await pool.query(
+    "delete from push_address where session_id::text = $1 or public_key = $1",
+    [device],
+  );
+  const column = isPublicKey(device) ? "public_key" : "session_id";
+  await pool.query(
+    `insert into push_address (token, app, user_id, ${column})
+     values ($1, $2, $3, $4)
+     on conflict (token) do update
+       set app = excluded.app, user_id = excluded.user_id,
+           session_id = excluded.session_id, public_key = excluded.public_key`,
+    [token, app, userId, device],
+  );
 }
 
-/** Tells the other devices that are in the account. Never rejects: nobody
- *  waits for it, and one that fails does not keep the rest from hearing it. */
-export async function tellOthers(
+/** Tells all devices of an account. One that fails does not keep the rest from
+ *  hearing it. */
+export async function pushToAll(
   pool: Pool,
   pusher: Pusher,
-  from: { userId: string; publicKey: string },
+  userId: string,
   push: Push,
 ): Promise<void> {
-  const failed = (err: unknown) =>
-    console.warn("[account] a notification was not sent:", err);
-  const tell = async (publicKey: string, address: PushAddress) => {
+  const { rows } = await pool.query<PushAddress>(
+    "select app, token from push_address where user_id = $1",
+    [userId],
+  );
+  const tell = async (address: PushAddress) => {
     if (await pusher.send(address, push)) return;
-    await pool.query(
-      "update circle_device set push = null where public_key = $1 and push = $2",
-      [publicKey, address],
-    );
+    await pool.query("delete from push_address where token = $1", [
+      address.token,
+    ]);
   };
-  try {
-    const { rows } = await pool.query<{
-      public_key: string;
-      push: PushAddress;
-    }>(
-      `select public_key, push from circle_device
-       where user_id = $1 and public_key <> $2 and push is not null`,
-      [from.userId, from.publicKey],
-    );
-    await Promise.all(
-      rows.map((row) => tell(row.public_key, row.push).catch(failed)),
-    );
-  } catch (err) {
-    failed(err);
-  }
+  await Promise.all(
+    rows.map((address) =>
+      tell(address).catch((err: unknown) =>
+        console.warn("[account] a notification was not sent:", err),
+      ),
+    ),
+  );
 }

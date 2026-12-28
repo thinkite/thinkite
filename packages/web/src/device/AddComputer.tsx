@@ -4,14 +4,10 @@ import { ThinkiteMark } from "@/components/ThinkiteMark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { cn } from "@/lib/utils";
 import { allow, refuse, sendCode, signIn, waitingComputer } from "./api";
 
 // Where the link of `thinkite login` sends people: they sign in, see which
-// computer waits, and allow it or not. If another device has to be told a
-// code anyway, that comes at once, and they can still take it back. The code
-// in the link itself is not shown: the user would only mistake it for the one
-// that another device has to be told. More ways to sign in belong below the
+// computer waits, and allow it or not. More ways to sign in belong below the
 // email address; the computer that waits does not notice.
 
 /** The layout of shadcn's login-05. */
@@ -42,68 +38,38 @@ function Page({
   );
 }
 
-/** The computer, and what another device has to be told. */
-function Computer({ name, digits }: { name: string; digits?: string | null }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl bg-muted p-4 text-center">
-      <div className={cn("wrap-anywhere", !digits && "text-lg")}>{name}</div>
-      {digits && (
-        <div className="font-mono text-2xl tracking-wider">
-          {digits.slice(0, 3)} {digits.slice(3)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function Refuse({
-  code,
-  isDisabled,
-  onDone,
-}: {
-  code: string;
-  isDisabled?: boolean;
-  onDone: () => void;
-}) {
-  const { isBusy, error, run } = useRequest();
-  return (
-    <>
-      <Button
-        variant="outline"
-        disabled={isBusy || isDisabled}
-        onClick={() => void run(() => refuse(code).then(onDone))}
-      >
-        {isBusy && <Spinner />}
-        This isn't my computer
-      </Button>
-      <FieldError>{error}</FieldError>
-    </>
-  );
-}
-
 function ConfirmForm({
   code,
   onDone,
 }: {
   code: string;
-  onDone: (needsCode: boolean | "refused") => void;
+  onDone: (result: "added" | "refused") => void;
 }) {
-  const { isBusy, error, run } = useRequest();
+  const adding = useRequest();
+  const refusing = useRequest();
+  const isBusy = adding.isBusy || refusing.isBusy;
   return (
     <Field>
       <Button
         disabled={isBusy}
-        onClick={() => void run(() => allow(code).then(onDone))}
+        onClick={() =>
+          void adding.run(() => allow(code).then(() => onDone("added")))
+        }
       >
-        {isBusy && <Spinner />}
+        {adding.isBusy && <Spinner />}
         Add this computer
       </Button>
-      <FieldError>{error}</FieldError>
-      <Refuse
-        code={code}
-        isDisabled={isBusy}
-        onDone={() => onDone("refused")}
-      />
+      <Button
+        variant="outline"
+        disabled={isBusy}
+        onClick={() =>
+          void refusing.run(() => refuse(code).then(() => onDone("refused")))
+        }
+      >
+        {refusing.isBusy && <Spinner />}
+        This isn't my computer
+      </Button>
+      <FieldError>{adding.error ?? refusing.error}</FieldError>
     </Field>
   );
 }
@@ -112,17 +78,9 @@ type Step =
   | { at: "email" }
   | { at: "otp"; address: string }
   | { at: "confirm"; computer: string }
-  | { at: "digits"; computer: string }
   | { at: "done"; result: "added" | "refused" | "gone" };
 
-export function AddComputer({
-  code,
-  digits,
-}: {
-  code: string;
-  /** What another device has to be told, if the link had it. */
-  digits: string | null;
-}) {
+export function AddComputer({ code }: { code: string }) {
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<Step>(
     code ? { at: "email" } : { at: "done", result: "gone" },
@@ -130,14 +88,11 @@ export function AddComputer({
 
   const look = async () => {
     const computer = await waitingComputer(code);
-    if (!computer) return setStep({ at: "done", result: "gone" });
-    // Nothing is shared before the user enters the code, so that is where
-    // they say whether it is theirs.
-    if (computer.needsCode) await allow(code);
-    setStep({
-      at: computer.needsCode ? "digits" : "confirm",
-      computer: computer.name,
-    });
+    setStep(
+      computer
+        ? { at: "confirm", computer: computer.name }
+        : { at: "done", result: "gone" },
+    );
   };
 
   switch (step.at) {
@@ -189,38 +144,15 @@ export function AddComputer({
       return (
         <Page
           title="Is this your computer?"
-          description="It will be added to your account."
+          description="Add it only if you just ran thinkite login on it yourself."
         >
-          <Computer name={step.computer} />
+          <div className="rounded-2xl bg-muted p-4 text-center text-lg wrap-anywhere">
+            {step.computer}
+          </div>
           <ConfirmForm
             code={code}
-            onDone={(result) => {
-              if (result === "refused") setStep({ at: "done", result });
-              // Another device may have been faster meanwhile.
-              else if (result)
-                setStep({ at: "digits", computer: step.computer });
-              else setStep({ at: "done", result: "added" });
-            }}
+            onDone={(result) => setStep({ at: "done", result })}
           />
-        </Page>
-      );
-    case "digits":
-      return (
-        <Page
-          title="Enter this code on another device"
-          description={
-            digits
-              ? "Open Thinkite on your phone or another computer."
-              : "The terminal shows a code. Open Thinkite on your phone or another computer, and enter it there."
-          }
-        >
-          <Computer name={step.computer} digits={digits} />
-          <Field>
-            <Refuse
-              code={code}
-              onDone={() => setStep({ at: "done", result: "refused" })}
-            />
-          </Field>
         </Page>
       );
     case "done":
@@ -229,7 +161,7 @@ export function AddComputer({
           return (
             <Page
               title="Computer added"
-              description="You can close this page."
+              description="You can use it in Thinkite on your other devices now. You can close this page."
             />
           );
         case "refused":

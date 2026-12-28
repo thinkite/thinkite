@@ -1,5 +1,4 @@
-//! The accounts themselves: one key or token for each provider and tool server. While the user is signed in, the keys of
-//! their Thinkite account (`sharing/`) take the place of all that could be in it, so none is in use from both sides.
+//! The accounts themselves: one key or token for each provider and tool server.
 
 use std::collections::HashSet;
 use std::sync::{Arc, RwLock};
@@ -10,12 +9,9 @@ use serde_json::{Map, Value, json};
 use serde_with::skip_serializing_none;
 
 use crate::db::{Database, Write};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::event::Event;
 use crate::id;
-use crate::model::custom::{Custom, is_custom};
-use crate::sharing::{ApiKey, Own, Secrets, Sharing};
-use crate::{model, websearch};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Credential {
@@ -23,8 +19,6 @@ pub struct Credential {
     pub integration: String,
     pub label: String,
     pub secret: Secret,
-    /// All devices of the user's Thinkite account have it.
-    pub is_shared: bool,
 }
 
 #[skip_serializing_none]
@@ -54,93 +48,20 @@ impl Secret {
     }
 }
 
-/// Whether the user's Thinkite account can have it: keys of model and search providers. Tool servers and providers from
-/// settings files that the user wrote are different on each computer.
-fn can_be_shared(integration: &str, secret: &Secret) -> bool {
-    let is_known = model::is_offered(integration) || websearch::is_offered(integration) || is_custom(integration);
-    is_known && matches!(secret, Secret::Key { .. })
-}
-
 /// The accounts in the database. A copy stays in memory, because every question about models needs them.
 pub struct Store {
     db: Database,
-    known: Arc<RwLock<Arc<Vec<Credential>>>>,
-    pub sharing: Arc<Sharing>,
+    known: RwLock<Arc<Vec<Credential>>>,
 }
 
 impl Store {
-    pub async fn open(db: Database, sharing: Arc<Sharing>) -> Result<Self> {
-        let known = Arc::new(RwLock::new(Arc::new(db.read(all).await?)));
-        Ok(Self { db, known, sharing })
-    }
-
-    /// The keys of this computer that could be in the user's Thinkite account.
-    pub fn own_keys(&self) -> Vec<ApiKey> {
-        let known = self.known.read().unwrap().clone();
-        let keys = known.iter().filter(|one| can_be_shared(&one.integration, &one.secret));
-        keys.filter_map(|one| match &one.secret {
-            Secret::Key { key } => Some(ApiKey {
-                id: one.id.clone(),
-                integration: one.integration.clone(),
-                label: one.label.clone(),
-                key: key.clone(),
-            }),
-            Secret::OAuth { .. } => None,
-        })
-        .collect()
+    pub async fn open(db: Database) -> Result<Self> {
+        let known = RwLock::new(Arc::new(db.read(all).await?));
+        Ok(Self { db, known })
     }
 
     pub fn all(&self) -> Arc<Vec<Credential>> {
-        let own = self.known.read().unwrap().clone();
-        let Some(shared) = self.sharing.keys() else { return own };
-        let shared = shared.into_iter().map(|ApiKey { id, integration, label, key }| Credential {
-            id,
-            integration,
-            label,
-            secret: Secret::Key { key },
-            is_shared: true,
-        });
-        let counts = |one: &&Credential| !can_be_shared(&one.integration, &one.secret);
-        Arc::new(shared.chain(own.iter().filter(counts).cloned()).collect())
-    }
-
-    fn has_shared(&self, id: &str) -> bool {
-        self.sharing.keys().is_some_and(|keys| keys.iter().any(|key| key.id == id))
-    }
-
-    /// Adds a provider by its address to the user's Thinkite account, or changes it. Without a key the old one stays.
-    pub async fn share_endpoint(&self, id: &str, endpoint: &Custom, key: Option<&str>) -> Result<()> {
-        let key = key.map(|key| ApiKey {
-            id: id::ascending("cred"),
-            integration: id.to_owned(),
-            label: endpoint.name.clone(),
-            key: key.to_owned(),
-        });
-        self.edit(|account| {
-            account.endpoints.insert(id.to_owned(), json!(endpoint));
-            key.iter().for_each(|key| account.add(key.clone()));
-        })
-        .await
-    }
-
-    /// Moves providers of this computer into the user's Thinkite account.
-    pub async fn share(&self, own: &Own, chosen: &[String]) -> Result<()> {
-        self.edit(|account| chosen.iter().for_each(|provider| own.put(provider, account))).await?;
-        // Not before the account has them, or they could get lost.
-        let known = self.known.read().unwrap().clone();
-        for one in known.iter().filter(|one| chosen.contains(&one.integration)) {
-            self.forget(one.clone()).await?;
-        }
-        Ok(())
-    }
-
-    pub async fn remove_shared_endpoint(&self, id: &str) -> Result<()> {
-        self.edit(|account| account.remove_endpoint(id)).await
-    }
-
-    /// Changes the keys of the account.
-    async fn edit(&self, change: impl Fn(&mut Secrets) + Send + Sync) -> Result<()> {
-        self.sharing.edit(change).await.map_err(readable)
+        self.known.read().unwrap().clone()
     }
 
     async fn change<T: Send + 'static>(
@@ -160,13 +81,6 @@ impl Store {
     pub async fn create(&self, integration: &str, name: &str, label: Option<String>, secret: Secret) -> Result<()> {
         let (integration, label) = (integration.to_owned(), label.unwrap_or_else(|| name.to_owned()));
         let id = id::ascending("cred");
-        if let Secret::Key { key } = &secret
-            && can_be_shared(&integration, &secret)
-            && self.sharing.is_in()
-        {
-            let key = ApiKey { id, integration, label, key: key.clone() };
-            return self.edit(|secrets| secrets.add(key.clone())).await;
-        }
         self.change(move |write| {
             let now = id::now();
             write.execute("DELETE FROM credential WHERE integration_id = ?1", [&integration])?;
@@ -193,32 +107,14 @@ impl Store {
     }
 
     pub async fn remove(&self, id: String) -> Result<()> {
-        if self.has_shared(&id) {
-            return self.edit(|secrets| secrets.remove(&id)).await;
-        }
-        let own = self.known.read().unwrap().iter().find(|one| one.id == id).cloned();
-        match own {
-            Some(own) => self.forget(own).await,
-            None => Ok(()),
-        }
-    }
-
-    async fn forget(&self, Credential { id, integration, .. }: Credential) -> Result<()> {
+        let Some(own) = self.all().iter().find(|one| one.id == id).cloned() else { return Ok(()) };
         self.change(move |write| {
-            write.execute("DELETE FROM credential WHERE integration_id = ?1", [&integration])?;
-            updated(write, &integration, &id);
-            switched(write, &integration, None);
+            write.execute("DELETE FROM credential WHERE integration_id = ?1", [&own.integration])?;
+            updated(write, &own.integration, &own.id);
+            switched(write, &own.integration, None);
             Ok(())
         })
         .await
-    }
-}
-
-/// Clients show the message of a refusal, but not of a 503.
-fn readable(error: Error) -> Error {
-    match error {
-        Error::Unavailable { message, .. } => Error::Invalid { message, kind: Some("unreachable"), field: None },
-        other => other,
     }
 }
 
@@ -230,7 +126,7 @@ fn all(db: &rusqlite::Connection) -> Result<Vec<Credential>> {
     let fits = |(id, integration, label, secret): (String, _, _, Value)| {
         let secret = serde_json::from_value(secret);
         let secret = secret.inspect_err(|error| tracing::warn!(id, %error, "an account cannot be read"));
-        Some(Credential { id, integration, label, secret: secret.ok()?, is_shared: false })
+        Some(Credential { id, integration, label, secret: secret.ok()? })
     };
     let mut all: Vec<_> = rows.into_iter().filter_map(fits).collect();
     // Older versions had several for one, the one in use first.

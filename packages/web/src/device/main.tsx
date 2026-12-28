@@ -9,9 +9,5 @@ system.addEventListener("change", applyTheme);
 applyTheme();
 
 createRoot(document.getElementById("root")!).render(
-  <AddComputer
-    code={new URLSearchParams(location.search).get("code") ?? ""}
-    // Browsers do not send what is behind the #.
-    digits={/^#(\d{6})$/.exec(location.hash)?.[1] ?? null}
-  />,
+  <AddComputer code={new URLSearchParams(location.search).get("code") ?? ""} />,
 );

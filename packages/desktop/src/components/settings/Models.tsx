@@ -1,9 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import {
-  type IntegrationInfo,
-  type ModelInfo,
+  accountOf,
+  connectedOf,
   displayName,
+  envDetected,
+  type IntegrationInfo,
+  isCustom,
+  type ModelInfo,
+  nameOf,
   newestOfFamilies,
   refOf,
 } from "@thinkite/client";
@@ -22,17 +27,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { moveOpen, useAccount } from "@/lib/account";
 import { client } from "@/lib/client";
 import { isVisible, modelsQuery } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
-import {
-  accountOf,
-  connectedOf,
-  envDetected,
-  isCustom,
-  nameOf,
-} from "@/lib/providers";
 import { invalidateCatalog } from "@/lib/query";
 import { ConfirmButton, messageOf, Note, Row, Section } from "./parts";
 import {
@@ -93,7 +90,6 @@ function Connection({
   });
   const env = envDetected(provider);
   const account = accountOf(provider);
-  const isShared = Boolean(isOwn ? saved?.isShared : account?.isShared);
   const disconnect = () => {
     setError(null);
     const work = isOwn
@@ -106,15 +102,14 @@ function Connection({
       })
       .catch((err: unknown) => setError(messageOf(err)));
   };
-  const place = isShared ? "Shared with your devices" : "Stored on this Mac";
   return (
     <Row
       title={isOwn ? "URL" : "API key"}
       description={
         isOwn
-          ? saved && `${saved.url} · ${place}`
+          ? saved?.url
           : account
-            ? place
+            ? "Stored on this Mac"
             : `From the environment variable ${env}`
       }
       footer={error !== null && <ErrorLine message={error} />}
@@ -126,8 +121,8 @@ function Connection({
             confirm={{
               title: `Disconnect ${nameOf(provider)}?`,
               description: isOwn
-                ? `Its address and stored API key are removed${isShared ? " from all your devices" : ""}, and its models are no longer available.`
-                : `Its API key is removed${isShared ? " from all your devices" : ""}. ${
+                ? "Its address and stored API key are removed, and its models are no longer available."
+                : `Its API key is removed. ${
                     env !== null
                       ? `It stays connected through ${env}.`
                       : "Its models are no longer available."
@@ -204,22 +199,6 @@ function ProviderPage({
   );
 }
 
-/** What the user did not move into their account. */
-function LeftOut() {
-  const offers = useAccount()?.sharing?.offers ?? [];
-  const names = offers.filter((o) => !o.isUpdate).map((o) => o.name);
-  if (names.length === 0) return null;
-  return (
-    <Section>
-      <Row title="Not in your account" description={names.join(", ")}>
-        <Button size="sm" variant="outline" onClick={() => moveOpen.set(true)}>
-          Move…
-        </Button>
-      </Row>
-    </Section>
-  );
-}
-
 /** The connected providers; each leads to its own page, `sub`. */
 export function Models({
   sub,
@@ -265,7 +244,6 @@ export function Models({
               />
             ))}
           </Section>
-          <LeftOut />
           <Button
             size="sm"
             variant="outline"
@@ -276,23 +254,20 @@ export function Models({
           </Button>
         </>
       ) : (
-        <>
-          <LeftOut />
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BoxIcon />
-              </EmptyMedia>
-              <EmptyTitle>No providers yet</EmptyTitle>
-              <EmptyDescription>
-                Add a model provider to start using Thinkite.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button onClick={() => setStep("add")}>Add provider</Button>
-            </EmptyContent>
-          </Empty>
-        </>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <BoxIcon />
+            </EmptyMedia>
+            <EmptyTitle>No providers yet</EmptyTitle>
+            <EmptyDescription>
+              Add a model provider to start using Thinkite.
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button onClick={() => setStep("add")}>Add provider</Button>
+          </EmptyContent>
+        </Empty>
       )}
       <ProviderDialog start={step} onClose={() => setStep(null)} />
     </>

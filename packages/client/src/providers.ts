@@ -1,13 +1,10 @@
-import type { IntegrationInfo } from "@thinkite/client";
+import type { CustomProvider, IntegrationInfo } from "./client.ts";
 
 // The model providers one can use, worked out from the service's integration
 // list: pick a provider, paste its API key.
 
 type Connection = IntegrationInfo["connections"][number];
-type Account = Extract<Connection, { type: "credential" }> & {
-  /** All devices of the user's Thinkite account have it. */
-  isShared?: true;
-};
+type Account = Extract<Connection, { type: "credential" }>;
 
 /** The providers one can add, in the order they are listed. Kimi and GLM have
  *  separate addresses, with separate keys, inside and outside China. */
@@ -89,3 +86,44 @@ export function addableOf(all: readonly IntegrationInfo[]): IntegrationInfo[] {
     (id) => all.find((i) => i.id === id && !isConnected(i)) ?? [],
   );
 }
+
+/** Any other address with an API that we know. */
+export const CUSTOM_NAME = "Compatible endpoint";
+
+export const CUSTOM_APIS: readonly {
+  value: CustomProvider["api"];
+  label: string;
+  example: string;
+}[] = [
+  {
+    value: "chat-completions",
+    label: "OpenAI Chat Completions",
+    example: "http://localhost:11434/v1",
+  },
+  {
+    value: "responses",
+    label: "OpenAI Responses",
+    example: "https://api.example.com/v1",
+  },
+  {
+    value: "messages",
+    label: "Anthropic Messages",
+    example: "https://api.example.com/anthropic",
+  },
+  {
+    value: "generate-content",
+    label: "Google Gemini",
+    example: "https://api.example.com/v1beta",
+  },
+];
+
+export const NEW_CUSTOM: Omit<CustomProvider, "key"> = {
+  name: "",
+  api: "chat-completions",
+  url: "",
+  models: [],
+};
+
+/** As people type them: one per line, or with commas between. */
+export const modelIdsOf = (typed: string): string[] =>
+  typed.split(/[\s,]+/).filter((id) => id !== "");

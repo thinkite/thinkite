@@ -1,9 +1,13 @@
-/** What a code is good for. */
-export type OtpPurpose = "sign-in" | "start-over" | "delete-account";
+import type { SignIn } from "./sign-in-notice.ts";
 
-/** Delivers a code to an email address. */
+/** What a code is good for. */
+export type OtpPurpose = "sign-in" | "delete-account";
+
 export interface OtpMailer {
+  /** Delivers a code to an email address. */
   send(email: string, otp: string, purpose?: OtpPurpose): Promise<void>;
+  /** Says that somebody signed in to the account. */
+  tellSignIn(email: string, what: SignIn): Promise<void>;
 }
 
 const textOf: Record<OtpPurpose, (otp: string) => [string, string[]]> = {
@@ -12,23 +16,13 @@ const textOf: Record<OtpPurpose, (otp: string) => [string, string[]]> = {
     [
       `Your Thinkite verification code is ${otp}.`,
       "",
-      "It expires in 5 minutes. If you didn't ask for it, you can ignore this email.",
-    ],
-  ],
-  "start-over": (otp) => [
-    `${otp} is your code to start over with Thinkite`,
-    [
-      "Somebody wants to start over with your Thinkite account. This signs out all your other devices and deletes the API keys in your account.",
-      "",
-      `If that is you, enter this code: ${otp}`,
-      "",
-      "It expires in 10 minutes. Don't give it to anybody. If it wasn't you, ignore this email, and nothing happens. Then remove devices you don't know in Thinkite, under Settings, Account.",
+      "It expires in 5 minutes. Don't give it to anybody: whoever has it can control your computers. If you didn't ask for it, ignore this email.",
     ],
   ],
   "delete-account": (otp) => [
     `${otp} is your code to delete your Thinkite account`,
     [
-      "Somebody wants to delete your Thinkite account. This signs out all your devices and deletes the API keys in your account.",
+      "Somebody wants to delete your Thinkite account. This signs out all your devices.",
       "",
       `If that is you, enter this code: ${otp}`,
       "",
@@ -49,6 +43,9 @@ export function consoleMailer(
       const what = purpose === "sign-in" ? "verification" : purpose;
       log(`[account] ${what} code for ${email}: ${otp}`);
     },
+    async tellSignIn(email, { title, text }) {
+      log(`[account] to ${email}: ${title}. ${text}`);
+    },
   };
 }
 
@@ -63,11 +60,10 @@ export function resendMailer(options: {
   from: string;
   fetch?: typeof fetch;
 }): OtpMailer {
-  const send = options.fetch ?? fetch;
-  return {
-    async send(email, otp, purpose = "sign-in") {
-      const [subject, lines] = textOf[purpose](otp);
-      const response = await send("https://api.resend.com/emails", {
+  const send = async (email: string, subject: string, text: string) => {
+    const response = await (options.fetch ?? fetch)(
+      "https://api.resend.com/emails",
+      {
         method: "POST",
         headers: {
           authorization: `Bearer ${options.apiKey}`,
@@ -77,14 +73,22 @@ export function resendMailer(options: {
           from: options.from,
           to: [email],
           subject,
-          text: lines.join("\n"),
+          text,
         }),
-      });
-      if (!response.ok) {
-        throw new Error(
-          `Resend refused the email: HTTP ${response.status} ${await response.text()}`,
-        );
-      }
+      },
+    );
+    if (!response.ok) {
+      throw new Error(
+        `Resend refused the email: HTTP ${response.status} ${await response.text()}`,
+      );
+    }
+  };
+  return {
+    async send(email, otp, purpose = "sign-in") {
+      const [subject, lines] = textOf[purpose](otp);
+      await send(email, subject, lines.join("\n"));
     },
+    tellSignIn: (email, { title, text }) =>
+      send(email, `${title} to Thinkite`, text),
   };
 }

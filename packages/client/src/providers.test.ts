@@ -1,5 +1,5 @@
-import type { IntegrationInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
+import type { IntegrationInfo } from "./client.ts";
 import {
   accountOf,
   addableOf,
@@ -8,7 +8,7 @@ import {
   envDetected,
   keySiteOf,
   nameOf,
-} from "./providers";
+} from "./providers.ts";
 
 const integration = (
   id: string,

@@ -1,3 +1,4 @@
+import type { Device } from "@thinkite/protocol";
 import { SmartphoneIcon } from "lucide-react";
 import { useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
@@ -12,9 +13,6 @@ import {
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  type AccountDevice,
-  type Asking,
-  letInOpen,
   removeDevice,
   signInOpen,
   signOut,
@@ -36,7 +34,7 @@ function SignIn({ wasTurnedOut }: { wasTurnedOut: boolean }) {
         <EmptyDescription>
           {wasTurnedOut
             ? "This Mac was signed out from another device."
-            : "Sign in here and on your phone. Your devices can also share your API keys."}
+            : "Sign in here and on your phone with the same account."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -53,54 +51,31 @@ const dayOf = (date: string) =>
     day: "numeric",
   });
 
-function DeviceRow({
-  device,
-  isAsking,
-}: {
-  device: AccountDevice;
-  isAsking: boolean;
-}) {
+function DeviceRow({ device }: { device: Device }) {
   const [error, setError] = useState<string | null>(null);
-  const name = device.name ?? "Unknown device";
-  const added = device.createdAt
-    ? `Signed in ${dayOf(device.createdAt)}`
-    : // It keeps its place for when it comes back.
-      "Signed out";
-  const details = isAsking
-    ? "Wants to join your account"
-    : [
-        device.current ? "This Mac" : device.platform,
-        added,
-        device.isIn === false && "Doesn't have your API keys",
-      ]
-        .filter(Boolean)
-        .join(" · ");
-  const { publicKey } = device;
+  const name = device.name ?? "Web browser";
+  const details = [
+    device.current ? "This Mac" : device.platform,
+    `Signed in ${dayOf(device.createdAt)}`,
+  ];
   return (
     <Row
       title={name}
-      description={details}
+      description={details.filter(Boolean).join(" · ")}
       footer={error !== null && <ErrorLine message={error} />}
     >
-      {isAsking && publicKey && (
-        <Button size="sm" onClick={() => letInOpen.set({ publicKey, name })}>
-          Enter code
-        </Button>
-      )}
       {/* This Mac signs out above. */}
-      {!device.current && !isAsking && (
+      {!device.current && (
         <ConfirmButton
           variant="outline"
           aria-label={`Remove ${name}`}
           confirm={{
             title: "Remove this device?",
-            description: device.isIn
-              ? `${name} is signed out and gets no more API keys. It may have kept those it had, so if somebody else has it now, replace them at your providers.`
-              : `${name} is signed out of your account and needs a new code to sign in again.`,
+            description: `${name} is signed out of your account and can't use your computers any more.`,
             action: "Remove",
             onConfirm: () => {
               setError(null);
-              removeDevice(device).catch((err: unknown) =>
+              removeDevice(device.id).catch((err: unknown) =>
                 setError(messageOf(err)),
               );
             },
@@ -113,10 +88,8 @@ function DeviceRow({
   );
 }
 
-function SignedIn({ email, waiting }: { email: string; waiting: Asking[] }) {
-  const { data, error } = useDevices();
-  const isAsking = (device: AccountDevice) =>
-    waiting.some((one) => one.publicKey === device.publicKey);
+function SignedIn({ email }: { email: string }) {
+  const { data, error } = useDevices(email);
   const [isLeaving, setLeaving] = useState(false);
   return (
     <>
@@ -141,13 +114,7 @@ function SignedIn({ email, waiting }: { email: string; waiting: Asking[] }) {
       </Section>
       <Section title="Devices">
         {data ? (
-          data.map((device) => (
-            <DeviceRow
-              key={device.id}
-              device={device}
-              isAsking={isAsking(device)}
-            />
-          ))
+          data.map((device) => <DeviceRow key={device.id} device={device} />)
         ) : (
           <Note>{error ? error.message : "Loading…"}</Note>
         )}
@@ -158,14 +125,11 @@ function SignedIn({ email, waiting }: { email: string; waiting: Asking[] }) {
 
 export function Account() {
   // Another device can sign this Mac out while the page is open.
-  const account = useAccount(5_000);
+  const account = useAccount();
   if (account === null) return <Spinner />;
   return account.user === null ? (
     <SignIn wasTurnedOut={account.wasTurnedOut} />
   ) : (
-    <SignedIn
-      email={account.user.email}
-      waiting={account.sharing?.waiting ?? []}
-    />
+    <SignedIn email={account.user.email} />
   );
 }

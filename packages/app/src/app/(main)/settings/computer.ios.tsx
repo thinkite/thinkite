@@ -12,10 +12,8 @@ import { disabled, font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { Alert } from "react-native";
-import { useDevices } from "@/hooks/use-devices";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
-import { account, messageOf, useAccount } from "@/lib/account-instance";
+import { account, useAccount } from "@/lib/account-instance";
 import type { TransportDiagnostics } from "@/lib/computer-client";
 import {
   statusColor,
@@ -63,34 +61,10 @@ export default function SettingsComputerScreen() {
     void account.select(key);
   };
 
-  const devices = useDevices().data;
-  const device = devices?.find((one) => one.publicKey === key);
-
-  const onRemove = () => {
-    const leave = () => {
+  const onRemove = () =>
+    confirmRemoval({ id: key, name: computer?.name ?? null }, () => {
       if (!isCurrent) router.back();
-    };
-    if (device) return confirmRemoval(device, leave);
-    // One with an older Thinkite.
-    Alert.alert(
-      `Remove ${computer?.name ?? "this computer"}?`,
-      "This switches its remote control off. To add it back, switch on “Remote control” in Thinkite on that computer.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: () => {
-            account
-              .remove(key)
-              .then(leave, (err: unknown) =>
-                Alert.alert("Not removed", messageOf(err)),
-              );
-          },
-        },
-      ],
-    );
-  };
+    });
 
   return (
     <>
@@ -193,8 +167,6 @@ export default function SettingsComputerScreen() {
               role="destructive"
               label="Remove from account"
               onPress={onRemove}
-              // Until then it is not clear what there is to remove.
-              modifiers={[disabled(devices === undefined)]}
             />
           </Section>
         </Form>

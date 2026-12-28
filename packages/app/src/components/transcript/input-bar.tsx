@@ -1,5 +1,5 @@
 import { MenuView } from "@expo/ui/community/menu";
-import { type ModelRef, variantLabel } from "@thinkite/client";
+import { connectedOf, type ModelRef, variantLabel } from "@thinkite/client";
 import { useIsRunning } from "@thinkite/client/react";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
@@ -14,6 +14,7 @@ import {
   useColorScheme,
   View,
 } from "react-native";
+import { useIntegrations } from "@/hooks/use-integrations";
 import {
   modelRef,
   useContextUsage,
@@ -167,6 +168,12 @@ export function InputBar({
     directory,
   );
   const contextUsage = useContextUsage(sessionID, info?.limit.context);
+  const { data: integrations } = useIntegrations();
+  // Then there is no model to choose, and the chip leads to adding one.
+  const needsProvider =
+    integrations !== undefined && connectedOf(integrations).length === 0;
+  const addProvider = () =>
+    router.push("/settings/connect", { withAnchor: true });
   const openPicker = () =>
     router.push({
       pathname: "/model-picker",
@@ -243,7 +250,7 @@ export function InputBar({
   // Images-only messages are valid (a vision model can answer "what's
   // in this image" without any text), so the send button activates as
   // soon as EITHER text OR images is non-empty.
-  const canSend = hasText || images.length > 0;
+  const canSend = !needsProvider && (hasText || images.length > 0);
 
   const handlePress = () => {
     // Write gate: offline → no send, no interrupt (both need a live
@@ -325,7 +332,9 @@ export function InputBar({
           numberOfLines={5}
           value={text}
           onChangeText={setText}
-          placeholder="Ask anything"
+          placeholder={
+            needsProvider ? "Add a provider to start" : "Ask anything"
+          }
           // placeholderTextColor is a native prop with no className
           // equivalent — keep the colorScheme ternary for this one.
           placeholderTextColor={colorScheme === "dark" ? "#71717a" : "#a1a1aa"}
@@ -371,9 +380,11 @@ export function InputBar({
                   context use). Names the model, and its effort when not
                   the default. */}
             <Pressable
-              onPress={openPicker}
+              onPress={needsProvider ? addProvider : openPicker}
               accessibilityRole="button"
-              accessibilityLabel="Choose model"
+              accessibilityLabel={
+                needsProvider ? "Add provider" : "Choose model"
+              }
             >
               {/* Context meter — fills the chip background left→right
                     proportional to context-window usage. `overflow-hidden`
@@ -396,7 +407,7 @@ export function InputBar({
                   />
                 )}
                 <Text className="text-sm text-zinc-700 dark:text-zinc-200">
-                  {info?.name ?? "Model"}
+                  {needsProvider ? "Add provider" : (info?.name ?? "Model")}
                   {variant !== "default" ? ` · ${variantLabel(variant)}` : ""}
                 </Text>
               </View>

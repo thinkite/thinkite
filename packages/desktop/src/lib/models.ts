@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import {
+  connectedOf,
   displayName,
   formatModelRef,
   refOf,
@@ -7,7 +8,6 @@ import {
   type ModelRef,
 } from "@thinkite/client";
 import { client } from "./client";
-import { connectedOf } from "./providers";
 import { catalogKeys } from "./query";
 
 // The models the user can send to, and which of them the picker shows: like

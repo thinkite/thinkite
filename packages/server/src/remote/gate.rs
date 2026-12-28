@@ -12,7 +12,6 @@ use tokio::time::{sleep, timeout};
 use super::credential::{Expected, Refusal, check};
 use super::text;
 use crate::id;
-use crate::sharing::Sharing;
 
 /// A phone that wakes up opens all its connections at once, and the one with the credential may not be the first.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -36,52 +35,19 @@ struct Inner {
     owner: String,
     host: String,
     trusted: Arc<[PublicKey]>,
-    sharing: Arc<Sharing>,
     devices: watch::Sender<HashMap<PublicKey, Stay>>,
 }
 
 impl Gate {
-    pub fn new(owner: String, host: String, trusted: Arc<[PublicKey]>, sharing: Arc<Sharing>) -> Self {
-        let mut changes = sharing.changes();
-        let gate = Self(Arc::new(Inner { owner, host, trusted, sharing, devices: watch::Sender::default() }));
-        let inner = Arc::downgrade(&gate.0);
-        tokio::spawn(async move {
-            while changes.changed().await.is_ok() {
-                let Some(gate) = inner.upgrade().map(Self) else { return };
-                let devices: Vec<_> = gate.0.devices.borrow().keys().copied().collect();
-                for device in devices.into_iter().filter(|device| !gate.knows(*device)) {
-                    gate.turn_out(device, Refusal::NotLetIn);
-                }
-            }
-        });
-        gate
-    }
-
-    /// The service says which account a device is in. Whether it may come in is for the user's other devices to say.
-    fn knows(&self, device: PublicKey) -> bool {
-        self.0.sharing.admits(&self.0.owner, &text(device.as_bytes()))
-    }
-
-    /// Like `admit`, but another device may have let it in just now.
-    pub async fn welcome(&self, device: PublicKey, credential: Option<&str>) -> Result<(), Refusal> {
-        match self.admit(device, credential) {
-            Err(Refusal::NotLetIn) => {}
-            other => return other,
-        }
-        if let Err(error) = self.0.sharing.sync().await {
-            tracing::warn!(%error, "cannot ask whether a device was let in");
-        }
-        self.admit(device, credential)
+    pub fn new(owner: String, host: String, trusted: Arc<[PublicKey]>) -> Self {
+        Self(Arc::new(Inner { owner, host, trusted, devices: watch::Sender::default() }))
     }
 
     /// Lets a device in, or stay longer.
-    fn admit(&self, device: PublicKey, credential: Option<&str>) -> Result<(), Refusal> {
+    pub fn admit(&self, device: PublicKey, credential: Option<&str>) -> Result<(), Refusal> {
         let Inner { owner, host, trusted, .. } = &*self.0;
         let expected = Expected { trusted, owner, host, client: &text(device.as_bytes()) };
         let until = check(credential, &expected, id::now())?;
-        if !self.knows(device) {
-            return Err(Refusal::NotLetIn);
-        }
         self.set(device, Ok(until));
         let gate = Arc::downgrade(&self.0);
         tokio::spawn(async move {

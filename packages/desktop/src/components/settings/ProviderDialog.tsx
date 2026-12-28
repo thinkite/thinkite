@@ -1,8 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  accountOf,
+  addableOf,
+  CUSTOM_APIS,
+  CUSTOM_NAME,
   type CustomProvider,
-  OwnServerError,
+  customId,
   type IntegrationInfo,
+  isConnected,
+  isCustom,
+  keySiteOf,
+  modelIdsOf,
+  nameOf,
+  NEW_CUSTOM,
+  OwnServerError,
 } from "@thinkite/client";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -35,15 +46,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { client } from "@/lib/client";
-import {
-  accountOf,
-  addableOf,
-  customId,
-  isConnected,
-  isCustom,
-  keySiteOf,
-  nameOf,
-} from "@/lib/providers";
 import { catalogKeys, invalidateCatalog } from "@/lib/query";
 import { messageOf, Note, Row, Section } from "./parts";
 import { ProviderIcon } from "./ProviderIcon";
@@ -54,8 +56,6 @@ import { ProviderIcon } from "./ProviderIcon";
 
 /** The list, an address of one's own, or a provider of the list. */
 export type Step = "add" | "custom" | IntegrationInfo;
-
-export const CUSTOM_NAME = "Compatible endpoint";
 
 export const integrationsQuery = {
   queryKey: catalogKeys.integrations,
@@ -155,35 +155,6 @@ function KeyForm({
   );
 }
 
-type Api = CustomProvider["api"];
-
-const APIS: readonly { value: Api; label: string; example: string }[] = [
-  {
-    value: "chat-completions",
-    label: "OpenAI Chat Completions",
-    example: "http://localhost:11434/v1",
-  },
-  {
-    value: "responses",
-    label: "OpenAI Responses",
-    example: "https://api.example.com/v1",
-  },
-  {
-    value: "messages",
-    label: "Anthropic Messages",
-    example: "https://api.example.com/anthropic",
-  },
-  {
-    value: "generate-content",
-    label: "Google Gemini",
-    example: "https://api.example.com/v1beta",
-  },
-];
-
-type Saved = Omit<CustomProvider, "key">;
-
-const NEW: Saved = { name: "", api: "chat-completions", url: "", models: [] };
-
 /** What is saved of an address of one's own. */
 export const customQuery = (id: string) => ({
   queryKey: [...catalogKeys.all, "custom", id],
@@ -200,11 +171,11 @@ function CustomForm({
 }: {
   /** Null for a new one. */
   provider: IntegrationInfo | null;
-  saved: Saved;
+  saved: Omit<CustomProvider, "key">;
   onDone: () => void;
 }) {
   const [name, setName] = useState(saved.name);
-  const [api, setApi] = useState<Api>(saved.api);
+  const [api, setApi] = useState<CustomProvider["api"]>(saved.api);
   const [url, setUrl] = useState(saved.url);
   const [key, setKey] = useState("");
   const [models, setModels] = useState(saved.models.join("\n"));
@@ -227,7 +198,7 @@ function CustomForm({
       api,
       url: url.trim(),
       ...(key.trim() !== "" ? { key: key.trim() } : {}),
-      models: models.split(/[\s,]+/).filter((m) => m !== ""),
+      models: modelIdsOf(models),
     });
   };
   const change = (set: (value: string) => void) => (value: string) => {
@@ -258,7 +229,7 @@ function CustomForm({
           id="provider-url"
           autoComplete="off"
           spellCheck={false}
-          placeholder={APIS.find((a) => a.value === api)?.example}
+          placeholder={CUSTOM_APIS.find((a) => a.value === api)?.example}
           value={url}
           onChange={(e) => change(setUrl)(e.target.value)}
         />
@@ -266,7 +237,7 @@ function CustomForm({
       <Field>
         <FieldLabel htmlFor="provider-api">API</FieldLabel>
         <Select
-          items={APIS}
+          items={CUSTOM_APIS}
           value={api}
           onValueChange={(next) => next && setApi(next)}
         >
@@ -275,7 +246,7 @@ function CustomForm({
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              {APIS.map(({ value, label }) => (
+              {CUSTOM_APIS.map(({ value, label }) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
@@ -380,7 +351,7 @@ function Steps({ start, onDone }: { start: Step; onDone: () => void }) {
         <DialogTitle>{titleOf(step)}</DialogTitle>
       </DialogHeader>
       {step === "custom" ? (
-        <CustomForm provider={null} saved={NEW} onDone={onDone} />
+        <CustomForm provider={null} saved={NEW_CUSTOM} onDone={onDone} />
       ) : isCustom(step) ? (
         <SavedCustomForm provider={step} onDone={onDone} />
       ) : (

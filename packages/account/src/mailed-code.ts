@@ -4,20 +4,15 @@ import type { ReviewAccount } from "./auth.ts";
 import type { OtpMailer, OtpPurpose } from "./email.ts";
 
 /**
- * For what being signed in is not enough: a computer gets into an account
- * with a click on a page. A device that has lost all others can make a new
- * box (circle.ts), which signs the others out and gives up the keys in the
- * old one, and the account can be deleted. Both need a code from the user's
- * email, however they sign in. It is good for nothing else.
+ * Codes by email. Deleting the account takes one of its own: being signed in is
+ * not enough, nor is a code to sign in with.
  */
-export const MAILED_CODE_TTL_SECONDS = 10 * 60;
+export const DELETE_CODE_TTL_SECONDS = 10 * 60;
 
 /** Six digits are few, so there must not be many tries: three for each code,
  *  and so many codes for an address. */
 const TRIES = 3;
 export const CODES_PER_HOUR = 5;
-
-type Purpose = Exclude<OtpPurpose, "sign-in">;
 
 const hash = (code: string) =>
   createHash("sha256").update(code).digest("base64url");
@@ -41,10 +36,9 @@ export async function mayMail(
 }
 
 /** Only the last code counts. False if there were too many already. */
-export async function mailCode(
+export async function mailDeleteCode(
   pool: Pool,
   userId: string,
-  purpose: Purpose,
   mail: { mailer: OtpMailer; reviewAccount?: ReviewAccount | null },
   now: Date,
 ): Promise<boolean> {
@@ -53,29 +47,27 @@ export async function mailCode(
     [userId],
   );
   const email = rows[0]!.email;
-  if (!(await mayMail(pool, email, purpose, now))) return false;
+  if (!(await mayMail(pool, email, "delete-account", now))) return false;
   const isReview = email === mail.reviewAccount?.email;
   const code = isReview
     ? mail.reviewAccount!.code
     : String(randomInt(1_000_000)).padStart(6, "0");
   await pool.query(
-    `insert into mailed_code (user_id, purpose, code_hash, sent_at)
-     values ($1, $2, $3, $4)
-     on conflict (user_id, purpose) do update
+    `insert into delete_code (user_id, code_hash, sent_at) values ($1, $2, $3)
+     on conflict (user_id) do update
        set code_hash = excluded.code_hash, sent_at = excluded.sent_at, tries = 0`,
-    [userId, purpose, hash(code), now],
+    [userId, hash(code), now],
   );
-  if (!isReview) await mail.mailer.send(email, code, purpose);
+  if (!isReview) await mail.mailer.send(email, code, "delete-account");
   return true;
 }
 
 export type CodeProblem = "wrong_code" | "code_expired" | "too_many_attempts";
 
 /** Null if it is this one. That does not use it up. */
-export async function checkCode(
+export async function checkDeleteCode(
   pool: Pool,
   userId: string,
-  purpose: Purpose,
   code: string,
   now: Date,
 ): Promise<CodeProblem | null> {
@@ -84,15 +76,15 @@ export async function checkCode(
     sent_at: Date;
     tries: number;
   }>(
-    `update mailed_code set tries = tries + (code_hash <> $3)::int
-     where user_id = $1 and purpose = $2
-     returning code_hash = $3 as is_right, sent_at, tries`,
-    [userId, purpose, hash(code)],
+    `update delete_code set tries = tries + (code_hash <> $2)::int
+     where user_id = $1
+     returning code_hash = $2 as is_right, sent_at, tries`,
+    [userId, hash(code)],
   );
   const last = rows[0];
   if (
     !last ||
-    now.getTime() - last.sent_at.getTime() > MAILED_CODE_TTL_SECONDS * 1000
+    now.getTime() - last.sent_at.getTime() > DELETE_CODE_TTL_SECONDS * 1000
   )
     return "code_expired";
   if (last.tries >= TRIES + (last.is_right ? 0 : 1)) return "too_many_attempts";
