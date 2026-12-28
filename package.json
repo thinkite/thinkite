@@ -11,6 +11,7 @@
       "packages/account",
       "packages/protocol",
       "packages/client",
+      "packages/web",
       "packages/website"
     ],
     "catalog": {
