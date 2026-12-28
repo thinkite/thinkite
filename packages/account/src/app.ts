@@ -16,6 +16,21 @@ import type { Pool } from "pg";
 import * as v from "valibot";
 import type { Auth } from "./auth.ts";
 import {
+  acceptAnswer,
+  accountOf,
+  adoptDevice,
+  answerAsking,
+  ASK_TTL_SECONDS,
+  ask,
+  enterDevice,
+  findAsking,
+  hearAnswer,
+  leaveCircle,
+  readCircle,
+  requestMessage,
+  writeCircle,
+} from "./circle.ts";
+import {
   forgetComputer,
   hasComputer,
   listComputers,
@@ -50,7 +65,15 @@ export interface AppDeps {
   now?: () => number;
 }
 
-type Env = { Variables: { userId: string; sessionId: string } };
+type Env = {
+  Variables: { userId: string; sessionId: string; device: string };
+};
+
+/** Bounds what one account can store; a box with fifty keys has 10 KB. */
+const text = (max: number) =>
+  v.pipe(v.string(), v.minLength(1), v.maxLength(max));
+const count = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
+const keyText = v.pipe(v.string(), v.check(isPublicKey));
 
 const registerBody = v.object({
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(100)),
@@ -62,6 +85,29 @@ const registerBody = v.object({
 const credentialBody = v.object({
   host: v.string(),
   client: v.string(),
+});
+
+const enterBody = v.object({ ...registerBody.entries, address: keyText });
+
+const askBody = v.object({
+  address: keyText,
+  name: registerBody.entries.name,
+  kind: registerBody.entries.kind,
+  message: text(100),
+});
+
+const boxBody = v.object({
+  epoch: count,
+  version: count,
+  box: text(100_000),
+  letters: v.optional(v.record(keyText, text(200)), {}),
+  removed: v.optional(v.pipe(v.array(keyText), v.maxLength(100)), []),
+});
+
+const answerBody = v.object({
+  publicKey: keyText,
+  message: text(100),
+  answer: text(500),
 });
 
 /** What a computer says for itself, without an account. */
@@ -143,6 +189,8 @@ export function createApp(deps: AppDeps) {
     Response.json({ error: code } satisfies AccountApiError, { status });
   const noPairing = () =>
     Response.json({ error: "unknown_pairing" }, { status: 404 });
+  const unknown = () =>
+    Response.json({ error: "unknown_device" }, { status: 404 });
 
   app.get("/health", (c) => c.text("ok"));
 
@@ -194,6 +242,7 @@ export function createApp(deps: AppDeps) {
     });
     await endPairing(pool, code);
     if (!computer) return fail("too_many_computers", 409);
+    await adoptDevice(pool, state.computer.publicKey, state.user.id);
     return c.json({ status: "allowed", user: state.user });
   });
 
@@ -208,9 +257,130 @@ export function createApp(deps: AppDeps) {
     return c.body(null, 204);
   });
 
+  // ---- what the devices of an account share (circle.ts). A device signs
+  // each request with its key: a computer without a screen has no session.
+
+  app.use("/v1/circle/*", async (c, next) => {
+    const [scheme, given] = (c.req.header("authorization") ?? "").split(" ");
+    const [publicKey = "", issued, signature = ""] = (given ?? "").split(".");
+    const url = new URL(c.req.url);
+    const proof = { publicKey, issuedAt: Number(issued), signature };
+    const message = requestMessage({
+      ...proof,
+      method: c.req.method,
+      path: url.pathname + url.search,
+      body: await c.req.text(),
+    });
+    const isGenuine =
+      scheme === "Thinkite" &&
+      isPublicKey(publicKey) &&
+      Number.isSafeInteger(proof.issuedAt) &&
+      provesPossession(message, proof, now());
+    if (!isGenuine) return fail("invalid_proof", 401);
+    c.set("device", publicKey);
+    await next();
+  });
+
+  app.post("/v1/circle/ask", async (c) => {
+    const body = v.safeParse(askBody, await c.req.json().catch(() => null));
+    if (!body.success) return fail("invalid_request", 400);
+    const publicKey = c.get("device");
+    const asked = await ask(
+      pool,
+      { ...body.output, publicKey },
+      new Date(now()),
+    );
+    if (!asked) return Response.json({ error: "busy" }, { status: 429 });
+    return c.json({ ...asked, expiresIn: ASK_TTL_SECONDS });
+  });
+
+  app.get("/v1/circle/ask", async (c) => {
+    const heard = await hearAnswer(pool, c.get("device"), new Date(now()));
+    return heard ? c.json(heard) : unknown();
+  });
+
+  app.post("/v1/circle/accept", async (c) => {
+    const body = v.safeParse(
+      v.object({ userId: v.pipe(v.string(), v.uuid()) }),
+      await c.req.json().catch(() => null),
+    );
+    if (!body.success) return fail("invalid_request", 400);
+    const { userId } = body.output;
+    const accepted = await acceptAnswer(pool, c.get("device"), userId);
+    if (!accepted) return unknown();
+    if (accepted.wasStranger) {
+      const computer = await registerComputer(pool, {
+        ...accepted.device,
+        userId,
+        max: MAX_COMPUTERS_PER_ACCOUNT,
+      });
+      if (!computer) {
+        await leaveCircle(pool, c.get("device"));
+        return fail("too_many_computers", 409);
+      }
+    }
+    return c.json({ user: { id: userId, email: accepted.email } });
+  });
+
+  app.delete("/v1/circle/device", async (c) => {
+    await leaveCircle(pool, c.get("device"));
+    return c.body(null, 204);
+  });
+
+  app.use("/v1/circle/*", async (c, next) => {
+    const userId = await accountOf(pool, c.get("device"));
+    if (userId === null) return fail("unauthenticated", 401);
+    c.set("userId", userId);
+    await next();
+  });
+
+  app.get("/v1/circle/box", async (c) => {
+    const known = Number(c.req.query("version") ?? 0);
+    const circle = await readCircle(
+      pool,
+      c.get("userId"),
+      c.get("device"),
+      Number.isSafeInteger(known) ? known : 0,
+      new Date(now()),
+    );
+    return c.json(circle);
+  });
+
+  app.put("/v1/circle/box", async (c) => {
+    const body = v.safeParse(boxBody, await c.req.json().catch(() => null));
+    if (!body.success) return fail("invalid_request", 400);
+    const isNext = await writeCircle(pool, {
+      ...body.output,
+      userId: c.get("userId"),
+      from: c.get("device"),
+    });
+    return isNext
+      ? c.body(null, 204)
+      : Response.json({ error: "outdated" }, { status: 409 });
+  });
+
+  app.get("/v1/circle/ask/:lookup", async (c) => {
+    const lookup = readCode(c.req.param("lookup"));
+    const asking = await findAsking(pool, lookup, new Date(now()));
+    return asking ? c.json(asking) : unknown();
+  });
+
+  app.post("/v1/circle/answer", async (c) => {
+    const body = v.safeParse(answerBody, await c.req.json().catch(() => null));
+    if (!body.success) return fail("invalid_request", 400);
+    const { answer, ...asked } = body.output;
+    const isHeard = await answerAsking(
+      pool,
+      { ...asked, text: answer, userId: c.get("userId") },
+      new Date(now()),
+    );
+    return isHeard ? c.body(null, 204) : unknown();
+  });
+
   // ---- everything below needs a session
 
   app.use("/v1/*", async (c, next) => {
+    if (c.req.path.startsWith("/v1/circle/")) return next();
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return fail("unauthenticated", 401);
     c.set("userId", session.user.id);
@@ -254,6 +424,31 @@ export function createApp(deps: AppDeps) {
     });
     if (!computer) return fail("too_many_computers", 409);
     return c.json(computer satisfies Computer);
+  });
+
+  // A device that signed in may take part in what the devices share. From
+  // here on it asks for itself.
+  app.put("/v1/devices/:publicKey", async (c) => {
+    const publicKey = c.req.param("publicKey");
+    const body = v.safeParse(enterBody, await c.req.json().catch(() => null));
+    if (!isPublicKey(publicKey) || !body.success) {
+      return fail("invalid_request", 400);
+    }
+    const { name, kind, address, ...rest } = body.output;
+    const userId = c.get("userId");
+    const proof = { userId, publicKey, ...rest };
+    if (!provesPossession(computerRegistrationMessage(proof), proof, now()))
+      return fail("invalid_proof", 400);
+    const sessionId = c.get("sessionId");
+    await enterDevice(pool, {
+      publicKey,
+      address,
+      name,
+      kind,
+      userId,
+      sessionId,
+    });
+    return c.body(null, 204);
   });
 
   // From the computer when the switch goes off, or from any signed-in

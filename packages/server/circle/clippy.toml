@@ -1,0 +1,2 @@
+# Failed tool calls are rare, and their result is not copied around much.
+large-error-threshold = 256

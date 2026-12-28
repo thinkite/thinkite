@@ -19,6 +19,11 @@ import type { Pool } from "pg";
  *
  * `pairing` — a computer that waits to be let into an account, for some
  * minutes (pairing.ts). `user_id` is who allowed it.
+ *
+ * `circle` — the encrypted box of an account, and `circle_device` — the
+ * devices that may ask for it (circle.ts). One without `user_id` waits to
+ * be let into an account; `lookup` to `ask_expires_at` are for as long as a
+ * device asks for the key.
  */
 const OWN_SCHEMA = `
 create table if not exists computer (
@@ -39,6 +44,28 @@ create table if not exists pairing (
   user_id uuid references "user" (id) on delete cascade,
   expires_at timestamptz not null
 );
+create table if not exists circle (
+  user_id uuid primary key references "user" (id) on delete cascade,
+  epoch integer not null,
+  version integer not null,
+  box text not null
+);
+create table if not exists circle_device (
+  public_key text primary key,
+  address text not null,
+  name text not null,
+  kind text not null,
+  user_id uuid references "user" (id) on delete cascade,
+  session_id uuid references session (id) on delete cascade,
+  letter text,
+  letter_from text,
+  lookup text unique,
+  message text,
+  answer text,
+  answer_user uuid references "user" (id) on delete cascade,
+  ask_expires_at timestamptz
+);
+create index if not exists circle_device_user on circle_device (user_id);
 `;
 
 /** Bring the database up to date: Better Auth's tables, then ours. Safe
