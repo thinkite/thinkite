@@ -1,6 +1,5 @@
 //! Web pages and APIs on this computer that the agent shows to the user. Clients list them, and open them by their port.
 
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -90,21 +89,11 @@ impl Hosted {
 pub struct Hosting {
     bus: Bus,
     all: Mutex<Vec<Hosted>>,
-    has_viewers: AtomicBool,
 }
 
 impl Hosting {
     pub fn new(bus: Bus) -> Arc<Self> {
-        Arc::new(Self { bus, all: Mutex::default(), has_viewers: AtomicBool::new(false) })
-    }
-
-    /// There are clients that show pages. Without them the agent does not get the tool.
-    pub fn open(&self) {
-        self.has_viewers.store(true, Ordering::Relaxed);
-    }
-
-    pub fn is_open(&self) -> bool {
-        self.has_viewers.load(Ordering::Relaxed)
+        Arc::new(Self { bus, all: Mutex::default() })
     }
 
     pub fn find(&self, location: &Location, name: &str) -> Option<Hosted> {

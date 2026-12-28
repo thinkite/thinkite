@@ -661,19 +661,11 @@ impl Engine {
         }));
         tools.sort_by(|a, b| (a.name == "execute", &a.name).cmp(&(b.name == "execute", &b.name)));
         tools.retain(|tool| match tool.name.as_str() {
-            "server" => self.hosting.is_open(),
             "websearch" => turn.can_search,
             "patch" => model.patches,
             "edit" | "write" => !model.patches,
             _ => true,
         });
-        if tools.iter().any(|tool| tool.name == "server")
-            && let Some(shell) = tools.iter_mut().find(|tool| tool.name == "shell")
-            && let Some(Value::String(about)) = shell.parameters.pointer_mut("/properties/background/description")
-        {
-            // There is a tool of its own for those.
-            *about = about.replace("dev servers and ", "");
-        }
         let Some(tool) = tools.iter_mut().find(|tool| tool.name == "subagent") else { return tools };
         let mut agents: Vec<_> = agent::all(&turn.entries, &self.paths.home).into_values().collect();
         agents.retain(|agent| {

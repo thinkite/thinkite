@@ -199,7 +199,6 @@ async fn main() -> Result<()> {
     if nobody_runs.is_none() {
         tracing::warn!("`thinkite run` is at work, so what was cut off waits for the next start");
     }
-    engine.hosting.open();
     engine.begin(nobody_runs.is_some()).await.context("cannot continue the last work")?;
     drop(nobody_runs);
 

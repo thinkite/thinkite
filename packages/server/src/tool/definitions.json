@@ -257,7 +257,7 @@
         },
         "background": {
           "type": "boolean",
-          "description": "Run the command in the background and return immediately (useful for dev servers and long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
+          "description": "Run the command in the background and return immediately (useful for long-running builds). You do not need to use '&' at the end of the command when using this parameter. You will be notified when it completes. DO NOT poll for completion."
         }
       },
       "required": [
