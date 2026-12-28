@@ -177,13 +177,13 @@ export function ModelPicker({
             <InputGroupButton
               size="sm"
               variant="outline"
-              className="min-w-0 shrink"
+              className="min-w-0 shrink gap-1"
             />
           }
         >
           <span className="truncate">{name}</span>
           {current && current.variants.length > 0 && (
-            <span className="text-muted-foreground">{effort}</span>
+            <span className="text-muted-foreground">· {effort}</span>
           )}
         </DropdownMenuTrigger>
         <SearchMenuContent label="Search models" align="start" className="w-64">
