@@ -10,7 +10,7 @@ import {
   refOf,
 } from "@thinkite/client";
 import { useSessions } from "@thinkite/client/react";
-import { CheckIcon, ChevronDownIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SearchMenuContent } from "@/components/SearchMenu";
 import {
@@ -185,7 +185,6 @@ export function ModelPicker({
           {current && current.variants.length > 0 && (
             <span className="text-muted-foreground">{effort}</span>
           )}
-          <ChevronDownIcon />
         </DropdownMenuTrigger>
         <SearchMenuContent label="Search models" align="start" className="w-64">
           <Menu.Empty className="flex h-72 min-h-0 items-center justify-center text-sm text-muted-foreground empty:hidden">
