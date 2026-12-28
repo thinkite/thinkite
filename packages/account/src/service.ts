@@ -27,6 +27,8 @@ export function createService(
     pool,
     signer,
     webUrl: config.webUrl,
+    mailer: config.mailer,
+    reviewAccount: config.reviewAccount,
   });
   return { app, pool, authDeps, signer };
 }

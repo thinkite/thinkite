@@ -27,6 +27,22 @@ describe("resendMailer", () => {
     expect(body.text).toContain("123456");
   });
 
+  it("says what the code to start over does", async () => {
+    let body = { subject: "", text: "" };
+    const mailer = resendMailer({
+      apiKey: "re_test",
+      from: "a@example.com",
+      fetch: async (_, init) => {
+        body = JSON.parse(String(init!.body));
+        return Response.json({ id: "1" });
+      },
+    });
+    await mailer.send("user@example.com", "123456", "start-over");
+    expect(body.subject).toContain("start over");
+    expect(body.text).toContain("123456");
+    expect(body.text).toContain("signs out all your other devices");
+  });
+
   it("throws when Resend refuses, with the status", async () => {
     const mailer = resendMailer({
       apiKey: "re_test",

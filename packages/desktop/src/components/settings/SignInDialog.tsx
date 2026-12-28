@@ -19,6 +19,7 @@ import {
   checkAccount,
   newJoinCode,
   sendCode,
+  sendStartOverCode,
   signIn,
   signInOpen,
   signOut,
@@ -64,6 +65,7 @@ function Join({ email }: { email: string }) {
   const code = useAccount(1_000)?.sharing?.code;
   const { isBusy, error, run } = useRequest();
   const [isStartingOver, setStartingOver] = useState(false);
+  const [isMailed, setMailed] = useState(false);
   const isOpened = useRef(false);
   useEffect(() => {
     if (isOpened.current) return;
@@ -75,46 +77,60 @@ function Join({ email }: { email: string }) {
   useEffect(() => () => void checkAccount().catch(() => {}), []);
   return (
     <>
-      <Header title="Enter this code on another device">
-        Use one that is signed in as {email}.
-      </Header>
-      <FieldGroup>
-        {code ? (
-          <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
-            {code.slice(0, 3)} {code.slice(3)}
-          </div>
-        ) : (
-          <Button disabled={isBusy} onClick={() => void run(newJoinCode)}>
-            {isBusy && <Spinner />}
-            Get a new code
-          </Button>
-        )}
-        <Field data-invalid={error !== null}>
-          <FieldError>{error}</FieldError>
-          <Button
-            variant="ghost"
-            disabled={isBusy}
-            onClick={() => setStartingOver(true)}
-          >
-            I lost my other devices
-          </Button>
-          <Button
-            variant="ghost"
-            disabled={isBusy}
-            // Then the dialog is back at its first step.
-            onClick={() => void run(signOut)}
-          >
-            Use another account
-          </Button>
-        </Field>
-      </FieldGroup>
+      {isMailed ? (
+        <>
+          <Header title="Check your email" onBack={() => setMailed(false)}>
+            Enter the 6-digit code sent to {email}.
+          </Header>
+          <CodeForm send={sendStartOverCode} signIn={startOver} />
+        </>
+      ) : (
+        <>
+          <Header title="Enter this code on another device">
+            Use one that is signed in as {email}.
+          </Header>
+          <FieldGroup>
+            {code ? (
+              <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
+                {code.slice(0, 3)} {code.slice(3)}
+              </div>
+            ) : (
+              <Button disabled={isBusy} onClick={() => void run(newJoinCode)}>
+                {isBusy && <Spinner />}
+                Get a new code
+              </Button>
+            )}
+            <Field data-invalid={error !== null}>
+              <FieldError>{error}</FieldError>
+              <Button
+                variant="ghost"
+                disabled={isBusy}
+                onClick={() => setStartingOver(true)}
+              >
+                I lost my other devices
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={isBusy}
+                // Then the dialog is back at its first step.
+                onClick={() => void run(signOut)}
+              >
+                Use another account
+              </Button>
+            </Field>
+          </FieldGroup>
+        </>
+      )}
+      {/* Stays while it closes, or the focus would go behind this dialog. */}
       <ConfirmDialog
         open={isStartingOver}
         onOpenChange={setStartingOver}
         title="Start over with this Mac?"
-        description="The API keys in your account are replaced by those of this Mac. Your other devices keep the keys they have now, and need a code from this Mac to share keys again."
-        action="Start over"
-        onConfirm={() => void run(startOver)}
+        description="Your other devices are signed out and lose your account's API keys. If a device was lost or stolen, also replace the keys at your providers."
+        action="Continue"
+        onConfirm={() =>
+          void run(() => sendStartOverCode().then(() => setMailed(true)))
+        }
       />
     </>
   );
@@ -180,7 +196,7 @@ export function SignInDialog() {
       signInOpen.set(true);
     }
   }, [state]);
-  const isJoining = state === "waiting" || state === "leftBehind";
+  const isJoining = state === "waiting";
   return (
     <Dialog
       open={open}

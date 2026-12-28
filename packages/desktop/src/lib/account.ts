@@ -19,9 +19,8 @@ export interface AccountStatus {
   };
   /** Null while signed out. */
   sharing: {
-    /** `waiting`: another device has to let this Mac in. `leftBehind`:
-     *  somebody started over, and this Mac goes on with the keys it has. */
-    state: "waiting" | "in" | "leftBehind";
+    /** `waiting`: another device has to let this Mac in. */
+    state: "waiting" | "in";
     /** Whose keys they are, also while `user` is null. */
     email: string;
     /** For the user to enter on another device. */
@@ -57,7 +56,7 @@ export interface AccountDevice {
 
 /** What the server says, as far as it is needed here. */
 interface Circle {
-  state: "signedOut" | "waiting" | "in" | "leftBehind";
+  state: "signedOut" | "waiting" | "in";
   email: string | null;
   code: string | null;
   waiting: Asking[];
@@ -81,6 +80,7 @@ const MESSAGES: Record<string, string> = {
   not_asking:
     "This device isn't waiting any more. Get a new code on it, and enter that one.",
   too_many_codes: "Too many wrong codes. Try again in 15 minutes.",
+  too_many_mails: "Too many codes. Try again in an hour.",
   signed_out: "You were signed out. Sign in again.",
   clock: "This Mac's clock seems to be wrong. Set it, then try again.",
 };
@@ -114,9 +114,8 @@ async function ask<T>(method: string, path: string, body?: object): Promise<T> {
 
 export function statusOf(circle: Circle, remote: Remote): AccountStatus {
   const { state, email, code, waiting } = circle;
-  const isIn = state === "in" || state === "leftBehind";
   return {
-    user: isIn ? { email: email ?? "" } : null,
+    user: state === "in" ? { email: email ?? "" } : null,
     remoteControl: {
       enabled: remote.ownerID !== null,
       listening: remote.listening,
@@ -214,5 +213,9 @@ export const checkAccount = () => change("POST", "circle/sync");
 
 export const newJoinCode = () => change("POST", "circle/code");
 
-export const startOver = () =>
-  change("POST", "circle/start-over").then(rereadDevices);
+/** Emails the code that `startOver` needs. */
+export const sendStartOverCode = () => ask("POST", "circle/start-over/mail");
+
+/** Signs all other devices out, and makes this Mac's keys the account's. */
+export const startOver = (code: string) =>
+  change("POST", "circle/start-over", { code }).then(rereadDevices);

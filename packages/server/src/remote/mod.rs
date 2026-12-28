@@ -56,7 +56,8 @@ struct Saved {
     key: String,
     /// The account whose devices may come in, while remote control is on.
     owner: Option<String>,
-    /// The account for which it was on when the user signed out. It is on again once they are back.
+    /// The account for which it goes on as soon as this computer has the account's keys: it was on when the user signed
+    /// out, or they turned it on before another device let this computer in.
     #[serde(default)]
     paused: Option<String>,
 }
@@ -170,7 +171,16 @@ impl Remote {
         Ok(self.save(state)?)
     }
 
-    /// Whether it was on for this account when the user signed out.
+    async fn postpone(&self, account: String) -> Result<()> {
+        let mut state = self.state.lock().await;
+        let state = self.load(&mut state)?;
+        shut(state).await;
+        state.owner = None;
+        state.paused = Some(account);
+        Ok(self.save(state)?)
+    }
+
+    /// Whether it goes on for this account by itself.
     async fn is_paused_for(&self, account: &str) -> Result<bool> {
         let mut state = self.state.lock().await;
         Ok(self.load(&mut state)?.paused.as_deref() == Some(account))

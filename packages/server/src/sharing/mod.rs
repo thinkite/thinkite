@@ -21,6 +21,7 @@ use circle::{Correspondent, Edition, Key};
 use iroh::SecretKey;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use sha2::{Digest, Sha256};
 use tokio::sync::{Notify, watch};
 use tokio_util::sync::CancellationToken;
 
@@ -30,7 +31,7 @@ use self::secrets::Secrets;
 pub use self::secrets::{ApiKey, Change, Member};
 use self::service::Trouble;
 pub use self::service::{ANSWER, url};
-use self::service::{Asking, Next, Service, Stored, bytes, key, text};
+use self::service::{Asking, Next, Right, Service, Stored, bytes, key, text};
 use crate::error::{Error, Result};
 use crate::event::{Bus, Event};
 use crate::paths::Paths;
@@ -84,8 +85,6 @@ struct State {
     /// Signing in is on its way, and does not count as done yet.
     is_arriving: bool,
     waiting: Vec<Asking>,
-    /// The box has a new key that nobody gave us: somebody started over, or took this computer out.
-    is_left_behind: bool,
     /// Another device signed this computer out.
     was_turned_out: bool,
 }
@@ -97,7 +96,6 @@ enum Standing {
     /// Another device has to let it in.
     Waiting,
     In,
-    LeftBehind,
 }
 
 /// For clients.
@@ -221,11 +219,11 @@ impl Sharing {
         self.state.lock().unwrap().secrets.as_ref().map(|secrets| secrets.keys.clone())
     }
 
-    /// Whether a device may control this computer for this account.
+    /// Whether a device may control this computer for this account: both have to share its keys.
     pub fn admits(&self, account: &str, device: &str) -> bool {
         let state = self.state.lock().unwrap();
-        let members = state.saved.known.get(account).map(|known| &known.members).filter(|members| !members.is_empty());
-        members.is_none_or(|members| members.iter().any(|member| member.public_key == device))
+        let is_account = state.saved.account.as_deref() == Some(account);
+        is_account && state.secrets.as_ref().is_some_and(|secrets| secrets.has(device))
     }
 
     /// Hears when that may have changed.
@@ -245,7 +243,8 @@ impl Sharing {
             is_leaving: state.saved.is_leaving,
             public_key: me.public_key,
             address: me.address,
-            code: state.joining.as_ref().map(|joining| joining.code.clone()),
+            // It is shown until this computer has the keys, or it would look as if the code were void.
+            code: state.joining.as_ref().filter(|_| state.secrets.is_none()).map(|joining| joining.code.clone()),
             members: state.secrets.as_ref().map(|secrets| secrets.members.clone()).unwrap_or_default(),
             waiting: state.waiting.iter().map(shown).collect(),
             epochs: state
@@ -328,7 +327,6 @@ impl Sharing {
             state.saved.email = None;
             state.joining = None;
             state.waiting.clear();
-            state.is_left_behind = false;
         })
     }
 
@@ -379,17 +377,13 @@ impl Sharing {
         }
         if stored.epoch > known.epoch {
             let Some(new) = self.new_key(&account, &known, &stored)? else {
-                self.stay_behind(&account)?;
-                return Ok(true);
+                return self.lack_key(&account);
             };
             open = new;
         }
         let edition = Edition { account: &account, epoch: stored.epoch, version: stored.version };
         if let Some(sealed) = stored.sealed {
-            let Ok(secrets) = open.open(edition, &bytes(&sealed)?) else {
-                self.stay_behind(&account)?;
-                return Ok(true);
-            };
+            let Ok(secrets) = open.open(edition, &bytes(&sealed)?) else { return self.lack_key(&account) };
             let secrets: Secrets = serde_json::from_slice(&secrets).context("cannot understand the box")?;
             known = Known {
                 key: Some(text(open.to_bytes())),
@@ -403,7 +397,6 @@ impl Sharing {
         } else if have != stored.version {
             return Err(Error::Internal(anyhow::anyhow!("the account service holds back the box")));
         }
-        self.update(|state| state.is_left_behind = false)?;
 
         let sent = known.changes.len();
         let mut secrets = known.open(&account)?;
@@ -417,14 +410,16 @@ impl Sharing {
             secrets.apply(Change::Enter(me));
         }
         known.changes.into_iter().for_each(|change| secrets.apply(change));
-        self.put(&account, &open, stored.epoch, stored.version + 1, &secrets, Next::nobody(), sent).await
+        let pass = pass_of(&open, &account, stored.epoch);
+        let right = Right::Pass(&pass);
+        self.put(&account, right, &open, (stored.epoch, stored.version + 1), &secrets, Next::nobody(), sent).await
     }
 
     /// The first device of an account makes the box, and puts in the keys it has.
     async fn found(&self, account: &str) -> Result<bool> {
         let keys = self.own.get().map(|own| own()).unwrap_or_default();
         let secrets = Secrets { members: vec![self.myself()?], keys, ..Secrets::default() };
-        self.put(account, &Key::new(), 1, 1, &secrets, Next::nobody(), 0).await
+        self.put(account, Right::First, &Key::new(), (1, 1), &secrets, Next::nobody(), 0).await
     }
 
     /// Stores a box at the service and here. Returns false if another device was faster.
@@ -432,16 +427,17 @@ impl Sharing {
     async fn put(
         &self,
         account: &str,
+        right: Right<'_>,
         key: &Key,
-        epoch: u64,
-        version: u64,
+        (epoch, version): (u64, u64),
         secrets: &Secrets,
         (letters, removed): (BTreeMap<String, String>, Vec<String>),
         sent: usize,
     ) -> Result<bool> {
         let sealed = text(key.seal(Edition { account, epoch, version }, &serde_json::to_vec(secrets)?));
-        let next = Next { epoch, version, sealed: sealed.clone(), letters, removed };
-        match self.service.write(self.device()?, &next).await {
+        let pass_hash = text(Sha256::digest(pass_of(key, account, epoch)));
+        let next = Next { epoch, version, pass_hash, sealed: sealed.clone(), letters, removed };
+        match self.service.write(self.device()?, &next, right).await {
             Ok(()) => {}
             Err(Trouble::Outdated) => return Ok(false),
             Err(other) => return Err(trouble(other)),
@@ -481,17 +477,20 @@ impl Sharing {
         Ok(reader.read(&key(&writer.address)?, account, stored.epoch, &bytes(&letter.text)?).ok())
     }
 
-    /// Nobody gave us the new key. The keys that we have go on working, but we cannot take part.
-    fn stay_behind(&self, account: &str) -> Result<()> {
-        self.update(|state| {
-            if state.saved.account.as_deref() != Some(account) {
-                return;
-            }
-            state.is_left_behind = true;
-            if let Some(known) = state.known().filter(|known| known.sealed.is_none()) {
+    /// The box has a key that nobody gave us. Coming back after signing out, this computer needs a code then.
+    fn lack_key(&self, account: &str) -> Result<bool> {
+        let is_coming_back = self.update(|state| match state.known() {
+            Some(known) if known.sealed.is_none() => {
                 known.key = None;
+                true
             }
-        })
+            _ => false,
+        })?;
+        if !is_coming_back && self.account().as_deref() == Some(account) {
+            // Otherwise it would have got the key, or be signed out. Our own copy stays in use.
+            return Err(Error::Internal(anyhow::anyhow!("the box has a key that no device of ours made")));
+        }
+        Ok(true)
     }
 
     /// Takes a device out. The others get a new key, so that it cannot read what comes next.
@@ -502,23 +501,32 @@ impl Sharing {
         }
         for _ in 0..ATTEMPTS {
             self.catch_up().await?;
-            let taking_part = self.taking_part().ok();
-            let taking_part = taking_part.map(|(account, known)| Ok((known.open(&account)?, account, known)));
-            let member = taking_part.transpose().map_err(|error: anyhow::Error| error)?;
-            let Some((mut secrets, account, known)) = member.filter(|(secrets, ..)| secrets.has(device)) else {
-                self.service.turn_out(self.device()?, device).await.map_err(trouble)?;
+            let (account, known) = self.taking_part()?;
+            let pass = known.pass(&account)?;
+            let mut secrets = known.open(&account)?;
+            if !secrets.has(device) {
+                self.service.turn_out(self.device()?, &pass, device).await.map_err(trouble)?;
                 return self.catch_up().await;
-            };
+            }
             secrets.members.retain(|member| member.public_key != device);
-            if self.renew(&account, known.epoch, known.version, &secrets, vec![device.to_owned()], 0).await? {
+            let (next, right) = ((known.epoch + 1, known.version + 1), Right::Pass(&pass));
+            let key = Key::new();
+            let letters = self.letters(&account, &key, next.0, &secrets.members)?;
+            if self.put(&account, right, &key, next, &secrets, (letters, vec![device.to_owned()]), 0).await? {
                 return Ok(());
             }
         }
         Err(trouble(Trouble::Outdated))
     }
 
-    /// Makes a new box, because no device is left that could open the old one. The keys that this device uses go in.
-    pub async fn start_over(&self) -> Result<()> {
+    /// Sends the user the code for `start_over`.
+    pub async fn mail_start_over(&self) -> Result<()> {
+        self.service.mail_start_over(self.device()?).await.map_err(trouble)
+    }
+
+    /// Makes a new box, because no device is left that could open the old one. The keys that this device uses go in. All
+    /// other devices are signed out, so that lost ones do not go on with the keys of the account.
+    pub async fn start_over(&self, code: &str) -> Result<()> {
         let _turn = self.turn.lock().await;
         let (account, known) = self.known().ok_or_else(signed_out)?;
         let sent = known.changes.len();
@@ -526,46 +534,34 @@ impl Sharing {
         let secrets = Secrets { members: vec![self.myself()?], keys, ..Secrets::default() };
         for _ in 0..ATTEMPTS {
             let stored = self.service.read(self.device()?, 0).await.map_err(trouble)?;
-            let is_done = if stored.version == 0 {
-                self.put(&account, &Key::new(), 1, 1, &secrets, Next::nobody(), sent).await?
-            } else {
-                self.renew(&account, stored.epoch, stored.version, &secrets, vec![], sent).await?
-            };
-            if is_done {
-                return self.update(|state| {
-                    state.is_left_behind = false;
-                    state.joining = None;
-                });
+            let next = (stored.epoch + 1, stored.version + 1);
+            let right = Right::Mailed(code);
+            if self.put(&account, right, &Key::new(), next, &secrets, Next::nobody(), sent).await? {
+                return self.update(|state| state.joining = None);
             }
         }
         Err(trouble(Trouble::Outdated))
     }
 
-    /// Puts in a box with a new key, and writes it to everybody in the box, also to ourselves: we may crash right after.
-    #[allow(clippy::too_many_arguments)]
-    async fn renew(
+    /// The key of a new epoch, for everybody in the box. Also for ourselves: we may crash right after.
+    fn letters(
         &self,
         account: &str,
+        new: &Key,
         epoch: u64,
-        version: u64,
-        secrets: &Secrets,
-        removed: Vec<String>,
-        sent: usize,
-    ) -> Result<bool> {
-        let (open, epoch) = (Key::new(), epoch + 1);
+        members: &[Member],
+    ) -> anyhow::Result<BTreeMap<String, String>> {
         let writer = Correspondent::of(&self.device()?.to_bytes());
-        let mut letters = BTreeMap::new();
-        for member in &secrets.members {
-            let letter = writer.write(&key(&member.address)?, account, epoch, &open).map_err(anyhow::Error::from)?;
-            letters.insert(member.public_key.clone(), text(letter));
-        }
-        self.put(account, &open, epoch, version + 1, secrets, (letters, removed), sent).await
+        let write = |member: &Member| {
+            let letter = writer.write(&key(&member.address)?, account, epoch, new)?;
+            Ok((member.public_key.clone(), text(letter)))
+        };
+        members.iter().map(write).collect()
     }
 
     fn taking_part(&self) -> Result<(String, Known)> {
         let known = self.known().ok_or_else(signed_out)?;
-        let is_in = known.1.sealed.is_some() && !self.state.lock().unwrap().is_left_behind;
-        if is_in { Ok(known) } else { Err(refused("not_let_in", "this device was not let in yet")) }
+        if known.1.sealed.is_some() { Ok(known) } else { Err(refused("not_let_in", "this device was not let in yet")) }
     }
 }
 
@@ -575,7 +571,17 @@ impl Next {
     }
 }
 
+/// The account service gets the text, and keeps its hash.
+fn pass_of(key: &Key, account: &str, epoch: u64) -> String {
+    text(key.pass(account, epoch))
+}
+
 impl Known {
+    fn pass(&self, account: &str) -> anyhow::Result<String> {
+        let open = self.key.as_deref().context("there is no key")?;
+        Ok(pass_of(&Key::from_bytes(key(open)?), account, self.epoch))
+    }
+
     fn open(&self, account: &str) -> anyhow::Result<Secrets> {
         let (sealed, open) = self.sealed.as_deref().zip(self.key.as_deref()).context("there is no box")?;
         let edition = Edition { account, epoch: self.epoch, version: self.version };
@@ -589,7 +595,6 @@ impl State {
             (None, _) => Standing::SignedOut,
             _ if self.is_arriving => Standing::SignedOut,
             (Some(_), None) => Standing::Waiting,
-            (Some(_), Some(_)) if self.is_left_behind => Standing::LeftBehind,
             (Some(_), Some(_)) => Standing::In,
         }
     }
@@ -628,6 +633,8 @@ fn trouble(trouble: Trouble) -> Error {
     match trouble {
         Trouble::SignedOut => signed_out(),
         Trouble::Unknown => refused("not_asking", "no device asks with this code"),
+        Trouble::NotLetIn => refused("not_let_in", trouble.to_string()),
+        Trouble::TooManyMails => refused("too_many_mails", trouble.to_string()),
         Trouble::TooMany => refused("too_many_computers", trouble.to_string()),
         Trouble::Clock => refused("clock", trouble.to_string()),
         Trouble::TooOften => refused("rate_limited", trouble.to_string()),

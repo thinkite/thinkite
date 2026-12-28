@@ -48,6 +48,11 @@ pub enum Trouble {
     /// Another device was faster.
     #[error("another device changed it meanwhile")]
     Outdated,
+    /// Only a device with the key of the box may do it.
+    #[error("another device has to let this one in first")]
+    NotLetIn,
+    #[error("too many codes were sent. Try again in an hour")]
+    TooManyMails,
     #[error("the account has as many computers as it may")]
     TooMany,
     #[error("too many tries. Wait a minute")]
@@ -96,10 +101,24 @@ pub struct Stored {
     pub waiting: Vec<Asking>,
 }
 
+/// Why a device may store the next box.
+#[derive(Clone, Copy)]
+pub enum Right<'a> {
+    /// There is no box yet.
+    First,
+    /// It has the key of the last one (`Key::pass`).
+    Pass(&'a str),
+    /// It starts over, with the code that the user got by email.
+    Mailed(&'a str),
+}
+
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Next {
     pub epoch: u64,
     pub version: u64,
+    /// What the service checks passes against from now on.
+    pub pass_hash: String,
     #[serde(rename = "box")]
     pub sealed: String,
     /// For the devices that stay, if the key is a new one.
@@ -183,6 +202,18 @@ impl Service {
         path: &str,
         body: Option<Value>,
     ) -> Result<T, Trouble> {
+        self.call_with("", device, method, path, body).await
+    }
+
+    /// With a pass, if it is not empty.
+    async fn call_with<T: DeserializeOwned>(
+        &self,
+        pass: &str,
+        device: &SecretKey,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<T, Trouble> {
         let body = body.map(|body| body.to_string()).unwrap_or_default();
         let (public, now) = (text(device.public().as_bytes()), id::now() / 1000);
         let hash = text(Sha256::digest(&body));
@@ -190,6 +221,7 @@ impl Service {
         let proof = format!("Thinkite {public}.{now}.{}", text(device.sign(signed.as_bytes()).to_bytes()));
         let request = self.client.request(method, format!("{}{path}", self.url)).timeout(ANSWER);
         let request = request.header("authorization", proof).header("content-type", "application/json");
+        let request = if pass.is_empty() { request } else { request.header("x-thinkite-pass", pass) };
         let answer = request.body(body).send().await.map_err(|_| Trouble::Unreachable)?;
         let status = answer.status();
         let told = answer.bytes().await.map_err(|_| Trouble::Unreachable)?;
@@ -201,6 +233,11 @@ impl Service {
             StatusCode::NOT_FOUND => Err(Trouble::Unknown),
             StatusCode::CONFLICT if told["error"] == "outdated" => Err(Trouble::Outdated),
             StatusCode::CONFLICT => Err(Trouble::TooMany),
+            StatusCode::FORBIDDEN => Err(Trouble::NotLetIn),
+            StatusCode::TOO_MANY_REQUESTS => Err(Trouble::TooManyMails),
+            _ if told["error"] == "wrong_code" => Err(Trouble::WrongCode),
+            _ if told["error"] == "code_expired" => Err(Trouble::OldCode),
+            _ if told["error"] == "too_many_attempts" => Err(Trouble::TooManyCodes),
             _ => Err(Trouble::Other(status)),
         }
     }
@@ -210,8 +247,23 @@ impl Service {
         self.call(device, Method::GET, &format!("/v1/circle/box?version={known}"), None).await
     }
 
-    pub async fn write(&self, device: &SecretKey, next: &Next) -> Result<(), Trouble> {
-        self.call(device, Method::PUT, "/v1/circle/box", Some(json!(next))).await
+    pub async fn write(&self, device: &SecretKey, next: &Next, right: Right<'_>) -> Result<(), Trouble> {
+        let mut body = json!(next);
+        let pass = match right {
+            Right::First => "",
+            Right::Pass(pass) => pass,
+            Right::Mailed(code) => {
+                body["code"] = code.into();
+                ""
+            }
+        };
+        self.call_with(pass, device, Method::PUT, "/v1/circle/box", Some(body)).await
+    }
+
+    /// Sends the user the code that it takes to start over.
+    pub async fn mail_start_over(&self, device: &SecretKey) -> Result<(), Trouble> {
+        self.call::<Value>(device, Method::POST, "/v1/circle/start-over", Some(json!({}))).await?;
+        Ok(())
     }
 
     pub async fn ask(&self, device: &SecretKey, ask: Value) -> Result<(), Trouble> {
@@ -225,8 +277,8 @@ impl Service {
     }
 
     /// Signs out a device that does not have the key. `other` is as in `devices`.
-    pub async fn turn_out(&self, device: &SecretKey, other: &str) -> Result<(), Trouble> {
-        self.call(device, Method::DELETE, &format!("/v1/devices/{other}"), None).await
+    pub async fn turn_out(&self, device: &SecretKey, pass: &str, other: &str) -> Result<(), Trouble> {
+        self.call_with(pass, device, Method::DELETE, &format!("/v1/devices/{other}"), None).await
     }
 
     pub async fn devices(&self, device: &SecretKey) -> Result<Vec<Device>, Trouble> {
@@ -252,9 +304,9 @@ impl Service {
         self.call(device, Method::DELETE, &path, None).await
     }
 
-    pub async fn answer(&self, device: &SecretKey, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {
+    pub async fn answer(&self, device: &SecretKey, pass: &str, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {
         let body = json!({"publicKey": asking.public_key, "message": asking.message, "answer": text(answer)});
-        self.call(device, Method::POST, "/v1/circle/answer", Some(body)).await
+        self.call_with(pass, device, Method::POST, "/v1/circle/answer", Some(body)).await
     }
 
     pub async fn leave(&self, device: &SecretKey) -> Result<(), Trouble> {

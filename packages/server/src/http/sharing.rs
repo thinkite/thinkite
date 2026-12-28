@@ -105,9 +105,21 @@ pub async fn approve(State(app): super::State, Input(typed): Input<Typed>) -> Re
     Ok(Json(app.sharing.approve(&typed.code, typed.device.as_deref()).await?))
 }
 
-pub async fn start_over(State(app): super::State) -> Result<Json<View>> {
+pub async fn mail_start_over(State(app): super::State) -> Result<StatusCode> {
     begin(&app).await?;
-    app.sharing.start_over().await?;
+    app.sharing.mail_start_over().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "object")]
+pub struct Mailed {
+    code: String,
+}
+
+pub async fn start_over(State(app): super::State, Input(mailed): Input<Mailed>) -> Result<Json<View>> {
+    begin(&app).await?;
+    app.sharing.start_over(&mailed.code).await?;
     view(State(app)).await
 }
 

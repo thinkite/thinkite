@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { ComputerKind } from "@thinkite/protocol";
 import type { Pool, PoolClient } from "pg";
 
@@ -7,7 +7,14 @@ import type { Pool, PoolClient } from "pg";
  * read (packages/server/circle says how that is done). The service keeps
  * one encrypted box for each account and passes messages on. It knows who
  * may read and write them, but the devices do not rely on that.
+ *
+ * Only a device that has the key of the box may change it, let others in or
+ * take them out. It shows that with a pass, which follows from the key; the
+ * service keeps a hash. Whoever is only signed in can ask to be let in, or
+ * start over (start-over.ts).
  */
+export const PASS_HEADER = "x-thinkite-pass";
+
 export const ASK_TTL_SECONDS = 15 * 60;
 
 /** The exact bytes a device signs with every request. Must match
@@ -187,48 +194,109 @@ async function turnOut(
   }
 }
 
+const fits = (pass: string | undefined, hash: string) => {
+  const given = createHash("sha256")
+    .update(pass ?? "")
+    .digest();
+  const known = Buffer.from(hash, "base64url");
+  return given.length === known.length && timingSafeEqual(given, known);
+};
+
+/** Whether whoever has this pass has the key of the account's box. */
+export async function hasKey(
+  pool: Pool,
+  userId: string,
+  pass: string | undefined,
+): Promise<boolean> {
+  const { rows } = await pool.query<{ pass_hash: string }>(
+    "select pass_hash from circle where user_id = $1",
+    [userId],
+  );
+  return rows[0] !== undefined && fits(pass, rows[0].pass_hash);
+}
+
+/** Leaves an account to one device. */
+async function turnOutOthers(
+  client: PoolClient,
+  userId: string,
+  publicKey: string,
+): Promise<void> {
+  await client.query(
+    `delete from session where "userId" = $1 and id is distinct from
+       (select session_id from circle_device where public_key = $2 and user_id = $1)`,
+    [userId, publicKey],
+  );
+  for (const table of ["circle_device", "computer", "pairing"]) {
+    await client.query(
+      `delete from ${table} where user_id = $1 and public_key <> $2`,
+      [userId, publicKey],
+    );
+  }
+}
+
 /**
- * Puts in the next box. Only the one that follows on the current one is
- * taken, so that of two devices that change something at once, one has to
- * look again. With a new epoch come letters for the devices that stay, and
- * those that were removed are signed out.
+ * Stores the next version of the box, unless another device was faster. The
+ * devices that stay get the key of a new epoch in `letters`, and those that
+ * were removed are signed out. One that starts over is alone afterwards; the
+ * caller has checked that it may.
  */
 export async function writeCircle(
   pool: Pool,
   next: {
     userId: string;
     from: string;
+    /** Of the box as it is. The first one needs none. */
+    pass: string | undefined;
+    isStartingOver: boolean;
     epoch: number;
     version: number;
+    passHash: string;
     box: string;
     letters: Record<string, string>;
     removed: string[];
   },
-): Promise<boolean> {
+): Promise<"written" | "outdated" | "not_let_in"> {
   return transaction(pool, async (client) => {
-    const { rows } = await client.query<{ epoch: number }>(
-      "select epoch from circle where user_id = $1 for update",
+    const { rows } = await client.query<{
+      epoch: number;
+      version: number;
+      pass_hash: string;
+    }>(
+      "select epoch, version, pass_hash from circle where user_id = $1 for update",
       [next.userId],
     );
-    const { rowCount } =
-      next.version === 1
-        ? await client.query(
-            `insert into circle (user_id, epoch, version, box) values ($1, $2, 1, $3)
-             on conflict (user_id) do nothing`,
-            [next.userId, next.epoch, next.box],
-          )
-        : await client.query(
-            `update circle set epoch = $2, version = $3, box = $4
-             where user_id = $1 and version = $3 - 1 and $2 - epoch in (0, 1)`,
-            [next.userId, next.epoch, next.version, next.box],
-          );
-    if (rowCount !== 1) return false;
-    // One that started over does not need to be let in any more.
-    await client.query(
-      "update circle_device set message = null, answer = null where public_key = $1",
-      [next.from],
+    const now = rows[0];
+    const isNewKey = next.epoch !== now?.epoch;
+    if (now) {
+      const isNext =
+        next.version === now.version + 1 &&
+        next.epoch === now.epoch + (isNewKey ? 1 : 0) &&
+        (isNewKey || !next.isStartingOver);
+      if (!isNext) return "outdated";
+      if (!next.isStartingOver && !fits(next.pass, now.pass_hash))
+        return "not_let_in";
+    } else if (next.version !== 1) return "outdated";
+    const { rowCount } = await client.query(
+      now
+        ? `update circle set epoch = $2, version = $3, pass_hash = $4, box = $5
+           where user_id = $1`
+        : `insert into circle (user_id, epoch, version, pass_hash, box)
+           values ($1, $2, $3, $4, $5) on conflict (user_id) do nothing`,
+      [next.userId, next.epoch, next.version, next.passHash, next.box],
     );
-    if (rows[0]?.epoch !== next.epoch) {
+    if (rowCount !== 1) return "outdated";
+    if (next.isStartingOver) {
+      await turnOutOthers(client, next.userId, next.from);
+      await client.query("delete from start_over where user_id = $1", [
+        next.userId,
+      ]);
+      // It does not need to be let in any more.
+      await client.query(
+        "update circle_device set message = null, answer = null where public_key = $1",
+        [next.from],
+      );
+    }
+    if (isNewKey) {
       await client.query(
         "update circle_device set letter = null, letter_from = null where user_id = $1",
         [next.userId],
@@ -244,7 +312,7 @@ export async function writeCircle(
     for (const device of next.removed) {
       await turnOut(client, next.userId, device);
     }
-    return true;
+    return "written";
   });
 }
 

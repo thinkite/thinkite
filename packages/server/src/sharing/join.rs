@@ -58,8 +58,7 @@ impl Sharing {
         let sharing = self.clone();
         tokio::spawn(async move {
             match sharing.wait(&code, question, newcomer).await {
-                Ok(true) => {}
-                Ok(false) => sharing.stop_joining(question),
+                Ok(_) => sharing.stop_joining(question),
                 Err(error) => {
                     tracing::warn!(%error, "this computer was not let in");
                     // Perhaps another device took it out. Then it is signed out, and the code did not just run out.
@@ -136,11 +135,8 @@ impl Sharing {
             return Ok(false);
         }
         self.update(|state| {
-            state.joining = None;
-            state.is_left_behind = false;
             if let Some(known) = state.known() {
-                let members = std::mem::take(&mut known.members);
-                *known = Known { key: Some(text(key.to_bytes())), epoch, version, members, ..Known::default() };
+                *known = Known { key: Some(text(key.to_bytes())), epoch, version, ..Known::default() };
             }
         })?;
         self.catch_up().await?;
@@ -155,6 +151,7 @@ impl Sharing {
         }
         self.sync().await?;
         let (account, known) = self.taking_part()?;
+        let pass = known.pass(&account)?;
         let asking = self.find(device)?;
         self.may_type_for(&asking.public_key)?;
 
@@ -163,7 +160,7 @@ impl Sharing {
         let gift = Gift { account, key: Key::from_bytes(key_of_box), epoch: known.epoch, version: known.version };
         let answer = circle::answer(&digits, Who { device: &who.0, address: &who.1 }, &bytes(&asking.message)?, &gift);
         let answer = answer.map_err(anyhow::Error::from)?;
-        self.service.answer(self.device()?, &asking, &answer).await.map_err(trouble)?;
+        self.service.answer(self.device()?, &pass, &asking, &answer).await.map_err(trouble)?;
 
         let until = Instant::now() + PATIENCE;
         while Instant::now() < until {

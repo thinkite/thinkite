@@ -3,6 +3,7 @@
 use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit};
 
+use crate::letter::expand;
 use crate::{Forged, fields};
 
 const NONCE: usize = 12;
@@ -40,6 +41,13 @@ impl Key {
     /// For the disk of this device.
     pub fn to_bytes(&self) -> [u8; 32] {
         self.0
+    }
+
+    /// Shows the account service that a device has the key, which does not follow from it.
+    pub fn pass(&self, account: &str, epoch: u64) -> [u8; 32] {
+        let mut pass = [0; 32];
+        expand(&self.0, &fields("thinkite pass 1", &[account.as_bytes(), &epoch.to_be_bytes()]), &mut pass);
+        pass
     }
 
     pub fn seal(&self, edition: Edition<'_>, secrets: &[u8]) -> Vec<u8> {

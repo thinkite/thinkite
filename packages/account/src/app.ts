@@ -14,16 +14,18 @@ import { Hono, type HonoRequest } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import * as v from "valibot";
-import type { Auth } from "./auth.ts";
+import type { Auth, ReviewAccount } from "./auth.ts";
 import {
   accountOf,
   answerAsking,
   ASK_TTL_SECONDS,
   ask,
   enterDevice,
+  hasKey,
   hearAnswer,
   removeFromCircle,
   leaveCircle,
+  PASS_HEADER,
   readCircle,
   requestMessage,
   writeCircle,
@@ -37,6 +39,7 @@ import {
   removeComputer,
   removeDevice,
 } from "./db.ts";
+import type { OtpMailer } from "./email.ts";
 import {
   allowPairing,
   endPairing,
@@ -49,6 +52,11 @@ import {
   waitingComputer,
 } from "./pairing.ts";
 import type { CredentialSigner } from "./signing.ts";
+import {
+  checkStartOver,
+  mailStartOver,
+  START_OVER_TTL_SECONDS,
+} from "./start-over.ts";
 
 /** An account lists at most this many computers. Far above real use; it
  *  only bounds what one account can store. */
@@ -60,6 +68,8 @@ export interface AppDeps {
   signer: CredentialSigner;
   /** The web app, whose page `/device` asks from the browser. */
   webUrl: string;
+  mailer: OtpMailer;
+  reviewAccount?: ReviewAccount | null;
   now?: () => number;
 }
 
@@ -106,6 +116,10 @@ const boxBody = v.object({
   epoch: count,
   version: count,
   box: text(100_000),
+  /** What the pass is checked against from now on. */
+  passHash: keyText,
+  /** From the email, to start over. */
+  code: v.optional(text(10)),
   letters: v.optional(v.record(keyText, text(200)), {}),
   removed: v.optional(v.pipe(v.array(keyText), v.maxLength(100)), []),
 });
@@ -202,6 +216,8 @@ export function createApp(deps: AppDeps) {
     Response.json({ error: code } satisfies AccountApiError, { status });
   const noPairing = () =>
     Response.json({ error: "unknown_pairing" }, { status: 404 });
+  const refuse = (error: string, status: 400 | 403 | 409 | 429) =>
+    Response.json({ error }, { status });
   const unknown = () =>
     Response.json({ error: "unknown_device" }, { status: 404 });
 
@@ -269,21 +285,24 @@ export function createApp(deps: AppDeps) {
     );
     if (!state) return noPairing();
     if (state.status === "waiting") return c.json({ status: "waiting" });
-    const computer = await registerComputer(pool, {
-      ...state.computer,
-      userId: state.user.id,
-      max: MAX_COMPUTERS_PER_ACCOUNT,
-    });
-    await endPairing(pool, code);
-    if (!computer) return fail("too_many_computers", 409);
     const { address } = body.output;
+    const userId = state.user.id;
+    await endPairing(pool, code);
     if (address) {
+      // It lists itself once it can be reached.
       await enterDevice(pool, {
         ...state.computer,
         address,
-        userId: state.user.id,
+        userId,
         sessionId: null,
       });
+    } else {
+      const computer = await registerComputer(pool, {
+        ...state.computer,
+        userId,
+        max: MAX_COMPUTERS_PER_ACCOUNT,
+      });
+      if (!computer) return fail("too_many_computers", 409);
     }
     return c.json({ status: "allowed", user: state.user });
   });
@@ -359,19 +378,41 @@ export function createApp(deps: AppDeps) {
   app.put("/v1/circle/box", async (c) => {
     const body = v.safeParse(boxBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
-    const isNext = await writeCircle(pool, {
-      ...body.output,
-      userId: c.get("userId"),
+    const { code, ...next } = body.output;
+    const userId = c.get("userId");
+    if (code !== undefined) {
+      const problem = await checkStartOver(pool, userId, code, new Date(now()));
+      if (problem) return refuse(problem, 400);
+    }
+    const result = await writeCircle(pool, {
+      ...next,
+      userId,
       from: c.get("device"),
+      pass: c.req.header(PASS_HEADER),
+      isStartingOver: code !== undefined,
     });
-    return isNext
-      ? c.body(null, 204)
-      : Response.json({ error: "outdated" }, { status: 409 });
+    if (result === "outdated") return refuse(result, 409);
+    return result === "not_let_in" ? refuse(result, 403) : c.body(null, 204);
+  });
+
+  // Sends the code that a device without the key needs to make a new box.
+  app.post("/v1/circle/start-over", async (c) => {
+    const isSent = await mailStartOver(
+      pool,
+      c.get("userId"),
+      deps,
+      new Date(now()),
+    );
+    return isSent
+      ? c.json({ expiresIn: START_OVER_TTL_SECONDS })
+      : refuse("too_many_mails", 429);
   });
 
   app.post("/v1/circle/answer", async (c) => {
     const body = v.safeParse(answerBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
+    if (!(await hasKey(pool, c.get("userId"), c.req.header(PASS_HEADER))))
+      return refuse("not_let_in", 403);
     const { answer, ...asked } = body.output;
     const isHeard = await answerAsking(
       pool,
@@ -471,10 +512,13 @@ export function createApp(deps: AppDeps) {
     return c.body(null, 204);
   });
 
-  // From the computer when the switch goes off, or from any signed-in
-  // device that wants it gone. Removing what is not there is not an error.
+  // From the computer when the switch goes off, or from any phone that is
+  // signed in. Removing what is not there is not an error.
   app.delete("/v1/computers/:publicKey", async (c) => {
-    await removeComputer(pool, c.get("userId"), c.req.param("publicKey"));
+    const publicKey = c.req.param("publicKey");
+    if (!c.get("sessionId") && publicKey !== c.get("device"))
+      return refuse("not_let_in", 403);
+    await removeComputer(pool, c.get("userId"), publicKey);
     return c.body(null, 204);
   });
 
@@ -514,6 +558,13 @@ export function createApp(deps: AppDeps) {
   // connection it already has ends when its last credential expires.
   app.delete("/v1/devices/:id", async (c) => {
     const id = c.req.param("id");
+    // Apps that are too old to share keys only know sessions.
+    const isOldWay = c.get("sessionId") && !isPublicKey(id);
+    if (
+      !isOldWay &&
+      !(await hasKey(pool, c.get("userId"), c.req.header(PASS_HEADER)))
+    )
+      return refuse("not_let_in", 403);
     await (isPublicKey(id) ? removeFromCircle : removeDevice)(
       pool,
       c.get("userId"),

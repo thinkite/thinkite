@@ -201,6 +201,39 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     );
   }, 40_000);
 
+  it("never looks as if the code were void while it is let in", async () => {
+    const old = await makeMac("Old");
+    const mac = await makeMac("Mac");
+    await signIn(old, "blink@x.example");
+    const { code } = await signIn(mac, "blink@x.example");
+    const approved = old.ask("POST", `${CIRCLE}/approve`, { code });
+    let last = await view(mac);
+    while (last.state === "waiting") {
+      expect(last.code).toBe(code);
+      last = await view(mac);
+    }
+    expect(last).toMatchObject({ state: "in", code: null });
+    expect((await approved).status).toBe(200);
+  }, 30_000);
+
+  it("has no remote control before another device let it in", async () => {
+    const old = await makeMac("Old");
+    const mac = await makeMac("Mac");
+    await signIn(old, "early@x.example");
+    const { code } = await signIn(mac, "early@x.example");
+    expect(await mac.remote("PUT")).toMatchObject({
+      ownerID: null,
+      listening: false,
+    });
+    expect(await listed("early@x.example")).toEqual([]);
+    await old.ask("POST", `${CIRCLE}/approve`, { code });
+    // Then it goes on by itself.
+    await vi.waitFor(async () =>
+      expect((await mac.remote()).listening).toBe(true),
+    );
+    expect(await listed("early@x.example")).toMatchObject([{ name: "Mac" }]);
+  }, 30_000);
+
   it("says what is wrong with an address or a code", async () => {
     const mac = await makeMac();
     expect((await askCode(mac, "nonsense")).body.kind).toBe("invalid_email");

@@ -10,6 +10,7 @@ import {
   vi,
 } from "vite-plus/test";
 import { createSigner } from "./signing.ts";
+import { letIn } from "./testing/box.ts";
 import {
   makeDevice as bindDevice,
   SERVER,
@@ -66,23 +67,29 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return device;
     }
 
-    /** The account has another device, which has yet to let the computer in.
-     *  Until then the computer goes by the credential alone. */
+    /** The computer is the first in the account, and lets in the devices. */
     async function switchOn(
       host: TestComputer,
       account: { userId: string; email: string },
+      ...devices: Array<{ publicKey: string }>
     ) {
-      await service.pool.query(
-        `insert into circle (user_id, epoch, version, box) values ($1, 1, 1, 'x')
-         on conflict do nothing`,
-        [account.userId],
-      );
       const { status } = await host.signIn(await service.signIn(account.email));
       expect(status).toBe(200);
       expect(await host.remote("PUT")).toMatchObject({
         ownerID: account.userId,
         listening: true,
       });
+      const next = letIn(
+        host.read("circle.json"),
+        account.userId,
+        ...devices.map((device) => device.publicKey),
+      );
+      await service.pool.query(
+        "update circle set version = $2, box = $3 where user_id = $1",
+        [account.userId, next.version, next.box],
+      );
+      const synced = await host.ask("POST", "/experimental/circle/sync");
+      expect(synced.status).toBe(200);
     }
 
     const askCredential = (token: string, host: string, client: string) =>
@@ -91,9 +98,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     it("a signed-in device reaches the account's computer", async () => {
       const account = await service.signIn("owner@e2e.example");
       const host = await makeHost();
-      await switchOn(host, account);
-
       const phone = await makeDevice();
+      await switchOn(host, account, phone);
+
       const res = await askCredential(
         account.token,
         host.publicKey,

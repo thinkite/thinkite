@@ -147,7 +147,8 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     let shown = circle(server, Method::PUT, &[], Some(who)).await?;
     let told = server.ask(Method::PUT, &REMOTE, None).await?;
     let now: Status = serde_json::from_value(told)?;
-    if !now.listening {
+    // Without the keys it goes on later.
+    if now.owner.is_some() && !now.listening {
         println!("But remote control did not start. `thinkite stop` and `thinkite start` try it again.");
     }
     match autostart::enable() {
@@ -234,7 +235,6 @@ pub async fn devices(server: &Server) -> Result<()> {
         println!("This computer does not have the API keys of your account yet.");
         println!("Enter the code {code} on a device that has them. It is good for 15 minutes.");
     }
-    // One that was left behind still knows who shared them before.
     if now.state == "in" {
         println!("These devices share the API keys of your account:\n");
         for device in &now.members {

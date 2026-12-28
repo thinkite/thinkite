@@ -70,7 +70,6 @@ impl Sharing {
                 state.saved =
                     Saved { account: Some(user.id), email: Some(user.email), name, kind, known, is_leaving: false };
                 state.joining = state.joining.take().filter(|joining| joining.question.is_none());
-                state.is_left_behind = false;
                 state.was_turned_out = false;
                 state.is_arriving = true;
             })?;

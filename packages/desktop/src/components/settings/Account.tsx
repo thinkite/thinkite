@@ -86,20 +86,6 @@ function RemoteControl({ account }: { account: AccountStatus }) {
   );
 }
 
-/** Rare, but this Mac no longer hears of new keys then. */
-function LeftBehind() {
-  return (
-    <Row
-      title="API keys"
-      description="Another device started over. This Mac keeps the keys it has until you enter its code there"
-    >
-      <Button size="sm" onClick={() => signInOpen.set(true)}>
-        Show code
-      </Button>
-    </Row>
-  );
-}
-
 const dayOf = (date: string) =>
   new Date(date).toLocaleDateString("en-US", {
     year: "numeric",
@@ -212,7 +198,6 @@ function SignedIn({
           </Button>
         </Row>
         <RemoteControl account={account} />
-        {account.sharing?.state === "leftBehind" && <LeftBehind />}
       </Section>
       <Section title="Devices">
         {data ? (

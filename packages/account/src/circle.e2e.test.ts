@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { PASS_HEADER } from "./circle.ts";
 import {
   makeDevice,
   SERVER,
@@ -21,7 +22,7 @@ import {
  */
 
 interface View {
-  state: "signedOut" | "waiting" | "in" | "leftBehind";
+  state: "signedOut" | "waiting" | "in";
   accountID: string | null;
   publicKey: string;
   address: string;
@@ -81,7 +82,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         const answer = await fetch(real.url + req.url, {
           method: req.method ?? "GET",
           headers: Object.fromEntries(
-            ["authorization", "content-type"].flatMap((name) =>
+            ["authorization", "content-type", PASS_HEADER].flatMap((name) =>
               req.headers[name] ? [[name, String(req.headers[name])]] : [],
             ),
           ),
@@ -428,29 +429,67 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect((await approve(c, back.view.code!)).status).toBe(200);
     });
 
-    it("keep their keys when somebody starts over", async () => {
-      const { a, b } = await makePair("over@example.com", real.url);
-      const thief = await makeHost(real.url);
-      await signIn(thief, "over@example.com");
-      expect((await thief.ask("POST", `${CIRCLE}/start-over`)).status).toBe(
-        200,
+    it("are signed out when somebody starts over, which takes a code from the email", async () => {
+      const email = "over@example.com";
+      const { a, b, first } = await makePair(email, real.url);
+      await a.remote("PUT");
+      const c = await makeHost(real.url, "c");
+      await addKey(c, "from c");
+      await signIn(c, email);
+      const startOver = async (code: string) => {
+        const res = await c.ask<Failure>("POST", `${CIRCLE}/start-over`, {
+          code,
+        });
+        return res.status === 200 ? "done" : res.body.kind;
+      };
+      // Neither being signed in nor the code to sign in with is enough.
+      expect(await startOver("123456")).toBe("code_expired");
+      expect(await startOver(service.sent.at(-1)!.otp)).toBe("code_expired");
+      const removed = await c.ask<Failure>(
+        "DELETE",
+        `${CIRCLE}/device/${a.publicKey}`,
       );
-      expect(await keys(thief)).toEqual([]);
+      expect(removed.body.kind).toBe("not_let_in");
+      await sync(a);
+      expect((await view(a)).state).toBe("in");
+
+      const sent = await c.ask("POST", `${CIRCLE}/start-over/mail`);
+      expect(sent.status).toBe(204);
+      const mail = service.sent.findLast(
+        (one) => one.email === email && one.purpose === "start-over",
+      )!;
+      const wrong = mail.otp === "000000" ? "111111" : "000000";
+      expect(await startOver(wrong)).toBe("invalid_code");
+      expect(await startOver(mail.otp)).toBe("done");
+      expect(await view(c)).toMatchObject({ state: "in", code: null });
+      expect((await view(c)).members).toHaveLength(1);
+      expect(await keys(c)).toEqual(["from c"]);
+
       for (const host of [a, b]) {
         await sync(host);
-        expect((await view(host)).state).toBe("leftBehind");
-        expect(await keys(host)).toEqual(["from a"]);
+        expect(await view(host)).toMatchObject({
+          state: "signedOut",
+          wasTurnedOut: true,
+        });
+        expect(host.read("circle.json")).not.toContain("sk-secret");
       }
-      // One of them starts over too, and the other joins it.
-      expect((await a.ask("POST", `${CIRCLE}/start-over`)).status).toBe(200);
+      // Only what a had before it signed in.
       expect(await keys(a)).toEqual(["from a"]);
-      const { code } = (await b.ask<View>("POST", `${CIRCLE}/code`, {})).body;
-      await sync(a);
-      expect((await approve(a, code!, b.publicKey)).status).toBe(200);
-      expect((await view(b)).state).toBe("in");
-      // Nobody is asked about those that needed no code in the end.
-      await sync(b);
-      expect((await view(b)).waiting).toEqual([]);
+      expect(await keys(b)).toEqual([]);
+      await until("remote control to end", async () => {
+        return (await a.remote()).ownerID === null;
+      });
+      const credential = await service.request("/v1/credentials", {
+        token: first.token,
+        body: { host: a.publicKey, client: b.publicKey },
+      });
+      expect(credential.status).toBe(401);
+
+      // Back again, it needs a code, and gets the new keys.
+      const back = await signIn(a, email);
+      expect(back.view.state).toBe("waiting");
+      expect((await approve(c, back.view.code!)).status).toBe(200);
+      expect(await keys(a)).toEqual(["from c"]);
     });
 
     it.for([["publicKey"], ["address"]] as const)(
@@ -529,8 +568,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
                 letter: { from, text: rows[0].letter },
               }
             : answer;
-        await sync(a);
-        expect((await view(a)).state).toBe("leftBehind");
+        // It goes on with what it has.
+        expect((await sync(a)).status).toBe(500);
+        expect((await view(a)).state).toBe("in");
       }
       // It writes nothing that could be read with that key.
       proxy.seen.length = 0;
@@ -573,9 +613,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           : answer;
       await a.signIn(first);
       expect((await view(a)).state).toBe("waiting");
-      await a.remote("PUT");
-      expect(await dial(a, first.userId)).toMatchObject({
-        reason: "not_let_in",
+      expect(await a.remote("PUT")).toMatchObject({
+        ownerID: null,
+        listening: false,
       });
     });
 

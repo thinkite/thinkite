@@ -1,7 +1,31 @@
-/** Delivers a sign-in verification code to an email address. */
+/** What a code is good for. */
+export type OtpPurpose = "sign-in" | "start-over";
+
+/** Delivers a code to an email address. */
 export interface OtpMailer {
-  send(email: string, otp: string): Promise<void>;
+  send(email: string, otp: string, purpose?: OtpPurpose): Promise<void>;
 }
+
+const textOf: Record<OtpPurpose, (otp: string) => [string, string[]]> = {
+  "sign-in": (otp) => [
+    `${otp} is your Thinkite code`,
+    [
+      `Your Thinkite verification code is ${otp}.`,
+      "",
+      "It expires in 5 minutes. If you didn't ask for it, you can ignore this email.",
+    ],
+  ],
+  "start-over": (otp) => [
+    `${otp} is your code to start over with Thinkite`,
+    [
+      "Somebody wants to start over with your Thinkite account. This signs out all your other devices and deletes the API keys in your account.",
+      "",
+      `If that is you, enter this code: ${otp}`,
+      "",
+      "It expires in 10 minutes. Don't give it to anybody. If it wasn't you, ignore this email, and nothing happens. Then remove devices you don't know in Thinkite, under Settings, Account.",
+    ],
+  ],
+};
 
 /**
  * Development only: prints the code where the developer running the
@@ -11,8 +35,9 @@ export function consoleMailer(
   log: (line: string) => void = console.log,
 ): OtpMailer {
   return {
-    async send(email, otp) {
-      log(`[account] verification code for ${email}: ${otp}`);
+    async send(email, otp, purpose = "sign-in") {
+      const what = purpose === "sign-in" ? "verification" : purpose;
+      log(`[account] ${what} code for ${email}: ${otp}`);
     },
   };
 }
@@ -30,7 +55,8 @@ export function resendMailer(options: {
 }): OtpMailer {
   const send = options.fetch ?? fetch;
   return {
-    async send(email, otp) {
+    async send(email, otp, purpose = "sign-in") {
+      const [subject, lines] = textOf[purpose](otp);
       const response = await send("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -40,12 +66,8 @@ export function resendMailer(options: {
         body: JSON.stringify({
           from: options.from,
           to: [email],
-          subject: `${otp} is your Thinkite code`,
-          text: [
-            `Your Thinkite verification code is ${otp}.`,
-            "",
-            "It expires in 5 minutes. If you didn't ask for it, you can ignore this email.",
-          ].join("\n"),
+          subject,
+          text: lines.join("\n"),
         }),
       });
       if (!response.ok) {

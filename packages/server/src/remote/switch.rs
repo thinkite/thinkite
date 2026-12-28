@@ -16,10 +16,18 @@ use crate::sharing::signed_out;
 const PAUSE: Duration = Duration::from_secs(30 * 60);
 
 impl Remote {
-    /// For the account that this computer is in.
+    /// For the account that this computer is in. As long as it does not have the keys of the account, it stays off, and
+    /// goes on by itself once another device let this computer in (`resume`).
     pub async fn allow(&self) -> Result<Status> {
         let _switch = self.switch.lock().await;
         let account = self.sharing.account().ok_or_else(signed_out)?;
+        if self.sharing.keys().is_none() {
+            self.postpone(account.clone()).await?;
+            // Unless that happened just now.
+            if self.sharing.keys().is_none() {
+                return self.status().await;
+            }
+        }
         self.sharing.list().await?;
         self.was_removed.store(false, Relaxed);
         self.turn(Some(account)).await

@@ -99,8 +99,9 @@ A device shows a credential that the account service signed: for this device, th
 The server checks it without asking the service, and closes every connection of the device when it runs out. Whoever is in can do all that
 the app on this computer can, and reach every port of `localhost`. The server goes on listening when the app is closed.
 
-Once the devices of the account share their keys (below), the credential is not enough: the server also has to find the device in the
-list that they share. So the account service alone cannot let anybody in.
+The credential is not enough: the server also has to find the device in the list of those that share the keys of the account (below).
+So the account service alone cannot let anybody in. Until another device has let this computer in, it has no such list, and remote
+control stays off. If the user has turned it on by then, it goes on by itself.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
 
@@ -125,11 +126,15 @@ each computer: keys of providers that were added by their address, logins of too
 box, which each of the others gets in a letter that only it can open. What the device has seen it may have kept, so the user should
 replace those keys at their providers.
 
-**When no device is left** that can open the box, one can start over with a new box. Others notice, go on with the keys they have, and need a code to
-take part again.
+**When no device is left** that can open the box, one can start over with a new box. All others are signed out, so that a lost one does
+not go on with the keys of the account. This takes a code from the user's email, which is good for nothing else.
 
-Whoever controls the service can still hold things back or delete them. They can also start over in the user's name, which gives them an empty
-box. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
+**A device that is only signed in** can ask to be let in, leave, or start over. To store a box, answer a code or sign out another device it
+has to show the service a pass, which follows from the key of the box. The service keeps a hash of it. This matters because a computer gets into
+an account with a click on a page, and somebody else may have sent the link.
+
+Whoever controls the service can still hold things back or delete them, and sign devices out. They can also start over in the user's name, which
+gives them an empty box. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
 
 `circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats, and `login.e2e.test.ts`
 the sign-in.

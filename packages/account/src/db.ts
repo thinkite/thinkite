@@ -24,6 +24,9 @@ import type { Pool } from "pg";
  * `circle` — the encrypted box of an account, and `circle_device` — the
  * devices that may ask for it (circle.ts). `message` to `ask_expires_at` are for as
  * long as one asks to be let in.
+ *
+ * `start_over` — the codes sent in the last hour to start over with
+ * (start-over.ts).
  */
 const OWN_SCHEMA = `
 create table if not exists computer (
@@ -49,6 +52,7 @@ create table if not exists circle (
   user_id uuid primary key references "user" (id) on delete cascade,
   epoch integer not null,
   version integer not null,
+  pass_hash text not null,
   box text not null
 );
 create table if not exists circle_device (
@@ -66,6 +70,13 @@ create table if not exists circle_device (
   created_at timestamptz not null default now()
 );
 create index if not exists circle_device_user on circle_device (user_id);
+create table if not exists start_over (
+  user_id uuid not null references "user" (id) on delete cascade,
+  code_hash text not null,
+  sent_at timestamptz not null,
+  tries integer not null default 0,
+  primary key (user_id, sent_at)
+);
 `;
 
 /** Bring the database up to date: Better Auth's tables, then ours. Safe

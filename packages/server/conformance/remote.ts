@@ -6,6 +6,7 @@ import { createRequire } from "node:module"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { letIn } from "../../account/src/testing/box"
 import { Model } from "./lib/model"
 
 const program = path.resolve(process.argv[2] ?? `${import.meta.dir}/../target/debug/thinkite`)
@@ -36,12 +37,15 @@ function credential(claims: object, key = service.privateKey) {
   return `${signed}.${sign(null, Buffer.from(signed), key).toString("base64url")}`
 }
 
-// What else the server asks of it. The account has a box that this computer was not let into yet, so the credential alone counts.
-const listed = new Set<string>()
+// What else the server asks of it. The computer is the first in each account, so it makes the box.
+const listed = new Set<string>(), boxes: Record<string, { epoch: number; version: number; box: string }> = {}
+let user = ""
 const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: async (request) => {
   const { pathname } = new URL(request.url), [, , what, one] = pathname.split("/")
-  if (what === "circle" && one === "box") return Response.json({ epoch: 1, version: 1, box: "x", letter: null, waiting: [] })
-  if (what === "circle" && one === "ask") return Response.json({ answer: null })
+  if (what === "circle" && one === "box") {
+    if (request.method === "PUT") { boxes[user] = await request.json() as any; return new Response(null, { status: 204 }) }
+    return Response.json({ epoch: 0, version: 0, box: null, letter: null, waiting: [], ...boxes[user] })
+  }
   if (what !== "computers") return new Response("null", { status: 404 })
   if (request.method === "PUT") { listed.add(one!); return Response.json({ publicKey: one }) }
   if (request.method === "DELETE") { listed.delete(one!); return new Response(null, { status: 204 }) }
@@ -69,7 +73,12 @@ async function ask(method: string, where: string, body?: object) {
 }
 const remote = "/api/experimental/remote"
 /** The computer goes into the account, and the switch goes on. */
-const turnOn = async (userID: string) => { await ask("PUT", "/api/experimental/circle", { userID, email: `${userID}@example.com` }); return ask("PUT", remote) }
+const turnOn = async (userID: string) => { user = userID; await ask("PUT", "/api/experimental/circle", { userID, email: `${userID}@example.com` }); return ask("PUT", remote) }
+/** The devices share the keys of the account from here on. */
+async function share(...keys: string[]) {
+  boxes[user] = letIn(fs.readFileSync(`${home}/data/thinkite/circle.json`, "utf8"), user, ...keys)
+  return ask("POST", "/api/experimental/circle/sync")
+}
 
 // A device.
 const open: any[] = []
@@ -120,6 +129,8 @@ try {
   check("can be turned on", on.ownerID === "ada" && on.listening && on.publicKey === host, on)
 
   const phone = await device(), other = await device()
+  const unknown = await phone.talk(); check("a device that shares no keys stays out", (await unknown.hear("error")).reason === "not_let_in")
+  const { members } = await share(phone.key, other.key); check("until another one lets it in", members.length === 3, members)
   const main = await phone.talk()
   check("a device with a credential comes in", (await main.hear("server_info")).protocolVersion === "0.5.1")
   await main.send({ type: "ping", t: 7 }); const pong = await main.hear("pong")

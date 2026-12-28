@@ -14,6 +14,7 @@ import {
   type ReviewAccount,
 } from "../auth.ts";
 import { migrate } from "../db.ts";
+import type { OtpPurpose } from "../email.ts";
 import { createSigner } from "../signing.ts";
 
 /** Tests that need Postgres run only when this is set (`bun run test:db`
@@ -29,7 +30,7 @@ export interface TestService {
   pool: pg.Pool;
   signer: ReturnType<typeof createSigner>;
   /** Every code "sent", oldest first. */
-  sent: Array<{ email: string; otp: string }>;
+  sent: Array<{ email: string; otp: string; purpose?: OtpPurpose }>;
   /** Controls the clock the `/v1` routes see. */
   clock: { now: number | null };
   /** A request from a fresh IP address, optionally signed in. */
@@ -75,9 +76,9 @@ export async function makeTestService(
     baseUrl: BASE,
     secret: randomBytes(32).toString("base64url"),
     mailer: {
-      async send(email, otp) {
+      async send(email, otp, purpose) {
         if (over.failSending) throw new Error("mail server unreachable");
-        sent.push({ email, otp });
+        sent.push({ email, otp, ...(purpose && { purpose }) });
       },
     },
     ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
@@ -94,6 +95,8 @@ export async function makeTestService(
     pool,
     signer,
     webUrl: WEB,
+    mailer: authDeps.mailer,
+    reviewAccount: over.reviewAccount ?? null,
     now: () => clock.now ?? Date.now(),
   });
 
