@@ -15,7 +15,7 @@
 import { execFile } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
-import { hostname } from "node:os";
+import { homedir, hostname } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -235,6 +235,12 @@ const server = createServer(async (req, res) => {
         setKeepRunning(url.searchParams.get("on") === "true");
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(keepsRunning()));
+      return;
+    }
+    if (url.pathname === "/api/home") {
+      // The folder of chats without a project.
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(homedir()));
       return;
     }
     if (url.pathname === "/api/pick-directory") {

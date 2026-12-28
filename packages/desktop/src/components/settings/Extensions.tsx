@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { client } from "@/lib/client";
 import { handDraft, NEW_CHAT, textDraft } from "@/lib/drafts";
 import { settingsOpen } from "@/lib/prefs";
-import { projectName, useCurrentProject } from "@/lib/projects";
+import { projectName, useCurrentProject, useHome } from "@/lib/projects";
 import { extensionKeys, invalidateExtensions } from "@/lib/query";
 import { Group, messageOf, Note, Row, Section } from "./parts";
 
@@ -177,6 +177,7 @@ function Groups<T>({
   directory: string | null;
   children: (items: T[], title: string) => ReactNode;
 }) {
+  const home = useHome();
   if (lists === undefined)
     return (
       <Section>
@@ -187,7 +188,12 @@ function Groups<T>({
     <>
       {directory !== null &&
         lists.project.length > 0 &&
-        children(lists.project, `Only in ${projectName(directory)}`)}
+        children(
+          lists.project,
+          directory === home
+            ? "Only without a project"
+            : `Only in ${projectName(directory)}`,
+        )}
       {lists.everywhere.length > 0 &&
         children(lists.everywhere, "In all projects")}
     </>

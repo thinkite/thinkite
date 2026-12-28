@@ -116,6 +116,7 @@ function NewChat() {
       >
         <ProjectTray
           directory={directory}
+          home={project.home}
           recent={project.recent}
           onPick={project.pick}
           onError={setError}

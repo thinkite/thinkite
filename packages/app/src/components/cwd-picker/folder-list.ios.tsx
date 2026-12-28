@@ -12,6 +12,7 @@ import {
 import { font, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
 import { router } from "expo-router";
 import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
+import { useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
 import { useListDirectory } from "@/hooks/use-list-directory";
 import { useComputerClient } from "@/lib/computer-client-context";
 
@@ -59,6 +60,7 @@ export function FolderList({ path }: { path: string | undefined }) {
  */
 function LocationsAndRecents() {
   const query = useFilesystemRoots();
+  const setLastUsedCwd = useSetLastUsedCwd();
   const { connectionStatus } = useComputerClient();
 
   if (query.isPending) {
@@ -97,6 +99,22 @@ function LocationsAndRecents() {
   return (
     <Host style={{ flex: 1 }}>
       <Form>
+        <Section>
+          <Button
+            onPress={() => {
+              // A chat without a project is in the home folder.
+              setLastUsedCwd.mutate(home);
+              router.dismissTo("/");
+            }}
+          >
+            <HStack alignment="center" spacing={12}>
+              <Image systemName="bubble.left.fill" size={20} />
+              <SwiftText modifiers={[foregroundStyle("primary")]}>
+                No project
+              </SwiftText>
+            </HStack>
+          </Button>
+        </Section>
         <Section title="Locations">
           {locations.map((loc) => (
             <PickerRow key={loc.path} label={loc.label} path={loc.path} />

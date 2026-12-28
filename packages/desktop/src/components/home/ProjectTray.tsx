@@ -5,6 +5,7 @@ import {
   FolderIcon,
   FolderOpenIcon,
   GitBranchIcon,
+  MessageCircleIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { ComposerTray } from "@/components/chat/ComposerTray";
@@ -19,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { client } from "@/lib/client";
-import { chooseFolder, projectName } from "@/lib/projects";
+import { chooseFolder, NO_PROJECT, projectName } from "@/lib/projects";
 import { vcsKeys } from "@/lib/query";
 
 // The tray is grey: hovering must be a shade darker to show.
@@ -28,11 +29,13 @@ const onTray =
 
 function ProjectPicker({
   value,
+  home,
   recent,
   onChange,
   onError,
 }: {
   value: string | null;
+  home: string | null;
   recent: readonly string[];
   onChange: (directory: string) => void;
   onError: (message: string) => void;
@@ -63,9 +66,17 @@ function ProjectPicker({
           title={value ?? undefined}
           render={<Button variant="ghost" size="sm" className={onTray} />}
         >
-          <FolderIcon />
+          {value !== null && value === home ? (
+            <MessageCircleIcon />
+          ) : (
+            <FolderIcon />
+          )}
           <span className="max-w-60 truncate">
-            {value === null ? "Choose project" : projectName(value)}
+            {value === null
+              ? "Choose project"
+              : value === home
+                ? NO_PROJECT
+                : projectName(value)}
           </span>
         </DropdownMenuTrigger>
         <SearchMenuContent label="Search projects" className="w-64">
@@ -98,11 +109,18 @@ function ProjectPicker({
                   role="presentation"
                   className="flex h-full items-center justify-center text-sm text-muted-foreground"
                 >
-                  No projects found
+                  {recent.length === 0
+                    ? "No projects yet"
+                    : "No projects found"}
                 </p>
               )}
             </div>
             <div className="shrink-0 border-t p-1">
+              {home !== null && (
+                <DropdownMenuItem onClick={() => onChange(home)}>
+                  <MessageCircleIcon /> {NO_PROJECT}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 onClick={() =>
                   void chooseFolder().then(
@@ -162,11 +180,13 @@ function BranchButton({ directory }: { directory: string }) {
 /** On the edge of a new chat's composer: its project, and the branch. */
 export function ProjectTray({
   directory,
+  home,
   recent,
   onPick,
   onError,
 }: {
   directory: string | null;
+  home: string | null;
   recent: readonly string[];
   onPick: (directory: string) => void;
   onError: (message: string) => void;
@@ -175,6 +195,7 @@ export function ProjectTray({
     <ComposerTray>
       <ProjectPicker
         value={directory}
+        home={home}
         recent={recent}
         onChange={onPick}
         onError={onError}

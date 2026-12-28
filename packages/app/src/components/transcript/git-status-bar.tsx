@@ -1,6 +1,7 @@
 import { GlassView } from "expo-glass-effect";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, useColorScheme, View } from "react-native";
+import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
 import { useGitStatus } from "@/hooks/use-git-status";
 
 /**
@@ -11,6 +12,7 @@ import { useGitStatus } from "@/hooks/use-git-status";
  * State machine (all three states share the same outer GlassView shape):
  *   - cwd undefined → "Select a project" placeholder + chevron;
  *     onPress (when provided) opens the cwd picker
+ *   - cwd is the home folder → "No project"
  *   - cwd set, not a git repo → project basename only
  *   - cwd set, git repo → project · branch · "+N -M" pill (pill only
  *     when there are changes — clean tree just shows ambient branch
@@ -49,6 +51,7 @@ export function GitStatusBar({
 }) {
   const colorScheme = useColorScheme() ?? "light";
   const status = useGitStatus(cwd);
+  const { data: roots } = useFilesystemRoots();
 
   const isPlaceholder = cwd === undefined;
   const isRepo = status?.isRepo === true;
@@ -79,7 +82,9 @@ export function GitStatusBar({
           ) : (
             <>
               <Text className="text-sm text-zinc-500 dark:text-zinc-400">
-                {status?.project ?? basename(cwd)}
+                {cwd === roots?.home
+                  ? "No project"
+                  : (status?.project ?? basename(cwd))}
               </Text>
               {isRepo && (
                 <Text className="text-sm text-zinc-900 dark:text-zinc-100">

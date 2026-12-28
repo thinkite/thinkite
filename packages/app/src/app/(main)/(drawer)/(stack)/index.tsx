@@ -53,11 +53,12 @@ export default function NewSessionScreen() {
   const title = useScreenTitle(null);
 
   // Default cwd: client-side "last used" wins; otherwise fall back to
-  // server's most-recent activity. Both can be undefined on a brand-
-  // new install — handleSend gates on cwd being defined.
+  // server's most-recent activity, and on a new computer to the home
+  // folder, which stands for "No project". Undefined until the computer
+  // has answered — handleSend gates on cwd being defined.
   const { data: lastUsedCwd } = useLastUsedCwd();
   const { data: roots } = useFilesystemRoots();
-  const cwd = lastUsedCwd ?? roots?.recentCwds[0]?.path ?? undefined;
+  const cwd = lastUsedCwd ?? roots?.recentCwds[0]?.path ?? roots?.home;
   // The computer's tools for the first turn: up before the prompt lands.
   const setLastUsedCwd = useSetLastUsedCwd();
 

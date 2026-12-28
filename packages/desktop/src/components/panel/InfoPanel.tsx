@@ -16,6 +16,7 @@ import {
   FileDiffIcon,
   FolderIcon,
   GitBranchIcon,
+  MessageCircleIcon,
   GlobeIcon,
   SquareIcon,
   XIcon,
@@ -31,7 +32,7 @@ import { Progress } from "@/components/ui/progress";
 import { client, chatStore } from "@/lib/client";
 import { findModel, useModels } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
-import { projectName } from "@/lib/projects";
+import { NO_PROJECT, projectName, useHome } from "@/lib/projects";
 import { vcsKeys } from "@/lib/query";
 import {
   endServer,
@@ -148,11 +149,14 @@ function Environment({
   vcs: VcsInfo | null;
 }) {
   const branch = branchName(vcs);
+  const isProject = directory !== useHome();
   return (
     <InfoCard id="environment" title="Environment">
       <p className="flex items-center gap-2" title={directory}>
-        <FolderIcon />
-        <span className="truncate">{projectName(directory)}</span>
+        {isProject ? <FolderIcon /> : <MessageCircleIcon />}
+        <span className="truncate">
+          {isProject ? projectName(directory) : NO_PROJECT}
+        </span>
       </p>
       {branch !== undefined && (
         <p className="flex items-center gap-2" title={branch}>

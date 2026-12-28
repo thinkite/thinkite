@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { SessionInfo } from "@thinkite/client";
 import { useSession, useSessions } from "@thinkite/client/react";
@@ -5,7 +6,7 @@ import { useMemo, useState } from "react";
 import { chatStore } from "./client";
 
 // The project a new chat is about: a folder. The last one chosen, else the
-// latest chat's.
+// latest chat's, else none: a chat without a project is in the home folder.
 
 const KEY = "thinkite:last-directory";
 const MAX_RECENT = 30;
@@ -18,6 +19,23 @@ function load(): string | null {
   }
 }
 
+/** The user's home folder; null while it is read. */
+export function useHome(): string | null {
+  const { data } = useQuery({
+    queryKey: ["home"],
+    queryFn: async () => {
+      const res = await fetch("/api/home");
+      if (!res.ok) throw new Error(`No home folder (${res.status})`);
+      return (await res.json()) as string;
+    },
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  return data ?? null;
+}
+
+/** What a chat without a project shows in place of the project's name. */
+export const NO_PROJECT = "No project";
+
 /** The folder's own name. */
 export function projectName(directory: string): string {
   const path = directory.replace(/\/+$/, "");
@@ -27,11 +45,12 @@ export function projectName(directory: string): string {
 function recentOf(
   sessions: readonly SessionInfo[],
   current: string | null,
+  home: string | null,
 ): string[] {
-  const out = new Set(current === null ? [] : [current]);
+  const out = new Set(current === null || current === home ? [] : [current]);
   for (const s of sessions) {
     if (out.size === MAX_RECENT) break;
-    out.add(s.location.directory);
+    if (s.location.directory !== home) out.add(s.location.directory);
   }
   return [...out];
 }
@@ -39,10 +58,11 @@ function recentOf(
 export function useProject() {
   const sessions = useSessions(chatStore);
   const [picked, setPicked] = useState(load);
-  const directory = picked ?? sessions[0]?.location.directory ?? null;
+  const home = useHome();
+  const directory = picked ?? sessions[0]?.location.directory ?? home;
   const recent = useMemo(
-    () => recentOf(sessions, directory),
-    [sessions, directory],
+    () => recentOf(sessions, directory, home),
+    [sessions, directory, home],
   );
   const pick = (next: string) => {
     setPicked(next);
@@ -52,7 +72,7 @@ export function useProject() {
       // Private mode: the pick still holds for this run.
     }
   };
-  return { directory, recent, pick };
+  return { directory, home, recent, pick };
 }
 
 /** The system's own dialog; null when it is cancelled. */
