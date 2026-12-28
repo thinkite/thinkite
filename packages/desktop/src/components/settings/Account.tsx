@@ -36,8 +36,8 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
         <EmptyTitle>Use this Mac from your phone</EmptyTitle>
         <EmptyDescription>
           {notice === "signed_out_elsewhere"
-            ? "This Mac was signed out from another device, or the sign-in expired. Sign in again to use it from your phone."
-            : "Sign in here and in Thinkite on your phone to start tasks and follow them anywhere. Your devices then also use the same API keys. Everything else works without an account."}
+            ? "This Mac was signed out from another device."
+            : "Sign in here and on your phone. Your devices then share your API keys."}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>

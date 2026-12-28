@@ -66,6 +66,14 @@ function LetIn({ device }: { device: Pick<Asking, "publicKey" | "name"> }) {
   const [code, setCode] = useState("");
   const [isRefusing, setRefusing] = useState(false);
   const close = () => letInOpen.set(null);
+  const waiting = useAccount()?.sharing?.waiting ?? [];
+  const isAsking = waiting.some((one) => one.publicKey === publicKey);
+  // Another device was faster, or it gave up. It does not ask while its
+  // answer to our code is on the way.
+  const isOver = !isAsking && !isBusy && error === null;
+  useEffect(() => {
+    if (isOver) letInOpen.set(null);
+  }, [isOver]);
   return (
     <>
       <DialogHeader>

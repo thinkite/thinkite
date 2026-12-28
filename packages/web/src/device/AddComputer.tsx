@@ -2,12 +2,7 @@ import { type ReactNode, useState } from "react";
 import { CodeForm, EmailForm, useRequest } from "@/components/SignInForms";
 import { ThinkiteMark } from "@/components/ThinkiteMark";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-} from "@/components/ui/field";
+import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import {
   InputOTP,
   InputOTPGroup,
@@ -25,7 +20,9 @@ import {
 } from "./api";
 
 // Where `thinkite login` sends people: they sign in, see which computer
-// waits with the code, and allow it or not. More ways to sign in belong
+// waits, and allow it or not. The code that it waits with is not shown when
+// the link had it: the user would only compare the link with itself, and
+// mistake it for the one that another device has to be told. More ways to sign in belong
 // below the email address; the computer that waits does not notice.
 
 const HALF = 4;
@@ -36,7 +33,6 @@ const readCode = (typed: string) =>
     .toUpperCase()
     .replace(/[^A-Z]/g, "")
     .slice(0, 2 * HALF);
-const showCode = (code: string) => `${code.slice(0, HALF)}-${code.slice(HALF)}`;
 
 /** The layout of shadcn's login-05. */
 function Page({
@@ -123,12 +119,6 @@ function PairingCodeForm({
   );
 }
 
-const Shown = ({ children }: { children: string }) => (
-  <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
-    {children}
-  </div>
-);
-
 function ConfirmForm({
   code,
   onDone,
@@ -140,36 +130,33 @@ function ConfirmForm({
   const refusing = useRequest();
   const isBusy = adding.isBusy || refusing.isBusy;
   return (
-    <FieldGroup>
-      <Shown>{showCode(code)}</Shown>
-      <Field>
-        <Button
-          disabled={isBusy}
-          onClick={() =>
-            void adding.run(async () => {
-              onDone((await allow(code)) ? "needsCode" : "added");
-            })
-          }
-        >
-          {adding.isBusy && <Spinner />}
-          Add this computer
-        </Button>
-        <Button
-          variant="outline"
-          disabled={isBusy}
-          onClick={() =>
-            void refusing.run(async () => {
-              await refuse(code);
-              onDone("refused");
-            })
-          }
-        >
-          {refusing.isBusy && <Spinner />}
-          Don't add it
-        </Button>
-        <FieldError>{adding.error ?? refusing.error}</FieldError>
-      </Field>
-    </FieldGroup>
+    <Field>
+      <Button
+        disabled={isBusy}
+        onClick={() =>
+          void adding.run(async () => {
+            onDone((await allow(code)) ? "needsCode" : "added");
+          })
+        }
+      >
+        {adding.isBusy && <Spinner />}
+        Add this computer
+      </Button>
+      <Button
+        variant="outline"
+        disabled={isBusy}
+        onClick={() =>
+          void refusing.run(async () => {
+            await refuse(code);
+            onDone("refused");
+          })
+        }
+      >
+        {refusing.isBusy && <Spinner />}
+        Don't add it
+      </Button>
+      <FieldError>{adding.error ?? refusing.error}</FieldError>
+    </Field>
   );
 }
 
@@ -282,7 +269,7 @@ export function AddComputer({
           title={`Add ${step.computer}?`}
           description={
             <>
-              Only if you just ran <Command /> yourself, and it shows this code:
+              Only if you just ran <Command /> on it yourself.
             </>
           }
         >
@@ -300,12 +287,14 @@ export function AddComputer({
               title="One more step"
               description={
                 digits
-                  ? "Open Thinkite on your phone or another computer, and enter this code. Then the new one can use your API keys too."
-                  : "Open Thinkite on your phone or another computer, and enter the 6-digit code that the terminal shows now."
+                  ? "Enter this code in Thinkite on your phone or another computer."
+                  : "The terminal shows a code. Enter it in Thinkite on your phone or another computer."
               }
             >
               {digits && (
-                <Shown>{`${digits.slice(0, 3)} ${digits.slice(3)}`}</Shown>
+                <div className="rounded-2xl bg-muted py-4 text-center font-mono text-2xl tracking-wider">
+                  {digits.slice(0, 3)} {digits.slice(3)}
+                </div>
               )}
             </Page>
           );
@@ -313,7 +302,7 @@ export function AddComputer({
           return (
             <Page
               title="Computer added"
-              description="It is the first in your account. Next, sign in to Thinkite on your phone or another computer. It shows a code, and the terminal says what to do with it."
+              description="You can close this page."
             />
           );
         case "refused":

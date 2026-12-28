@@ -75,7 +75,7 @@ A computer has one sign-in, and the server keeps it. The app and the command lin
 of them has done so with the other.
 
 `thinkite login` works without the app. The computer asks the account service for a code and signs with its key. Somebody signs in on a
-web page of the service, sees the name of the computer and the code, and allows it. The computer then learns which account that was. The
+web page of the service, sees the name of the computer, and allows it. The computer then learns which account that was. The
 app has the user sign in with their email address instead. That makes a session, with which the server names this computer to the service,
 and which it ends at once.
 
