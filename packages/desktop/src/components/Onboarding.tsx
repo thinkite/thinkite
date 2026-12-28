@@ -32,7 +32,7 @@ function OtherDevice() {
   // Signed in, and there are no keys in the account either.
   if (useAccount()?.user) return null;
   return (
-    <Button variant="outline" onClick={() => signInOpen.set("email")}>
+    <Button variant="outline" onClick={() => signInOpen.set(true)}>
       Use the API keys of my account
     </Button>
   );

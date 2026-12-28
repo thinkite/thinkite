@@ -84,6 +84,8 @@ export interface AccountStatus {
   /** Null while this computer takes no part, or cannot say. */
   sharing: {
     state: Exclude<SharingView["state"], "signedOut">;
+    /** Whose keys they are, also while `user` is null. */
+    email: string;
     /** What the user enters on another device to let this one in. */
     code: string | null;
     /** Devices that want to be let in. */
@@ -501,10 +503,11 @@ export function createAccount(options: AccountOptions) {
           listening: remote !== null && remote.listening,
         },
         sharing:
-          shared === null || shared.state === "signedOut"
+          !session || !shared || shared.state === "signedOut"
             ? null
             : {
                 state: shared.state,
+                email: session.email,
                 code: shared.code,
                 waiting: shared.waiting,
               },

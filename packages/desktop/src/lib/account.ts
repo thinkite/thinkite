@@ -19,6 +19,8 @@ export interface AccountStatus {
     /** `waiting`: another device has to let this Mac in. `leftBehind`:
      *  somebody started over, and this Mac goes on with the keys it has. */
     state: "waiting" | "in" | "leftBehind";
+    /** Whose keys they are, also while `user` is null. */
+    email: string;
     /** For the user to enter on another device. */
     code: string | null;
     waiting: Asking[];
@@ -78,9 +80,8 @@ const MESSAGES: Record<AccountErrorCode, string> = {
     "Couldn't reach the account service. Check your connection and try again.",
 };
 
-/** The sign-in dialog: closed, or where it starts. `join` is the last step,
- *  which also opens by itself while it is still to do. */
-export const signInOpen = createAtom<false | "email" | "join">(false);
+/** Whether the sign-in dialog is open. It goes on where signing in stopped. */
+export const signInOpen = createAtom(false);
 
 /** The device that the user is asked to let in. */
 export const letInOpen = createAtom<Pick<Asking, "publicKey" | "name"> | null>(

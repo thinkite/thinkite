@@ -1,6 +1,6 @@
 import { useSelector } from "@tanstack/react-store";
 import { ArrowLeftIcon } from "lucide-react";
-import { useEffect, type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CodeForm, EmailForm, useRequest } from "@/components/SignInForms";
 import { Button } from "@/components/ui/button";
@@ -59,20 +59,24 @@ function Header({
 }
 
 /** The last step: another device has to let this Mac in. */
-function Join() {
+function Join({ email }: { email: string }) {
   // The server hears of it, and this asks the server.
-  const sharing = useAccount(1_000)?.sharing;
+  const code = useAccount(1_000)?.sharing?.code;
   const { isBusy, error, run } = useRequest();
   const [isStartingOver, setStartingOver] = useState(false);
+  const isOpened = useRef(false);
+  useEffect(() => {
+    if (isOpened.current) return;
+    isOpened.current = true;
+    // The one from the last time was only good for minutes.
+    if (!code) void run(newJoinCode);
+  }, [code, run]);
   // It may be over because another device signed this Mac out.
   useEffect(() => () => void checkAccount().catch(() => {}), []);
-  const code = sharing?.code;
   return (
     <>
       <Header title="Enter this code on another device">
-        Open Thinkite on your phone or another computer that is signed in. This
-        Mac then uses the API keys of your account. Its own are off until you
-        sign out.
+        Use one that is signed in as {email}.
       </Header>
       <FieldGroup>
         {code ? (
@@ -92,7 +96,15 @@ function Join() {
             disabled={isBusy}
             onClick={() => setStartingOver(true)}
           >
-            I don't have another device
+            I lost my other devices
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={isBusy}
+            // Then the dialog is back at its first step.
+            onClick={() => void run(signOut)}
+          >
+            Use another account
           </Button>
         </Field>
       </FieldGroup>
@@ -117,7 +129,8 @@ function Steps() {
     return (
       <>
         <Header title="Sign in to Thinkite">
-          Use the same account on your phone to reach this Mac from it.
+          After you sign in, this Mac uses your account's API keys instead of
+          its own.
         </Header>
         <EmailForm
           email={email}
@@ -139,7 +152,8 @@ function Steps() {
         send={() => sendCode(sentTo)}
         signIn={async (code) => {
           const status = await signIn(sentTo, code);
-          signInOpen.set(false);
+          // Else there is one more step.
+          if (status.sharing?.state !== "waiting") signInOpen.set(false);
           // Signing in changes nothing by itself: what it is for, the remote
           // control switch, is on that page.
           if (!status.remoteControl.enabled) openSettings("account");
@@ -149,24 +163,26 @@ function Steps() {
   );
 }
 
+/** Once each time the app starts. */
+let isReminded = false;
+
 export function SignInDialog() {
-  const wanted = useSelector(signInOpen);
-  // Without that step nobody is signed in, also after a restart.
-  const state = useAccount()?.sharing?.state;
-  const isJoining = state === "waiting";
-  const open = isJoining ? "join" : wanted;
-  // One that was left behind came here by itself, and is in again.
+  const open = useSelector(signInOpen);
+  const sharing = useAccount()?.sharing;
+  const state = sharing?.state;
   useEffect(() => {
-    if (wanted === "join" && state === "in") signInOpen.set(false);
-  }, [wanted, state]);
+    if (state === "in") signInOpen.set(false);
+    // Signing in is not done yet, which nothing else says.
+    if (state === "waiting" && !isReminded) {
+      isReminded = true;
+      signInOpen.set(true);
+    }
+  }, [state]);
+  const isJoining = state === "waiting" || state === "leftBehind";
   return (
     <Dialog
-      open={open !== false}
-      onOpenChange={(next) => {
-        if (next) return;
-        signInOpen.set(false);
-        if (isJoining) void signOut();
-      }}
+      open={open}
+      onOpenChange={(next) => signInOpen.set(next)}
       // While the user looks for the code, a stray click outside must not
       // lose this step.
       disablePointerDismissal
@@ -184,8 +200,9 @@ export function SignInDialog() {
           return false;
         }}
       >
-        {open === "email" && <Steps />}
-        {open === "join" && <Join />}
+        {sharing && isJoining && <Join email={sharing.email} />}
+        {/* Nothing while it closes, once signed in. */}
+        {!isJoining && state !== "in" && <Steps />}
       </DialogContent>
     </Dialog>
   );

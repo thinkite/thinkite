@@ -41,7 +41,7 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button onClick={() => signInOpen.set("email")}>Sign in</Button>
+        <Button onClick={() => signInOpen.set(true)}>Sign in</Button>
       </EmptyContent>
     </Empty>
   );
@@ -93,7 +93,7 @@ function LeftBehind() {
       title="API keys"
       description="Another device started over. This Mac keeps the keys it has until you enter its code there"
     >
-      <Button size="sm" onClick={() => signInOpen.set("join")}>
+      <Button size="sm" onClick={() => signInOpen.set(true)}>
         Show code
       </Button>
     </Row>
