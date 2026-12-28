@@ -217,6 +217,7 @@ fn unreachable() -> Error {
     unavailable("Couldn't reach this computer. Check that it is on and online.")
 }
 
+/// An answer whose words the official client passes on to the user.
 fn unavailable(message: &str) -> Error {
-    Error::Unavailable { message: message.to_owned(), service: "computer" }
+    Error::Invalid { message: message.to_owned(), kind: Some("computer"), field: None }
 }

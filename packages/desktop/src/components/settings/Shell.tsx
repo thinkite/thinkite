@@ -14,6 +14,8 @@ import { useComputer } from "@/lib/computers";
 import { messageOf, Row } from "./parts";
 
 const AUTO = "auto";
+/** While the computer has not told. */
+const UNKNOWN = { configured: "", options: [] };
 
 async function loadShells(client: Client) {
   const [shells, config] = await Promise.all([
@@ -37,11 +39,12 @@ async function loadShells(client: Client) {
 }
 
 /** Which shell a computer's terminal and agent use. */
-export function Shell() {
+export function Shell({ isOff }: { isOff: boolean }) {
   const { id, client } = useComputer();
-  const { data, error } = useQuery({
+  const { data = UNKNOWN, error } = useQuery({
     queryKey: ["shells", id],
     queryFn: () => loadShells(client),
+    enabled: !isOff,
   });
   const [picked, setPicked] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -56,29 +59,37 @@ export function Shell() {
         setProblem(messageOf(err));
       });
   };
-  const shown = problem ?? error?.message;
+  const shown = isOff ? undefined : (problem ?? error?.message);
   return (
-    <Row title="Shell" footer={shown && <ErrorLine message={shown} />}>
-      {data && (
-        <Select
-          items={data.options}
-          value={picked ?? data.configured}
-          onValueChange={(next) => next && change(next)}
+    <Row
+      title="Shell"
+      isOff={isOff}
+      footer={shown && <ErrorLine message={shown} />}
+    >
+      <Select
+        disabled={isOff || data === UNKNOWN}
+        items={data.options}
+        value={picked ?? data.configured}
+        onValueChange={(next) => next && change(next)}
+      >
+        <SelectTrigger
+          size="sm"
+          aria-label="Shell"
+          // The row is greyed as a whole.
+          className="w-44 disabled:opacity-100"
         >
-          <SelectTrigger size="sm" aria-label="Shell" className="w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {data.options.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      )}
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {data.options.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
     </Row>
   );
 }

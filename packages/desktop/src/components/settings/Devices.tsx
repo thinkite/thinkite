@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { UserRoundIcon } from "lucide-react";
 import { useState } from "react";
 import { ErrorLine } from "@/components/ErrorLine";
 import { Badge } from "@/components/ui/badge";
@@ -54,29 +55,32 @@ const signedIn = ({ createdAt }: Device) =>
     day: "numeric",
   })}`;
 
+type Status = "Connecting" | "Online" | "Offline";
+
 /** Another device, which can be removed. */
 function DeviceRow({
   device,
   name,
-  isOnline,
+  status,
 }: {
   device: Device;
   name: string;
-  /** Unknown for a phone, and while a computer has not answered. */
-  isOnline?: boolean | undefined;
+  /** Unknown for a phone. */
+  status?: Status;
 }) {
   const [error, setError] = useState<string | null>(null);
+  const isOnline = status === "Online";
   return (
     <Row
       title={
         <>
           {name}
-          {isOnline !== undefined && (
+          {status && (
             <Badge variant={isOnline ? "secondary" : "outline"}>
               {isOnline && (
                 <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
               )}
-              {isOnline ? "Online" : "Offline"}
+              {status}
             </Badge>
           )}
         </>
@@ -105,12 +109,12 @@ function Parts({ isOff = false }: { isOff?: boolean }) {
 /** Another computer, whose settings can be changed while it answers. */
 function OtherComputer({ device }: { device: Device }) {
   const computer = computerOf(device.id);
-  const { data: isOnline } = useQuery({
+  const { data: status = "Connecting" } = useQuery({
     queryKey: ["online", device.id],
     queryFn: () =>
       computer.client.info().then(
-        () => true,
-        () => false,
+        (): Status => "Online",
+        (): Status => "Offline",
       ),
     refetchInterval: 10_000,
   });
@@ -120,9 +124,9 @@ function OtherComputer({ device }: { device: Device }) {
         <DeviceRow
           device={device}
           name={device.name ?? "Computer"}
-          isOnline={isOnline}
+          status={status}
         />
-        <Parts isOff={!isOnline} />
+        <Parts isOff={status !== "Online"} />
       </Section>
     </ComputerContext>
   );
@@ -135,6 +139,7 @@ function Account() {
   if (account.user === null)
     return (
       <Row
+        icon={<UserRoundIcon />}
         title="Account"
         description={
           account.wasTurnedOut
@@ -149,6 +154,7 @@ function Account() {
     );
   return (
     <Row
+      icon={<UserRoundIcon />}
       title={account.user.email}
       description="Your devices can use each other's chats"
     >
@@ -176,6 +182,9 @@ export function Devices() {
     .toSorted((a, b) => Number(b.isComputer) - Number(a.isComputer));
   return (
     <>
+      <Section>
+        <Account />
+      </Section>
       <ComputerContext value={computerOf(null)}>
         <Section>
           <Row
@@ -202,9 +211,6 @@ export function Devices() {
         ),
       )}
       {error && <ErrorLine message={error.message} />}
-      <Section>
-        <Account />
-      </Section>
     </>
   );
 }
