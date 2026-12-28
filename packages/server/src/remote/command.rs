@@ -14,10 +14,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::time::{Instant, sleep};
 
-use super::{Purpose, Status};
+use super::Status;
 use crate::autostart;
+use crate::computer;
 use crate::service::Server;
-use crate::sharing::{ANSWER, url};
+use crate::sharing::{ANSWER, User, url};
 
 /// How often to ask whether somebody has allowed it.
 const PAUSE: Duration = Duration::from_secs(2);
@@ -54,12 +55,6 @@ enum Answer {
     Allowed { user: User },
 }
 
-#[derive(Deserialize)]
-struct User {
-    id: String,
-    email: String,
-}
-
 /// The way to remote control in the server.
 const REMOTE: [&str; 2] = ["experimental", "remote"];
 /// And to the devices that share keys.
@@ -72,12 +67,14 @@ struct Circle {
     state: String,
     #[serde(rename = "accountID")]
     account: Option<String>,
+    email: Option<String>,
     public_key: String,
     address: String,
     code: Option<String>,
     members: Vec<Device>,
     waiting: Vec<Device>,
     epochs: Value,
+    is_leaving: bool,
 }
 
 #[derive(Deserialize)]
@@ -103,12 +100,8 @@ fn prompt(question: &str) -> Result<String> {
     Ok(line.trim().to_owned())
 }
 
-async fn proof(server: &Server, purpose: Purpose) -> Result<Value> {
-    server.ask(Method::POST, &[&REMOTE[..], &["proof"]].concat(), Some(json!({"purpose": purpose}))).await
-}
-
 pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
-    let name: String = gethostname::gethostname().to_string_lossy().chars().take(100).collect();
+    let name = computer::name().await;
     let mut now = circle(server, Method::GET, &[], None).await?;
     if now.account.is_some() && now.state != "in" {
         // The last time nobody entered the code.
@@ -117,14 +110,23 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         }
         return wait_for_code(server, &name, &now.code.unwrap_or_default()).await;
     }
-    // An older version may have logged in without the box. Then this puts it right.
     if now.account.is_some() {
+        let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
+        if status.owner.is_none() {
+            server.ask(Method::PUT, &REMOTE, None).await?;
+            println!("This computer is in your account already. Your other devices can reach it again.");
+            return Ok(());
+        }
         bail!("this computer is in your account already. To use another one, run `thinkite logout` first");
     }
+    if now.is_leaving {
+        // Or the service would hear of it only after this computer is back.
+        now = circle(server, Method::POST, &["sync"], None).await?;
+    }
     let service = Service { url: url(), client };
-    let mut ask = proof(server, Purpose::Pairing).await?;
+    let mut ask = server.ask(Method::POST, &[&REMOTE[..], &["proof"]].concat(), None).await?;
     ask["name"] = name.as_str().into();
-    ask["kind"] = "server".into();
+    ask["kind"] = computer::kind().await.into();
     // So that the page asks for no code if none is needed.
     ask["epochs"] = now.epochs;
     let (status, told) = service.post("/v1/pairings", &ask).await?;
@@ -141,7 +143,9 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     println!("Waiting …");
     let user = wait_for_page(&service, &opened, &address).await?;
     println!("\n{name} is now in the account of {}.", user.email);
-    let told = server.ask(Method::PUT, &REMOTE, Some(json!({"userID": user.id}))).await?;
+    let who = json!({"userID": user.id, "email": user.email});
+    let shown = circle(server, Method::PUT, &[], Some(who)).await?;
+    let told = server.ask(Method::PUT, &REMOTE, None).await?;
     let now: Status = serde_json::from_value(told)?;
     if !now.listening {
         println!("But remote control did not start. `thinkite stop` and `thinkite start` try it again.");
@@ -152,9 +156,12 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
         Err(error) => println!("Thinkite does not start together with this computer: {error:#}."),
     }
 
-    let who = json!({"userID": user.id, "name": name, "kind": "server"});
-    let shown = circle(server, Method::PUT, &[], Some(who)).await?;
     let Some(code) = shown.code else {
+        if shown.state != "in" {
+            bail!(
+                "the account service did not say whether this computer gets the API keys. Run `thinkite login` again"
+            );
+        }
         if shown.members.len() < 2 {
             println!("\nSign in to Thinkite on your phone or another computer next. It shows a code.");
             println!("To let it in, run `thinkite approve <code>` here.");
@@ -261,26 +268,19 @@ pub async fn approve(server: &Server, code: &str) -> Result<()> {
     Ok(())
 }
 
-pub async fn log_out(server: &Server, client: reqwest::Client) -> Result<()> {
-    let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
-    // First, so that nobody gets in from here on, whatever the network does.
-    server.ask(Method::DELETE, &REMOTE, None).await?;
-    circle(server, Method::DELETE, &[], None).await?;
+pub async fn log_out(server: &Server) -> Result<()> {
+    let now = circle(server, Method::DELETE, &[], None).await?;
     if let Err(error) = autostart::disable() {
         println!("Thinkite still starts together with this computer: {error:#}.");
     }
-    if status.owner.is_none() {
-        println!("Remote control was off already.");
-    }
-    let service = Service { url: url(), client };
-    let proof = proof(server, Purpose::Leave).await?;
-    match service.post("/v1/computers/leave", &proof).await {
-        Ok((status, _)) if status.is_success() => println!("This computer is in no account any more."),
-        _ => println!(
+    if now.is_leaving {
+        println!(
             "No device can reach this computer any more, but it may still be on the list in Thinkite, because {} did \
-             not answer. Remove it there, or run `thinkite logout` again.",
-            service.url
-        ),
+             not answer. It hears of it later.",
+            url()
+        );
+    } else {
+        println!("This computer is in no account any more.");
     }
     Ok(())
 }
@@ -291,6 +291,8 @@ pub async fn status(server: Option<Server>) -> Result<()> {
         return Ok(());
     };
     println!("Server          running, version {}", server.version());
+    let account = circle(&server, Method::GET, &[], None).await?.email;
+    println!("Account         {}", account.as_deref().unwrap_or("none (`thinkite login`)"));
     let status: Status = serde_json::from_value(server.ask(Method::GET, &REMOTE, None).await?)?;
     let remote = match (&status.owner, status.listening) {
         (None, _) => "off (`thinkite login`)",

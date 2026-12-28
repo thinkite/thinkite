@@ -2,19 +2,22 @@ import { useQuery } from "@tanstack/react-query";
 import { createAtom } from "@tanstack/store";
 import type { Device } from "@thinkite/protocol";
 import { queryClient } from "./query";
+import { SERVER_URL, server } from "./server";
 
-// The Thinkite account, as the main process reports it (server/account.ts,
-// through /api/account): the sidebar's account button, the sign-in dialog
-// and Settings → Account all read it. The session itself stays over there.
+// The Thinkite account that this Mac is in. The server has the sign-in, and
+// `thinkite login` in a terminal is the same one: the sidebar's account
+// button, the sign-in dialog and Settings → Account show what it says.
 
-/** Must match server/account's AccountStatus. */
 export interface AccountStatus {
+  /** Null also while another device has to let this Mac in: only then is the
+   *  user done signing in. */
   user: { email: string } | null;
   remoteControl: {
-    available: boolean;
     enabled: boolean;
+    /** False while enabled: the listener did not start. */
     listening: boolean;
   };
+  /** Null while signed out. */
   sharing: {
     /** `waiting`: another device has to let this Mac in. `leftBehind`:
      *  somebody started over, and this Mac goes on with the keys it has. */
@@ -25,6 +28,7 @@ export interface AccountStatus {
     code: string | null;
     waiting: Asking[];
   } | null;
+  /** Something ended without the user doing it here. */
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
 }
 
@@ -36,33 +40,36 @@ export interface Asking {
   request: string;
 }
 
-/** Must match server/account's AccountDevice. */
+/** Where the account is signed in. */
 export interface AccountDevice {
-  sessionId: string | null;
+  id: string;
+  /** Null for apps that are too old to share keys. */
   publicKey: string | null;
   name: string | null;
   platform: Device["platform"];
+  /** When it signed in; null for one that has the keys, but is signed out. */
   createdAt: string | null;
   current: boolean;
+  /** Whether it has the keys of the account; null if this Mac does not know,
+   *  because it does not have them either. */
   isIn: boolean | null;
 }
 
-/** Must match server/account's AccountErrorCode. */
-type AccountErrorCode =
-  | "invalid_email"
-  | "invalid_code"
-  | "code_expired"
-  | "too_many_attempts"
-  | "rate_limited"
-  | "too_many_computers"
-  | "wrong_code"
-  | "not_asking"
-  | "too_many_codes"
-  | "signed_out"
-  | "unavailable"
-  | "unreachable";
+/** What the server says, as far as it is needed here. */
+interface Circle {
+  state: "signedOut" | "waiting" | "in" | "leftBehind";
+  email: string | null;
+  code: string | null;
+  waiting: Asking[];
+  wasTurnedOut: boolean;
+}
+interface Remote {
+  ownerID: string | null;
+  listening: boolean;
+  wasRemoved: boolean;
+}
 
-const MESSAGES: Record<AccountErrorCode, string> = {
+const MESSAGES: Record<string, string> = {
   invalid_email: "That doesn't look like an email address.",
   invalid_code: "That code isn't right. Check it and try again.",
   code_expired: "That code has expired. Send a new one.",
@@ -75,10 +82,10 @@ const MESSAGES: Record<AccountErrorCode, string> = {
     "This device isn't waiting any more. Get a new code on it, and enter that one.",
   too_many_codes: "Too many wrong codes. Try again in 15 minutes.",
   signed_out: "You were signed out. Sign in again.",
-  unavailable: "Remote control isn't available right now.",
-  unreachable:
-    "Couldn't reach the account service. Check your connection and try again.",
+  clock: "This Mac's clock seems to be wrong. Set it, then try again.",
 };
+const UNREACHABLE =
+  "Couldn't reach the account service. Check your connection and try again.";
 
 /** Whether the sign-in dialog is open. It goes on where signing in stopped. */
 export const signInOpen = createAtom(false);
@@ -93,84 +100,119 @@ export const accountKeys = {
   devices: ["account", "devices"] as const,
 };
 
-async function answer<T>(res: Response): Promise<T> {
-  const body = (await res.json().catch(() => ({}))) as T & {
-    error?: AccountErrorCode;
-  };
-  if (!res.ok) throw new Error(MESSAGES[body.error ?? "unreachable"]);
-  return body;
+async function ask<T>(method: string, path: string, body?: object): Promise<T> {
+  const res = await server.ask(`${SERVER_URL}/api/experimental/${path}`, {
+    method,
+    headers: { "content-type": "application/json" },
+    ...(body && { body: JSON.stringify(body) }),
+  });
+  if (res.status === 204) return undefined as T;
+  const told = (await res.json().catch(() => ({}))) as T & { kind?: string };
+  if (!res.ok) throw new Error(MESSAGES[told.kind ?? ""] ?? UNREACHABLE);
+  return told;
 }
 
-/** The account's state. It can change without the window (a phone removes
- *  this Mac, a device connects), so it is read again now and then. */
-export function useAccount(refetchInterval = 30_000): AccountStatus | null {
-  const { data } = useQuery({
-    queryKey: accountKeys.status,
-    queryFn: () =>
-      fetch("/api/account").then((res) => answer<AccountStatus>(res)),
-    refetchInterval,
-  });
-  return data ?? null;
+export function statusOf(circle: Circle, remote: Remote): AccountStatus {
+  const { state, email, code, waiting } = circle;
+  const isIn = state === "in" || state === "leftBehind";
+  return {
+    user: isIn ? { email: email ?? "" } : null,
+    remoteControl: {
+      enabled: remote.ownerID !== null,
+      listening: remote.listening,
+    },
+    sharing:
+      state === "signedOut"
+        ? null
+        : { state, email: email ?? "", code, waiting },
+    notice: circle.wasTurnedOut
+      ? "signed_out_elsewhere"
+      : remote.wasRemoved
+        ? "removed_elsewhere"
+        : null,
+  };
 }
+
+const status = {
+  queryKey: accountKeys.status,
+  queryFn: async () =>
+    statusOf(
+      ...(await Promise.all([
+        ask<Circle>("GET", "circle"),
+        ask<Remote>("GET", "remote"),
+      ])),
+    ),
+};
+
+/** The account's state. It can change without the window (`thinkite login`,
+ *  a phone removes this Mac), so it is read again now and then. */
+export function useAccount(refetchInterval = 30_000): AccountStatus | null {
+  return useQuery({ ...status, refetchInterval }).data ?? null;
+}
+
+/** The server says that something changed. */
+export const rereadAccount = () =>
+  queryClient.invalidateQueries({ queryKey: accountKeys.status });
 
 /** Where the account is signed in. */
 export function useDevices(enabled: boolean) {
   return useQuery({
     queryKey: accountKeys.devices,
-    queryFn: () =>
-      fetch("/api/account/devices").then((res) => answer<AccountDevice[]>(res)),
+    queryFn: () => ask<AccountDevice[]>("GET", "circle/device"),
     enabled,
   });
 }
 
 /** Send a change; the answer is the new state. After a refusal the state
  *  is read again, as the refusal may have ended the sign-in. */
-async function change(path: string, body: object = {}): Promise<AccountStatus> {
+async function change(
+  method: string,
+  path: string,
+  body?: object,
+): Promise<AccountStatus> {
   try {
-    const status = await fetch(`/api/account/${path}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    }).then((res) => answer<AccountStatus>(res));
-    queryClient.setQueryData(accountKeys.status, status);
-    return status;
+    await ask(method, path, body);
   } catch (err) {
-    void queryClient.invalidateQueries({ queryKey: accountKeys.status });
+    void rereadAccount();
     throw err;
   }
+  // Not an answer that was on its way before.
+  await queryClient.cancelQueries({ queryKey: accountKeys.status });
+  return queryClient.fetchQuery({ ...status, staleTime: 0 });
 }
 
 const forgetDevices = () =>
   queryClient.removeQueries({ queryKey: accountKeys.devices });
 
-export const sendCode = (email: string) => change("code", { email });
+export const sendCode = (email: string) =>
+  ask("POST", "circle/mail", { email });
 
 export const signIn = (email: string, code: string) =>
-  change("sign-in", { email, code }).then((status) => {
+  change("PUT", "circle", { email, code }).then((status) => {
     forgetDevices();
     return status;
   });
 
-export const signOut = () => change("sign-out").then(forgetDevices);
+export const signOut = () => change("DELETE", "circle").then(forgetDevices);
 
 export const setRemoteControl = (enabled: boolean) =>
-  change("remote-control", { enabled });
+  change(enabled ? "PUT" : "DELETE", "remote");
 
 const rereadDevices = () =>
   queryClient.invalidateQueries({ queryKey: accountKeys.devices });
 
-export const removeDevice = ({
-  sessionId,
-  publicKey,
-}: Pick<AccountDevice, "sessionId" | "publicKey">) =>
-  change("devices/remove", { sessionId, publicKey }).then(rereadDevices);
+export const removeDevice = (device: Pick<AccountDevice, "id" | "publicKey">) =>
+  change("DELETE", `circle/device/${device.publicKey ?? device.id}`).then(
+    rereadDevices,
+  );
 
 export const letIn = (publicKey: string, code: string) =>
-  change("devices/approve", { publicKey, code }).then(rereadDevices);
+  change("POST", "circle/approve", { publicKey, code }).then(rereadDevices);
 
 /** Look now whether a device wants to be let in. */
-export const checkAccount = () => change("check");
+export const checkAccount = () => change("POST", "circle/sync");
 
-export const newJoinCode = () => change("sharing/code");
+export const newJoinCode = () => change("POST", "circle/code");
 
-export const startOver = () => change("sharing/start-over").then(rereadDevices);
+export const startOver = () =>
+  change("POST", "circle/start-over").then(rereadDevices);

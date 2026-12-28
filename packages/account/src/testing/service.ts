@@ -46,7 +46,9 @@ export interface TestService {
   /** Serve it on a port of this machine, for programs. */
   listen(): Promise<{ url: string; close(): void }>;
   /** Sign in (creating the account if new); returns the session token. */
-  signIn(email: string): Promise<{ token: string; userId: string }>;
+  signIn(
+    email: string,
+  ): Promise<{ token: string; userId: string; email: string }>;
   close(): Promise<void>;
 }
 
@@ -122,7 +124,11 @@ export async function makeTestService(
         for await (const part of req) parts.push(part as Buffer);
         const answer = await app.request(`${BASE}${req.url}`, {
           method: req.method ?? "GET",
-          headers: req.headers as Record<string, string>,
+          // The platform adds the address.
+          headers: {
+            ...(req.headers as Record<string, string>),
+            "x-forwarded-for": freshIp(),
+          },
           ...(parts.length ? { body: Buffer.concat(parts) } : {}),
         });
         res.writeHead(answer.status, Object.fromEntries(answer.headers));
@@ -151,7 +157,7 @@ export async function makeTestService(
       if (res.status !== 200 || !token || !body.user) {
         throw new Error(`sign-in failed: ${res.status}`);
       }
-      return { token, userId: body.user.id };
+      return { token, userId: body.user.id, email };
     },
     async close() {
       await pool.end();

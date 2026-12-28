@@ -108,8 +108,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return proxy;
     }
 
-    async function makeHost(url: string) {
-      const host = await startComputer(service.signer.publicKey, url);
+    async function makeHost(url: string, name?: string) {
+      const host = await startComputer(service.signer.publicKey, url, name);
       cleanups.push(host.stop);
       return host;
     }
@@ -137,33 +137,25 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return body.data.connections.map((one) => one.label);
     };
 
-    /** What the desktop will do once the user has signed in. */
-    async function signIn(host: TestComputer, email: string, name: string) {
+    async function signIn(host: TestComputer, email: string) {
       const account = await service.signIn(email);
-      const { address, publicKey } = await view(host);
-      const proof = await host.remoteControl.signRegistration(account.userId);
-      const entered = await service.request(`/v1/devices/${publicKey}`, {
-        method: "PUT",
-        token: account.token,
-        body: { name, kind: "laptop", address, ...proof },
-      });
-      expect(entered.status).toBe(204);
-      const res = await host.ask<View>("PUT", CIRCLE, {
-        userID: account.userId,
-        name,
-        kind: "laptop",
-      });
+      const res = await host.signIn(account);
       expect(res.status, JSON.stringify(res.body)).toBe(200);
-      return { ...account, view: res.body };
+      // Its session is over by now.
+      const { token } = await service.signIn(email);
+      return { ...account, token, view: res.body as View };
     }
 
     /** Two computers of one account that share keys. */
     async function makePair(email: string, url: string) {
-      const [a, b] = await Promise.all([makeHost(url), makeHost(url)]);
+      const [a, b] = await Promise.all([
+        makeHost(url, "a"),
+        makeHost(url, "b"),
+      ]);
       await addKey(a, "from a");
-      const first = await signIn(a, email, "a");
+      const first = await signIn(a, email);
       expect(first.view.state).toBe("in");
-      const second = await signIn(b, email, "b");
+      const second = await signIn(b, email);
       expect(second.view).toMatchObject({ state: "waiting", members: [] });
       const { status, body } = await approve(a, second.view.code!);
       expect(status, body.message).toBe(200);
@@ -201,12 +193,12 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     it("use the keys of the account, and their own again after signing out", async () => {
       const proxy = await makeProxy();
       const [a, b] = await Promise.all([
-        makeHost(proxy.url),
-        makeHost(proxy.url),
+        makeHost(proxy.url, "a"),
+        makeHost(proxy.url, "b"),
       ]);
       await Promise.all([addKey(a, "from a"), addKey(b, "from b")]);
-      await signIn(a, "share@example.com", "a");
-      const { view: waiting } = await signIn(b, "share@example.com", "b");
+      await signIn(a, "share@example.com");
+      const { view: waiting } = await signIn(b, "share@example.com");
       expect(waiting.code).toMatch(/^\d{6}$/);
       // Until it is let in, it works with what it has.
       expect(await keys(b)).toEqual(["from b"]);
@@ -229,7 +221,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(b)).toEqual(["from b"]);
       expect(b.read("circle.json")).not.toContain("sk-secret");
       // It needs no code to come back.
-      const back = await signIn(b, "share@example.com", "b");
+      const back = await signIn(b, "share@example.com");
       expect(back.view).toMatchObject({ state: "in", code: null });
       expect(await keys(b)).toEqual(["new", "from a"]);
 
@@ -280,7 +272,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         makeHost(real.url),
       ]);
       await addKey(a, "from a");
-      const account = await signIn(a, "box@example.com", "a");
+      const account = await signIn(a, "box@example.com");
       const login = await logIn(box, account);
       expect(login.needsCode).toBe(true);
       const code = await login.code();
@@ -289,11 +281,11 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await keys(box)).toEqual([]);
 
       // Two ask, and nobody is at the terminal to say which one it is.
-      await signIn(thief, "box@example.com", "thief");
+      await signIn(thief, "box@example.com");
       const unsure = await finish(a.run("approve", real.url, code));
       expect(unsure.code).not.toBe(0);
-      expect(unsure.said).toMatch(/1 {2}\S+\n {2}2 {2}/);
-      await a.ask("DELETE", `${CIRCLE}/member/${thief.publicKey}`);
+      expect(unsure.said).toMatch(/1 {2}.+\n {2}2 {2}/);
+      await a.ask("DELETE", `${CIRCLE}/device/${thief.publicKey}`);
       expect((await view(a)).waiting).toHaveLength(1);
       await sync(thief);
       expect((await view(thief)).state).toBe("signedOut");
@@ -306,7 +298,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         state: "in",
         accountID: account.userId,
       });
-      expect(await box.remoteControl.status()).toMatchObject({
+      expect(await box.remote()).toMatchObject({
         ownerID: account.userId,
         listening: true,
       });
@@ -331,7 +323,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         makeHost(real.url),
       ]);
       await addKey(a, "from a");
-      const account = await signIn(a, "again@example.com", "a");
+      const account = await signIn(a, "again@example.com");
       const first = box.run("login", real.url);
       let said = "";
       first.stdout!.on("data", (part) => (said += part));
@@ -366,7 +358,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(said).toContain("thinkite approve <code>");
       expect(await view(box)).toMatchObject({ state: "in", code: null });
 
-      const second = await signIn(a, "first@example.com", "a");
+      const second = await signIn(a, "first@example.com");
       expect(second.view.state).toBe("waiting");
       const digits = second.view.code!;
       const approved = await finish(box.run("approve", real.url, digits));
@@ -382,8 +374,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         makeHost(real.url),
         makeHost(real.url),
       ]);
-      await signIn(a, "wrong@example.com", "a");
-      const { view: waiting } = await signIn(b, "wrong@example.com", "b");
+      await signIn(a, "wrong@example.com");
+      const { view: waiting } = await signIn(b, "wrong@example.com");
       const wrong = waiting.code === "000000" ? "111111" : "000000";
       for (let attempt = 0; attempt < 3; attempt++) {
         expect((await approve(a, wrong)).body.kind).toBe("wrong_code");
@@ -398,10 +390,10 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
     it("take a device out", async () => {
       const { a, b, first } = await makePair("out@example.com", real.url);
-      const c = await makeHost(real.url);
-      const { view: waiting } = await signIn(c, "out@example.com", "c");
+      const c = await makeHost(real.url, "c");
+      const { view: waiting } = await signIn(c, "out@example.com");
       expect((await approve(b, waiting.code!)).status).toBe(200);
-      await a.remoteControl.enable(first.userId);
+      await a.remote("PUT");
       await sync(a);
       const stolen = secretOf(b);
       expect(await dial(a, first.userId, stolen)).toMatchObject({
@@ -409,7 +401,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       });
 
       const old = b.read("circle.json");
-      const removed = await a.ask("DELETE", `${CIRCLE}/member/${b.publicKey}`);
+      const removed = await a.ask("DELETE", `${CIRCLE}/device/${b.publicKey}`);
       expect(removed.status).toBe(200);
       expect(await dial(a, first.userId, stolen)).toMatchObject({
         reason: "not_let_in",
@@ -431,7 +423,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(keyIn(old)).not.toBe(keyIn(a.read("circle.json")));
 
       // Back again, it needs a code.
-      const back = await signIn(b, "out@example.com", "b");
+      const back = await signIn(b, "out@example.com");
       expect(back.view.state).toBe("waiting");
       expect((await approve(c, back.view.code!)).status).toBe(200);
     });
@@ -439,7 +431,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     it("keep their keys when somebody starts over", async () => {
       const { a, b } = await makePair("over@example.com", real.url);
       const thief = await makeHost(real.url);
-      await signIn(thief, "over@example.com", "thief");
+      await signIn(thief, "over@example.com");
       expect((await thief.ask("POST", `${CIRCLE}/start-over`)).status).toBe(
         200,
       );
@@ -473,12 +465,10 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         const { userId } = await signIn(
           a,
           `between-${field.toLowerCase()}@example.com`,
-          "a",
         );
         const { view: waiting } = await signIn(
           b,
           `between-${field.toLowerCase()}@example.com`,
-          "b",
         );
         const other = randomBytes(32).toString("base64url");
 
@@ -492,7 +482,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         proxy.evil = null;
         await sync(a);
         expect((await view(a)).members).toHaveLength(1);
-        await a.remoteControl.enable(userId);
+        await a.remote("PUT");
         expect(await dial(a, userId)).toMatchObject({ reason: "not_let_in" });
       },
     );
@@ -522,7 +512,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       // What a stranger would write: a real box and a real letter, but of
       // another account.
       const other = await makePair("forger@example.com", real.url);
-      await other.a.ask("DELETE", `${CIRCLE}/member/${other.b.publicKey}`);
+      await other.a.ask("DELETE", `${CIRCLE}/device/${other.b.publicKey}`);
       const { rows } = await service.pool.query(
         `select c.box, d.letter from circle c join circle_device d on d.user_id = c.user_id
          where c.user_id = $1`,
@@ -548,7 +538,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       await sync(a);
       expect(proxy.seen.some((line) => line.startsWith("PUT"))).toBe(false);
       expect(await keys(a)).toEqual(["later", "from a"]);
-      await a.remoteControl.enable(first.userId);
+      await a.remote("PUT");
       expect(await dial(a, first.userId)).toMatchObject({
         reason: "not_let_in",
       });
@@ -563,7 +553,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     it("let in no stranger, even if the service says that they are signed out", async () => {
       const proxy = await makeProxy();
       const { a, b, first } = await makePair("lie@example.com", proxy.url);
-      await a.remoteControl.enable(first.userId);
+      await a.remote("PUT");
       expect(await dial(a, first.userId)).toMatchObject({
         reason: "not_let_in",
       });
@@ -573,20 +563,17 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       proxy.evil = () => ({ status: 401, error: "unauthenticated" });
       await sync(a);
       expect((await view(a)).state).toBe("signedOut");
-      expect(await dial(a, first.userId)).toMatchObject({
-        reason: "not_let_in",
+      await until("remote control to end", async () => {
+        return (await a.remote()).ownerID === null;
       });
       // Not even if it then makes the computer lose its key.
       proxy.evil = (path, answer) =>
         path.includes("/box?")
           ? { ...answer, epoch: 5, version: 50, box: "AAAA", letter: null }
           : answer;
-      await a.ask("PUT", CIRCLE, {
-        userID: first.userId,
-        name: "a",
-        kind: "laptop",
-      });
+      await a.signIn(first);
       expect((await view(a)).state).toBe("waiting");
+      await a.remote("PUT");
       expect(await dial(a, first.userId)).toMatchObject({
         reason: "not_let_in",
       });
@@ -598,11 +585,11 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         makeHost(real.url),
       ]);
       await addKey(a, "of the attacker");
-      await signIn(a, "attacker@example.com", "a");
-      const victim = await signIn(b, "victim@example.com", "b");
+      await signIn(a, "attacker@example.com");
+      const victim = await signIn(b, "victim@example.com");
       const thirdProxy = await makeProxy();
       const c = await makeHost(thirdProxy.url);
-      const { view: waiting } = await signIn(c, "victim@example.com", "c");
+      const { view: waiting } = await signIn(c, "victim@example.com");
       // The service passes the attacker's answer to c, code and all.
       const asking = await service.pool.query(
         `update circle_device set user_id = (select user_id from circle_device where public_key = $1)

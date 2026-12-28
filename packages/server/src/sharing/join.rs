@@ -29,48 +29,56 @@ pub struct Misses {
 /// The code that this device shows.
 pub struct Joining {
     pub code: String,
-    /// Not before the device is in an account.
-    pub is_asked: bool,
+    /// Which of our questions to the others it belongs to. None before the device is in an account.
+    pub question: Option<u64>,
 }
 
 impl Sharing {
     /// Shows a new code. In no account yet, the device asks with it as soon as it is in one.
     pub async fn new_code(self: &Arc<Self>) -> Result<()> {
         let code = Newcomer::code();
-        if self.is_used() {
+        if self.account().is_some() {
             return self.start_joining(code).await;
         }
-        self.state.lock().unwrap().joining = Some(Joining { code, is_asked: false });
+        self.state.lock().unwrap().joining = Some(Joining { code, question: None });
         Ok(())
     }
 
     /// Waits until somebody types the code on another device.
     pub async fn start_joining(self: &Arc<Self>, code: String) -> Result<()> {
+        // The service keeps only the last question, which has to be the one with the code that we show.
+        let _question = self.question.lock().await;
         let newcomer = self.ask(&code).await.map_err(trouble)?;
-        self.state.lock().unwrap().joining = Some(Joining { code: code.clone(), is_asked: true });
+        let question = {
+            let mut state = self.state.lock().unwrap();
+            state.questions += 1;
+            state.joining = Some(Joining { code: code.clone(), question: Some(state.questions) });
+            state.questions
+        };
         let sharing = self.clone();
         tokio::spawn(async move {
-            match sharing.wait(&code, newcomer).await {
+            match sharing.wait(&code, question, newcomer).await {
                 Ok(true) => {}
-                Ok(false) => sharing.stop_joining(&code),
+                Ok(false) => sharing.stop_joining(question),
                 Err(error) => {
                     tracing::warn!(%error, "this computer was not let in");
-                    sharing.stop_joining(&code);
+                    sharing.stop_joining(question);
                 }
             }
         });
         Ok(())
     }
 
-    fn stop_joining(&self, code: &str) {
+    fn stop_joining(&self, question: u64) {
         let mut state = self.state.lock().unwrap();
-        if state.joining.as_ref().is_some_and(|joining| joining.code == code) {
+        if state.joining.as_ref().is_some_and(|joining| joining.question == Some(question)) {
             state.joining = None;
         }
     }
 
-    fn shows(&self, code: &str) -> bool {
-        self.state.lock().unwrap().joining.as_ref().is_some_and(|joining| joining.code == code)
+    /// Whether no other question took its place.
+    fn is_open(&self, question: u64) -> bool {
+        self.state.lock().unwrap().joining.as_ref().is_some_and(|joining| joining.question == Some(question))
     }
 
     async fn ask(&self, code: &str) -> Result<Newcomer, Trouble> {
@@ -85,13 +93,13 @@ impl Sharing {
     }
 
     /// Whether somebody let us in. Each answer that does not fit used up a try, whoever it was from.
-    async fn wait(self: &Arc<Self>, code: &str, mut newcomer: Newcomer) -> Result<bool> {
+    async fn wait(self: &Arc<Self>, code: &str, question: u64, mut newcomer: Newcomer) -> Result<bool> {
         let device = self.device()?;
         let until = Instant::now() + LIFE;
         for left in (0..TRIES).rev() {
             let answer = loop {
                 sleep(PAUSE).await;
-                if Instant::now() > until || !self.shows(code) {
+                if Instant::now() > until || !self.is_open(question) {
                     return Ok(false);
                 }
                 match self.service.hear(device).await {
@@ -107,6 +115,10 @@ impl Sharing {
             }
             if left == 0 {
                 break;
+            }
+            let _question = self.question.lock().await;
+            if !self.is_open(question) {
+                return Ok(false);
             }
             newcomer = self.ask(code).await.map_err(trouble)?;
         }
@@ -190,7 +202,7 @@ impl Sharing {
         let mut misses = self.misses.lock().unwrap();
         misses.retain(|_, misses| misses.since.elapsed() < LIFE);
         if misses.get(device).is_some_and(|misses| misses.count >= MISSES) {
-            return Err(refused("too_many_attempts", "too many wrong codes for this device. Try again later"));
+            return Err(refused("too_many_codes", "too many wrong codes for this device. Try again later"));
         }
         Ok(())
     }

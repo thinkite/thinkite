@@ -10,7 +10,7 @@ import {
   computerRegistrationMessage,
   type IssuedCredential,
 } from "@thinkite/protocol";
-import { Hono } from "hono";
+import { Hono, type HonoRequest } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import * as v from "valibot";
@@ -64,8 +64,11 @@ export interface AppDeps {
 }
 
 type Env = {
-  Variables: { userId: string; sessionId: string; device: string };
+  Variables: { userId: string; sessionId: string | null; device: string };
 };
+
+/** `authorization: Thinkite …`, see `requestMessage`. */
+const DEVICE_SCHEME = "Thinkite";
 
 /** Bounds what one account can store; a box with fifty keys has 10 KB. */
 const text = (max: number) =>
@@ -85,7 +88,12 @@ const credentialBody = v.object({
   client: v.string(),
 });
 
-const enterBody = v.object({ ...registerBody.entries, address: keyText });
+const enterBody = v.object({
+  ...registerBody.entries,
+  address: keyText,
+  /** To the session that brings it in. */
+  isTied: v.optional(v.boolean(), true),
+});
 
 const askBody = v.object({
   address: keyText,
@@ -197,6 +205,26 @@ export function createApp(deps: AppDeps) {
   const unknown = () =>
     Response.json({ error: "unknown_device" }, { status: 404 });
 
+  /** The device that signed a request with its key, instead of a session. */
+  const signedBy = async (req: HonoRequest): Promise<string | null> => {
+    const [scheme, given] = (req.header("authorization") ?? "").split(" ");
+    const [publicKey = "", issued, signature = ""] = (given ?? "").split(".");
+    const url = new URL(req.url);
+    const proof = { publicKey, issuedAt: Number(issued), signature };
+    const message = requestMessage({
+      ...proof,
+      method: req.method,
+      path: url.pathname + url.search,
+      body: await req.text(),
+    });
+    const isGenuine =
+      scheme === DEVICE_SCHEME &&
+      isPublicKey(publicKey) &&
+      Number.isSafeInteger(proof.issuedAt) &&
+      provesPossession(message, proof, now());
+    return isGenuine ? publicKey : null;
+  };
+
   app.get("/health", (c) => c.text("ok"));
 
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
@@ -275,23 +303,9 @@ export function createApp(deps: AppDeps) {
   // each request with its key: a computer without a screen has no session.
 
   app.use("/v1/circle/*", async (c, next) => {
-    const [scheme, given] = (c.req.header("authorization") ?? "").split(" ");
-    const [publicKey = "", issued, signature = ""] = (given ?? "").split(".");
-    const url = new URL(c.req.url);
-    const proof = { publicKey, issuedAt: Number(issued), signature };
-    const message = requestMessage({
-      ...proof,
-      method: c.req.method,
-      path: url.pathname + url.search,
-      body: await c.req.text(),
-    });
-    const isGenuine =
-      scheme === "Thinkite" &&
-      isPublicKey(publicKey) &&
-      Number.isSafeInteger(proof.issuedAt) &&
-      provesPossession(message, proof, now());
-    if (!isGenuine) return fail("invalid_proof", 401);
-    c.set("device", publicKey);
+    const device = await signedBy(c.req);
+    if (device === null) return fail("invalid_proof", 401);
+    c.set("device", device);
     await next();
   });
 
@@ -350,11 +364,6 @@ export function createApp(deps: AppDeps) {
       : Response.json({ error: "outdated" }, { status: 409 });
   });
 
-  app.delete("/v1/circle/device/:publicKey", async (c) => {
-    await removeFromCircle(pool, c.get("userId"), c.req.param("publicKey"));
-    return c.body(null, 204);
-  });
-
   app.post("/v1/circle/answer", async (c) => {
     const body = v.safeParse(answerBody, await c.req.json().catch(() => null));
     if (!body.success) return fail("invalid_request", 400);
@@ -367,10 +376,24 @@ export function createApp(deps: AppDeps) {
     return isHeard ? c.body(null, 204) : unknown();
   });
 
-  // ---- everything below needs a session
+  // ---- everything below needs a session. What an account consists of, its
+  // computers manage too: they are in it by their key alone.
 
   app.use("/v1/*", async (c, next) => {
     if (c.req.path.startsWith("/v1/circle/")) return next();
+    if (
+      c.req.header("authorization")?.startsWith(`${DEVICE_SCHEME} `) &&
+      /^\/v1\/(computers|devices)(\/|$)/.test(c.req.path)
+    ) {
+      const device = await signedBy(c.req);
+      if (device === null) return fail("invalid_proof", 401);
+      const userId = await accountOf(pool, device);
+      if (userId === null) return fail("unauthenticated", 401);
+      c.set("userId", userId);
+      c.set("sessionId", null);
+      c.set("device", device);
+      return next();
+    }
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
     if (!session) return fail("unauthenticated", 401);
     c.set("userId", session.user.id);
@@ -416,27 +439,29 @@ export function createApp(deps: AppDeps) {
     return c.json(computer satisfies Computer);
   });
 
-  // A device that signed in may take part in what the devices share. From
-  // here on it asks for itself.
+  // Puts a device into the account that somebody signed in to on it. From here
+  // on it asks for itself. A phone is in as long as its session lasts; a
+  // computer needs none, whatever program on it the user signs in with.
   app.put("/v1/devices/:publicKey", async (c) => {
     const publicKey = c.req.param("publicKey");
     const body = v.safeParse(enterBody, await c.req.json().catch(() => null));
     if (!isPublicKey(publicKey) || !body.success) {
       return fail("invalid_request", 400);
     }
-    const { name, kind, address, ...rest } = body.output;
+    const { name, kind, address, isTied, ...rest } = body.output;
     const userId = c.get("userId");
     const proof = { userId, publicKey, ...rest };
     if (!provesPossession(computerRegistrationMessage(proof), proof, now()))
       return fail("invalid_proof", 400);
     const sessionId = c.get("sessionId");
+    if (!sessionId) return fail("unauthenticated", 401);
     await enterDevice(pool, {
       publicKey,
       address,
       name,
       kind,
       userId,
-      sessionId,
+      sessionId: isTied ? sessionId : null,
     });
     return c.body(null, 204);
   });
@@ -475,7 +500,7 @@ export function createApp(deps: AppDeps) {
     const devices = await listDevices(
       pool,
       c.get("userId"),
-      c.get("sessionId"),
+      c.get("sessionId") ?? c.get("device"),
     );
     return c.json({ devices } satisfies DeviceList);
   });
@@ -483,7 +508,12 @@ export function createApp(deps: AppDeps) {
   // Signs that device out. It gets no new credentials from here on; a
   // connection it already has ends when its last credential expires.
   app.delete("/v1/devices/:id", async (c) => {
-    await removeDevice(pool, c.get("userId"), c.req.param("id"));
+    const id = c.req.param("id");
+    await (isPublicKey(id) ? removeFromCircle : removeDevice)(
+      pool,
+      c.get("userId"),
+      id,
+    );
     return c.body(null, 204);
   });
 

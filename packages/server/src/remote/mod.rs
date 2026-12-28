@@ -9,12 +9,14 @@ mod calls;
 pub mod command;
 mod credential;
 mod gate;
+mod switch;
 mod tunnels;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, OnceLock};
 
 use anyhow::Context;
@@ -25,6 +27,7 @@ use iroh::endpoint::{Endpoint, presets};
 use iroh::{PublicKey, SecretKey};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
+use tokio_util::sync::CancellationToken;
 
 use self::calls::Calls;
 use self::gate::Gate;
@@ -70,34 +73,17 @@ pub struct Status {
     owner: Option<String>,
     /// If not although it is on, it did not start.
     listening: bool,
+    /// Another device took this computer off the list, which turned it off.
+    was_removed: bool,
 }
 
-/// Proves to the account service that this computer has the key it wants to be listed with.
+/// Asks the account service for a code to be let into an account with, and proves that this computer has its key.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Registration {
+pub struct Proof {
     public_key: String,
     issued_at: i64,
     signature: String,
-}
-
-/// What a computer asks of the account service for itself, without an account.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Purpose {
-    /// To be let into an account.
-    Pairing,
-    /// To be taken off every list.
-    Leave,
-}
-
-impl Purpose {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Pairing => "pairing",
-            Self::Leave => "leave",
-        }
-    }
 }
 
 pub struct Remote {
@@ -108,6 +94,9 @@ pub struct Remote {
     /// Answers what devices ask.
     router: OnceLock<Router>,
     state: Mutex<Option<State>>,
+    /// One at a time compares what is on here with the list of the account.
+    switch: Mutex<()>,
+    was_removed: AtomicBool,
 }
 
 impl Remote {
@@ -115,12 +104,22 @@ impl Remote {
         let keys = setting("ACCOUNT_KEYS").unwrap_or_else(|| SERVICE_KEY.to_owned());
         let trusted = keys.split(',').filter_map(|text| PublicKey::from_bytes(&key(text.trim())?).ok()).collect();
         let file = paths.data.join("remote.json");
-        Self { file, trusted, engine, sharing, router: OnceLock::new(), state: Mutex::default() }
+        Self {
+            file,
+            trusted,
+            engine,
+            sharing,
+            router: OnceLock::new(),
+            state: Mutex::default(),
+            switch: Mutex::default(),
+            was_removed: AtomicBool::default(),
+        }
     }
 
     /// Opens the door again if remote control was on when the last server stopped.
-    pub async fn begin(&self, router: Router) -> Result<()> {
+    pub async fn begin(self: &Arc<Self>, router: Router, stop: CancellationToken) -> Result<()> {
         self.router.get_or_init(|| router);
+        tokio::spawn(self.clone().keep_up(stop));
         if !self.file.exists() {
             return Ok(());
         }
@@ -141,7 +140,7 @@ impl Remote {
     }
 
     /// Lets in the devices of this account, or nobody. Those of another account are out at once.
-    pub async fn turn(&self, owner: Option<String>) -> Result<Status> {
+    async fn turn(&self, owner: Option<String>) -> Result<Status> {
         let mut state = self.state.lock().await;
         let state = self.load(&mut state)?;
         if state.owner != owner {
@@ -154,22 +153,14 @@ impl Remote {
         Ok(self.describe(state))
     }
 
-    /// Only the account that it names can use it.
-    pub async fn register(&self, user: &str) -> Result<Registration> {
-        self.sign(&format!("thinkite-computer-registration-v1\n{user}")).await
-    }
-
-    pub async fn prove(&self, purpose: Purpose) -> Result<Registration> {
-        self.sign(&format!("thinkite-computer-{}-v1", purpose.name())).await
-    }
-
-    async fn sign(&self, what: &str) -> Result<Registration> {
+    pub async fn prove(&self) -> Result<Proof> {
         let mut state = self.state.lock().await;
         let secret = &self.load(&mut state)?.secret;
         let public_key = text(secret.public().as_bytes());
         let issued_at = id::now() / 1000;
-        let signature = text(secret.sign(format!("{what}\n{public_key}\n{issued_at}").as_bytes()).to_bytes());
-        Ok(Registration { public_key, issued_at, signature })
+        let signed = format!("thinkite-computer-pairing-v1\n{public_key}\n{issued_at}");
+        let signature = text(secret.sign(signed.as_bytes()).to_bytes());
+        Ok(Proof { public_key, issued_at, signature })
     }
 
     pub async fn close(&self) {
@@ -199,7 +190,12 @@ impl Remote {
 
     fn describe(&self, state: &State) -> Status {
         let public = state.secret.public();
-        Status { public_key: text(public.as_bytes()), owner: state.owner.clone(), listening: state.door.is_some() }
+        Status {
+            public_key: text(public.as_bytes()),
+            owner: state.owner.clone(),
+            listening: state.door.is_some(),
+            was_removed: self.was_removed.load(Relaxed),
+        }
     }
 
     fn load<'a>(&self, state: &'a mut Option<State>) -> Result<&'a mut State> {

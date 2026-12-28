@@ -5,14 +5,12 @@ import { handOverIdentity } from "./hand-over.ts";
 import { resolveThinkiteHome } from "./home.ts";
 import type { AgentTool } from "./mcp-connection.ts";
 import { createServerDiscovery, isTooNew } from "./registry.ts";
-import { createRemoteControl, type RemoteControl } from "./remote-control.ts";
 import {
   createServerStarter,
   isUpToDate,
   type ResolveServer,
   stopServer,
 } from "./service.ts";
-import { createSharing, type Sharing } from "./sharing.ts";
 
 export interface ServerLinkOptions {
   /** Override THINKITE_HOME. */
@@ -29,13 +27,6 @@ export interface ServerLinkOptions {
 export { resolveThinkiteHome } from "./home.ts";
 export type { AgentTool, ToolOutcome } from "./mcp-connection.ts";
 export type { ServerConnection } from "./registry.ts";
-export type {
-  RegistrationProof,
-  RemoteControl,
-  RemoteControlStatus,
-} from "./remote-control.ts";
-
-export { type Asking, type Sharing, SharingError } from "./sharing.ts";
 
 export interface ServerLink {
   /** Leaves the server running. */
@@ -49,10 +40,6 @@ export interface ServerLink {
    * app.
    */
   server: ResolveServer;
-  /** Whether signed-in devices can reach this computer, and whose. */
-  remoteControl: RemoteControl;
-  /** The API keys that all devices of the account use. */
-  sharing: Sharing;
 }
 
 /**
@@ -130,8 +117,6 @@ export function connectServer(options: ServerLinkOptions = {}): ServerLink {
   };
   return {
     server,
-    remoteControl: createRemoteControl(server),
-    sharing: createSharing(server),
     stop,
     async stopWithServer() {
       stop();

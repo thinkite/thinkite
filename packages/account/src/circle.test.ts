@@ -74,7 +74,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
           box: `box ${version}`,
           ...rest,
         }),
-      enter(account: { token: string; userId: string }) {
+      enter(account: { token: string; userId: string }, isTied?: boolean) {
         const issuedAt = Math.floor(Date.now() / 1000);
         const proof = { userId: account.userId, publicKey, issuedAt };
         return service.request(`/v1/devices/${publicKey}`, {
@@ -86,8 +86,17 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
             kind: "laptop",
             issuedAt,
             signature: signed(computerRegistrationMessage(proof)),
+            isTied,
           },
         });
+      },
+      /** Remote control goes on. */
+      list(userId: string) {
+        const issuedAt = Math.floor(Date.now() / 1000);
+        const proof = { userId, publicKey, issuedAt };
+        const signature = signed(computerRegistrationMessage(proof));
+        const body = { name, kind: "laptop", issuedAt, signature };
+        return self.call("PUT", `/v1/computers/${publicKey}`, body);
       },
     };
     return self;
@@ -217,7 +226,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       ReturnType<typeof makeDevice>,
     ];
     const refuse = (by: typeof a) =>
-      by.call("DELETE", `/v1/circle/device/${thief.publicKey}`);
+      by.call("DELETE", `/v1/devices/${thief.publicKey}`);
     expect((await thief.ask()).status).toBe(200);
     // Not from another account.
     await refuse(others[0]!);
@@ -225,6 +234,57 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await refuse(a)).status).toBe(204);
     expect((await a.read()).waiting).toEqual([]);
     expect((await thief.ask()).status).toBe(401);
+  });
+
+  it("keep a computer without its session, which manages the account by its key", async () => {
+    const { userId, token } = await service.signIn("key@example.com");
+    const mac = makeDevice("mac");
+    const once = await service.signIn("key@example.com");
+    expect((await mac.enter(once, false)).status).toBe(204);
+    await service.request("/api/auth/sign-out", {
+      method: "POST",
+      token: once.token,
+      body: {},
+    });
+    expect((await mac.list(userId)).status).toBe(200);
+    const devices = async () =>
+      (
+        (await (await mac.call("GET", "/v1/devices")).json()) as {
+          devices: { id: string; name: string | null; current: boolean }[];
+        }
+      ).devices;
+    expect(await devices()).toMatchObject([
+      { id: mac.publicKey, name: "mac", current: true },
+      { current: false },
+    ]);
+    const [, phone] = await devices();
+    await mac.call("DELETE", `/v1/devices/${phone!.id}`);
+    expect(await devices()).toHaveLength(1);
+    expect((await service.request("/v1/computers", { token })).status).toBe(
+      401,
+    );
+    // Not what needs a person, and not without the key.
+    expect(
+      (await mac.call("POST", "/v1/credentials", { host: "", client: "" }))
+        .status,
+    ).toBe(401);
+    expect((await makeDevice().call("GET", "/v1/devices")).status).toBe(401);
+
+    // In another account it is on no list of the first one any more.
+    const other = await service.signIn("other-key@example.com");
+    await mac.enter(other, false);
+    const again = await service.signIn("key@example.com");
+    const list = await service.request("/v1/computers", {
+      token: again.token,
+    });
+    expect(await list.json()).toEqual({ computers: [] });
+    await mac.list(other.userId);
+    await mac.call("DELETE", "/v1/circle/device");
+    const left = await service.request("/v1/computers", {
+      token: other.token,
+    });
+    expect(await left.json()).toEqual({ computers: [] });
+    expect((await mac.call("GET", "/v1/devices")).status).toBe(401);
   });
 
   it("signs out a device that is removed, and gives the others a letter", async () => {

@@ -44,16 +44,18 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
   "account service + server",
   () => {
     let service: TestService;
+    let web: Awaited<ReturnType<TestService["listen"]>>;
     beforeAll(async () => {
       service = await makeTestService();
+      web = await service.listen();
     });
-    afterAll(() => service?.close());
+    afterAll(async () => {
+      web?.close();
+      await service?.close();
+    });
 
-    async function makeHost(
-      key = service.signer.publicKey,
-      serviceUrl?: string,
-    ) {
-      const host = await startComputer(key, serviceUrl);
+    async function makeHost(key = service.signer.publicKey, url = web.url) {
+      const host = await startComputer(key, url);
       cleanups.push(host.stop);
       return host;
     }
@@ -64,22 +66,23 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return device;
     }
 
-    /** What the desktop does when the user switches remote control on. */
+    /** The account has another device, which has yet to let the computer in.
+     *  Until then the computer goes by the credential alone. */
     async function switchOn(
       host: TestComputer,
-      account: { token: string; userId: string },
+      account: { userId: string; email: string },
     ) {
-      const res = await service.request(`/v1/computers/${host.publicKey}`, {
-        method: "PUT",
-        token: account.token,
-        body: {
-          name: "Test Mac",
-          kind: "laptop",
-          ...(await host.remoteControl.signRegistration(account.userId)),
-        },
+      await service.pool.query(
+        `insert into circle (user_id, epoch, version, box) values ($1, 1, 1, 'x')
+         on conflict do nothing`,
+        [account.userId],
+      );
+      const { status } = await host.signIn(await service.signIn(account.email));
+      expect(status).toBe(200);
+      expect(await host.remote("PUT")).toMatchObject({
+        ownerID: account.userId,
+        listening: true,
       });
-      expect(res.status).toBe(200);
-      await host.remoteControl.enable(account.userId);
     }
 
     const askCredential = (token: string, host: string, client: string) =>
@@ -105,9 +108,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
 
     it("a computer without a screen is added with a code, and leaves", async () => {
       const account = await service.signIn("headless@e2e.example");
-      const web = await service.listen();
-      cleanups.push(web.close);
-      const host = await makeHost(undefined, web.url);
+      const host = await makeHost();
       const listed = async () => {
         const res = await service.request("/v1/computers", {
           token: account.token,
@@ -143,7 +144,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await login.ended, login.heard.text).toBe(0);
       expect(login.heard.text).toContain("headless@e2e.example");
       expect(await listed()).toMatchObject([
-        { publicKey: host.publicKey, kind: "server" },
+        { publicKey: host.publicKey, name: "Test Mac" },
       ]);
 
       const phone = await makeDevice();
@@ -160,7 +161,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const logout = run("logout");
       expect(await logout.ended, logout.heard.text).toBe(0);
       expect(await listed()).toEqual([]);
-      expect(await host.remoteControl.status()).toMatchObject({
+      expect(await host.remote()).toMatchObject({
         ownerID: null,
         listening: false,
       });
@@ -204,16 +205,13 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
     });
 
     it("an account the computer was once listed under is refused by the host", async () => {
-      // Two accounts have listed the same computer (one of them used it
-      // earlier); it is signed in to `current` now. The service issues
-      // `earlier` a credential, because the entry exists. The host is what
-      // refuses it.
+      // The computer is in one account at a time. Even if the service still
+      // issued a credential to `earlier`, the host refuses it.
       const earlier = await service.signIn("earlier@e2e.example");
       const current = await service.signIn("current@e2e.example");
       const host = await makeHost();
       await switchOn(host, earlier);
       await switchOn(host, current);
-      expect((await host.remoteControl.status()).ownerID).toBe(current.userId);
 
       const phone = await makeDevice();
       const res = await askCredential(
@@ -221,8 +219,11 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
         host.publicKey,
         phone.publicKey,
       );
-      expect(res.status).toBe(200);
-      const { credential } = (await res.json()) as IssuedCredential;
+      expect(res.status).toBe(404);
+      const { credential } = service.signer.mint(
+        { sub: earlier.userId, client: phone.publicKey, host: host.publicKey },
+        Date.now(),
+      );
 
       const reply = await phone.hello(host.address(), credential);
       expect(reply).toMatchObject({

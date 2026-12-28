@@ -38,9 +38,10 @@
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
-| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
-| `sharing/` | the API keys that all devices of an account share: `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
+| `remote/` | lets the user's other devices in over iroh: `credential.rs` checks what they show, `gate.rs` knows who is in, `switch.rs` turns it on and off and compares that with the list of the account, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status`, `devices` and `approve` |
+| `sharing/` | the account that this computer is in, and the API keys that all its devices share: `login.rs` signs in and out, `mod.rs` keeps up with the others, `join.rs` lets new ones in, `secrets.rs` is what they share, `service.rs` asks the account service |
 | [`circle/`](circle) | a crate of its own, because phones use it too: the encryption for that |
+| `computer.rs` | what other devices call this computer, and what they draw it as |
 | `autostart.rs` | starts the server together with a Linux computer |
 | `changes.rs` | tells when git may say something new about a folder |
 | `mcp/` | tool servers: `server.rs` keeps one alive, `client.rs` talks to it, `login.rs` is OAuth, `command.rs` is `thinkite mcp`, `socket.rs` takes tools that a client of ours offers |
@@ -68,10 +69,27 @@ off, because it cannot tell it from the work of that run.
 
 `bun conformance/service.ts` tests all of this in folders of its own.
 
+## The account
+
+A computer has one sign-in, and the server keeps it. The app and the command line both ask the server, so whoever signs in or out with one
+of them has done so with the other.
+
+`thinkite login` works without the app. The computer asks the account service for a code and signs with its key. Somebody signs in on a
+web page of the service, sees the name of the computer and the code, and allows it. The computer then learns which account that was. The
+app has the user sign in with their email address instead. That makes a session, with which the server names this computer to the service,
+and which it ends at once.
+
+So no session stays here. The server signs what it asks the account service with the key of this computer (`service.rs`), and the
+service knows which account that key belongs to. With it the server can read and change the lists of devices and computers. It gets no
+credentials to reach other computers with: those take a session, and only phones have one.
+
 ## Other devices
 
-Off until the app or `thinkite login` turns it on for an account (`PUT /api/experimental/remote`). Then the server listens over iroh, which finds a way between
-two computers and encrypts it; relays help where there is none, and cannot read along. `remote.json` in the data folder holds the key of this
+Off until the app or `thinkite login` turns it on (`PUT /api/experimental/remote`). It is on exactly while the account service has this
+computer on the list of those that can be reached. The server looks every half hour, and when the app asks for it.
+
+While it is on, the server listens over iroh, which finds a way between two computers and encrypts it; relays help where there is none, and
+cannot read along. `remote.json` in the data folder holds the key of this
 computer and the account, and only the user may read it.
 
 A device shows a credential that the account service signed: for this device, this computer and this account, and only for some minutes.
@@ -80,10 +98,6 @@ the app on this computer can, and reach every port of `localhost`. The server go
 
 Once the devices of the account share their keys (below), the credential is not enough: the server also has to find the device in the
 list that they share. So the account service alone cannot let anybody in.
-
-`thinkite login` works without the app. The computer asks the account service for a code and signs with its key. Somebody signs in on a
-web page of the service, sees the name of the computer and the code, and allows it. The computer then learns which account that was. It
-never gets a session, with which whoever breaks into it could reach the other computers of the account.
 
 `bun conformance/remote.ts` plays the device with the library that the phone uses, without leaving the computer. It does not test relays.
 
@@ -114,7 +128,8 @@ take part again.
 Whoever controls the service can still hold things back or delete them. They can also start over in the user's name, which gives them an empty
 box. Nothing here helps against a device that was let in and then broken into. Nobody has audited this, nor the `spake2` crate.
 
-`circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats.
+`circle.e2e.test.ts` in [`packages/account`](../account) tests it with several servers and a service that cheats, and `login.e2e.test.ts`
+the sign-in.
 
 ## Compare with the reference
 

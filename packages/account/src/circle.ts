@@ -65,8 +65,8 @@ async function transaction<T>(
   }
 }
 
-/** Ties a device to the sign-in it has: when that ends, it is out. A
- *  computer that was let in on the web page (pairing.ts) has none. */
+/** With a session the device is in until that ends, without one until it
+ *  leaves or somebody takes it out. It is in one account at a time. */
 export async function enterDevice(
   pool: Pool,
   device: {
@@ -78,6 +78,10 @@ export async function enterDevice(
     sessionId: string | null;
   },
 ): Promise<void> {
+  await pool.query(
+    "delete from computer where public_key = $1 and user_id <> $2",
+    [device.publicKey, device.userId],
+  );
   await pool.query(
     `insert into circle_device (public_key, address, name, kind, user_id, session_id)
      values ($1, $2, $3, $4, $5, $6)
@@ -110,13 +114,17 @@ export async function accountOf(
   return rows[0]?.user_id ?? null;
 }
 
+/** It says itself that it is in no account any more. */
 export async function leaveCircle(
   pool: Pool,
   publicKey: string,
 ): Promise<void> {
-  await pool.query("delete from circle_device where public_key = $1", [
-    publicKey,
-  ]);
+  await transaction(pool, async (client) => {
+    for (const table of ["circle_device", "computer"])
+      await client.query(`delete from ${table} where public_key = $1`, [
+        publicKey,
+      ]);
+  });
 }
 
 /** The box is left out if the device has this version already. */
@@ -264,8 +272,8 @@ export async function ask(
   return rowCount === 1;
 }
 
-/** For a device that has no key of the box. One that has needs a new box
- *  as well (`writeCircle`). */
+/** One that has the key of the box needs a new box as well (`writeCircle`),
+ *  or it could still read what it finds. */
 export async function removeFromCircle(
   pool: Pool,
   userId: string,

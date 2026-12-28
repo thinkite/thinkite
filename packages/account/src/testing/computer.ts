@@ -17,22 +17,27 @@ import {
   PROTOCOL_VERSION,
   WIRE_FRAME_HEADER_BYTES,
 } from "@thinkite/protocol";
-import {
-  createRemoteControl,
-  type RemoteControl,
-} from "../../../desktop/server/thinkite/remote-control.ts";
-import {
-  createSharing,
-  type Sharing,
-} from "../../../desktop/server/thinkite/sharing.ts";
 
 /** The server's program, as in development. */
 export const SERVER = process.env.THINKITE_SERVER;
 
+interface RemoteStatus {
+  publicKey: string;
+  ownerID: string | null;
+  listening: boolean;
+  wasRemoved: boolean;
+}
+
 export interface TestComputer {
   publicKey: string;
-  remoteControl: RemoteControl;
-  sharing: Sharing;
+  /** Puts it into the account of a session, which ends then. */
+  signIn(account: {
+    userId: string;
+    email: string;
+    token?: string;
+  }): Promise<{ status: number; body: unknown }>;
+  /** The remote control switch: PUT and DELETE turn it on and off. */
+  remote(method?: "GET" | "PUT" | "DELETE"): Promise<RemoteStatus>;
   /** Where devices reach it, once remote control is on. */
   address(): EndpointAddr;
   /** A command of the program there, such as `login`. */
@@ -53,6 +58,7 @@ export interface TestComputer {
 export async function startComputer(
   serviceKey: string,
   serviceUrl = "http://127.0.0.1:1",
+  name = "Test Mac",
 ): Promise<TestComputer> {
   if (!SERVER) throw new Error("THINKITE_SERVER not set");
   const home = mkdtempSync(join(tmpdir(), "computer-"));
@@ -69,6 +75,7 @@ export async function startComputer(
     THINKITE_SERVER_PASSWORD: password,
     THINKITE_ACCOUNT_KEYS: serviceKey,
     THINKITE_ACCOUNT_URL: serviceUrl,
+    THINKITE_COMPUTER_NAME: name,
     THINKITE_REMOTE_LOCAL: "1",
     THINKITE_DISABLE_MODELS_FETCH: "1",
     THINKITE_LOG: "warn,thinkite=info",
@@ -96,18 +103,40 @@ export async function startComputer(
     child.once("error", reject);
     child.once("exit", () => reject(new Error(`the server ended: ${said}`)));
   });
-  const resolve = async () => ({
-    baseUrl,
-    username: "opencode",
-    password,
-    version: "",
-  });
-  const remoteControl = createRemoteControl(resolve);
-  const { publicKey } = await remoteControl.status();
+  async function ask<T>(method: string, path: string, body?: unknown) {
+    const res = await fetch(`${baseUrl}/api${path}`, {
+      method,
+      headers: {
+        authorization: `Basic ${btoa(`opencode:${password}`)}`,
+        "content-type": "application/json",
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const text = await res.text();
+    return {
+      status: res.status,
+      body: (text ? JSON.parse(text) : undefined) as T,
+    };
+  }
+  const remote = async (method = "GET") => {
+    const { status, body } = await ask<RemoteStatus>(
+      method,
+      "/experimental/remote",
+    );
+    if (status !== 200) throw new Error(`remote control: ${status}`);
+    return body;
+  };
+  const { publicKey } = await remote();
   return {
     publicKey,
-    remoteControl,
-    sharing: createSharing(resolve),
+    ask,
+    remote,
+    signIn: ({ userId, email, token }) =>
+      ask("PUT", "/experimental/circle", {
+        userID: userId,
+        email,
+        session: token,
+      }),
     address() {
       const port = [
         ...said.matchAll(/can connect sockets=\[0\.0\.0\.0:(\d+)/g),
@@ -117,21 +146,6 @@ export async function startComputer(
         Array.from(Buffer.from(publicKey, "base64url")),
       );
       return new EndpointAddr(id, null, [`127.0.0.1:${port}`]);
-    },
-    async ask<T>(method: string, path: string, body?: unknown) {
-      const res = await fetch(`${baseUrl}/api${path}`, {
-        method,
-        headers: {
-          authorization: `Basic ${btoa(`opencode:${password}`)}`,
-          "content-type": "application/json",
-        },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-      });
-      const text = await res.text();
-      return {
-        status: res.status,
-        body: (text ? JSON.parse(text) : undefined) as T,
-      };
     },
     read: (name) => readFileSync(join(home, "DATA/thinkite", name), "utf8"),
     run: (command, serviceUrl, ...rest) =>

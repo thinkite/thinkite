@@ -49,8 +49,6 @@ function SignIn({ notice }: { notice: AccountStatus["notice"] }) {
 
 /** What the switch does, or what keeps it from doing so. */
 function remoteControlNote({ remoteControl, notice }: AccountStatus): string {
-  if (!remoteControl.available)
-    return "Not available right now. Try restarting Thinkite";
   if (notice === "removed_elsewhere")
     return "Turned off from another device. Turn it on here to use it again";
   if (remoteControl.enabled && !remoteControl.listening)
@@ -59,7 +57,7 @@ function remoteControlNote({ remoteControl, notice }: AccountStatus): string {
 }
 
 function RemoteControl({ account }: { account: AccountStatus }) {
-  const { available, enabled } = account.remoteControl;
+  const { enabled } = account.remoteControl;
   // Shows the position asked for while the service answers.
   const [asked, setAsked] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +77,7 @@ function RemoteControl({ account }: { account: AccountStatus }) {
       <Switch
         aria-label="Remote control"
         checked={asked ?? enabled}
-        disabled={!available || asked !== null}
+        disabled={asked !== null}
         onCheckedChange={change}
       />
     </Row>
@@ -117,7 +115,7 @@ function DeviceRow({
   const [error, setError] = useState<string | null>(null);
   const name = device.name ?? "Unknown device";
   const added = device.createdAt
-    ? `${device.sessionId ? "Signed in" : "Added"} ${dayOf(device.createdAt)}`
+    ? `Signed in ${dayOf(device.createdAt)}`
     : // It keeps its place for when it comes back.
       "Signed out";
   const details = isAsking
@@ -218,7 +216,7 @@ function SignedIn({
         {data ? (
           data.map((device) => (
             <DeviceRow
-              key={device.publicKey ?? device.sessionId}
+              key={device.id}
               device={device}
               isAsking={isAsking(device)}
             />

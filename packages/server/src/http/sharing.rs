@@ -1,13 +1,14 @@
-//! Which devices share the keys of the account.
+//! The account that this computer is in, and the devices that share its keys.
 
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
 use serde::Deserialize;
 
 use super::App;
 use super::input::{Item, Json as Input};
 use crate::error::Result;
-use crate::sharing::{Member, View};
+use crate::sharing::{Device, Member, User, View};
 
 /// Starts to keep up with the others, if this computer did not do so yet.
 async fn begin(app: &App) -> Result<()> {
@@ -20,26 +21,57 @@ pub async fn view(State(app): super::State) -> Result<Json<View>> {
     Ok(Json(app.sharing.view()?))
 }
 
-/// The account of the user, and what this computer is called there.
 #[derive(Deserialize)]
 #[serde(rename = "object")]
-pub struct Account {
-    #[serde(rename = "userID")]
-    user: String,
-    name: String,
-    kind: String,
+pub struct Address {
+    email: String,
+}
+
+pub async fn mail_code(State(app): super::State, Input(address): Input<Address>) -> Result<StatusCode> {
+    app.sharing.mail_code(&address.email).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The account of the user.
+#[derive(Deserialize)]
+#[serde(rename = "object", untagged)]
+pub enum Account {
+    Mail {
+        email: String,
+        code: String,
+    },
+    Known {
+        #[serde(rename = "userID")]
+        user: String,
+        email: String,
+        /// Puts this computer into the account, and is ended then. Without one the account service knows it already.
+        session: Option<String>,
+    },
 }
 
 pub async fn sign_in(State(app): super::State, Input(account): Input<Account>) -> Result<Json<View>> {
     begin(&app).await?;
-    app.sharing.sign_in(account.user, account.name, account.kind).await?;
+    match account {
+        Account::Mail { email, code } => app.sharing.sign_in_by_mail(&email, &code).await?,
+        Account::Known { user, email, session } => {
+            app.sharing.sign_in(User { id: user, email }, session.as_deref()).await?;
+        }
+    }
     view(State(app)).await
 }
 
 pub async fn sign_out(State(app): super::State) -> Result<Json<View>> {
     begin(&app).await?;
+    // First, so that nobody gets in from here on.
+    app.remote.close_door().await?;
     app.sharing.sign_out().await?;
     view(State(app)).await
+}
+
+/// Where the account is signed in.
+pub async fn devices(State(app): super::State) -> Result<Json<Vec<Device>>> {
+    begin(&app).await?;
+    Ok(Json(app.sharing.devices().await?))
 }
 
 pub async fn new_code(State(app): super::State) -> Result<Json<View>> {
@@ -48,9 +80,11 @@ pub async fn new_code(State(app): super::State) -> Result<Json<View>> {
     view(State(app)).await
 }
 
+/// Looks for changes that were made elsewhere.
 pub async fn sync(State(app): super::State) -> Result<Json<View>> {
     begin(&app).await?;
     app.sharing.sync().await?;
+    app.remote.compare().await?;
     view(State(app)).await
 }
 

@@ -121,7 +121,7 @@ function LetIn({ device }: { device: Pick<Asking, "publicKey" | "name"> }) {
         action="Sign out"
         onConfirm={() =>
           void run(async () => {
-            await removeDevice({ publicKey, sessionId: null });
+            await removeDevice({ id: publicKey, publicKey });
             close();
           })
         }

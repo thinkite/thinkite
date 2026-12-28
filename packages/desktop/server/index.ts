@@ -1,7 +1,7 @@
 // Electron main (node process; bundled to dist-electron/index.js by
 // vite-plugin-electron — externals resolve from node_modules at runtime).
 // Serves the Vite-built SPA from dist/ and mounts our own routes (where
-// the server is, account, browser) on one fixed-port node http server —
+// the server is, browser) on one fixed-port node http server —
 // same port and routes as the electrobun and deno predecessors, so the
 // renderer never noticed a runtime change.
 //
@@ -12,13 +12,11 @@
 //        bun run dev:static (vite build + electron; no dev server —
 //        exercises the built dist)
 // Pack:  S3 (electron-builder) — not wired yet.
-import { execFile } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
-import { homedir, hostname } from "node:os";
+import { homedir } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import {
   app,
   BrowserWindow,
@@ -32,11 +30,10 @@ import {
   shell,
   Tray,
 } from "electron";
-import { createAccount, handleAccountRoute } from "./account";
 import { BrowserRelay } from "./browser/relay";
 import { AgentBrowser } from "./browser/tools/agent-browser";
 import { browserTools } from "./browser/tools/plain";
-import { computerKind } from "./computer-kind";
+import { handOverSignIn } from "./old-sign-in";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { keepsRunning, mayQuit, setKeepRunning } from "./quit";
 import { createRequestGuard } from "./request-guard";
@@ -120,35 +117,10 @@ link.server().catch((e: unknown) => {
   console.warn(`[desktop] the server didn't start: ${e}`);
 });
 
-// ─── Account: sign-in and the remote control switch (server/account.ts) ────
-// The session token is sealed with a key in the login keychain. A dev build
-// uses Chromium's stand-in keychain instead: macOS would ask for the
+// The sign-in of older versions was sealed with a key in the login keychain. A
+// dev build uses Chromium's stand-in keychain instead: macOS would ask for the
 // password every time an unsigned Electron reads the real one.
 if (!app.isPackaged) app.commandLine.appendSwitch("use-mock-keychain");
-const account = createAccount({
-  home: resolveThinkiteHome(),
-  // `bun run dev` in packages/account serves the local one.
-  serviceUrl:
-    process.env.THINKITE_ACCOUNT_URL ??
-    (app.isPackaged ? "https://account.thinkite.dev" : "http://localhost:8787"),
-  host: link.remoteControl,
-  sharing: link.sharing,
-  vault: {
-    seal: async (text) =>
-      (await safeStorage.encryptStringAsync(text)).toString("base64"),
-    open: async (sealed) =>
-      (await safeStorage.decryptStringAsync(Buffer.from(sealed, "base64")))
-        .result,
-  },
-  appVersion: app.getVersion(),
-  // The name in System Settings; the host name is a mangled copy of it.
-  computerName: () =>
-    promisify(execFile)("/usr/sbin/scutil", ["--get", "ComputerName"])
-      .then(({ stdout }) => stdout.trim() || hostname())
-      .catch(() => hostname()),
-  computerKind,
-  log: (message) => console.log(`[account] ${message}`),
-});
 
 // ─── HTTP + WS server (fixed port, node http + ws) ─────────────────────────
 const MIME: Record<string, string> = {
@@ -207,12 +179,6 @@ const server = createServer(async (req, res) => {
       res.end("forbidden");
       return;
     }
-    // The sign-in and the remote control switch (src/lib/account.ts).
-    if (
-      url.pathname.startsWith("/api/account") &&
-      (await handleAccountRoute(req, res, url.pathname, account))
-    )
-      return;
     if (url.pathname === "/api/badge" && req.method === "POST") {
       // The Dock badge: how many sessions wait on the user (sidebar).
       const count = Number(url.searchParams.get("count") ?? 0);
@@ -609,7 +575,6 @@ async function quitByHand(): Promise<void> {
   leave();
 }
 function leave(): void {
-  account.stop();
   void agentBrowser.close();
   browser.close();
   link.stop();
@@ -630,8 +595,14 @@ void app.whenReady().then(() => {
     isLoggingOut = true;
   });
   // Here and not with the server: safeStorage needs the app ready.
-  void account.start().catch((e: unknown) => {
-    console.error("[desktop] account:", e);
+  void handOverSignIn(
+    resolveThinkiteHome(),
+    link.server,
+    async (sealed) =>
+      (await safeStorage.decryptStringAsync(Buffer.from(sealed, "base64")))
+        .result,
+  ).catch((e: unknown) => {
+    console.warn("[desktop] the old sign-in stays for now:", e);
   });
   // Auto-download + drive the update menu row / tray-title percent.
   // Inert in dev (packaged-only inside).

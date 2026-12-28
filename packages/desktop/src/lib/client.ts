@@ -4,6 +4,7 @@ import {
   type Client,
   subscribeEvents,
 } from "@thinkite/client";
+import { rereadAccount } from "./account";
 import { invalidateCatalog, invalidateExtensions, queryClient } from "./query";
 import { SERVER_URL, server } from "./server";
 import { serverKeys } from "./servers";
@@ -47,6 +48,8 @@ const EXTENSION_EVENTS = new Set([
 // The agent showed the user a server, one ended, or another server of ours
 // took over, which knows none.
 const SERVER_EVENTS = new Set(["server.updated", "server.connected"]);
+// `thinkite login` ran in a terminal, or another device let this Mac in.
+const ACCOUNT_EVENTS = new Set(["account.updated", "server.connected"]);
 // A second subscriber on the client's one shared event stream.
 const catalogBus = new AbortController();
 void subscribeEvents(
@@ -54,6 +57,7 @@ void subscribeEvents(
   (event) => {
     if (CATALOG_EVENTS.has(event.type)) void invalidateCatalog();
     if (EXTENSION_EVENTS.has(event.type)) void invalidateExtensions();
+    if (ACCOUNT_EVENTS.has(event.type)) void rereadAccount();
     if (SERVER_EVENTS.has(event.type))
       void queryClient.invalidateQueries({ queryKey: serverKeys });
   },

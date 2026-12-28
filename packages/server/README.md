@@ -46,10 +46,10 @@ a copy of this repository.
 | `thinkite stop` | stops it, however it was started |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
 | `thinkite login` | puts this computer into your Thinkite account: it uses the API keys there, and your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with your email address and allow it. If you have other devices, it then shows a code to enter on one of them. On Linux with systemd, the server also starts together with the computer |
-| `thinkite logout` | takes it out again |
+| `thinkite logout` | takes it out again. The app on this computer uses the same sign-in, so it is signed out too |
 | `thinkite devices` | shows which devices share the API keys of your account, and a code if this computer does not yet |
 | `thinkite approve <code>` | lets a new device in, with the code that it shows |
-| `thinkite status` | tells whether the server runs, and whether your devices can reach it |
+| `thinkite status` | tells whether the server runs, which account this computer is in, and whether your devices can reach it |
 | `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. |
 | `thinkite mcp auth [name]` | signs in to one of them with the browser, and `thinkite mcp logout <name>` forgets it |
 
@@ -84,6 +84,7 @@ and `_FLAGS`, of which only `project_overlay` does something. The others:
 | `THINKITE_CONFIG_DIR` | another folder for the settings |
 | `THINKITE_DB` | another database |
 | `THINKITE_SERVER_PASSWORD` | the password of the server |
+| `THINKITE_COMPUTER_NAME` | what your other devices call this computer |
 | `THINKITE_ACCOUNT_URL` | another account service |
 | `THINKITE_ACCOUNT_KEYS` | its public keys, for remote control |
 | `THINKITE_LOG` | what to log, for example `debug` |

@@ -4,6 +4,7 @@
 //! While it is signed in and was let in, the account's keys count, and its own are left alone until it signs out.
 
 mod join;
+mod login;
 mod secrets;
 mod service;
 
@@ -16,7 +17,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use anyhow::Context;
-use circle::{Correspondent, Edition, Key, Newcomer};
+use circle::{Correspondent, Edition, Key};
 use iroh::SecretKey;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -24,6 +25,7 @@ use tokio::sync::{Notify, watch};
 use tokio_util::sync::CancellationToken;
 
 use self::join::Joining;
+pub use self::login::{Device, User};
 use self::secrets::Secrets;
 pub use self::secrets::{ApiKey, Change, Member};
 use self::service::Trouble;
@@ -63,9 +65,13 @@ struct Known {
 struct Saved {
     /// The account that is signed in.
     account: Option<String>,
+    /// The address that the user signed in with.
+    email: Option<String>,
     name: String,
     kind: String,
     known: BTreeMap<String, Known>,
+    /// The user signed out, and the service does not know yet.
+    is_leaving: bool,
 }
 
 #[derive(Default)]
@@ -74,9 +80,14 @@ struct State {
     /// The open box, with our changes. There is none unless we were let in.
     secrets: Option<Secrets>,
     joining: Option<Joining>,
+    questions: u64,
+    /// Signing in is on its way, and does not count as done yet.
+    is_arriving: bool,
     waiting: Vec<Asking>,
     /// The box has a new key that nobody gave us: somebody started over, or took this computer out.
     is_left_behind: bool,
+    /// Another device signed this computer out.
+    was_turned_out: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -96,6 +107,10 @@ pub struct View {
     state: Standing,
     #[serde(rename = "accountID")]
     account: Option<String>,
+    email: Option<String>,
+    was_turned_out: bool,
+    /// The account service has yet to hear that the user signed out.
+    is_leaving: bool,
     public_key: String,
     address: String,
     /// To type on another device.
@@ -125,6 +140,7 @@ pub struct Sharing {
     state: Mutex<State>,
     /// One conversation with the service at a time.
     turn: tokio::sync::Mutex<()>,
+    question: tokio::sync::Mutex<()>,
     wake: Notify,
     members: watch::Sender<()>,
     misses: Mutex<BTreeMap<String, join::Misses>>,
@@ -148,6 +164,7 @@ impl Sharing {
             own: OnceLock::new(),
             state: Mutex::new(state),
             turn: tokio::sync::Mutex::default(),
+            question: tokio::sync::Mutex::default(),
             wake: Notify::new(),
             members: watch::Sender::default(),
             misses: Mutex::default(),
@@ -160,7 +177,8 @@ impl Sharing {
 
     /// Whether this computer ever took part. If not, there is no need to have a key for it.
     pub fn is_used(&self) -> bool {
-        self.state.lock().unwrap().saved.account.is_some()
+        let saved = &self.state.lock().unwrap().saved;
+        saved.account.is_some() || saved.is_leaving
     }
 
     /// Keeps up with the others from here on.
@@ -218,16 +236,13 @@ impl Sharing {
     pub fn view(&self) -> Result<View> {
         let me = self.myself()?;
         let state = self.state.lock().unwrap();
-        let standing = match (&state.saved.account, &state.secrets) {
-            (None, _) => Standing::SignedOut,
-            (Some(_), None) => Standing::Waiting,
-            (Some(_), Some(_)) if state.is_left_behind => Standing::LeftBehind,
-            (Some(_), Some(_)) => Standing::In,
-        };
         let shown = |one: &Asking| json!({"publicKey": one.public_key, "name": one.name, "kind": one.kind, "request": one.message});
         Ok(View {
-            state: standing,
+            state: state.standing(),
             account: state.saved.account.clone(),
+            email: state.saved.email.clone().filter(|_| state.saved.account.is_some()),
+            was_turned_out: state.was_turned_out,
+            is_leaving: state.saved.is_leaving,
             public_key: me.public_key,
             address: me.address,
             code: state.joining.as_ref().map(|joining| joining.code.clone()),
@@ -247,12 +262,17 @@ impl Sharing {
     fn update<T>(&self, change: impl FnOnce(&mut State) -> T) -> Result<T> {
         let mut state = self.state.lock().unwrap();
         let before = state.secrets.clone().unwrap_or_default();
+        let stood = (state.saved.account.clone(), state.standing());
         let result = change(&mut state);
         state.look();
         self.save(&state.saved)?;
         let after = state.secrets.clone().unwrap_or_default();
+        let is_same = stood == (state.saved.account.clone(), state.standing());
         drop(state);
         self.members.send_replace(());
+        if !is_same {
+            self.bus.publish(Event::new("account.updated", json!({})));
+        }
         if before.keys != after.keys {
             let changed = before.keys.iter().chain(&after.keys).filter(|key| {
                 before.keys.iter().find(|one| one.id == key.id) != after.keys.iter().find(|one| one.id == key.id)
@@ -294,37 +314,6 @@ impl Sharing {
         self.state.lock().unwrap().known().is_some_and(|known| !known.changes.is_empty())
     }
 
-    /// The account service has to know the device before.
-    pub async fn sign_in(self: &Arc<Self>, account: String, name: String, kind: String) -> Result<()> {
-        self.update(|state| {
-            state.saved = Saved { account: Some(account), name, kind, known: std::mem::take(&mut state.saved.known) };
-            state.is_left_behind = false;
-        })?;
-        self.sync().await?;
-        let code = {
-            let mut state = self.state.lock().unwrap();
-            if state.secrets.is_some() {
-                state.joining = None;
-                return Ok(());
-            }
-            match &state.joining {
-                Some(joining) if joining.is_asked => return Ok(()),
-                Some(joining) => joining.code.clone(),
-                None => Newcomer::code(),
-            }
-        };
-        self.start_joining(code).await
-    }
-
-    /// The keys of the account are gone from here at once, whatever the network does.
-    pub async fn sign_out(&self) -> Result<()> {
-        self.forget(None)?;
-        if let Err(error) = self.service.leave(self.device()?).await {
-            tracing::warn!(%error, "the account service does not know yet that this computer signed out");
-        }
-        Ok(())
-    }
-
     /// Signs out here, unless the user is in another account than this one by now.
     fn forget(&self, account: Option<&str>) -> Result<()> {
         self.update(|state| {
@@ -336,6 +325,7 @@ impl Sharing {
                 known.changes.clear();
             }
             state.saved.account = None;
+            state.saved.email = None;
             state.joining = None;
             state.waiting.clear();
             state.is_left_behind = false;
@@ -365,12 +355,16 @@ impl Sharing {
 
     /// Whether there is nothing left to do.
     async fn step(&self) -> Result<bool> {
-        let Some((account, mut known)) = self.known() else { return Ok(true) };
+        let Some((account, mut known)) = self.known() else {
+            self.leave().await?;
+            return Ok(true);
+        };
         let device = self.device()?;
         let have = if known.sealed.is_some() { known.version } else { 0 };
         let stored = match self.service.read(device, have).await {
             Err(Trouble::SignedOut) => {
                 self.forget(Some(&account))?;
+                self.update(|state| state.was_turned_out = state.saved.account.is_none())?;
                 return Ok(true);
             }
             stored => stored.map_err(trouble)?,
@@ -508,12 +502,13 @@ impl Sharing {
         }
         for _ in 0..ATTEMPTS {
             self.catch_up().await?;
-            let (account, known) = self.taking_part()?;
-            let mut secrets = known.open(&account)?;
-            if !secrets.has(device) {
+            let taking_part = self.taking_part().ok();
+            let taking_part = taking_part.map(|(account, known)| Ok((known.open(&account)?, account, known)));
+            let member = taking_part.transpose().map_err(|error: anyhow::Error| error)?;
+            let Some((mut secrets, account, known)) = member.filter(|(secrets, ..)| secrets.has(device)) else {
                 self.service.turn_out(self.device()?, device).await.map_err(trouble)?;
                 return self.catch_up().await;
-            }
+            };
             secrets.members.retain(|member| member.public_key != device);
             if self.renew(&account, known.epoch, known.version, &secrets, vec![device.to_owned()], 0).await? {
                 return Ok(());
@@ -589,6 +584,16 @@ impl Known {
 }
 
 impl State {
+    fn standing(&self) -> Standing {
+        match (&self.saved.account, &self.secrets) {
+            (None, _) => Standing::SignedOut,
+            _ if self.is_arriving => Standing::SignedOut,
+            (Some(_), None) => Standing::Waiting,
+            (Some(_), Some(_)) if self.is_left_behind => Standing::LeftBehind,
+            (Some(_), Some(_)) => Standing::In,
+        }
+    }
+
     fn known(&mut self) -> Option<&mut Known> {
         Some(self.saved.known.entry(self.saved.account.clone()?).or_default())
     }
@@ -615,7 +620,7 @@ fn refused(kind: &'static str, message: impl Into<String>) -> Error {
     Error::Invalid { message: message.into(), kind: Some(kind), field: None }
 }
 
-fn signed_out() -> Error {
+pub fn signed_out() -> Error {
     refused("signed_out", "this computer is in no account")
 }
 
@@ -625,6 +630,11 @@ fn trouble(trouble: Trouble) -> Error {
         Trouble::Unknown => refused("not_asking", "no device asks with this code"),
         Trouble::TooMany => refused("too_many_computers", trouble.to_string()),
         Trouble::Clock => refused("clock", trouble.to_string()),
+        Trouble::TooOften => refused("rate_limited", trouble.to_string()),
+        Trouble::NoAddress => refused("invalid_email", trouble.to_string()),
+        Trouble::WrongCode => refused("invalid_code", trouble.to_string()),
+        Trouble::OldCode => refused("code_expired", trouble.to_string()),
+        Trouble::TooManyCodes => refused("too_many_attempts", trouble.to_string()),
         Trouble::Unreachable | Trouble::Outdated | Trouble::Other(_) => {
             Error::Unavailable { message: trouble.to_string(), service: "account" }
         }

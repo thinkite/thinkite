@@ -62,7 +62,8 @@ create table if not exists circle_device (
   letter_from text,
   message text,
   answer text,
-  ask_expires_at timestamptz
+  ask_expires_at timestamptz,
+  created_at timestamptz not null default now()
 );
 create index if not exists circle_device_user on circle_device (user_id);
 `;
@@ -170,32 +171,39 @@ export async function hasComputer(
   return rowCount === 1;
 }
 
-/** Where an account is signed in. Better Auth owns the `session` table;
- *  its expired rows linger until it next touches them. */
+/** Where the account is signed in: sessions, and computers, which have none.
+ *  Newest first. `current` is the id of the one that asks. */
 export async function listDevices(
   pool: Pool,
   userId: string,
-  currentSessionId: string,
+  current: string,
 ): Promise<Array<Device & { publicKey: string | null }>> {
   const { rows } = await pool.query<{
     id: string;
     userAgent: string | null;
+    name: string | null;
     createdAt: Date;
     publicKey: string | null;
   }>(
-    `select s.id, s."userAgent", s."createdAt", d.public_key as "publicKey"
+    `select s.id::text, s."userAgent", d.name, s."createdAt", d.public_key as "publicKey"
      from session s left join circle_device d on d.session_id = s.id
      where s."userId" = $1 and s."expiresAt" > now()
-     order by s."createdAt" desc, s.id`,
+     union all
+     select public_key, null, name, created_at, public_key
+     from circle_device where user_id = $1 and session_id is null
+     order by 4 desc, 1`,
     [userId],
   );
-  return rows.map((row) => ({
-    id: row.id,
-    ...deviceFromUserAgent(row.userAgent),
-    createdAt: row.createdAt.toISOString(),
-    current: row.id === currentSessionId,
-    publicKey: row.publicKey,
-  }));
+  return rows.map(({ userAgent, name, createdAt, ...row }) => {
+    const app = deviceFromUserAgent(userAgent);
+    return {
+      ...row,
+      ...app,
+      name: name ?? app.name,
+      createdAt: createdAt.toISOString(),
+      current: row.id === current,
+    };
+  });
 }
 
 /** End one of the account's sessions. The id is compared as text, so one

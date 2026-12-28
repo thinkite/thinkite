@@ -1,4 +1,4 @@
-//! The account service, asked by a device for itself: it signs every request with its key.
+//! The account service, mostly asked by this computer for itself: it signs every such request with its key.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+use super::login::{Device, User};
 use crate::id;
 use crate::paths::setting;
 
@@ -49,6 +50,16 @@ pub enum Trouble {
     Outdated,
     #[error("the account has as many computers as it may")]
     TooMany,
+    #[error("too many tries. Wait a minute")]
+    TooOften,
+    #[error("that is no email address")]
+    NoAddress,
+    #[error("this is not the code from the email")]
+    WrongCode,
+    #[error("this code is too old. Ask for a new one")]
+    OldCode,
+    #[error("too many wrong codes. Ask for a new one")]
+    TooManyCodes,
     #[error("the account service did not believe this computer. Is its clock right?")]
     Clock,
     #[error("the account service cannot do this now ({0})")]
@@ -106,6 +117,65 @@ impl Service {
         Self { url: url(), client }
     }
 
+    /// What a person asks, with the session that they got for it.
+    async fn call_for(
+        &self,
+        session: Option<&str>,
+        method: Method,
+        path: &str,
+        body: &Value,
+    ) -> Result<(Option<String>, Value), Trouble> {
+        let request = self.client.request(method, format!("{}{path}", self.url)).timeout(ANSWER).json(body);
+        let request = match session {
+            Some(session) => request.bearer_auth(session),
+            None => request,
+        };
+        let answer = request.send().await.map_err(|_| Trouble::Unreachable)?;
+        let status = answer.status();
+        let session = answer.headers().get("set-auth-token").and_then(|token| Some(token.to_str().ok()?.to_owned()));
+        let told = answer.bytes().await.map_err(|_| Trouble::Unreachable)?;
+        let told: Value = serde_json::from_slice(&told).unwrap_or_default();
+        match status {
+            status if status.is_success() => Ok((session, told)),
+            StatusCode::TOO_MANY_REQUESTS => Err(Trouble::TooOften),
+            StatusCode::UNAUTHORIZED if told["error"] == "unauthenticated" => Err(Trouble::SignedOut),
+            _ if told["error"] == "invalid_proof" => Err(Trouble::Clock),
+            _ => Err(match told["code"].as_str() {
+                Some("INVALID_OTP") => Trouble::WrongCode,
+                Some("OTP_EXPIRED") => Trouble::OldCode,
+                Some("TOO_MANY_ATTEMPTS") => Trouble::TooManyCodes,
+                Some("INVALID_EMAIL" | "VALIDATION_ERROR") => Trouble::NoAddress,
+                _ => Trouble::Other(status),
+            }),
+        }
+    }
+
+    pub async fn mail_code(&self, email: &str) -> Result<(), Trouble> {
+        let body = json!({"email": email, "type": "sign-in"});
+        self.call_for(None, Method::POST, "/api/auth/email-otp/send-verification-otp", &body).await?;
+        Ok(())
+    }
+
+    /// The session, and who it is for.
+    pub async fn check_code(&self, email: &str, code: &str) -> Result<(String, User), Trouble> {
+        let body = json!({"email": email, "otp": code});
+        let (session, told) = self.call_for(None, Method::POST, "/api/auth/sign-in/email-otp", &body).await?;
+        let user = serde_json::from_value(told["user"].clone()).ok();
+        session.zip(user).ok_or(Trouble::Other(StatusCode::OK))
+    }
+
+    /// Puts the device into the account of the session.
+    pub async fn enter(&self, session: &str, device: &SecretKey, entry: &Value) -> Result<(), Trouble> {
+        let path = format!("/v1/devices/{}", text(device.public().as_bytes()));
+        self.call_for(Some(session), Method::PUT, &path, entry).await?;
+        Ok(())
+    }
+
+    pub async fn end(&self, session: &str) -> Result<(), Trouble> {
+        self.call_for(Some(session), Method::POST, "/api/auth/sign-out", &json!({})).await?;
+        Ok(())
+    }
+
     async fn call<T: DeserializeOwned>(
         &self,
         device: &SecretKey,
@@ -154,9 +224,32 @@ impl Service {
         Ok(told["answer"].as_str().map(str::to_owned))
     }
 
-    /// Signs out a device that does not have the key.
+    /// Signs out a device that does not have the key. `other` is as in `devices`.
     pub async fn turn_out(&self, device: &SecretKey, other: &str) -> Result<(), Trouble> {
-        self.call(device, Method::DELETE, &format!("/v1/circle/device/{other}"), None).await
+        self.call(device, Method::DELETE, &format!("/v1/devices/{other}"), None).await
+    }
+
+    pub async fn devices(&self, device: &SecretKey) -> Result<Vec<Device>, Trouble> {
+        let mut told: Value = self.call(device, Method::GET, "/v1/devices", None).await?;
+        serde_json::from_value(told["devices"].take()).map_err(|_| Trouble::Other(StatusCode::OK))
+    }
+
+    /// The computers that the account's devices can reach, by their public keys.
+    pub async fn computers(&self, device: &SecretKey) -> Result<Vec<String>, Trouble> {
+        let told: Value = self.call(device, Method::GET, "/v1/computers", None).await?;
+        let computers = told["computers"].as_array().ok_or(Trouble::Other(StatusCode::OK))?;
+        Ok(computers.iter().filter_map(|one| Some(one["publicKey"].as_str()?.to_owned())).collect())
+    }
+
+    pub async fn list(&self, device: &SecretKey, entry: &Value) -> Result<(), Trouble> {
+        let path = format!("/v1/computers/{}", text(device.public().as_bytes()));
+        self.call::<Value>(device, Method::PUT, &path, Some(entry.clone())).await?;
+        Ok(())
+    }
+
+    pub async fn unlist(&self, device: &SecretKey) -> Result<(), Trouble> {
+        let path = format!("/v1/computers/{}", text(device.public().as_bytes()));
+        self.call(device, Method::DELETE, &path, None).await
     }
 
     pub async fn answer(&self, device: &SecretKey, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {

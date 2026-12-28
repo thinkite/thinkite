@@ -5,6 +5,7 @@ mod autostart;
 mod changes;
 mod claim;
 mod command;
+mod computer;
 mod config;
 mod db;
 mod errand;
@@ -160,7 +161,7 @@ async fn main() -> Result<()> {
                 Task::Login => remote::command::log_in(&server, client().build()?).await,
                 Task::Devices => remote::command::devices(&server).await,
                 Task::Approve { code } => remote::command::approve(&server, &code).await,
-                _ => remote::command::log_out(&server, client().build()?).await,
+                _ => remote::command::log_out(&server).await,
             };
             // Does not wait for a thread that still reads what the user types.
             std::process::exit(match result {
@@ -235,7 +236,7 @@ async fn main() -> Result<()> {
         }
     }
     let router = http::router(Arc::new(app));
-    if let Err(error) = remote.begin(router.clone()).await {
+    if let Err(error) = remote.begin(router.clone(), stop.clone()).await {
         tracing::error!(%error, "remote control does not go on");
     }
     let serve = axum::serve(listener, router).with_graceful_shutdown(stop.clone().cancelled_owned());

@@ -36,11 +36,23 @@ function credential(claims: object, key = service.privateKey) {
   return `${signed}.${sign(null, Buffer.from(signed), key).toString("base64url")}`
 }
 
+// What else the server asks of it. The account has a box that this computer was not let into yet, so the credential alone counts.
+const listed = new Set<string>()
+const account = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: async (request) => {
+  const { pathname } = new URL(request.url), [, , what, one] = pathname.split("/")
+  if (what === "circle" && one === "box") return Response.json({ epoch: 1, version: 1, box: "x", letter: null, waiting: [] })
+  if (what === "circle" && one === "ask") return Response.json({ answer: null })
+  if (what !== "computers") return new Response("null", { status: 404 })
+  if (request.method === "PUT") { listed.add(one!); return Response.json({ publicKey: one }) }
+  if (request.method === "DELETE") { listed.delete(one!); return new Response(null, { status: 204 }) }
+  return Response.json({ computers: [...listed].map((publicKey) => ({ publicKey })) })
+} })
+
 // The server.
 let url = "", host = "", port = 0, said = "", child: any
 const env = {
   PATH: process.env.PATH!, HOME: home, SHELL: "/bin/sh", TMPDIR: os.tmpdir(), THINKITE_DISABLE_MODELS_FETCH: "1", THINKITE_SERVER_PASSWORD: "secret",
-  THINKITE_ACCOUNT_KEYS: publicOf(service.publicKey), THINKITE_REMOTE_LOCAL: "1", THINKITE_LOG: "warn,thinkite=info",
+  THINKITE_ACCOUNT_KEYS: publicOf(service.publicKey), THINKITE_ACCOUNT_URL: account.url.origin, THINKITE_REMOTE_LOCAL: "1", THINKITE_LOG: "warn,thinkite=info",
   ...Object.fromEntries(["CONFIG", "DATA", "STATE", "CACHE"].map((name) => [`XDG_${name}_HOME`, `${home}/${name.toLowerCase()}`])),
 }
 async function serve() {
@@ -56,6 +68,8 @@ async function ask(method: string, where: string, body?: object) {
   return response.status === 204 ? undefined : (await response.json() as any)
 }
 const remote = "/api/experimental/remote"
+/** The computer goes into the account, and the switch goes on. */
+const turnOn = async (userID: string) => { await ask("PUT", "/api/experimental/circle", { userID, email: `${userID}@example.com` }); return ask("PUT", remote) }
 
 // A device.
 const open: any[] = []
@@ -98,10 +112,11 @@ try {
   host = off.publicKey
   check("off at first", off.ownerID === null && off.listening === false && Buffer.from(host, "base64url").length === 32, off)
   check("only the user may read the key", (fs.statSync(file).mode & 0o777) === 0o600)
-  const proof = await ask("POST", `${remote}/registration`, { userID: "ada" })
-  const message = `thinkite-computer-registration-v1\nada\n${host}\n${proof.issuedAt}`, key = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: host }, format: "jwk" })
+  check("needs an account", (await ask("PUT", remote)).kind === "signed_out")
+  const proof = await ask("POST", `${remote}/proof`)
+  const message = `thinkite-computer-pairing-v1\n${host}\n${proof.issuedAt}`, key = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: host }, format: "jwk" })
   check("signs for the account service", verify(null, Buffer.from(message), key, Buffer.from(proof.signature, "base64url")) && Math.abs(proof.issuedAt - now()) < 5, proof)
-  const on = await ask("PUT", remote, { userID: "ada" }); await door()
+  const on = await turnOn("ada"); await door()
   check("can be turned on", on.ownerID === "ada" && on.listening && on.publicKey === host, on)
 
   const phone = await device(), other = await device()
@@ -200,10 +215,10 @@ try {
   check("the others stay", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
 
   // On and off.
-  await ask("PUT", remote, { userID: "ada" }); check("turned on twice changes nothing", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
-  await ask("PUT", remote, { userID: "bob" }); await reason(web); await door()
+  await ask("PUT", remote); check("turned on twice changes nothing", (await phone.get(web, "/api/info", "}}")).startsWith("HTTP/1.1 200"))
+  await turnOn("bob"); await reason(web); await door()
   const mine = await phone.talk(); check("another account takes over", (await mine.hear("error")).reason === "wrong_owner")
-  await ask("PUT", remote, { userID: "ada" }); await door(); const back = await phone.talk(); await back.hear("server_info")
+  await turnOn("ada"); await door(); const back = await phone.talk(); await back.hear("server_info")
   const stopping = Date.now(); child.kill(); await child.exited; check("the server stops at once", Date.now() - stopping < 3000, Date.now() - stopping); await reason(back.connection)
   await serve(); await door()
   const again = await ask("GET", remote); check("still on with the next server", again.listening && again.ownerID === "ada" && again.publicKey === host, again)
