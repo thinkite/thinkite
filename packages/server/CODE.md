@@ -36,7 +36,7 @@
 | `model/` | the model catalog: `catalog.bin` is what models.dev offered when it was packed, `feed.rs` fetches newer ones, `lists.rs` asks addresses for their models, `custom.rs` adds a provider by its address, `package.rs` opens a provider with the SDK |
 | `account/` | API keys and logins, and which methods a provider has |
 | `agent/` | agents from the settings and from Markdown files |
-| `vcs.rs`, `find.rs` | what git knows about a folder; finds files by parts of their names |
+| `vcs.rs`, `find.rs`, `folder.rs` | what git knows about a folder; finds files by parts of their names; lets the user look for a folder |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |
 | `remote/` | the account that this computer is in, and the user's other devices that come in over iroh: `account.rs` signs in and out, `service.rs` asks the account service, `credential.rs` checks what devices show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `command.rs` is `thinkite login`, `logout`, `status` and `devices` |
 | `computer.rs` | what other devices call this computer, and what they draw it as |

@@ -14,7 +14,6 @@
 // Pack:  S3 (electron-builder) — not wired yet.
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
-import { homedir } from "node:os";
 import { dirname, extname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -211,36 +210,6 @@ const server = createServer(async (req, res) => {
         setKeepRunning(url.searchParams.get("on") === "true");
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(keepsRunning()));
-      return;
-    }
-    if (url.pathname === "/api/home") {
-      // The folder of chats without a project.
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify(homedir()));
-      return;
-    }
-    if (url.pathname === "/api/pick-directory") {
-      // Landing-page directory picker: native Electron dialog (renderer
-      // has no fs access). Remembers nothing server-side — the renderer
-      // keeps the last pick in localStorage.
-      const win =
-        mainWin !== null && !mainWin.isDestroyed() ? mainWin : undefined;
-      const picked =
-        win !== undefined
-          ? await dialog.showOpenDialog(win, {
-              properties: ["openDirectory", "createDirectory"],
-            })
-          : await dialog.showOpenDialog({
-              properties: ["openDirectory", "createDirectory"],
-            });
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(
-        JSON.stringify(
-          picked.canceled || picked.filePaths.length === 0
-            ? { canceled: true }
-            : { canceled: false, path: picked.filePaths[0] },
-        ),
-      );
       return;
     }
     // The session title bar's "Open in" (server/open-in.ts): the installed

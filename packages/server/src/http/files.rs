@@ -1,6 +1,6 @@
 //! Shows the files of a folder.
 
-use std::io::SeekFrom;
+use std::io::{ErrorKind, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -17,9 +17,10 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio_util::io::ReaderStream;
 
-use super::input::{Here, Query};
+use super::input::{Here, Json as Input, Query};
 use super::place::at;
 use crate::error::{Error, Result};
+use crate::folder;
 use crate::git::real;
 use crate::project::{Location, relative};
 use crate::sort::by_name;
@@ -41,7 +42,7 @@ pub async fn list(State(app): super::State, Here(location): Here, Query(folder):
     let path = PathBuf::from(Location::new(here.join(&name)).directory);
     let read = move || {
         let entries = std::fs::read_dir(&path).map_err(|error| match error.kind() {
-            std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory => Error::FolderNotFound(name),
+            ErrorKind::NotFound | ErrorKind::NotADirectory => Error::FolderNotFound(name),
             _ => error.into(),
         })?;
         let mut found = vec![];
@@ -62,6 +63,39 @@ pub async fn list(State(app): super::State, Here(location): Here, Query(folder):
     };
     let entries = tokio::task::spawn_blocking(read).await.map_err(anyhow::Error::from)??;
     Ok(at(&location, entries))
+}
+
+#[derive(Deserialize)]
+pub struct Place {
+    path: String,
+}
+
+/// The names of the folders in any folder of this computer, for choosing one.
+pub async fn browse(State(app): super::State, Query(wanted): Query<Place>) -> Result<Json<Value>> {
+    let home = app.engine.paths.home.clone();
+    let path = folder::place(&home, &wanted.path);
+    let folders = tokio::task::spawn_blocking(move || folder::list(&path, false, true));
+    let folders = folders.await.map_err(anyhow::Error::from)?.map_err(|error| unusable(&error))?;
+    let names: Vec<_> = folders.iter().map(|folder| &folder["name"]).collect();
+    Ok(Json(json!({"home": home, "folders": names})))
+}
+
+/// Says where the chosen folder is, and makes it if it is new.
+pub async fn choose(State(app): super::State, Input(wanted): Input<Place>) -> Result<Json<Value>> {
+    let path = folder::place(&app.engine.paths.home, &wanted.path);
+    tokio::fs::create_dir_all(&path).await.map_err(|error| unusable(&error))?;
+    Ok(Json(json!({"path": path})))
+}
+
+/// Says to the user what is wrong with a folder.
+fn unusable(error: &std::io::Error) -> Error {
+    let message = match error.kind() {
+        ErrorKind::NotFound => "There is no such folder.".to_owned(),
+        ErrorKind::NotADirectory | ErrorKind::AlreadyExists => "This is not a folder.".to_owned(),
+        ErrorKind::PermissionDenied => "Thinkite has no permission for this folder.".to_owned(),
+        _ => error.to_string(),
+    };
+    Error::Invalid { message, kind: None, field: None }
 }
 
 /// One file, as a whole or in part. What lies outside the folder counts as missing.

@@ -20,8 +20,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { client } from "@/lib/client";
-import { chooseFolder, NO_PROJECT, projectName } from "@/lib/projects";
+import { NO_PROJECT, projectName } from "@/lib/projects";
 import { vcsKeys } from "@/lib/query";
+import { FolderDialog } from "./FolderDialog";
 
 // The tray is grey: hovering must be a shade darker to show.
 const onTray =
@@ -32,15 +33,14 @@ function ProjectPicker({
   home,
   recent,
   onChange,
-  onError,
 }: {
   value: string | null;
   home: string | null;
   recent: readonly string[];
   onChange: (directory: string) => void;
-  onError: (message: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [choosing, setChoosing] = useState(false);
   const { contains } = Menu.useFilter();
   const search = query.trim();
   const found = recent.filter(
@@ -117,22 +117,24 @@ function ProjectPicker({
                   <FolderXIcon /> {NO_PROJECT}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuItem
-                onClick={() =>
-                  void chooseFolder().then(
-                    (directory) => {
-                      if (directory !== null) onChange(directory);
-                    },
-                    (err: unknown) => onError(String(err)),
-                  )
-                }
-              >
+              <DropdownMenuItem onClick={() => setChoosing(true)}>
                 <FolderOpenIcon /> Choose folder…
               </DropdownMenuItem>
             </div>
           </Menu.List>
         </SearchMenuContent>
       </DropdownMenu>
+      <FolderDialog
+        open={choosing}
+        onOpenChange={setChoosing}
+        // Beside the project, where the others are likely to be.
+        start={
+          value === null || value === home
+            ? "~/"
+            : value.replace(`${home}/`, "~/").replace(/[^/]*$/, "")
+        }
+        onChoose={onChange}
+      />
     </Menu.FilterProvider>
   );
 }
@@ -179,13 +181,11 @@ export function ProjectTray({
   home,
   recent,
   onPick,
-  onError,
 }: {
   directory: string | null;
   home: string | null;
   recent: readonly string[];
   onPick: (directory: string) => void;
-  onError: (message: string) => void;
 }) {
   return (
     <ComposerTray>
@@ -194,7 +194,6 @@ export function ProjectTray({
         home={home}
         recent={recent}
         onChange={onPick}
-        onError={onError}
       />
       {directory !== null && (
         <BranchButton key={directory} directory={directory} />

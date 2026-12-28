@@ -169,6 +169,10 @@ try {
   const listed = await main.call("listDirectory", { path: "~/project/../project/" }), root = await main.call("listDirectory", { path: "/" })
   check("its place", listed.path === project && listed.parent === home && listed.entries[0].path === `${project}/A` && root.parent === null && root.path === "/", listed)
   check("no such folder", (await main.call("listDirectory", { path: "/nowhere" })).code === "not_found" && (await main.call("listDirectory", { path: `${project}/a.txt` })).code === "not_a_directory")
+  fs.symlinkSync(`${project}/b`, `${project}/link`); check("a link to a folder is one", (await names({})) === "A:directory,b:directory,link:directory", await names({}))
+  const seen = await ask("GET", "/api/experimental/folder?path=~/project/"), made = await ask("POST", "/api/experimental/folder", { path: "project/new/one" })
+  check("choosing a folder", seen.home === home && seen.folders.join() === ".hidden,A,b,link" && made.path === `${project}/new/one` && fs.statSync(made.path).isDirectory(), [seen, made])
+  check("what is not a folder", (await ask("GET", "/api/experimental/folder?path=/nowhere")).message === "There is no such folder." && (await ask("POST", "/api/experimental/folder", { path: `${project}/a.txt` })).message === "This is not a folder.")
   check("something newer than the server", (await main.call("dance")).code === "unsupported")
   await main.send("{"); await main.send({ type: "ping", t: 8 }); check("nonsense is ignored", (await main.hear("pong")).echoT === 8)
 

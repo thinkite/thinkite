@@ -1,9 +1,8 @@
 //! The first connection of a device: one stream with messages in both directions, each a JSON text after its length. The
 //! device says hello with its credential, and then asks for what only the server's own computer knows.
 
-use std::collections::BTreeMap;
 use std::fmt;
-use std::path::{Path, PathBuf, absolute};
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -27,9 +26,9 @@ use super::credential::Refusal;
 use super::gate::{Gate, refuse};
 use crate::changes;
 use crate::event::Event;
+use crate::folder;
 use crate::id;
 use crate::run::Engine;
-use crate::sort::by_name;
 
 /// Devices with another 0.x cannot talk to us.
 const VERSION: &str = "0.5.1";
@@ -249,10 +248,10 @@ impl Calls {
     async fn answer(&self, question: Question) -> Value {
         match question {
             Question::ListDirectory { request_id, path, include_files, include_hidden } => {
-                let folder = self.place(&path);
+                let folder = folder::place(&self.engine.paths.home, &path);
                 let read = {
                     let folder = folder.clone();
-                    move || list(&folder, include_files, include_hidden)
+                    move || folder::list(&folder, include_files, include_hidden)
                 };
                 let entries = match tokio::task::spawn_blocking(read).await {
                     Ok(Ok(entries)) => entries,
@@ -297,16 +296,6 @@ impl Calls {
         running.map(|one| json!({"port": one["port"], "directory": one["directory"], "name": one["name"]})).collect()
     }
 
-    fn place(&self, path: &str) -> PathBuf {
-        let home = &self.engine.paths.home;
-        let path = match path.strip_prefix('~') {
-            Some("") => home.clone(),
-            Some(rest) if rest.starts_with('/') => home.join(rest.trim_start_matches('/')),
-            _ => absolute(path).unwrap_or_else(|_| path.into()),
-        };
-        crate::project::Location::new(path).directory.into()
-    }
-
     /// The folders of the last sessions, newest first.
     async fn recent(&self) -> Result<Vec<Value>> {
         let folders = self.engine.sessions.folders().await?;
@@ -317,25 +306,6 @@ impl Calls {
         });
         shown.collect()
     }
-}
-
-/// What is in a folder: folders first.
-fn list(folder: &Path, files: bool, hidden: bool) -> std::io::Result<Vec<Value>> {
-    let mut found = BTreeMap::<_, Vec<_>>::new();
-    for entry in folder.read_dir()?.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let is_file = !entry.file_type()?.is_dir();
-        if (files || !is_file) && (hidden || !name.starts_with('.')) {
-            found.entry(is_file).or_default().push(name);
-        }
-    }
-    let mut entries = vec![];
-    for (is_file, mut names) in found {
-        names.sort_by(|a, b| by_name(a, b));
-        let kind = if is_file { "file" } else { "directory" };
-        entries.extend(names.iter().map(|name| json!({"name": name, "path": folder.join(name), "kind": kind})));
-    }
-    Ok(entries)
 }
 
 /// The next event, or never one if nobody asked for them.
@@ -393,22 +363,5 @@ mod tests {
         for version in ["0.4.0", "0.6.0", "1.5.0", "0.5", "0.5.0-beta.1", "", "0.5.x"] {
             assert!(!is_compatible(version), "{version}");
         }
-    }
-
-    #[test]
-    fn a_folder() {
-        let folder = std::env::temp_dir().join(crate::id::ascending("list"));
-        for name in ["b", "A", ".git"] {
-            std::fs::create_dir_all(folder.join(name)).unwrap();
-        }
-        std::fs::write(folder.join("a.txt"), "").unwrap();
-        let names = |files, hidden| -> Vec<_> {
-            let entries = list(&folder, files, hidden).unwrap();
-            entries.iter().map(|entry| entry["name"].as_str().unwrap().to_owned()).collect()
-        };
-        assert_eq!(names(false, false), ["A", "b"]);
-        assert_eq!(names(true, true), [".git", "A", "b", "a.txt"]);
-        assert_eq!(list(&folder.join("a.txt"), true, true).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
-        std::fs::remove_dir_all(folder).unwrap();
     }
 }

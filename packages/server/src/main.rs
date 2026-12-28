@@ -12,6 +12,7 @@ mod errand;
 mod error;
 mod event;
 mod find;
+mod folder;
 mod form;
 mod git;
 mod hosting;

@@ -4,6 +4,7 @@ import type { SessionInfo } from "@thinkite/client";
 import { useSession, useSessions } from "@thinkite/client/react";
 import { useMemo, useState } from "react";
 import { chatStore } from "./client";
+import { readFolder } from "./folders";
 
 // The project a new chat is about: a folder. The last one chosen, else the
 // latest chat's, else none: a chat without a project is in the home folder.
@@ -23,11 +24,7 @@ function load(): string | null {
 export function useHome(): string | null {
   const { data } = useQuery({
     queryKey: ["home"],
-    queryFn: async () => {
-      const res = await fetch("/api/home");
-      if (!res.ok) throw new Error(`No home folder (${res.status})`);
-      return (await res.json()) as string;
-    },
+    queryFn: async () => (await readFolder("~")).home,
     staleTime: Number.POSITIVE_INFINITY,
   });
   return data ?? null;
@@ -73,18 +70,6 @@ export function useProject() {
     }
   };
   return { directory, home, recent, pick };
-}
-
-/** The system's own dialog; null when it is cancelled. */
-export async function chooseFolder(): Promise<string | null> {
-  const res = await fetch("/api/pick-directory");
-  if (!res.ok)
-    throw new Error(`Couldn't open the folder dialog (${res.status})`);
-  const { canceled, path } = (await res.json()) as {
-    canceled: boolean;
-    path?: string;
-  };
-  return canceled ? null : (path ?? null);
 }
 
 /** The project of the chat on screen, else the one a new chat would have. */

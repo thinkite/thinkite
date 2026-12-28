@@ -119,7 +119,6 @@ function NewChat() {
           home={project.home}
           recent={project.recent}
           onPick={project.pick}
-          onError={setError}
         />
       </Composer>
     </div>
