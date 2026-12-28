@@ -60,13 +60,7 @@ interface Stored {
   epoch: number;
   version: number;
   box: string | null;
-  letter: {
-    from: string;
-    text: string;
-    address: string | null;
-    vouchedBy: string | null;
-    voucher: string | null;
-  } | null;
+  letter: { from: string; text: string } | null;
   waiting: Asking[];
 }
 
@@ -251,37 +245,18 @@ export function createSharing(options: SharingOptions) {
     return true;
   };
 
-  /** The key of a new epoch, if a device wrote it to us that we know, or
-   *  that one we know let in. */
+  /** The key of a new epoch, if a device wrote it to us that we know. */
   const newKey = async (
     account: string,
     known: Known,
     { epoch, letter }: Stored,
   ): Promise<string | null> => {
     if (letter === null) return null;
-    const { from, text, vouchedBy, voucher } = letter;
-    const isKnown = (key: string) =>
-      known.members.find((member) => member.publicKey === key);
-    let address = isKnown(from)?.address;
-    if (
-      address === undefined &&
-      letter.address !== null &&
-      voucher !== null &&
-      vouchedBy !== null &&
-      isKnown(vouchedBy) &&
-      (await circle<boolean>("isVouched", {
-        voucher,
-        by: vouchedBy,
-        account,
-        since: known.epoch,
-        publicKey: from,
-        address: letter.address,
-      }))
-    )
-      address = letter.address;
-    if (address === undefined) return null;
+    const { from, text } = letter;
+    const writer = known.members.find((member) => member.publicKey === from);
+    if (writer === undefined) return null;
     return own<string | null>("read", {
-      address,
+      address: writer.address,
       account,
       epoch,
       letter: text,
@@ -522,7 +497,7 @@ export function createSharing(options: SharingOptions) {
       }
       const { key, epoch, version } = now_.known;
       const { address, message } = asking;
-      const reply = await own<{ answer: string; voucher: string }>("answer", {
+      const answer = await circle<string>("answer", {
         code,
         publicKey,
         address,
@@ -534,7 +509,7 @@ export function createSharing(options: SharingOptions) {
       });
       const res = await ask("POST", "/v1/circle/answer", {
         pass: await passOf(account, now_.known),
-        body: { publicKey, message, ...reply },
+        body: { publicKey, message, answer },
       });
       if (!res.ok) throw new SharingError("not_asking");
       for (const until = now() + PATIENCE_MS; now() < until;) {

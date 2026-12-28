@@ -129,7 +129,6 @@ const answerBody = v.object({
   publicKey: keyText,
   message: text(100),
   answer: text(500),
-  voucher: text(120),
 });
 
 /** What a computer says for itself, without an account. */
@@ -444,7 +443,6 @@ export function createApp(deps: AppDeps) {
         ...asked,
         text: answer,
         userId: c.get("userId"),
-        from: c.get("device"),
       },
       new Date(now()),
     );

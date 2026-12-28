@@ -88,10 +88,6 @@ pub struct Letter {
     /// The device that wrote it.
     pub from: String,
     pub text: String,
-    /// Who that is, in case we do not know it: where it gets letters, and what the one that let it in signed.
-    pub address: Option<String>,
-    pub vouched_by: Option<String>,
-    pub voucher: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -308,16 +304,9 @@ impl Service {
         self.call_with(pass, device, Method::DELETE, &path, None).await
     }
 
-    pub async fn answer(
-        &self,
-        device: &SecretKey,
-        pass: &str,
-        asking: &Asking,
-        answer: &[u8],
-        voucher: &str,
-    ) -> Result<(), Trouble> {
+    pub async fn answer(&self, device: &SecretKey, pass: &str, asking: &Asking, answer: &[u8]) -> Result<(), Trouble> {
         let Asking { public_key, message, .. } = asking;
-        let body = json!({"publicKey": public_key, "message": message, "answer": text(answer), "voucher": voucher});
+        let body = json!({"publicKey": public_key, "message": message, "answer": text(answer)});
         self.call_with(pass, device, Method::POST, "/v1/circle/answer", Some(body)).await
     }
 

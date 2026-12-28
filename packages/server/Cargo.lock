@@ -457,7 +457,6 @@ version = "0.1.0"
 dependencies = [
  "aes-gcm",
  "curve25519-dalek 5.0.0",
- "ed25519-dalek",
  "hkdf 0.13.0",
  "rand 0.10.5",
  "sha2 0.11.3",

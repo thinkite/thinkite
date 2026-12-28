@@ -287,7 +287,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       return { url: `http://127.0.0.1:${port}/v1`, given };
     }
 
-    it("move into the account what the user chooses, and keep the rest", async () => {
+    it("use only what is in the account, where the user moves what they choose", async () => {
       const [a, b, here, other] = await Promise.all([
         makeHost(real.url, "a"),
         makeHost(real.url, "b"),
@@ -343,16 +343,16 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           offer("custom-mine", false),
         ]),
       );
-      // Until something moves, all goes on as before.
-      expect(await keys(a)).toEqual(["from a"]);
-      expect(await has(a, "custom-relay")).toBe(true);
+      // Nothing of this computer counts any more, unless it moves.
+      expect(await keys(a)).toEqual([]);
+      expect(await has(a, "custom-relay")).toBe(false);
       await share(a, ["openai", "custom-relay", "nothing-of-this-name"]);
       expect(await saved(a, "custom-relay")).toMatchObject({
         url: relay,
         isShared: true,
       });
-      expect(await has(a, "custom-mine")).toBe(true);
-      expect(await saved(a, "custom-mine")).not.toHaveProperty("isShared");
+      expect(await keys(a)).toEqual(["from a"]);
+      expect(await has(a, "custom-mine")).toBe(false);
 
       const { view: waiting } = await signIn(b, email);
       expect((await approve(a, waiting.code!)).status).toBe(200);
@@ -369,22 +369,17 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect((await saved(b, "custom-relay")).url).toBe(relay);
       expect(await keys(b, "custom-relay")).toEqual(["of the relay"]);
       expect(await has(b, "custom-mine")).toBe(false);
-      // It updates one, and keeps what is new to itself.
       await share(b, ["openai"]);
-      expect(await keys(b)).toEqual(["from b"]);
-      expect(await keys(b, "deepseek")).toEqual(["deepseek of b"]);
       await sync(a);
-      expect(await keys(a)).toEqual(["from b"]);
-      expect(await keys(a, "deepseek")).toEqual([]);
-      // Changing it does not hand it to the others.
-      await addKey(b, "deepseek again", "deepseek");
-      await sync(a);
-      expect(await keys(a, "deepseek")).toEqual([]);
+      for (const host of [a, b]) {
+        expect(await keys(host)).toEqual(["from b"]);
+        expect(await keys(host, "deepseek")).toEqual([]);
+      }
       await share(b, ["deepseek"]);
       await sync(a);
-      expect(await keys(a, "deepseek")).toEqual(["deepseek again"]);
+      expect(await keys(a, "deepseek")).toEqual(["deepseek of b"]);
 
-      // One of the account stays there when it changes.
+      // Changes are for all.
       const changed = await b.ask(
         "PUT",
         "/experimental/provider/custom-relay",
@@ -394,20 +389,23 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(other.given).toContain("Bearer sk-secret-of the relay");
       await sync(a);
       expect((await saved(a, "custom-relay")).url).toBe(other.url);
-      // A new one goes in, wherever its address is.
+      // So is a new one, wherever its address is.
       const mine = { name: "New", api: "chat-completions", url: here.url };
       await b.ask("PUT", "/experimental/provider/custom-new", mine);
       await sync(a);
       expect(await has(a, "custom-new")).toBe(true);
 
-      // Gone for all. What b had itself and did not move counts again.
+      // Gone for all, also where another one of this name was left out.
       await a.ask("DELETE", "/experimental/provider/custom-relay");
       expect(await has(a, "custom-relay")).toBe(false);
       await sync(b);
+      expect(await has(b, "custom-relay")).toBe(false);
+
+      // What moved leaves with the account. The rest works again.
+      await b.ask("DELETE", CIRCLE);
       expect((await saved(b, "custom-relay")).url).toContain("other.example");
       expect(await keys(b, "custom-relay")).toEqual(["of the other"]);
-
-      // What moved leaves with the account, and comes back with it.
+      expect(await keys(b, "deepseek")).toEqual([]);
       await a.ask("DELETE", CIRCLE);
       expect(await keys(a)).toEqual([]);
       for (const id of ["custom-relay", "custom-new"])
@@ -461,6 +459,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       proxy.loses = null;
       await sync(a);
       expect((await view(a)).state).toBe("in");
+      await share(a, ["openai"]);
       expect(await keys(a)).toEqual(["from a"]);
     });
 
@@ -473,7 +472,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const move = { providers: ["openai"] };
       const lost = await a.ask("POST", `${CIRCLE}/provider`, move);
       expect(lost.status).toBe(400);
-      expect(await keys(a)).toEqual(["old"]);
+      expect((await view(a)).offers).toMatchObject([{ id: "openai" }]);
       proxy.loses = null;
       await share(a, ["openai"]);
       proxy.loses = () => "request";
@@ -629,8 +628,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(said).toContain("thinkite approve <code>");
       // Nobody is at the terminal to say which providers go in.
       expect(said).toContain("Run `thinkite login` in a terminal");
-      expect(await keys(box)).toEqual(["from the box"]);
       await share(box, ["openai"]);
+      expect(await keys(box)).toEqual(["from the box"]);
       expect(await view(box)).toMatchObject({ state: "in", code: null });
 
       const second = await signIn(a, "first@example.com");
@@ -703,7 +702,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect((await approve(c, back.view.code!)).status).toBe(200);
     });
 
-    it("learn a new key from a device that they have yet to hear of", async () => {
+    it("need a code if one that they have yet to hear of made a new key", async () => {
       const { a, b, first } = await makePair("newer@example.com", real.url);
       await a.remote("PUT");
       const c = await makeHost(real.url, "c");
@@ -714,6 +713,9 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect((await c.ask("DELETE", path)).status).toBe(200);
       await addKey(c, "newer");
       expect((await sync(a)).status).toBe(200);
+      expect((await view(a)).state).toBe("waiting");
+      const { body: asking } = await a.ask<View>("POST", `${CIRCLE}/code`, {});
+      expect((await approve(c, asking.code!)).status).toBe(200);
       const names = (await view(a)).members.map((one) => one.name);
       expect(names.sort()).toEqual(["a", "c"]);
       expect(await keys(a)).toEqual(["newer"]);
@@ -771,7 +773,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       expect(await startOver(mail.otp)).toBe("done");
       expect(await view(c)).toMatchObject({ state: "in", code: null });
       expect((await view(c)).members).toHaveLength(1);
-      expect(await keys(c)).toEqual(["from c"]);
+      expect(await keys(c)).toEqual([]);
 
       for (const host of [a, b]) {
         await sync(host);
@@ -861,11 +863,11 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
       const other = await makePair("forger@example.com", real.url);
       await other.a.ask("DELETE", `${CIRCLE}/device/${other.b.publicKey}`);
       const { rows } = await service.pool.query(
-        `select c.box, d.letter, d.address from circle c join circle_device d on d.user_id = c.user_id
+        `select c.box, d.letter from circle c join circle_device d on d.user_id = c.user_id
          where c.user_id = $1`,
         [other.first.userId],
       );
-      const [{ box, letter: text, address }] = rows;
+      const [{ box, letter: text }] = rows;
       const believe = async (writer: "stranger" | "other" | "itself") => {
         const proxy = await makeProxy();
         const { a, b, first } = await makePair(
@@ -878,8 +880,7 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)(
           other: b.publicKey,
           itself: a.publicKey,
         }[writer];
-        const voucher = randomBytes(72).fill(0, 0, 7).toString("base64url");
-        const letter = { from, text, address, vouchedBy: b.publicKey, voucher };
+        const letter = { from, text };
         proxy.evil = (path, answer) =>
           path.includes("/box?")
             ? { ...answer, epoch: 2, version: 9, box, letter }

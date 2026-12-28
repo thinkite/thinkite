@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { moveOpen, useAccount } from "@/lib/account";
 import { client } from "@/lib/client";
 import { isVisible, modelsQuery } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
@@ -203,6 +204,22 @@ function ProviderPage({
   );
 }
 
+/** What the user did not move into their account. */
+function LeftOut() {
+  const offers = useAccount()?.sharing?.offers ?? [];
+  const names = offers.filter((o) => !o.isUpdate).map((o) => o.name);
+  if (names.length === 0) return null;
+  return (
+    <Section>
+      <Row title="Not in your account" description={names.join(", ")}>
+        <Button size="sm" variant="outline" onClick={() => moveOpen.set(true)}>
+          Move…
+        </Button>
+      </Row>
+    </Section>
+  );
+}
+
 /** The connected providers; each leads to its own page, `sub`. */
 export function Models({
   sub,
@@ -248,6 +265,7 @@ export function Models({
               />
             ))}
           </Section>
+          <LeftOut />
           <Button
             size="sm"
             variant="outline"
@@ -258,20 +276,23 @@ export function Models({
           </Button>
         </>
       ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <BoxIcon />
-            </EmptyMedia>
-            <EmptyTitle>No providers yet</EmptyTitle>
-            <EmptyDescription>
-              Add a model provider to start using Thinkite.
-            </EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Button onClick={() => setStep("add")}>Add provider</Button>
-          </EmptyContent>
-        </Empty>
+        <>
+          <LeftOut />
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <BoxIcon />
+              </EmptyMedia>
+              <EmptyTitle>No providers yet</EmptyTitle>
+              <EmptyDescription>
+                Add a model provider to start using Thinkite.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button onClick={() => setStep("add")}>Add provider</Button>
+            </EmptyContent>
+          </Empty>
+        </>
       )}
       <ProviderDialog start={step} onClose={() => setStep(null)} />
     </>

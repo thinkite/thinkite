@@ -187,7 +187,6 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       publicKey: a.publicKey,
       message: "hello",
       answer: "x",
-      voucher: "v",
     };
     await b.write(1, 1);
     const as = { pass: passOf(1) };
@@ -240,7 +239,7 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       old.call(
         "POST",
         "/v1/circle/answer",
-        { publicKey: fresh.publicKey, message, answer: text, voucher: "v" },
+        { publicKey: fresh.publicKey, message, answer: text },
         { pass: passOf(1) },
       );
     expect((await answer("another", "x")).status).toBe(404);
@@ -355,9 +354,6 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
     expect((await b.read()).letter).toEqual({
       from: a.publicKey,
       text: "for b",
-      address: a.address,
-      vouchedBy: null,
-      voucher: null,
     });
     expect((await c.call("GET", "/v1/circle/box")).status).toBe(401);
     // The next key comes without a letter for b: the old one is worth nothing.
@@ -379,7 +375,6 @@ describe.skipIf(!TEST_DATABASE_URL)("what devices share", () => {
       publicKey: a.publicKey,
       message: "hello",
       answer: "x",
-      voucher: "v",
     };
     for (const pass of [undefined, passOf(0), passOf(2)]) {
       const as = pass ? { pass } : {};

@@ -60,14 +60,6 @@ enum Question {
         epoch: u64,
         letter: String,
     },
-    IsVouched {
-        voucher: String,
-        by: String,
-        account: String,
-        since: u64,
-        public_key: String,
-        address: String,
-    },
     /// Asks to be let in, with a new code unless there is one.
     Ask {
         device: String,
@@ -79,7 +71,6 @@ enum Question {
     },
     /// Lets in a device that shows a code.
     Answer {
-        device: String,
         code: String,
         public_key: String,
         address: String,
@@ -138,11 +129,6 @@ fn answer(question: Question) -> anyhow::Result<Value> {
             let key = reader.read(&array(&address)?, &account, epoch, &bytes(&letter)?);
             or_null(key.map(|key| text(key.to_bytes())))
         }
-        Question::IsVouched { voucher, by, account, since, public_key, address } => {
-            let (device, address) = (array(&public_key)?, array(&address)?);
-            let new = Joining { device: &device, address: &address };
-            circle::is_vouched(&bytes(&voucher)?, &array(&by)?, &account, since, new).into()
-        }
         Question::Ask { device, public_key, code } => {
             let code = code.unwrap_or_else(Newcomer::code);
             let address = Correspondent::of(&array(&device)?).address();
@@ -157,12 +143,11 @@ fn answer(question: Question) -> anyhow::Result<Value> {
                 json!({"account": account, "key": text(key.to_bytes()), "epoch": epoch, "version": version})
             }))
         }
-        Question::Answer { device, code, public_key, address, message, account, key, epoch, version } => {
+        Question::Answer { code, public_key, address, message, account, key, epoch, version } => {
             let (public_key, address) = (array(&public_key)?, array(&address)?);
             let new = Joining { device: &public_key, address: &address };
-            let voucher = text(circle::vouch(&array(&device)?, &account, epoch, new));
             let gift = Gift { account, key: open_with(&key)?, epoch, version };
-            json!({"answer": text(circle::answer(&code, new, &bytes(&message)?, &gift)?), "voucher": voucher})
+            text(circle::answer(&code, new, &bytes(&message)?, &gift)?).into()
         }
     })
 }

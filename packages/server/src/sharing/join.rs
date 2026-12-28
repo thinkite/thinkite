@@ -8,7 +8,7 @@ use circle::{Correspondent, Forged, Gift, Joining as Who, Newcomer};
 use serde_json::json;
 use tokio::time::{Instant, sleep};
 
-use super::service::{Asking, Letter, Trouble, bytes, key, text};
+use super::service::{Asking, Trouble, bytes, key, text};
 use super::{Known, Member, Sharing, refused, signed_out, trouble};
 use crate::error::Result;
 
@@ -26,22 +26,13 @@ pub struct Joining {
     pub question: u64,
 }
 
-/// The address of a device that we do not know, if one that we know let it in since we heard from the others last.
-pub fn vouched(letter: &Letter, account: &str, known: &Known) -> Option<[u8; 32]> {
-    let by = letter.vouched_by.as_deref().filter(|by| known.members.iter().any(|member| member.public_key == *by))?;
-    let (device, address) = (key(&letter.from).ok()?, key(letter.address.as_deref()?).ok()?);
-    let (voucher, by) = (bytes(letter.voucher.as_deref()?).ok()?, key(by).ok()?);
-    let who = Who { device: &device, address: &address };
-    circle::is_vouched(&voucher, &by, account, known.epoch, who).then_some(address)
-}
-
 impl Sharing {
     /// Finds out whether another device has to let this one in, and shows a code if so: a new one, unless the user has seen
     /// one already.
     pub async fn join(self: &Arc<Self>, code: Option<String>) -> Result<()> {
         self.sync().await?;
         self.account().ok_or_else(signed_out)?;
-        if self.keys().is_some() {
+        if self.is_in() {
             return Ok(());
         }
         let code = code.unwrap_or_else(Newcomer::code);
@@ -137,7 +128,7 @@ impl Sharing {
         self.keep(&account, &Known { key: Some(text(key.to_bytes())), epoch, version, ..Known::default() })?;
         self.catch_up().await?;
         // Not if the others changed the key just now.
-        Ok(self.keys().is_some())
+        Ok(self.is_in())
     }
 
     /// Hands the key to the device that shows this code.
@@ -158,11 +149,10 @@ impl Sharing {
         let (pass, epoch) = (known.pass(&account)?, known.epoch);
         let who = (key(&asking.public_key)?, key(&asking.address)?);
         let who = Who { device: &who.0, address: &who.1 };
-        let voucher = text(circle::vouch(&self.device()?.to_bytes(), &account, epoch, who));
         let key = known.key()?.context("there is no key")?;
         let gift = Gift { account, key, epoch, version: known.version };
         let answer = circle::answer(&digits, who, &bytes(&asking.message)?, &gift).map_err(anyhow::Error::from)?;
-        self.service.answer(self.device()?, &pass, &asking, &answer, &voucher).await.map_err(trouble)?;
+        self.service.answer(self.device()?, &pass, &asking, &answer).await.map_err(trouble)?;
 
         let until = Instant::now() + PATIENCE;
         while Instant::now() < until {

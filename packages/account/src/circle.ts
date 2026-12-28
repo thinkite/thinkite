@@ -51,15 +51,8 @@ export interface Circle {
   epoch: number;
   version: number;
   box: string | null;
-  /** The key of this epoch, for the device that asks. The rest says who wrote
-   *  it, for one that does not know them. */
-  letter: {
-    from: string;
-    text: string;
-    address: string | null;
-    vouchedBy: string | null;
-    voucher: string | null;
-  } | null;
+  /** The key of this epoch, for the device that asks. */
+  letter: { from: string; text: string } | null;
   /** Only for devices that can let them in. */
   waiting: Asking[];
   /** Whether the account's devices can reach the one that asks. */
@@ -163,19 +156,14 @@ export async function readCircle(
     box: string | null;
     letter: string | null;
     letter_from: string | null;
-    address: string | null;
-    vouched_by: string | null;
-    voucher: string | null;
     is_listed: boolean;
   }>(
     `select c.epoch, c.version, c.pass_hash,
             case when c.version <> $3 then c.box end as box,
-            d.letter, d.letter_from, w.address, w.vouched_by, w.voucher,
+            d.letter, d.letter_from,
             exists (select 1 from computer
                     where user_id = $1 and public_key = $2) as is_listed
      from circle c join circle_device d on d.public_key = $2
-       left join circle_device w
-         on w.public_key = d.letter_from and w.user_id = $1
      where c.user_id = $1`,
     [userId, publicKey, known],
   );
@@ -203,13 +191,7 @@ export async function readCircle(
     box: row.box,
     letter:
       row.letter && row.letter_from
-        ? {
-            from: row.letter_from,
-            text: row.letter,
-            address: row.address,
-            vouchedBy: row.vouched_by,
-            voucher: row.voucher,
-          }
+        ? { from: row.letter_from, text: row.letter }
         : null,
     waiting: fits(pass, row.pass_hash) ? waiting.rows : [],
     isListed: row.is_listed,
@@ -397,28 +379,17 @@ export async function answerAsking(
   pool: Pool,
   answer: {
     userId: string;
-    /** The device that answers. */
-    from: string;
     publicKey: string;
     message: string;
     text: string;
-    voucher: string;
   },
   now: Date,
 ): Promise<boolean> {
   const { rowCount } = await pool.query(
-    `update circle_device set answer = $4, vouched_by = $6, voucher = $7
+    `update circle_device set answer = $4
      where public_key = $2 and message = $3 and answer is null
        and ask_expires_at > $5 and user_id = $1`,
-    [
-      answer.userId,
-      answer.publicKey,
-      answer.message,
-      answer.text,
-      now,
-      answer.from,
-      answer.voucher,
-    ],
+    [answer.userId, answer.publicKey, answer.message, answer.text, now],
   );
   return rowCount === 1;
 }

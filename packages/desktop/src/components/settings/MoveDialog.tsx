@@ -24,17 +24,20 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import {
   letInOpen,
+  moveOpen,
   moveProviders,
-  moving,
   type Offer,
   signInOpen,
+  useAccount,
 } from "@/lib/account";
 import { nameOf } from "@/lib/providers";
 import { integrationsQuery } from "./ProviderDialog";
 import { ProviderIcon } from "./ProviderIcon";
 
-function Choice({ offers }: { offers: Offer[] }) {
+function Choice({ offers: now }: { offers: Offer[] }) {
   const { isBusy, error, run } = useRequest();
+  // As it was at first: what moved must not leave the list while it closes.
+  const [offers] = useState(now);
   const known = useQuery(integrationsQuery).data;
   const [chosen, setChosen] = useState(
     () => new Set(offers.filter((o) => !o.isUpdate).map((o) => o.id)),
@@ -56,7 +59,8 @@ function Choice({ offers }: { offers: Offer[] }) {
       <DialogHeader>
         <DialogTitle>Move these providers to your account?</DialogTitle>
         <DialogDescription>
-          All your devices can use them. They leave this Mac when you sign out.
+          All your devices can use them. Those you leave out work again when you
+          sign out.
         </DialogDescription>
       </DialogHeader>
       <FieldGroup className="gap-2">
@@ -104,17 +108,17 @@ function Choice({ offers }: { offers: Offer[] }) {
   );
 }
 
-const close = () => moving.set((now) => ({ ...now, isOpen: false }));
+const close = () => moveOpen.set(false);
 
-/** After signing in, if there are providers that are only on this Mac. Those
- *  that do not move stay as they are. */
+/** After signing in, if there are providers that are only on this Mac. */
 export function MoveDialog() {
-  const { isOpen, offers } = useSelector(moving);
+  const isOpen = useSelector(moveOpen);
+  const offers = useAccount()?.sharing?.offers ?? [];
   const isSigningIn = useSelector(signInOpen);
   const isLettingIn = useSelector(letInOpen) !== null;
   return (
     <Dialog
-      open={isOpen && !isSigningIn && !isLettingIn}
+      open={isOpen && offers.length > 0 && !isSigningIn && !isLettingIn}
       onOpenChange={(next) => !next && close()}
     >
       <DialogContent className="sm:max-w-sm">

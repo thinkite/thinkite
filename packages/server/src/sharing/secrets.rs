@@ -72,7 +72,7 @@ impl Secrets {
         self.keys.iter().find(|key| key.integration == provider).map(|key| key.key.as_str())
     }
 
-    /// Whether the account has something for this provider, which counts instead of what a computer has.
+    /// Whether the account has something for this provider.
     pub fn provides(&self, provider: &str) -> bool {
         if is_custom(provider) { self.endpoints.contains_key(provider) } else { self.key(provider).is_some() }
     }

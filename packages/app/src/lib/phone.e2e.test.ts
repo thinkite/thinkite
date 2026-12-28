@@ -270,8 +270,8 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       await enter(other, email);
       await phone.account.checkWaiting();
       await phone.account.letIn(other.publicKey, (await view(other)).code!);
-      // The Mac has yet to hear of the new one, which the phone let in and
-      // which takes the phone out.
+      await sync(mac);
+      // The new one takes out the phone that let it in.
       await other.ask("DELETE", `${CIRCLE}/device/${phone.publicKey}`);
       await sync(mac);
       const names = (await view(mac)).members.map((one) => one.name);
@@ -308,29 +308,6 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER || !LINES)(
       expect(devices.find((one) => one.current)?.publicKey).toBe(
         phone.publicKey,
       );
-    });
-
-    it("learn a new key from a device that the phone let in or not", async () => {
-      const email = "vouched@example.com";
-      const { phone, mac } = await makePair(email);
-      const [second, third] = await Promise.all([
-        makeHost("second"),
-        makeHost("third"),
-      ]);
-      // The phone sleeps while the Mac makes room for another, which takes
-      // the Mac out.
-      await enter(second, email);
-      await approve(mac, (await view(second)).code!);
-      await second.ask("DELETE", `${CIRCLE}/device/${mac.publicKey}`);
-      await phone.account.checkWaiting();
-      expect(phone.account.state.get().user).toMatchObject({ email });
-      // The other way round: the phone lets one in that takes the phone out.
-      await enter(third, email);
-      await phone.account.checkWaiting();
-      await phone.account.letIn(third.publicKey, (await view(third)).code!);
-      await third.ask("DELETE", `${CIRCLE}/device/${phone.publicKey}`);
-      await sync(second);
-      expect((await view(second)).state).toBe("in");
     });
 
     it("let the phone come back without a code after signing out", async () => {

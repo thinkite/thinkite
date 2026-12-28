@@ -22,20 +22,28 @@ export default function MainLayout() {
   const onComputer = signedIn && computer !== null;
   const blocked = protocolError !== null;
   const scheme = useColorScheme() ?? "light";
+  // Without it the router goes to any page that is open now, such as `let-in`.
+  const start = !signedIn
+    ? "/sign-in"
+    : !onComputer
+      ? "/computers"
+      : blocked
+        ? "/update-required"
+        : "/";
   useAsking();
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={!signedIn} redirectTo={start}>
         {/* The bar holds the code step's back button. */}
         <Stack.Screen
           name="sign-in"
           options={{ headerShown: true, headerTransparent: true, title: "" }}
         />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !onComputer}>
+      <Stack.Protected guard={signedIn && !onComputer} redirectTo={start}>
         <Stack.Screen name="computers" />
       </Stack.Protected>
-      <Stack.Protected guard={onComputer && blocked}>
+      <Stack.Protected guard={onComputer && blocked} redirectTo={start}>
         {/* Protocol-mismatch gate. A version mismatch is TERMINAL (no
             retry fixes it) and the main UI is a dead shell behind it
             (every RPC would hang), so the whole surface gates rather
@@ -43,7 +51,7 @@ export default function MainLayout() {
             updates, retries successfully, or goes to another computer. */}
         <Stack.Screen name="update-required" />
       </Stack.Protected>
-      <Stack.Protected guard={onComputer && !blocked}>
+      <Stack.Protected guard={onComputer && !blocked} redirectTo={start}>
         {/* (drawer) is a route group hosting the main app: Drawer with
             custom session-list sidebar, plus the new-session create page
             (index) and session detail. */}
@@ -86,7 +94,7 @@ export default function MainLayout() {
         {/* Dev probe pages — keep as standard pushes, no modal. */}
         <Stack.Screen name="dev/iroh" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={signedIn} redirectTo={start}>
         {/* Over whatever is open, also before there is a computer. */}
         <Stack.Screen
           name="let-in"

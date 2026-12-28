@@ -63,7 +63,8 @@ export default function SettingsComputerScreen() {
     void account.select(key);
   };
 
-  const device = useDevices().data?.find((one) => one.publicKey === key);
+  const devices = useDevices().data;
+  const device = devices?.find((one) => one.publicKey === key);
 
   const onRemove = () => {
     const leave = () => {
@@ -192,6 +193,8 @@ export default function SettingsComputerScreen() {
               role="destructive"
               label="Remove from account"
               onPress={onRemove}
+              // Until then it is not clear what there is to remove.
+              modifiers={[disabled(devices === undefined)]}
             />
           </Section>
         </Form>

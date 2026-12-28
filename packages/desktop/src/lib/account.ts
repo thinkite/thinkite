@@ -26,6 +26,7 @@ export interface AccountStatus {
     /** For the user to enter on another device. */
     code: string | null;
     waiting: Asking[];
+    offers: Offer[];
   } | null;
   /** Something ended without the user doing it here. */
   notice: "removed_elsewhere" | "signed_out_elsewhere" | null;
@@ -39,7 +40,8 @@ export interface Asking {
   request: string;
 }
 
-/** A provider that is only on this Mac, and could move into the account. */
+/** A provider that is only on this Mac. It is not used while the user is
+ *  signed in, but could move into the account. */
 export interface Offer {
   id: string;
   name: string;
@@ -123,7 +125,7 @@ async function ask<T>(method: string, path: string, body?: object): Promise<T> {
 }
 
 export function statusOf(circle: Circle, remote: Remote): AccountStatus {
-  const { state, email, code, waiting } = circle;
+  const { state, email, code, waiting, offers } = circle;
   return {
     user: state === "in" ? { email: email ?? "" } : null,
     remoteControl: {
@@ -133,7 +135,7 @@ export function statusOf(circle: Circle, remote: Remote): AccountStatus {
     sharing:
       state === "signedOut"
         ? null
-        : { state, email: email ?? "", code, waiting },
+        : { state, email: email ?? "", code, waiting, offers },
     notice: circle.wasTurnedOut
       ? "signed_out_elsewhere"
       : remote.wasRemoved
@@ -142,11 +144,9 @@ export function statusOf(circle: Circle, remote: Remote): AccountStatus {
   };
 }
 
-/** Asks which providers move into the account, each time this Mac gets in. */
-export const moving = createAtom<{ isOpen: boolean; offers: Offer[] }>({
-  isOpen: false,
-  offers: [],
-});
+/** Whether the user is asked which providers move into the account. Opens by
+ *  itself each time this Mac gets in. */
+export const moveOpen = createAtom(false);
 let wasIn: boolean | null = null;
 
 const status = {
@@ -157,8 +157,7 @@ const status = {
       ask<Remote>("GET", "remote"),
     ]);
     const isIn = circle.state === "in";
-    if (wasIn === false && isIn && circle.offers.length > 0)
-      moving.set({ isOpen: true, offers: circle.offers });
+    if (wasIn === false && isIn && circle.offers.length > 0) moveOpen.set(true);
     wasIn = isIn;
     return statusOf(circle, remote);
   },

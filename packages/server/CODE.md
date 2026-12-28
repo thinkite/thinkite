@@ -121,22 +121,17 @@ account needs no code. It makes the box.
 to go back to the terminal. It gets it from the part of the link behind the `#`, which browsers do not send. So the code is in no
 database and no log. But whoever can change the page can read it, and with it get the keys of those who add a computer at that time.
 
-**A provider is in one place**: in the account, or on one computer. Each time a computer signs in, the user may move those that are only
-there into the account (`Own::offers`). They are deleted on the computer once the account has them. One that was added by its address moves
-whole: name, address, kind of API, models and key. Its settings are built anew on each device, so nothing in them can read a variable or a
-file there. Later, a new provider goes into the account, and one that changes stays where it is. Logins of tool servers and keys in
-environment variables always stay. There is one key for each provider.
-
-**While a device is in**, what the account has for a provider counts before what the computer has. The address and the key always come from
-the same side, so that a key is never sent to another address. When the device is signed out, by whomever, the account's providers are gone there.
+**While a device is in, only the account's providers count.** Those of the computer itself count when it is signed out, so there is never one
+from both sides. Each time a computer signs in, the user may move its own into the account (`Own::offers`). They are deleted on the
+computer once the account has them; the others wait there. One that was added by its address moves whole: name, address, kind of API, models
+and key. Its settings are built anew on each device, so nothing in them can read a variable or a file there. Logins of tool servers, keys in
+environment variables and providers that the user wrote into a settings file always belong to the computer. There is one key for each provider.
 
 **Changing a key** needs the account service, so that no change is known to one device only. Using the keys does not.
 
 **Signing out** removes the box, but not its key, so coming back takes no code. **Taking a device out** makes a new key for the
-box, which each of the others gets in a letter that only it can open. The letter may come from a device that the reader has yet to hear of: one that
-was let in and took another one out before the reader looked again. So whoever lets a device in signs that (`voucher`), and the service passes it on
-with the letter. A signature counts only from a device that the reader knows, and not if the key has changed since, because then the new device may be
-one that was taken out. If none counts, the computer shows a code, like a new device. What the device has seen it may have kept, so the user should
+box, which each of the others gets in a letter that only it can open. It counts only from a device that the reader knows. If the writer was let in
+since the reader looked last, the reader shows a code, like a new device. What the device has seen it may have kept, so the user should
 replace those keys at their providers.
 
 **When no device is left** that can open the box, one can start over with a new box. All others are signed out, so that a lost one does

@@ -23,8 +23,7 @@ import type { Pool } from "pg";
  *
  * `circle` — the encrypted box of an account, and `circle_device` — the
  * devices that may ask for it (circle.ts). `message` to `ask_expires_at` are for as
- * long as one asks to be let in. `voucher` is what the device that let it in,
- * `vouched_by`, signed for those that do not know it yet.
+ * long as one asks to be let in.
  *
  * `mailed_code` — the codes for what being signed in is not enough for, and
  * `sent_mail` — all codes of the last hour (mailed-code.ts).
@@ -69,8 +68,6 @@ create table if not exists circle_device (
   message text,
   answer text,
   ask_expires_at timestamptz,
-  vouched_by text,
-  voucher text,
   created_at timestamptz not null default now()
 );
 create index if not exists circle_device_user on circle_device (user_id);

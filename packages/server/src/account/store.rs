@@ -1,5 +1,5 @@
-//! The accounts themselves: one key or token for each provider and tool server. Keys of the user's Thinkite account come
-//! from `sharing/`, and hide those that were entered here.
+//! The accounts themselves: one key or token for each provider and tool server. While the user is signed in, the keys of
+//! their Thinkite account (`sharing/`) take the place of all that could be in it, so none is in use from both sides.
 
 use std::collections::HashSet;
 use std::sync::{Arc, RwLock};
@@ -100,21 +100,12 @@ impl Store {
             secret: Secret::Key { key },
             is_shared: true,
         });
-        let counts = |one: &&Credential| {
-            !can_be_shared(&one.integration, &one.secret) || !self.sharing.provides(&one.integration)
-        };
+        let counts = |one: &&Credential| !can_be_shared(&one.integration, &one.secret);
         Arc::new(shared.chain(own.iter().filter(counts).cloned()).collect())
     }
 
     fn has_shared(&self, id: &str) -> bool {
         self.sharing.keys().is_some_and(|keys| keys.iter().any(|key| key.id == id))
-    }
-
-    /// Whether a new key for it goes into the user's Thinkite account. One stays where it is when it changes.
-    fn shares(&self, integration: &str) -> bool {
-        let is_new = || !self.known.read().unwrap().iter().any(|one| one.integration == integration);
-        // One for an address belongs where the address is.
-        self.sharing.provides(integration) || self.sharing.keys().is_some() && !is_custom(integration) && is_new()
     }
 
     /// Adds a provider by its address to the user's Thinkite account, or changes it. Without a key the old one stays.
@@ -171,7 +162,7 @@ impl Store {
         let id = id::ascending("cred");
         if let Secret::Key { key } = &secret
             && can_be_shared(&integration, &secret)
-            && self.shares(&integration)
+            && self.sharing.is_in()
         {
             let key = ApiKey { id, integration, label, key: key.clone() };
             return self.edit(|secrets| secrets.add(key.clone())).await;

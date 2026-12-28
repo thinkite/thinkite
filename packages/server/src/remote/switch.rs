@@ -16,10 +16,10 @@ impl Remote {
     pub async fn allow(&self) -> Result<Status> {
         let _switch = self.switch.lock().await;
         let account = self.sharing.account().ok_or_else(signed_out)?;
-        if self.sharing.keys().is_none() {
+        if !self.sharing.is_in() {
             self.postpone(account.clone()).await?;
             // Unless that happened just now.
-            if self.sharing.keys().is_none() {
+            if !self.sharing.is_in() {
                 return self.status().await;
             }
         }
@@ -30,7 +30,7 @@ impl Remote {
 
     /// Turns it on again after the user signed out and in, but not before this computer has the keys of the account.
     pub async fn resume(&self) -> Result<()> {
-        let Some(account) = self.sharing.account().filter(|_| self.sharing.keys().is_some()) else { return Ok(()) };
+        let Some(account) = self.sharing.account().filter(|_| self.sharing.is_in()) else { return Ok(()) };
         if self.is_paused_for(&account).await? {
             self.allow().await?;
         }
@@ -82,7 +82,7 @@ impl Remote {
     pub async fn compare(&self) -> Result<()> {
         self.resume().await?;
         let _switch = self.switch.lock().await;
-        if self.sharing.keys().is_none() {
+        if !self.sharing.is_in() {
             return Ok(());
         }
         let is_on = self.status().await?.owner.is_some();

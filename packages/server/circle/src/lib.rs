@@ -12,12 +12,10 @@
 mod join;
 mod letter;
 mod seal;
-mod voucher;
 
 pub use join::{Gift, Joining, Newcomer, answer};
 pub use letter::Correspondent;
 pub use seal::{Edition, Key};
-pub use voucher::{is_vouched, vouch};
 
 /// Why something that arrived does not count. The reason is not told apart: a wrong code looks like a changed message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]

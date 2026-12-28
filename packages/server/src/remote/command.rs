@@ -121,12 +121,12 @@ async fn offer(server: &Server, offers: &[Offer]) -> Result<()> {
         return Ok(());
     }
     if !stdin().is_terminal() {
-        println!("\nThis computer has model providers that are not in your account.");
+        println!("\nThis computer has model providers that are not in your account, so they are not used now.");
         println!("Run `thinkite login` in a terminal to choose which of them move there.");
         return Ok(());
     }
     println!("\nMove these model providers to your account?");
-    println!("All your devices can use them. They leave this computer when you sign out.\n");
+    println!("All your devices can use them. Those you leave out work again when you sign out.\n");
     for (number, offer) in (1..).zip(offers) {
         let url = offer.url.as_ref().map(|url| format!(", {url}")).unwrap_or_default();
         let update = if offer.is_update { " (replaces the one in your account)" } else { "" };
@@ -145,7 +145,7 @@ async fn offer(server: &Server, offers: &[Offer]) -> Result<()> {
     };
     server.ask(Method::POST, &[&CIRCLE[..], &["provider"]].concat(), Some(json!({"providers": chosen}))).await?;
     match chosen.len() {
-        0 => println!("They stay on this computer only."),
+        0 => println!("They work again when you sign out."),
         1 => println!("Your account has it now."),
         count => println!("Your account has these {count} now."),
     }

@@ -26,7 +26,7 @@ use sha2::{Digest, Sha256};
 use tokio::sync::watch;
 use tokio_util::sync::CancellationToken;
 
-use self::join::{Joining, vouched};
+use self::join::Joining;
 pub use self::login::{Device, User};
 pub use self::secrets::{ApiKey, Member, Offer, Own, Secrets};
 use self::service::Trouble;
@@ -221,9 +221,9 @@ impl Sharing {
         endpoints.filter_map(read).collect()
     }
 
-    /// Whether this provider comes from the account.
-    pub fn provides(&self, provider: &str) -> bool {
-        self.state.lock().unwrap().secrets.as_ref().is_some_and(|secrets| secrets.provides(provider))
+    /// Whether the providers of the account count here, and those of this computer do not.
+    pub fn is_in(&self) -> bool {
+        self.state.lock().unwrap().secrets.is_some()
     }
 
     /// What of this computer could move into the account.
@@ -484,19 +484,13 @@ impl Sharing {
         })
     }
 
-    /// The key of a new epoch, if a device wrote it to us that we know, or that one we know let in.
+    /// The key of a new epoch, if a device wrote it to us that we know.
     fn new_key(&self, account: &str, known: &Known, stored: &Stored) -> Result<Option<Key>> {
         let Some(letter) = &stored.letter else { return Ok(None) };
         let writer = known.members.iter().find(|member| member.public_key == letter.from);
-        let address = match writer {
-            Some(writer) => key(&writer.address)?,
-            None => match vouched(letter, account, known) {
-                Some(address) => address,
-                None => return Ok(None),
-            },
-        };
+        let Some(writer) = writer else { return Ok(None) };
         let reader = Correspondent::of(&self.device()?.to_bytes());
-        Ok(reader.read(&address, account, stored.epoch, &bytes(&letter.text)?).ok())
+        Ok(reader.read(&key(&writer.address)?, account, stored.epoch, &bytes(&letter.text)?).ok())
     }
 
     /// The box has a key that nobody gave us. Like a new device, this computer needs a code then.
@@ -541,8 +535,7 @@ impl Sharing {
     pub async fn start_over(&self, code: &str) -> Result<()> {
         let _turn = self.turn.lock().await;
         let account = self.account().ok_or_else(signed_out)?;
-        let had = self.state.lock().unwrap().secrets.clone();
-        let secrets = Secrets { members: vec![self.myself()?], ..had.unwrap_or_default() };
+        let secrets = Secrets { members: vec![self.myself()?], ..Secrets::default() };
         for _ in 0..ATTEMPTS {
             let stored = self.service.read(self.device()?, "", 0).await.map_err(trouble)?;
             let next = (stored.epoch + 1, stored.version + 1);
