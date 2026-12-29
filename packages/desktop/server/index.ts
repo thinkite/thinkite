@@ -12,6 +12,7 @@
 //        bun run dev:static (vite build + electron; no dev server —
 //        exercises the built dist)
 // Pack:  S3 (electron-builder) — not wired yet.
+import { spawnSync } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname, extname, isAbsolute, join } from "node:path";
@@ -344,6 +345,13 @@ await new Promise<void>((resolve, reject) => {
   server.listen(PORT, "127.0.0.1", resolve);
 }).catch((e) => {
   console.error(`[desktop] port ${PORT} unavailable:`, e);
+  const args = ["+c0", "-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-Fc"];
+  const { stdout } = spawnSync("/usr/sbin/lsof", args, { encoding: "utf8" });
+  const owner = stdout?.match(/^c(.+)$/m)?.[1] ?? "another program";
+  dialog.showErrorBox(
+    "Thinkite can't start",
+    `Port ${PORT} is used by ${owner}. Quit it, then open Thinkite again.`,
+  );
   app.exit(1);
 });
 console.log(`[desktop] serving ${DIST} + /api /browser on ${BASE}`);
