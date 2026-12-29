@@ -6,7 +6,7 @@ import Footer from "../components/Footer.astro";
 
 <BaseLayout
   title="Privacy — Thinkite"
-  description="Thinkite connects your iPhone to your Mac directly over an encrypted peer-to-peer link. No telemetry, no analytics."
+  description="We never see your chats, your code, or your API keys. No telemetry, no analytics."
 >
   <Nav />
   <main class="wrap privacy-main">
@@ -15,33 +15,38 @@ import Footer from "../components/Footer.astro";
 
       <div class="privacy-body">
         <p>
-          Thinkite has no telemetry, analytics, or cookies, and it runs no server of its own that sees your sessions.
+          Thinkite has no telemetry, analytics, or cookies. We never see your chats, your code, or your API keys.
         </p>
 
         <h2>Your account</h2>
         <p>
-          To reach your Mac from your phone, you sign in to both with your email. Our account service stores that email, the devices you're signed in on (name, app version, IP address, sign-in time), and the Macs with remote control on (name, model type, public key). It uses them only to sign you in and connect your devices. It's hosted by Neon, and Resend delivers the sign-in codes.
+          An account connects your devices. Our account service stores your email, where you are signed in (device name, app version, IP address, time), and for each computer its name, model type, and public key. If you allow notifications, it also stores the address at which Apple reaches that device, to tell you about new sign-ins. The service is hosted by Neon, and Resend delivers the sign-in codes.
         </p>
         <p>
-          You can delete your account, and all of this with it, in the iPhone app's settings. Without an account, the Mac app still works on its own.
-        </p>
-
-        <h2>Between your phone and your Mac</h2>
-        <p>
-          The iOS app connects to the Thinkite app on your Mac over an end-to-end encrypted QUIC connection (<a href="https://www.iroh.computer/" target="_blank" rel="noopener">iroh</a>, TLS 1.3). Your account gives the phone your Mac's public key, and each side's key is verified in the handshake. Prompts, code, diffs, and answers travel only over that connection.
-        </p>
-        <p>
-          To find each other, the apps use iroh's public infrastructure run by n0: your Mac publishes its public key and network addresses so the phone can reach it, and when a network blocks a direct path, an iroh relay forwards the connection's packets. Those packets stay encrypted end to end, and the relay can't read them.
+          You can delete your account, and all of this with it, in the iPhone app's settings. Without an account, Thinkite still works on one computer.
         </p>
 
-        <h2>On your Mac</h2>
+        <h2>Between your devices</h2>
         <p>
-          Your sessions are run by opencode on your Mac. opencode sends prompts and code to the model providers you set up, under those providers' terms, and stores your provider API keys on your Mac. The phone never receives them.
+          The devices in your account reach each other over an end-to-end encrypted connection (<a href="https://www.iroh.computer/" target="_blank" rel="noopener">iroh</a>, QUIC with TLS 1.3), and each side checks the other's key. Chats, code, and pages from localhost travel only there. So does an API key that you add to a computer from your phone; the account service never receives it.
+        </p>
+        <p>
+          To find each other, they use iroh's public infrastructure, run by n0: a computer publishes its public key and network addresses, and when a network blocks a direct path, a relay forwards the packets. The relay can't read them.
+        </p>
+
+        <h2>On your computer</h2>
+        <p>
+          Your chats and API keys are stored on the computer that does the work. It sends your messages, and the code they need, to the model provider you chose, under that provider's terms.
+        </p>
+
+        <h2>The browser extension</h2>
+        <p>
+          The extension passes the tabs in the Thinkite tab group to the Thinkite app on the same computer, and nothing else. The app shows them to you. The agent can read and use them too, unless you turn that off in Settings, and what it reads goes to your model provider like the rest of the chat. The extension stores nothing and sends nothing to us.
         </p>
 
         <h2>Updates</h2>
         <p>
-          The Mac app checks GitHub Releases for new versions. The iOS app checks Expo's update service for app updates. Neither check includes your sessions or code.
+          The Mac app checks GitHub Releases for new versions, and the iPhone app checks Expo's update service. Each computer gets the list of models from models.dev. None of these requests include your chats or code.
         </p>
 
         <h2>This website</h2>
@@ -53,7 +58,7 @@ import Footer from "../components/Footer.astro";
           Thinkite is open source under Apache 2.0, so every claim above can be checked in the source. Questions: <a href="mailto:contact@thinkite.dev">contact@thinkite.dev</a>.
         </p>
 
-        <p class="privacy-updated">Last updated: 2026-12-25.</p>
+        <p class="privacy-updated">Last updated: 2026-12-29.</p>
       </div>
     </article>
   </main>

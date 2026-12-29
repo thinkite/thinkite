@@ -14,6 +14,8 @@ export const links = {
   // macOS app — the /mac route (Worker) resolves the latest .dmg from the
   // GitHub Releases API and 302s to it; never hard-code a versioned URL here.
   download: "/mac",
+  // For Linux; public/_redirects sends it on to the latest release's copy.
+  install: "curl -fsSL https://thinkite.dev/install.sh | sh",
   // Always the latest release's copy; not in the Chrome Web Store yet.
   extension:
     "https://github.com/thinkite/thinkite/releases/latest/download/thinkite-browser-extension.zip",

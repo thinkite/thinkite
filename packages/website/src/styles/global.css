@@ -1,14 +1,13 @@
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────
-   The page is quiet and the film's painted grounds carry the colour: the sky
-   at the top and the bottom, one more under each group of windows. In dark
-   mode the sky is the same painting at night.
+   The page lies under a painted sky, the blue of the film with light blue and
+   white in it, which is gone soon after the film begins. In dark mode it is night.
    ────────────────────────────────────────────────────────────── */
 :root {
   color-scheme: light dark;
 
-  --bg: #fcfdfe;
+  --bg: #ffffff;
   --ink: #141821;
   --ink-2: #3d4656;
   --muted: #566071;
@@ -18,7 +17,7 @@
   --accent-ink: #ffffff;
   --pill-bg: #141821;
   --pill-ink: #ffffff;
-  --glass: rgba(255, 255, 255, 0.55);
+  --glass: rgba(255, 255, 255, 0.72);
   --shadow: 0 24px 60px -18px rgba(20, 40, 70, 0.38);
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -169,32 +168,6 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   height: 100%;
 }
 
-/* ── painted grounds ─────────────────────────────────────────── */
-
-.paint-sky {
-  background: #b5e6ff url("/media/paint-sky.webp") center / cover;
-}
-.paint-ridge {
-  background: #1f6f74 url("/media/paint-ridge.webp") center / cover;
-}
-.paint-field {
-  background: #c8ae52 url("/media/paint-field.webp") center / cover;
-}
-/* A ground behind a whole section, running out into the page. */
-.paint {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-@media (prefers-color-scheme: dark) {
-  .paint-sky {
-    background-color: #16305f;
-    background-image:
-      linear-gradient(#24437f, #24437f), url("/media/paint-sky.webp");
-    background-blend-mode: multiply, normal;
-  }
-}
-
 /* ── nav ─────────────────────────────────────────────────────── */
 
 .nav {
@@ -241,6 +214,28 @@ html:not([data-platform]) [data-show-on~="desktop"] {
   font-size: 14px;
 }
 
+/* ── on the sky ──────────────────────────────────────────────── */
+
+/* The bar and the hero share one sky, which ends in the middle of the film. */
+body:has(.hero) .nav {
+  position: absolute;
+  inset: 0 0 auto;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body:has(.hero) .nav,
+.hero {
+  --ink: #fff;
+  --ink-2: rgba(255, 255, 255, 0.9);
+  --muted: rgba(255, 255, 255, 0.9);
+  --line: rgba(255, 255, 255, 0.5);
+  --glass: rgba(255, 255, 255, 0.14);
+  --pill-bg: #fff;
+  --pill-ink: #141821;
+  color: var(--ink);
+}
+
 /* ── hero: the claim, the buttons, the film ──────────────────── */
 
 h1,
@@ -251,25 +246,48 @@ h2 {
 .hero {
   position: relative;
   isolation: isolate;
-  /* The sky reaches up behind the bar. */
-  margin-top: -64px;
-  padding: clamp(128px, 17vh, 184px) 0 0;
+  padding: clamp(136px, 18vh, 192px) 0 0;
   text-align: center;
 }
-.hero .paint {
-  bottom: 12%;
-  mask-image: linear-gradient(#000 55%, transparent);
-  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 clamp(120px, 32vw, 400px);
+  z-index: -1;
+  background: #1a63d8 url("/media/sky.jpg") center top / max(100%, 1280px) 124%
+    no-repeat;
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+@media (max-width: 560px) {
+  /* The words reach further down, and so does the deep blue. */
+  .hero::before {
+    background-size: 1280px 150%;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .hero::before {
+    background-image: linear-gradient(#24437f, #24437f), url("/media/sky.jpg");
+    background-blend-mode: multiply, normal;
+    mask-image: linear-gradient(#000 30%, transparent);
+  }
+}
+/* Where the buttons are, the sky by day is blue and white at once. */
+@media (prefers-color-scheme: light) {
+  .hero .actions,
+  .hero-note {
+    --ink: #141821;
+    --ink-2: #14284f;
+    --line: transparent;
+    --glass: rgba(255, 255, 255, 0.82);
+    --pill-bg: #141821;
+    --pill-ink: #fff;
+  }
 }
 .hero h1 {
   margin: 0 auto;
   font-size: clamp(42px, 6.6vw, 84px);
   font-weight: 700;
   line-height: 1.02;
-}
-/* A line never breaks inside one of the three. */
-.hero h1 span {
-  white-space: nowrap;
 }
 .hero-lede {
   max-width: 35em;
@@ -296,7 +314,7 @@ h2 {
   aspect-ratio: 16 / 9;
   margin-top: clamp(36px, 6vh, 64px);
   border-radius: 22px;
-  background: #1f6f74;
+  background: #fff;
   box-shadow: var(--shadow);
 }
 
@@ -308,7 +326,7 @@ h2 {
 .feature h2,
 .steps h2 {
   margin: 0;
-  font-size: clamp(32px, 4.2vw, 52px);
+  font-size: clamp(32px, 3.6vw, 46px);
   font-weight: 700;
   line-height: 1.06;
 }
@@ -327,46 +345,10 @@ h2 {
   text-wrap: pretty;
 }
 .scene {
-  position: relative;
   display: block;
   width: 100%;
-  border-radius: 22px;
-  overflow: hidden;
-}
-.scene-session {
-  aspect-ratio: 1180 / 640;
-}
-.win {
-  position: absolute;
-  margin: 0;
-}
-.win img {
-  width: 100%;
   height: auto;
-  filter: drop-shadow(0 18px 28px rgba(4, 22, 28, 0.35));
-}
-.win figcaption {
-  padding: 12px 0;
-  text-align: center;
-  font-size: clamp(12px, 1.4vw, 17px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: #fff;
-}
-.win-terminal {
-  left: 4%;
-  bottom: 4%;
-  width: 34%;
-}
-.win-mac {
-  left: 34.5%;
-  top: 4%;
-  width: 41%;
-}
-.win-phone {
-  right: 4.5%;
-  top: 15%;
-  width: 17.5%;
+  border-radius: 22px;
 }
 
 .feature-beside {
@@ -382,21 +364,89 @@ h2 {
 .feature-beside .feature-head p {
   margin-top: 20px;
 }
-.scene-localhost {
-  aspect-ratio: 7 / 5.6;
+/* The picture first, then the words. */
+.feature-turned {
+  grid-template-columns: 7fr 5fr;
 }
-.scene-localhost img {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 62%;
-  height: auto;
-  transform: translateX(-50%);
-  filter: drop-shadow(0 18px 34px rgba(40, 40, 10, 0.35));
+.feature-turned .scene {
+  order: -1;
 }
-.scene-browser {
-  aspect-ratio: 16 / 9;
-  background: #b5e6ff;
+
+/* How to add the extension, folded away under its film. */
+.more {
+  margin-top: 24px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.more summary {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.more ol {
+  max-width: var(--max-tx);
+  margin: 16px 0 0;
+  padding-left: 20px;
+  list-style: decimal;
+  color: var(--muted);
+}
+.more li + li {
+  margin-top: 8px;
+}
+.more a,
+.steps p a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.more a:hover,
+.steps p a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── memory: one bar for each program ────────────────────────── */
+
+.memory,
+.memory dl,
+.memory dd {
+  margin: 0;
+}
+.memory dl {
+  display: grid;
+  gap: 24px;
+}
+.memory dt {
+  font-size: 15px;
+  font-weight: 600;
+}
+.memory dd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  /* The longest bar leaves room for its number. */
+  padding-right: 76px;
+}
+.memory i {
+  flex: none;
+  height: 28px;
+  border-radius: 0 6px 6px 0;
+  background: var(--line);
+}
+.memory .ours i {
+  background: var(--accent);
+}
+.memory span {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.memory figcaption {
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--muted);
 }
 .steps h3 {
   margin: 0;
@@ -411,112 +461,63 @@ h2 {
   color: var(--muted);
   text-wrap: pretty;
 }
-.install {
-  display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: 32px clamp(32px, 6vw, 88px);
-  margin-top: clamp(28px, 4vw, 48px);
-}
-.install h3 {
-  margin: 0;
-  font-size: clamp(24px, 2.4vw, 30px);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-}
-.install p {
-  margin: 12px 0 24px;
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--muted);
-  text-wrap: pretty;
-}
-.install ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.install li {
-  position: relative;
-  counter-increment: step;
-  padding: 16px 0 16px 36px;
-  border-top: 1px solid var(--line);
-  font-size: 16px;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-.install li:last-child {
-  border-bottom: 1px solid var(--line);
-}
-.install li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  font-weight: 650;
-}
-.steps-note a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 /* ── steps: how to start ─────────────────────────────────────── */
 
 .steps {
   padding-top: clamp(96px, 15vh, 168px);
 }
-.steps ol {
+.steps ul {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 32px clamp(24px, 4vw, 56px);
   margin: clamp(28px, 4vw, 48px) 0 0;
   padding: 0;
   list-style: none;
-  counter-reset: step;
 }
 .steps li {
-  counter-increment: step;
   padding-top: 20px;
   border-top: 1.5px solid var(--ink);
 }
-.steps li::before {
-  content: counter(step);
-  display: block;
-  margin-bottom: 20px;
-  font-size: 18px;
-  font-weight: 650;
+.steps pre {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--line-soft);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.steps-note {
-  margin: 36px 0 0;
-  font-size: 15px;
-  color: var(--muted);
+.steps pre code {
+  padding: 0;
+  background: none;
 }
-.steps-note a {
+/* The end of the command never stands alone on a line. */
+.steps pre span {
+  white-space: nowrap;
+}
+.steps button {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--accent);
-  font-weight: 600;
+  font: 600 14px / 1.4 var(--font-sans);
+  cursor: pointer;
 }
 
-/* ── footer: the film's last picture ─────────────────────────── */
+/* ── footer: the name once more ──────────────────────────────── */
 
-.foot {
-  position: relative;
-  isolation: isolate;
-}
-.foot-sky {
-  margin-top: clamp(72px, 12vh, 136px);
-  padding: clamp(150px, 24vh, 240px) 0 clamp(96px, 15vh, 150px);
+.foot-end {
+  padding: clamp(120px, 20vh, 220px) 0 clamp(96px, 15vh, 160px);
   text-align: center;
-}
-.foot > .paint {
-  mask-image: linear-gradient(transparent, #000 45%);
-  -webkit-mask-image: linear-gradient(transparent, #000 45%);
 }
 .foot-icon {
   width: clamp(88px, 9vw, 120px);
   height: clamp(88px, 9vw, 120px);
   margin: 0 auto;
 }
-.foot-sky h2 {
+.foot-end h2 {
   margin: 22px 0 0;
   font-size: clamp(48px, 6.6vw, 84px);
   font-weight: 700;
@@ -544,8 +545,7 @@ h2 {
 
 @media (max-width: 860px) {
   .feature-head,
-  .feature-beside,
-  .install {
+  .feature-beside {
     display: block;
   }
   .feature-head p {
@@ -554,10 +554,7 @@ h2 {
   .feature-beside .feature-head {
     margin-bottom: 28px;
   }
-  .install ol {
-    margin-top: 32px;
-  }
-  .steps ol {
+  .steps ul {
     grid-template-columns: 1fr;
   }
   .foot-grid {
@@ -583,30 +580,5 @@ h2 {
   .film,
   .scene {
     border-radius: 14px;
-  }
-  /* Taller, so the windows stay large enough to be told apart. */
-  .scene-session {
-    aspect-ratio: 4 / 5.2;
-  }
-  .win-mac {
-    left: 5%;
-    top: 2%;
-    width: 72%;
-  }
-  .win-terminal {
-    left: 5%;
-    bottom: 1%;
-    width: 60%;
-  }
-  .win-phone {
-    right: 5%;
-    top: auto;
-    bottom: 1%;
-    display: flex;
-    flex-direction: column-reverse;
-    width: 34%;
-  }
-  .win-phone figcaption {
-    white-space: nowrap;
   }
 }

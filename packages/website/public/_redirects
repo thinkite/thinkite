@@ -4,9 +4,13 @@
 # /ios is a static redirect to TestFlight, handled here at the assets layer
 # (no Worker invocation).
 #
+# /install.sh is what thinkite.dev shows for Linux: the script of the latest
+# release, which GitHub finds by itself.
+#
 # /mac is dynamic — it resolves the latest macOS .dmg via the GitHub Releases
 # API and is handled by the Worker (src/worker.ts). It is deliberately NOT
 # listed here, so the request falls through to the Worker instead of being
 # caught at the assets layer.
 
 /ios   https://testflight.apple.com/join/tFU8m3wU   302
+/install.sh   https://github.com/thinkite/thinkite/releases/latest/download/install.sh   302

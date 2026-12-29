@@ -1,73 +1,107 @@
 ---
-// The film's three parts, each on its own painted ground with the real windows.
+// The film's parts, one below the other, in the same words.
 import { links } from "../config";
+
+// Memory of the server with ten chats, in MB. Measure it again for each release.
+const memory = [
+  { name: "Thinkite", mb: 56 },
+  { name: "OpenCode", mb: 382 },
+  { name: "pi", mb: 536 },
+];
+const most = Math.max(...memory.map(({ mb }) => mb));
 ---
 
-<section class="wrap feature" id="session">
+<section class="wrap feature feature-beside" id="account">
   <div class="feature-head">
-    <h2>One session, on every screen.</h2>
-    <p>
-      Thinkite opens the same sessions as the OpenCode terminal and desktop app. Start in one, carry on in another, and answer the agent from whichever is closer. Every model you use in OpenCode works here too.
-    </p>
+    <h2>One account.<br />All your computers.</h2>
+    <p>Sign in with your email on each one. They find each other.</p>
   </div>
-  <div class="scene scene-session paint-ridge">
-    <figure class="win win-terminal">
-      <img src="/media/window-terminal.webp" width="1000" height="848" loading="lazy" alt="The session in the OpenCode terminal" />
-      <figcaption>OpenCode</figcaption>
-    </figure>
-    <figure class="win win-mac">
-      <figcaption>Thinkite for Mac</figcaption>
-      <img src="/media/window-mac.webp" width="1120" height="875" loading="lazy" alt="The same session in Thinkite on the Mac" />
-    </figure>
-    <figure class="win win-phone">
-      <figcaption>Thinkite for iPhone</figcaption>
-      <img src="/media/phone-session.webp" width="560" height="1178" loading="lazy" alt="The same session in Thinkite on an iPhone" />
-    </figure>
-  </div>
+  <img
+    class="scene"
+    src="/media/account.jpg"
+    width="1280"
+    height="1024"
+    loading="lazy"
+    alt="Thinkite on an iPhone, with a MacBook Pro and a Linux PC to choose from"
+  />
 </section>
 
-<section class="wrap feature feature-beside" id="localhost">
+<section class="wrap feature feature-beside feature-turned" id="anywhere">
   <div class="feature-head">
-    <h2>Your Mac’s localhost, on your iPhone.</h2>
-    <p>
-      When the agent starts a dev server, tap the <code>localhost</code> link in its reply. The page opens on your phone at the same address, over the encrypted link to your Mac.
-    </p>
-  </div>
-  <div class="scene scene-localhost paint-field">
-    <img src="/media/phone-localhost.webp" width="800" height="941" loading="lazy" alt="A localhost page open on an iPhone" />
-  </div>
-</section>
-
-<section class="wrap feature" id="browser">
-  <div class="feature-head">
-    <h2>Your own browser, shared with the agent.</h2>
-    <p>
-      Thinkite shows tabs of the Chrome or Edge you already use, signed in as you are there. Only the tabs in its own tab group reach the app: open a page from the panel, or drag one of yours in.
-    </p>
+    <h2>Work from anywhere.</h2>
+    <p>Start a chat on your phone, and your computer does the work. Its localhost opens on your phone too.</p>
   </div>
   <video
-    class="scene scene-browser"
+    class="scene"
+    width="1280"
+    height="1024"
     data-plays
     muted
     loop
     playsinline
     preload="none"
-    poster="/media/thinkite-extension-poster.jpg"
-    aria-label="How it works: one extension joins your Chrome, its tab is streamed into Thinkite, and you and the agent act on the same page"
+    poster="/media/localhost-poster.jpg"
+    aria-label="A localhost link in a chat on an iPhone is tapped, and the page that runs on the computer opens and changes"
   >
-    <source src="/media/thinkite-extension.mp4" type="video/mp4" />
+    <source src="/media/localhost.mp4" type="video/mp4" />
   </video>
-  <div class="install" id="extension">
-    <div>
-      <h3>Add the extension.</h3>
-      <p>For Chrome or Edge, 125 or later. It is not in the Chrome Web Store yet, so for now you load it by hand, and again with the new copy after you update Thinkite.</p>
-      <a class="btn btn-primary" href={links.extension}>Download the extension</a>
-    </div>
-    <ol>
-      <li>Download the extension and unzip it.</li>
-      <li>Open <code>chrome://extensions</code> (<code>edge://extensions</code> in Edge) and turn on <b>Developer mode</b>.</li>
-      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
-      <li>Open the browser panel in Thinkite and enter an address. The extension connects by itself.</li>
+</section>
+
+<section class="wrap feature" id="browser">
+  <div class="feature-head">
+    <h2>In your own browser.</h2>
+    <p>Hand the agent a tab with one click. It works on the page you see, and asks when it needs you.</p>
+  </div>
+  <video
+    class="scene"
+    width="1920"
+    height="1080"
+    data-plays
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster="/media/browser-poster.jpg"
+    aria-label="A form in Chrome is handed to Thinkite with one click; the agent fills in the rest, asks one question, and leaves Submit to you"
+  >
+    <source src="/media/browser.mp4" type="video/mp4" />
+  </video>
+  <details class="more">
+    <summary>Add the extension</summary>
+    <ol id="extension">
+      <li><a href={links.extension}>Download the extension</a> and unzip it.</li>
+      <li>Open <code>chrome://extensions</code>, or <code>edge://extensions</code> in Edge, and turn on Developer mode.</li>
+      <li>Click Load unpacked and choose the folder. Do this again after you update Thinkite.</li>
     </ol>
+  </details>
+</section>
+
+<section class="wrap feature feature-beside" id="memory">
+  <div class="feature-head">
+    <h2>10 chats. {memory[0]?.mb} MB.</h2>
+    <p>The server stays small, however many chats are open.</p>
+  </div>
+  <figure class="memory">
+    <dl>
+      {
+        memory.map(({ name, mb }, i) => (
+          <div class:list={{ ours: i === 0 }}>
+            <dt>{name}</dt>
+            <dd>
+              <i style={`width: ${(mb / most) * 100}%`} />
+              <span>{mb} MB</span>
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <figcaption>Memory with ten chats. OpenCode 2.6.7, pi 1.12.0, Linux.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap feature" id="keys">
+  <div class="feature-head">
+    <h2>Your API keys stay on your computer.</h2>
+    <p>Use Anthropic, OpenAI, Google, DeepSeek, or any compatible endpoint. We never see your keys.</p>
   </div>
 </section>
