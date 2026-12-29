@@ -311,6 +311,7 @@ function announceState() {
 
 // ---- Per-tab viewport & streaming ---------------------------------------------------------------------------
 
+// Only the tab on screen in the panel has the panel's size: any other is as wide as the browser shows it.
 function applyViewport(tabId) {
   tell(tabId, "Emulation.setDeviceMetricsOverride", {
     width: Math.max(320, Math.round(config.maxWidth)),
@@ -375,6 +376,7 @@ function startStreaming(tabId) {
 // Stops frames but keeps the debugger attached, so switching back is cheap.
 function stopStreaming(tabId) {
   tell(tabId, "Page.stopScreencast");
+  tell(tabId, "Emulation.clearDeviceMetricsOverride");
   if (!sessions.get(tabId)?.agentFocus) setFocusEmulation(tabId, false);
   interceptFileChooser(tabId, false);
 }
@@ -524,7 +526,6 @@ async function attachTab(tab, { quiet = false } = {}) {
   // A discarded tab loses its debugger session.
   await chrome.tabs.update(tab.id, { autoDiscardable: false }).catch(() => {});
   tell(tab.id, "Page.enable");
-  applyViewport(tab.id);
   return true;
 }
 
@@ -590,9 +591,10 @@ async function releaseTab(tabId, { close = false, detach = false } = {}) {
 //
 // The app's tabs sit in one group in the browser's tab strip, and the group is what says which tabs are the app's:
 // a tab in it is held (debugger attached, shown in the panel), a tab outside it is the person's. The app puts the
-// tabs it opens there; the person can drag a tab out to take it back, or drag one of their own in to hand it over.
-// The group is known by its title, so renaming it is the same as dissolving it. Not in this rule: a tab in a popup
-// window, and any tab in a browser without tab groups (neither can be in a group, so they are held without one).
+// tabs it opens there; the person can drag a tab out to take it back, or drag one of their own in to hand it over;
+// the toolbar button does either. The group is known by its title, so renaming it is the same as dissolving it. Not in
+// this rule: a tab in a popup window, and any tab in a browser without tab groups (neither can be in a group, so they
+// are held without one).
 const GROUP_TITLE = "🪁 Thinkite";
 const GROUP_COLOR = "blue";
 // A drag passes through groups before it ends: wait for the tab to stay put.
@@ -816,8 +818,8 @@ async function handleUiMessage(msg) {
     return;
   }
 
-  // Nobody is looking at the panel: stop encoding frames. The tabs stay attached at the panel's size, for the agent
-  // and for the panel's return (`ui_ready`).
+  // Nobody is looking at the panel: stop encoding frames. The tabs stay attached, for the agent and for the
+  // panel's return (`ui_ready`).
   if (msg.type === "ui_gone") {
     uiPresent = false;
     await enqueue(() => {
@@ -1096,6 +1098,14 @@ chrome.debugger.onDetach.addListener((source, reason) => {
   });
 });
 
+// The toolbar button hands the tab in front to the app, or takes it back. The rest follows from the group.
+chrome.action.onClicked.addListener((tab) => {
+  void enqueue(async () => {
+    if (await inAppGroup(tab)) await chrome.tabs.ungroup(tab.id);
+    else await joinGroup(tab);
+  });
+});
+
 // A group was renamed, to or away from the app's title.
 chrome.tabGroups?.onUpdated?.addListener(() => reconcileAllSoon());
 
@@ -1174,7 +1184,7 @@ chrome.debugger.onEvent.addListener((source, method, params) => {
     // A page from another site is another process, which must hear of these again.
     if (streamingFocus(tabId) || session.agentFocus)
       setFocusEmulation(tabId, true);
-    if (tabId === activeTabId && socketOpen()) applyViewport(tabId);
+    if (streamingFocus(tabId)) applyViewport(tabId);
     return;
   }
 

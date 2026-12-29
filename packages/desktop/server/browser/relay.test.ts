@@ -213,6 +213,7 @@ const chrome = {
     onAttached: ev("tabs.onAttached"),
     onRemoved: ev("tabs.onRemoved"),
   },
+  action: { onClicked: ev("action.onClicked") },
   tabGroups: {
     query: async ({ title, windowId }: any) =>
       [...tabGroups.values()].filter(
@@ -520,7 +521,7 @@ describe("the browser relay, with the real extension", () => {
     check(
       "CDP order: enable, viewport, focus, stop, start",
       order ===
-        "Page.enable > Emulation.setDeviceMetricsOverride > Emulation.setDeviceMetricsOverride > Emulation.setFocusEmulationEnabled > Page.stopScreencast > Page.setInterceptFileChooserDialog > Page.startScreencast",
+        "Page.enable > Emulation.setDeviceMetricsOverride > Emulation.setFocusEmulationEnabled > Page.stopScreencast > Page.setInterceptFileChooserDialog > Page.startScreencast",
       order,
     );
     const vp = calls.find(
@@ -574,9 +575,9 @@ describe("the browser relay, with the real extension", () => {
     );
     const old = cdpCalls(100).join(" > ");
     check(
-      "previous tab: screencast stopped, focus emulation off, still attached",
+      "previous tab: screencast stopped, its own size back, focus emulation off, still attached",
       old ===
-        "Page.stopScreencast > Emulation.setFocusEmulationEnabled > Page.setInterceptFileChooserDialog" &&
+        "Page.stopScreencast > Emulation.clearDeviceMetricsOverride > Emulation.setFocusEmulationEnabled > Page.setInterceptFileChooserDialog" &&
         !calls.some((c) => c.api === "detach"),
       old,
     );
@@ -705,9 +706,9 @@ describe("the browser relay, with the real extension", () => {
     );
     await sleep(40);
     check(
-      "panel hidden: tabs stay attached at the panel's size",
+      "panel hidden: tabs stay attached, at their own size",
       !calls.some((c) => c.api === "detach") &&
-        !methods().includes("Emulation.clearDeviceMetricsOverride"),
+        cdpCalls(100).includes("Emulation.clearDeviceMetricsOverride"),
       methods().join(),
     );
     const before = ui.frames.length;
@@ -843,6 +844,22 @@ describe("the browser relay, with the real extension", () => {
         cdpCalls(60).at(-1) === "Emulation.clearDeviceMetricsOverride" &&
         !calls.some((c) => c.api === "tabs.remove"),
       cdpCalls(60).join(),
+    );
+  });
+
+  it("hands over the tab in front with the toolbar button, and takes it back", async () => {
+    calls.length = 0;
+    emit("action.onClicked", { ...browserTabs.get(60) });
+    await waitFor(() => browserTabs.get(60).groupId === appGroup());
+    emit("tabs.onUpdated", 60, { groupId: appGroup() }, browserTabs.get(60));
+    check("the tab is taken", await waitFor(() => listed(60)));
+    emit("action.onClicked", { ...browserTabs.get(60) });
+    await waitFor(() => browserTabs.get(60).groupId === -1);
+    emit("tabs.onUpdated", 60, { groupId: -1 }, browserTabs.get(60));
+    check(
+      "the tab is the person's again, and open",
+      (await waitFor(() => !listed(60))) &&
+        !calls.some((c) => c.api === "tabs.remove"),
     );
   });
 

@@ -115,6 +115,8 @@ The browser panel needs the Thinkite extension in Chrome or Edge (125 or later).
 3. Click **Load unpacked** and choose the unzipped folder.
 4. Open the browser panel in Thinkite and enter an address. The extension connects by itself.
 
+To hand over a page you already have open, a half-filled form for example, click the Thinkite button in the browser's toolbar (pin it there first). Click again to take it back.
+
 While a tab is in the panel, the browser shows a bar saying that "Thinkite Browser" started debugging it. That is how the extension reads the page; cancelling the bar takes the tab out of the panel.
 
 An extension loaded this way does not update itself. After updating Thinkite, download the zip again, replace the folder's contents, and press the reload arrow on the extension's card.
