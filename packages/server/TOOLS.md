@@ -1,0 +1,68 @@
+# Where the tools come from
+
+What the agent can use, and how each tool relates to [opencode](https://github.com/anomalyco/opencode) 2.6.7. Look here first when a
+new version of opencode is out: a change to a tool of the first two tables may be worth taking over, one to the others is not.
+
+"Ported" means that the tool does the same and says the same to the model, and that its code was written anew in Rust. In opencode the
+tools are in `packages/core/src/tool/plugin/`. The texts here are in `src/tool/definitions.json`, unless the table says otherwise.
+
+## Ported from opencode
+
+| Tool | Here | In opencode | Different here |
+|---|---|---|---|
+| `read` | `read.rs` | `read.ts` | |
+| `write`, `edit` | `write.rs` | `write.ts`, `edit.ts` | |
+| `patch` | `write.rs`, `patch/` | `patch.ts` | |
+| `glob`, `grep` | `search.rs` | `glob.ts`, `grep.ts` | |
+| `shell` | `shell.rs` | `shell.ts` | `THINKITE_SESSION_ID` instead of `OPENCODE_SESSION_ID` |
+| `subagent` | `subagent.rs` | `subagent.ts` | its text names the tool `models`, which is missing here |
+| `question` | `question.rs` | `question.ts` | |
+| `skill` | `skill.rs` | `skill.ts` | |
+| `webfetch` | `web.rs` | `webfetch.ts` | |
+| `websearch` | `web.rs`, `../websearch.rs` | `websearch.ts` | |
+
+## Ported, with changes
+
+A script reaches those with a dot in their name as `tools.<name>`. The permission rules call them `harness_…`.
+
+| Tool | Here | In opencode | Different here |
+|---|---|---|---|
+| `execute` | `execute.rs`, `../script/` | `codemode/` | more advice on returning little; a picture is only shown when the script asks for it with `image()`; nothing of what is behind experimental switches |
+| `harness.list_mcp_resources`, `harness.read_mcp_resource` | `mcp.rs` | `mcp-resource.ts`: `opencode.…` | the name |
+| `harness.create_session` | `sessions.rs` | `cross-session.ts`: `opencode.session.create` | the name |
+| `harness.prompt_session` | `sessions.rs` | `cross-session.ts`: `opencode.session.prompt` | the name |
+
+## Our own
+
+| Tool | Where | What for | The nearest in opencode |
+|---|---|---|---|
+| `server` | `server.rs` | runs a web page or API server that the user can open on their phone too | none |
+| `harness.list_sessions` | `sessions.rs` | finds another session by its title, to write to it | `opencode.session.search`, which also searches what was said, needs an index, and is behind the switch `sqlite_fts` |
+| `thinkite.browser_navigate`, `_snapshot`, `_click`, `_fill`, `_type`, `_press`, `_select`, `_wait_for`, `_evaluate`, `_tabs` | `packages/desktop/server/browser/tools/plain.ts` | the tabs in the user's own browser that they let the agent use; only there with the desktop app | `browser.…` of `packages/plugin-browser`, for the browser inside of its desktop app |
+
+## In opencode, but not here
+
+"Switch" means that released versions of opencode do not have it either, unless it is switched on under `experimental`.
+
+| Tool | What it does | Switch |
+|---|---|---|
+| `opencode.models` | looks up models and prices | |
+| `opencode.session.rename` | gives a session another title | |
+| `opencode.session.move` | takes a session to another folder | |
+| `opencode.session.interrupt` | stops a session | |
+| `opencode.worktree_create`, `_list`, `_remove` | git worktrees | |
+| `opencode.list_mcp_events` | events of tool servers | |
+| `automation.…` | prompts that run by the clock or on an event | |
+| `classify` | labels and rates with a small model | |
+| `generate_image`, `generate_video` | pictures and videos | |
+| `opencode.session.search`, `opencode.session.read` | searches and reads other sessions | `sqlite_fts` |
+| `todowrite` | a list of what is to do | `todo` |
+| `cancel` | cancels work in the background | `full_codemode` |
+| `agent()`, `llm()` in scripts | many subagents or model calls from one script | `codemode_agents` |
+| `opencode.artifact_…` | pages to publish | `artifacts` |
+| `machine.…`, `cd` | work on other computers | `machines` |
+
+## When a tool changes
+
+A new tool, or a change to what is different, belongs into these tables. How the tools behave is compared with opencode by the
+scenarios in [`conformance/`](conformance).

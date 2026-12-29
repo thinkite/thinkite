@@ -694,7 +694,79 @@
         {
          "role": "tool",
          "tool_call_id": "call_t8n0",
-         "content": "Model \"fake/none\" is not available. Use the models tool to see what is available."
+         "content": "Model \"fake/none\" is not available."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "which there are",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \\\"HELP\\\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \\\"nothing like it\\\" })]\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#12",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \\\"HELP\\\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \\\"nothing like it\\\" })]\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 20,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: Model \"fake/none\" is not available."
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \\\"HELP\\\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \\\"nothing like it\\\" })]\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 22,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t10n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \\\"HELP\\\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \\\"nothing like it\\\" })]\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t10n0",
+         "content": "[[[null,\"<root>/project/sub\",false],[\"helper\",\"<root>/project\",false]],[\"ses#2\"],{\"sessions\":[]}]"
         }
        ]
       }
@@ -713,7 +785,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#12",
+       "id": "msg#13",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -792,7 +864,7 @@
         "type": "idle"
        },
        {
-        "id": "msg#13",
+        "id": "msg#14",
         "time": {
          "created": "<time>"
         },
@@ -805,7 +877,7 @@
         "type": "user"
        },
        {
-        "id": "msg#14",
+        "id": "msg#15",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -844,7 +916,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#15",
+        "id": "msg#16",
         "time": {
          "created": "<time>"
         },
@@ -864,12 +936,12 @@
      "from": "ses#1 turn",
      "requests": [
       {
-       "sameAsBefore": 20,
+       "sameAsBefore": 24,
        "droppedFromBefore": 0,
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: Model \"fake/none\" is not available. Use the models tool"
+         "content": "Tool said: [[[null,\"<root>/project/sub\",false],[\"helper\",\"<root>/project\",false]],[\"ses#2\"],{\"sessions\":[]}]"
         },
         {
          "role": "user",
@@ -878,7 +950,7 @@
        ]
       },
       {
-       "sameAsBefore": 22,
+       "sameAsBefore": 26,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -886,7 +958,7 @@
          "content": null,
          "tool_calls": [
           {
-           "id": "call_t10n0",
+           "id": "call_t12n0",
            "type": "function",
            "function": {
             "name": "execute",
@@ -897,7 +969,7 @@
         },
         {
          "role": "tool",
-         "tool_call_id": "call_t10n0",
+         "tool_call_id": "call_t12n0",
          "content": "{\"delivered\":true}"
         }
        ]
@@ -936,7 +1008,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#16",
+       "id": "msg#17",
        "sessionID": "ses#2",
        "time": {
         "created": "<time>"
@@ -957,7 +1029,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#17",
+       "id": "msg#18",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -976,7 +1048,7 @@
      "got": {
       "data": [
        {
-        "id": "msg#18",
+        "id": "msg#19",
         "sessionID": "ses#2",
         "time": {
          "created": "<time>"
@@ -993,7 +1065,7 @@
         "delivery": "queue"
        },
        {
-        "id": "msg#19",
+        "id": "msg#20",
         "sessionID": "ses#2",
         "time": {
          "created": "<time>"
@@ -1086,7 +1158,7 @@
         "type": "idle"
        },
        {
-        "id": "msg#13",
+        "id": "msg#14",
         "time": {
          "created": "<time>"
         },
@@ -1099,7 +1171,7 @@
         "type": "user"
        },
        {
-        "id": "msg#14",
+        "id": "msg#15",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -1138,7 +1210,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#15",
+        "id": "msg#16",
         "time": {
          "created": "<time>"
         },
@@ -1146,7 +1218,7 @@
         "type": "idle"
        },
        {
-        "id": "msg#16",
+        "id": "msg#17",
         "time": {
          "created": "<time>"
         },
@@ -1154,7 +1226,7 @@
         "type": "user"
        },
        {
-        "id": "msg#20",
+        "id": "msg#21",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -1217,7 +1289,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#19",
+        "id": "msg#20",
         "time": {
          "created": "<time>"
         },
@@ -1230,7 +1302,7 @@
         "type": "user"
        },
        {
-        "id": "msg#21",
+        "id": "msg#22",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -1269,7 +1341,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#18",
+        "id": "msg#19",
         "time": {
          "created": "<time>"
         },
@@ -1282,7 +1354,7 @@
         "type": "user"
        },
        {
-        "id": "msg#22",
+        "id": "msg#23",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -1321,7 +1393,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#23",
+        "id": "msg#24",
         "time": {
          "created": "<time>"
         },
@@ -1341,7 +1413,7 @@
      "from": "ses#1 turn",
      "requests": [
       {
-       "sameAsBefore": 24,
+       "sameAsBefore": 28,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -1355,7 +1427,7 @@
        ]
       },
       {
-       "sameAsBefore": 26,
+       "sameAsBefore": 30,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -1363,7 +1435,7 @@
          "content": null,
          "tool_calls": [
           {
-           "id": "call_t12n0",
+           "id": "call_t14n0",
            "type": "function",
            "function": {
             "name": "execute",
@@ -1374,7 +1446,7 @@
         },
         {
          "role": "tool",
-         "tool_call_id": "call_t12n0",
+         "tool_call_id": "call_t14n0",
          "content": "[{\"delivered\":true},{\"delivered\":true}]"
         }
        ]
@@ -1456,7 +1528,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#24",
+       "id": "msg#25",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1475,7 +1547,7 @@
      "from": "ses#1 turn",
      "requests": [
       {
-       "sameAsBefore": 28,
+       "sameAsBefore": 32,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -1489,7 +1561,7 @@
        ]
       },
       {
-       "sameAsBefore": 30,
+       "sameAsBefore": 34,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -1497,7 +1569,7 @@
          "content": null,
          "tool_calls": [
           {
-           "id": "call_t14n0",
+           "id": "call_t16n0",
            "type": "function",
            "function": {
             "name": "execute",
@@ -1508,7 +1580,7 @@
         },
         {
          "role": "tool",
-         "tool_call_id": "call_t14n0",
+         "tool_call_id": "call_t16n0",
          "content": "Session not found: ses_nobody"
         }
        ]
@@ -1526,7 +1598,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#25",
+       "id": "msg#26",
        "sessionID": "ses#2",
        "time": {
         "created": "<time>"
@@ -1545,7 +1617,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#26",
+       "id": "msg#27",
        "sessionID": "ses#2",
        "time": {
         "created": "<time>"
@@ -1654,7 +1726,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#27",
+       "id": "msg#28",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
@@ -1673,7 +1745,7 @@
      "got": {
       "data": [
        {
-        "id": "msg#28",
+        "id": "msg#29",
         "time": {
          "created": "<time>"
         },
@@ -1681,7 +1753,7 @@
         "type": "user"
        },
        {
-        "id": "msg#29",
+        "id": "msg#30",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -1752,7 +1824,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#30",
+        "id": "msg#31",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -1791,7 +1863,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#31",
+        "id": "msg#32",
         "time": {
          "created": "<time>"
         },
@@ -1811,7 +1883,7 @@
      "from": "ses#1 turn",
      "requests": [
       {
-       "sameAsBefore": 32,
+       "sameAsBefore": 36,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -1825,7 +1897,7 @@
        ]
       },
       {
-       "sameAsBefore": 34,
+       "sameAsBefore": 38,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -1833,7 +1905,7 @@
          "content": null,
          "tool_calls": [
           {
-           "id": "call_t16n0",
+           "id": "call_t18n0",
            "type": "function",
            "function": {
             "name": "subagent",
@@ -1844,13 +1916,13 @@
         },
         {
          "role": "tool",
-         "tool_call_id": "call_t16n0",
+         "tool_call_id": "call_t18n0",
          "content": "The subagent is working in the background (sessionID: ses#4). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
         }
        ]
       },
       {
-       "sameAsBefore": 36,
+       "sameAsBefore": 40,
        "droppedFromBefore": 0,
        "messages": [
         {
@@ -2001,7 +2073,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#32",
+       "id": "msg#33",
        "sessionID": "ses#5",
        "time": {
         "created": "<time>"
@@ -2189,7 +2261,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#33",
+       "id": "msg#34",
        "sessionID": "ses#7",
        "time": {
         "created": "<time>"

@@ -36,7 +36,8 @@ pub enum Scripted {
 
 impl Scripted {
     /// Those that do not come from a server.
-    pub const HARNESS: [Self; 4] = [Self::List, Self::Read, Self::Session(Act::Create), Self::Session(Act::Prompt)];
+    pub const HARNESS: [Self; 5] =
+        [Self::List, Self::Read, Self::Session(Act::List), Self::Session(Act::Create), Self::Session(Act::Prompt)];
 
     pub fn find(turn: &Turn, name: &str) -> Option<Self> {
         let own = Self::HARNESS.into_iter().find(|tool| tool.name() == name);

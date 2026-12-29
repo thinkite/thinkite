@@ -177,7 +177,7 @@ pub struct Cache {
 #[derive(Debug, Clone, Serialize)]
 pub struct Times {
     pub created: i64,
-    updated: i64,
+    pub updated: i64,
     busy: Option<i64>,
     idle: Option<i64>,
     viewed: Option<i64>,

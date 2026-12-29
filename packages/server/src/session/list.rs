@@ -20,6 +20,12 @@ pub struct Paging {
     cursor: Option<String>,
 }
 
+impl Paging {
+    pub fn first(limit: i64) -> Self {
+        Self { limit: Some(limit), cursor: None }
+    }
+}
+
 #[skip_serializing_none]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Filter {
@@ -32,6 +38,14 @@ pub struct Filter {
     directory: Option<String>,
     project: Option<String>,
     subpath: Option<String>,
+}
+
+impl Filter {
+    /// The sessions the user has in view, of one project or of all.
+    pub fn in_view(project: Option<String>, search: Option<String>) -> Self {
+        let (parent, archived) = (Some("null".to_owned()), Some(Archived::False));
+        Self { order: None, search, parent, archived, directory: None, project, subpath: None }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

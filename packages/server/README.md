@@ -71,8 +71,8 @@ Settings are in `~/.config/thinkite/thinkite.json`, in the format of opencode 2,
   has used it there day by day. Builds for other computers have not been tried.
 - It does not touch the database of opencode, and refuses to work with it. A session can be brought over with
   `/api/experimental/session/import`.
-- Tools that are missing: making pictures and videos, `classify`, automations, moving a session from within a session, finding other
-  sessions, and worktrees. The skill for the browser is missing too.
+- Some tools of opencode are missing, among them making pictures and videos, `classify`, automations and worktrees.
+  [`TOOLS.md`](TOOLS.md) lists them all, and says where those that are there come from. The skill for the browser is missing too.
 
 These variables work like those of opencode that begin with `OPENCODE_`: `THINKITE_CONFIG`,
 `_CONFIG_CONTENT`, `_DISABLE_PROJECT_CONFIG`, `_DISABLE_CLAUDE_CODE`, `_DISABLE_CLAUDE_CODE_PROMPT`, `_DISABLE_CLAUDE_CODE_SKILLS`,

@@ -1,4 +1,4 @@
-//! Lets the agent start sessions of their own and write to others, from a script.
+//! Lets the agent find other sessions, write to them and start new ones, from a script.
 
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -11,16 +11,30 @@ use crate::permission::Wish;
 use crate::project::Location;
 use crate::run::Send;
 use crate::session::inbox::Delivery;
-use crate::session::{New, SessionId};
 
-pub const CREATE: &str = "harness_create_session";
-pub const PROMPT: &str = "harness_prompt_session";
+use crate::session::{Filter, New, Paging, SessionId};
+
+const CREATE: &str = "harness_create_session";
+const PROMPT: &str = "harness_prompt_session";
+const LIST: &str = "harness_list_sessions";
+
+/// How many sessions are listed.
+const LISTED: i64 = 50;
 
 /// What an agent can do with other sessions.
 #[derive(Debug, Clone, Copy)]
 pub enum Act {
+    List,
     Create,
     Prompt,
+}
+
+#[derive(Deserialize)]
+#[serde(rename = "object")]
+struct List {
+    title: Option<String>,
+    #[serde(default, rename = "allProjects")]
+    all_projects: bool,
 }
 
 #[derive(Deserialize)]
@@ -46,6 +60,7 @@ struct Prompt {
 impl Act {
     pub fn name(self) -> &'static str {
         match self {
+            Self::List => LIST,
             Self::Create => CREATE,
             Self::Prompt => PROMPT,
         }
@@ -53,6 +68,10 @@ impl Act {
 
     pub fn description(self) -> &'static str {
         match self {
+            Self::List => {
+                "List the user's other sessions with their IDs, the last used first and at most 50. Subagents and \
+                 archived sessions are left out."
+            }
             Self::Create => {
                 "Create an independent session in an existing directory, only when the user explicitly asks for one. Use \
                  the subagent tool for ordinary delegation: subagents return their results to you, independent sessions \
@@ -68,6 +87,14 @@ impl Act {
     pub fn schema(self) -> Value {
         let text = |description: &str| json!({"type": "string", "description": description});
         match self {
+            Self::List => json!({
+                "type": "object",
+                "properties": {
+                    "title": text("Only sessions with this in their title, in upper or lower case."),
+                    "allProjects": {"type": "boolean", "description": "Not only those of this project."},
+                },
+                "additionalProperties": false,
+            }),
             Self::Create => json!({
                 "type": "object",
                 "properties": {
@@ -98,11 +125,22 @@ impl Act {
     }
 
     pub fn output_schema(self) -> Value {
+        let text = json!({"type": "string"});
         let (fields, required) = match self {
-            Self::Create => {
-                let text = json!({"type": "string"});
-                (json!({"sessionID": text, "directory": text}), json!(["sessionID", "directory"]))
+            Self::List => {
+                let session = json!({
+                    "type": "object",
+                    "properties": {
+                        "sessionID": text,
+                        "title": text,
+                        "directory": text,
+                        "updated": {"type": "string", "description": "When it was last used."},
+                    },
+                    "required": ["sessionID", "directory", "updated"],
+                });
+                (json!({"sessions": {"type": "array", "items": session}}), json!(["sessions"]))
             }
+            Self::Create => (json!({"sessionID": text, "directory": text}), json!(["sessionID", "directory"])),
             Self::Prompt => (json!({"delivered": {"type": "boolean"}}), json!(["delivered"])),
         };
         json!({"type": "object", "properties": fields, "required": required})
@@ -116,6 +154,7 @@ impl Act {
             )));
         }
         match self {
+            Self::List => list(call, call.arguments(LIST, input)?).await,
             Self::Create => create(call, call.arguments(CREATE, input)?).await,
             Self::Prompt => prompt(call, call.arguments(PROMPT, input)?).await,
         }
@@ -125,6 +164,28 @@ impl Act {
 async fn allowed(call: &Call<'_>, action: &'static str, resource: &str) -> Result<(), Failure> {
     let resources = vec![resource.to_owned()];
     call.ask(Wish { action, save: resources.clone(), resources, metadata: None }).await
+}
+
+async fn list(call: &Call<'_>, input: List) -> Result<Output, Failure> {
+    let session = &call.turn.session;
+    allowed(call, LIST, "*").await?;
+    let project = (!input.all_projects).then(|| session.project.clone());
+    // One more, because this session is among them.
+    let found =
+        call.turn.engine.sessions.list(Filter::in_view(project, input.title), Paging::first(LISTED + 1)).await?;
+    let others = found.data.into_iter().filter(|other| other.id != session.id).take(LISTED as usize);
+    let sessions: Vec<_> = others
+        .map(|other| {
+            let updated = jiff::Timestamp::from_millisecond(other.time.updated).unwrap_or_default().to_string();
+            let mut entry = json!({"sessionID": other.id, "directory": other.location.directory, "updated": updated});
+            if let Some(title) = other.title {
+                entry["title"] = title.into();
+            }
+            entry
+        })
+        .collect();
+    let output = json!({"sessions": sessions});
+    Ok(Output::text(output.to_string()).giving(call, || output.clone()))
 }
 
 async fn create(call: &Call<'_>, input: Create) -> Result<Output, Failure> {

@@ -168,6 +168,7 @@ export default [
     await run("no such folder", harness('create_session({ directory: "nowhere" })'))
     await run("agents that cannot", `const out = []; for (const agent of ["explore", "title", "nobody"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out`)
     await run("no such model", harness('create_session({ model: "fake/none" })'))
+    await run("which there are", `const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: "HELP", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: "nothing like it" })]`)
     await t.step("to one that rests", async () => {
       await t.say(id, code(harness(`prompt_session({ sessionID: "${other}", text: "how is it going" })`))); await t.idle(id); await t.idle(other)
       await t.history(other)
