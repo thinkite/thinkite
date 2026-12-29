@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AppState } from "react-native";
 import { account, useAccount } from "./account-instance";
 import {
   type ComputerClient,
@@ -55,6 +56,9 @@ type ComputerState =
   | { status: "ready" }
   | { status: "offline"; reason?: string; attempt: number }
   | { status: "error"; error: Error };
+
+/** A computer drops a device it has not heard from for this long. */
+const DROPPED_AFTER_MS = 30_000;
 
 const FIRST_TRY: ComputerState = { status: "connecting", attempt: 0 };
 const NOT_CONNECTED = { publicKey: null, state: FIRST_TRY };
@@ -319,6 +323,20 @@ export function ComputerClientProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(() => {
     if (publicKey !== null) reconnect(publicKey, 0);
   }, [publicKey, reconnect]);
+
+  // Back after so long that the computer has dropped this device: connect
+  // again now, rather than when the heartbeat finds out.
+  useEffect(() => {
+    let leftAt: number | null = null;
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next === "background") leftAt = Date.now();
+      if (next !== "active" || leftAt === null) return;
+      const away = Date.now() - leftAt;
+      leftAt = null;
+      if (away >= DROPPED_AFTER_MS) reset();
+    });
+    return () => sub.remove();
+  }, [reset]);
 
   const state =
     connection.publicKey === publicKey ? connection.state : FIRST_TRY;

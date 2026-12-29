@@ -25,11 +25,11 @@ export interface SessionListRow {
  *
  * Backed by the client store (the `/api/session` list plus the shared
  * `/api/event` bus, both through the iroh HTTP tunnel), which only runs
- * while the computer connection is online (`RuntimeGate`). `data` is
- * undefined while offline.
+ * while the computer connection is online (`RuntimeGate`). What was read stays
+ * in `data` while the connection is away.
  */
 export function useSessions(): {
-  data: SessionListRow[] | undefined;
+  data: SessionListRow[];
   isLoading: boolean;
   isError: boolean;
 } {
@@ -52,8 +52,11 @@ export function useSessions(): {
     [sessions, running, waiting],
   );
   return {
-    data: online ? data : undefined,
-    isLoading: online && (status === "idle" || status === "connecting"),
+    data,
+    isLoading:
+      online &&
+      data.length === 0 &&
+      (status === "idle" || status === "connecting"),
     isError: online && status === "error",
   };
 }

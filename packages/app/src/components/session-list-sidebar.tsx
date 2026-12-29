@@ -235,8 +235,7 @@ function Body({
   // the commit the drawer starts to move from. The rows read it themselves.
   const query = useSessions();
   const { computer, connectionStatus } = useComputerClient();
-  // Memoized so the `[]` fallback keeps its identity between renders.
-  const sessions = useMemo(() => query.data ?? [], [query.data]);
+  const sessions = query.data;
 
   // Day-grouped sections. Memoized so the linear bucketing only re-runs when
   // the session set changes. All hooks stay above the early returns to satisfy
