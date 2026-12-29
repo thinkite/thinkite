@@ -104,7 +104,11 @@ jobs:
           base64 --decode <<<"$CSC_LINK" > "$keys/certificate.p12"
           printf %s "$CSC_KEY_PASSWORD" > "$keys/password"
           unset CSC_LINK CSC_KEY_PASSWORD
+          # The .p12 holds Apple's certificate too, which rcodesign would take for
+          # ours: the first it is given is the one it signs with. It is public,
+          # and changes along with CSC_LINK.
           python3 packages/desktop/scripts/sign-on-linux.py "$RUNNER_TEMP/app/Thinkite.app" \
+            --pem-file packages/desktop/build/developer-id.pem \
             --p12-file "$keys/certificate.p12" --p12-password-file "$keys/password"
 
       - name: Notarize

@@ -40,11 +40,14 @@ def scope(path: str) -> str:
 def main(app: str, certificate: list[str]) -> None:
     options = ["--code-signature-flags", "runtime"]
     options += ["--entitlements-xml-file", ENTITLEMENTS]
+    programs = []
     for folder, _, names in os.walk(app):
         for name in sorted(names):
             path = os.path.join(folder, name)
             kind = None if os.path.islink(path) else file_type(path)
             relative = os.path.relpath(path, app)
+            if kind is not None:
+                programs.append(path)
             # The app itself is what the options without a scope are for.
             if kind is None or relative.startswith("Contents/MacOS/"):
                 continue
@@ -56,6 +59,10 @@ def main(app: str, certificate: list[str]) -> None:
                 ]
     rcodesign = os.environ.get("RCODESIGN", "rcodesign")
     subprocess.run([rcodesign, "sign", *certificate, *options, app], check=True)
+    # A certificate that isn't the key's own is signed with all the same, and
+    # only Apple would say so.
+    for program in programs:
+        subprocess.run([rcodesign, "verify", program], check=True)
 
 
 if __name__ == "__main__":
