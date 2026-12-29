@@ -41,7 +41,11 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15 # Apple Silicon — we ship arm64-only (V0)
+    # Intel, although we ship arm64-only (V0): GitHub runs out of Apple Silicon
+    # Macs, and a job that gets none within 15 minutes is cancelled. The server
+    # is cross-compiled; the rest of the app is prebuilt for arm64. Nothing here
+    # can run the result: smoke-test it on a Mac with Apple Silicon.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
@@ -134,7 +138,9 @@ jobs:
       # rustup takes the version from packages/server/rust-toolchain.toml.
       - name: Build the server
         working-directory: packages/server
-        run: cargo build --release --locked
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin
 
       - name: Build, sign, notarize
         env:
@@ -145,6 +151,9 @@ jobs:
           # electron-builder.cjs's `notarize` gate on.
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # Not where electron-builder.cjs looks by itself: --target has its own
+          # folder.
+          THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/aarch64-apple-darwin/release/thinkite
           # Tag run → upload to the pre-created draft; dispatch run → build
           # only, artifacts collected by the upload step below.
           PUBLISH_FLAG: ${{ github.ref_type == 'tag' && 'always' || 'never' }}
