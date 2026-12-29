@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Memory and start of thinkite and other agents while they do the same work. Linux only, nothing but Python needed.
+"""Memory, processor time and start of thinkite and other agents while they do the same work. Linux only, nothing but Python needed.
 
-    python3 conformance/memory.py [--repeats 5] [--sessions 1,5,10] [--long] thinkite=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
+    python3 conformance/memory.py [--repeats 5] [--sessions 1,5,10] [--long] [--cores 0,2] thinkite=PATH opencode=PATH jcode=PATH crush=PATH pi=PATH
 
 One server of each kind works on several sessions at the same time, without an interface. pi has no server and gets a process
 for each session. Every session has the five turns that jcode measures itself with (scripts/bench_workload_pss.py there):
@@ -11,6 +11,9 @@ commands and search, and the answers come in slowly, a few words at a time.
 The model is a script in this file, so nothing leaves the computer. Tools, history and database are the real ones.
 Memory is PSS, summed over the server and everything it has started: `worked` one second after the last answer, `rested`
 half a minute after it. `anon` is the part of `rested` that is not a file such as the program itself.
+`processor_s` is the processor time of the work, without the commands that a tool ran, and `idle_ms` what is used for doing
+nothing, in milliseconds for each second. `step_ms` is the time from a tool call of the model to the next request, so it is the
+tool and the agent around it.
 Every number comes from a fresh server in fresh folders.
 """
 
@@ -19,6 +22,7 @@ import base64
 import http.client
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -64,6 +68,9 @@ def long_turns():
 TURNS = SHORT
 # How long the model thinks before each piece of an answer, and how many letters a piece has.
 PACE, PIECE = 0, 10**6
+# What every server is started with, to keep it on some of the cores.
+BEFORE = []
+CALL = re.compile(rb"(?:call|toolu)_[0-9a-f]{32}")
 
 
 def tool(offered, action):
@@ -92,6 +99,8 @@ class Model(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     wrong = []
     asked = 0
+    # When each call was sent, and the seconds until the request that brought its result.
+    sent, steps = {}, []
 
     def reply(self, messages, offered):
         def turn_of(message):
@@ -113,7 +122,12 @@ class Model(BaseHTTPRequestHandler):
         return answer, None
 
     def do_POST(self):
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        came = time.time()
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        calls = CALL.findall(raw)
+        if calls and (sent := Model.sent.pop(calls[-1], None)):
+            Model.steps.append(came - sent)
+        body = json.loads(raw)
         Model.asked += 1
         offered = {(t.get("function") or t)["name"] for t in body.get("tools") or []}
         said, call = self.reply(body["messages"], offered)
@@ -125,6 +139,8 @@ class Model(BaseHTTPRequestHandler):
         try:
             for part in (self.anthropic if self.path.endswith("/messages") else self.openai)(body, pieces, call):
                 data = part.encode()
+                if found := CALL.search(data):
+                    Model.sent[found[0]] = time.time()
                 self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
                 self.wfile.flush()
                 if PACE:
@@ -207,7 +223,7 @@ class Server:
     def start(self, argv, is_up):
         self.output = open(self.root / "log", "ab")
         begun = time.time()
-        self.child = subprocess.Popen(argv, cwd=self.work, env=self.env, stdin=subprocess.DEVNULL, stdout=self.output,
+        self.child = subprocess.Popen(BEFORE + argv, cwd=self.work, env=self.env, stdin=subprocess.DEVNULL, stdout=self.output,
                                       stderr=self.output, start_new_session=True)
         eventually(is_up, "the server", pause=0.002)
         self.took = time.time() - begun
@@ -418,7 +434,7 @@ class Pi(Server):
         argv = [self.binary, "--mode", "rpc", "--provider", "fake", "--model", "fake"]
         errors = open(self.root / "log", "ab")
         begun = time.time()
-        child = subprocess.Popen(argv, cwd=self.work, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        child = subprocess.Popen(BEFORE + argv, cwd=self.work, env=self.env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                  stderr=errors, start_new_session=True)
         name = str(child.pid)
         self.lines[name] = child
@@ -460,11 +476,13 @@ KINDS = {"thinkite": Thinkite, "opencode": Opencode, "jcode": Jcode, "crush": Cr
 
 
 def sample(kind, binary, count, model):
+    Model.steps.clear()
     server = KINDS[kind](binary, model)
     try:
         server.launch()
         time.sleep(2)
         idle, _ = server.memory()
+        launched = server.processor()
         sessions = [server.session() for _ in range(count)]
         with ThreadPoolExecutor(count) as workers:
             for prompt, *_ in TURNS:
@@ -473,8 +491,12 @@ def sample(kind, binary, count, model):
         time.sleep(1)
         worked, processes = server.memory()
         spent = server.processor()
+        steps = statistics.median(Model.steps)
         # Some give memory back only after a while (jcode after about 15 s).
-        time.sleep(29)
+        time.sleep(9)
+        before = server.processor()
+        time.sleep(20)
+        idling = (server.processor() - before) / 20
         rested, _ = server.memory()
         anon, _ = server.memory("Pss_Anon:")
         for session in sessions:
@@ -482,7 +504,7 @@ def sample(kind, binary, count, model):
             assert found == [turn[3] for turn in TURNS] or sorted(found) == sorted(turn[3] for turn in TURNS), (session, found)
         assert not Model.wrong, Model.wrong[:3]
         return {"start_ms": server.took * 1000, "idle": idle, "worked": worked, "rested": rested, "anon": anon,
-                "processor_s": spent, "processes": [f"{name.strip()}: {size:.1f}" for name, size in processes]}
+                "processor_s": spent - launched, "idle_ms": idling * 1000, "step_ms": steps * 1000, "processes": [f"{name.strip()}: {size:.1f}" for name, size in processes]}
     except BaseException:
         print((server.root / "log").read_text()[-3000:], file=sys.stderr)
         raise
@@ -495,12 +517,15 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--sessions", default="1,5,10")
     parser.add_argument("--long", action="store_true", help="thirty turns with more to read")
+    parser.add_argument("--cores", help="such as 0,2: the servers run on these only")
     parser.add_argument("--json", type=Path)
     parser.add_argument("servers", nargs="+", metavar="NAME=PATH")
     args = parser.parse_args()
     if args.long:
         global TURNS, PACE, PIECE
         TURNS, PACE, PIECE = list(long_turns()), 0.02, 60
+    if args.cores:
+        BEFORE.extend(["taskset", "-c", args.cores])
     counts = [int(count) for count in args.sessions.split(",")]
     api = ThreadingHTTPServer(("127.0.0.1", 0), Model)
     api.daemon_threads = True
@@ -518,7 +543,7 @@ def main():
                       file=sys.stderr, flush=True)
     if args.json:
         args.json.write_text(json.dumps(runs, indent=1))
-    keys = ["start_ms", "idle", "worked", "rested", "anon", "processor_s"]
+    keys = ["start_ms", "idle", "worked", "rested", "anon", "processor_s", "idle_ms", "step_ms"]
     print(f"{'median':10} sessions " + " ".join(f"{key:>11}" for key in keys))
     for server in dict.fromkeys(run["server"] for run in runs):
         for count in counts:
