@@ -1,0 +1,82 @@
+name: Package for macOS on Linux
+
+# A trial: the whole macOS app from an ARM Linux runner, which GitHub has
+# enough of. Signed ad hoc and not notarized; it has no secrets and publishes
+# nothing. The release is still made by release-desktop.yml.
+
+on:
+  push:
+    branches: [linux-mac-package]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile
+
+      # The macOS SDK (from Apple) and a compiler and linker set up for it.
+      - uses: ShintoKosei/apple-cross-action/actions/setup@28b9257b7a1e3605aae98864d1dd5141203909a5 # v1.7.1
+        with:
+          accept-apple-sdk-license: "true"
+
+      - name: Build the server
+        working-directory: packages/server
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin
+
+      - name: Assemble the app
+        working-directory: packages/desktop
+        env:
+          THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/aarch64-apple-darwin/release/thinkite
+        run: |
+          echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+          bunx vp run -F '@thinkite/protocol' build
+          bunx vp build
+          bunx electron-builder --mac dir --arm64 --publish never -c.electronFuses.resetAdHocDarwinSignature=false
+
+      - name: Sign, and make the dmg
+        id: package
+        uses: ShintoKosei/apple-cross-action/actions/package@28b9257b7a1e3605aae98864d1dd5141203909a5 # v1.7.1
+        with:
+          app-name: Thinkite
+          bundle-id: dev.thinkite.desktop
+          version: ${{ env.VERSION }}
+          app-bundle: packages/desktop/release/mac-arm64/Thinkite.app
+          entitlements-path: packages/desktop/build/entitlements.mac.plist
+          strip-symbols: "false"
+
+      # What electron-updater installs from: the signed app, zipped.
+      - name: Make the update zip
+        working-directory: packages/desktop
+        env:
+          THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/aarch64-apple-darwin/release/thinkite
+          APP: ${{ steps.package.outputs.app-path }}
+        run: |
+          bunx electron-builder --prepackaged "$(realpath "$GITHUB_WORKSPACE/$APP" 2>/dev/null || realpath "$APP")" --mac zip --arm64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Thinkite-mac-arm64-from-linux
+          path: |
+            dist-macos/*.dmg
+            packages/desktop/release/*.zip
+            packages/desktop/release/*.blockmap
+            packages/desktop/release/latest-mac.yml
+          if-no-files-found: error
