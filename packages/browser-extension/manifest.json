@@ -11,6 +11,10 @@
     "128": "icons/128.png"
   },
   "action": {
+    "default_icon": {
+      "16": "icons/gray-16.png",
+      "32": "icons/gray-32.png"
+    },
     "default_title": "Hand this tab to Thinkite, or take it back"
   },
   "background": {

@@ -76,6 +76,8 @@ let nextTabId = 100;
 const browserTabs = new Map<number, any>();
 let nextGroupId = 900;
 const tabGroups = new Map<number, any>();
+/** The toolbar button's colour on each tab that has one of its own. */
+const icons = new Map<number, string>();
 
 const chrome = {
   debugger: {
@@ -213,7 +215,11 @@ const chrome = {
     onAttached: ev("tabs.onAttached"),
     onRemoved: ev("tabs.onRemoved"),
   },
-  action: { onClicked: ev("action.onClicked") },
+  action: {
+    onClicked: ev("action.onClicked"),
+    setIcon: async ({ tabId, path }: any) =>
+      void icons.set(tabId, path[16].includes("gray") ? "gray" : "blue"),
+  },
   tabGroups: {
     query: async ({ title, windowId }: any) =>
       [...tabGroups.values()].filter(
@@ -852,13 +858,24 @@ describe("the browser relay, with the real extension", () => {
     emit("action.onClicked", { ...browserTabs.get(60) });
     await waitFor(() => browserTabs.get(60).groupId === appGroup());
     emit("tabs.onUpdated", 60, { groupId: appGroup() }, browserTabs.get(60));
-    check("the tab is taken", await waitFor(() => listed(60)));
+    check(
+      "the tab is taken, and the button is blue on it",
+      (await waitFor(() => listed(60))) && icons.get(60) === "blue",
+    );
+    // The browser forgets a tab's own icon with the page.
+    icons.delete(60);
+    emit("tabs.onUpdated", 60, { status: "loading" }, browserTabs.get(60));
+    check(
+      "it stays blue on the next page",
+      await waitFor(() => icons.get(60) === "blue"),
+    );
     emit("action.onClicked", { ...browserTabs.get(60) });
     await waitFor(() => browserTabs.get(60).groupId === -1);
     emit("tabs.onUpdated", 60, { groupId: -1 }, browserTabs.get(60));
     check(
-      "the tab is the person's again, and open",
+      "the tab is the person's again, and open, and the button is gray",
       (await waitFor(() => !listed(60))) &&
+        icons.get(60) === "gray" &&
         !calls.some((c) => c.api === "tabs.remove"),
     );
   });

@@ -607,6 +607,17 @@ async function inAppGroup(tab) {
   return group?.title === GROUP_TITLE;
 }
 
+/** The toolbar button is blue on a tab in the group, and gray on any other. */
+async function showInButton(tab) {
+  const name = (await inAppGroup(tab)) ? "" : "gray-";
+  await chrome.action
+    .setIcon({
+      tabId: tab.id,
+      path: { 16: `icons/${name}16.png`, 32: `icons/${name}32.png` },
+    })
+    .catch(() => {});
+}
+
 async function joinGroup(tab) {
   if (!chrome.tabGroups || !chrome.tabs.group) return;
   try {
@@ -646,6 +657,7 @@ async function reconcileTab(tabId, { show = false } = {}) {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab) return;
   const inGroup = await inAppGroup(tab);
+  void showInButton(tab);
   const session = sessions.get(tabId);
   if (session) {
     if (inGroup) session.grouped = true;
@@ -1032,6 +1044,8 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     (!session && changeInfo.url && tab?.groupId >= 0)
   )
     reconcileSoon(tabId);
+  // The browser forgets a tab's own icon when the tab goes to another page.
+  if (changeInfo.status && tab?.groupId >= 0) void showInButton(tab);
   if (!session) return;
   if (changeInfo.groupId !== undefined) orderSoon();
   if (changeInfo.title || changeInfo.url) {
@@ -1103,6 +1117,7 @@ chrome.action.onClicked.addListener((tab) => {
   void enqueue(async () => {
     if (await inAppGroup(tab)) await chrome.tabs.ungroup(tab.id);
     else await joinGroup(tab);
+    await showInButton(await chrome.tabs.get(tab.id));
   });
 });
 
