@@ -137,11 +137,14 @@ describe("isTooNew", () => {
 });
 
 describe("isNewer", () => {
-  it("compares numbers, not text, and ignores what follows them", () => {
+  it("compares numbers, not text, and puts a release after its trials", () => {
     expect(isNewer("0.10.0", "0.9.9")).toBe(true);
     expect(isNewer("0.9.9", "0.10.0")).toBe(false);
     expect(isNewer("0.2.0", "0.2.0")).toBe(false);
     expect(isNewer("0.2.0-dev+1", "0.2.0")).toBe(false);
     expect(isNewer("0.2.0", "")).toBe(true);
+    expect(isNewer("0.7.0-alpha.10", "0.7.0-alpha.9")).toBe(true);
+    expect(isNewer("0.7.0-alpha.1", "0.7.0-alpha.1")).toBe(false);
+    expect(isNewer("0.7.0", "0.7.0-alpha.10")).toBe(true);
   });
 });

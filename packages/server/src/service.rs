@@ -15,6 +15,7 @@ use anyhow::{Context, Result, bail, ensure};
 use nix::sys::signal::{Signal, kill};
 use nix::unistd::Pid;
 use reqwest::Method;
+use semver::Version;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use serde_with::skip_serializing_none;
@@ -112,11 +113,11 @@ impl Last {
 }
 
 fn is_newer(one: &str, other: &str) -> bool {
-    let number = |version: &str| -> Vec<u64> {
-        let plain = version.split(['-', '+']).next().unwrap_or_default();
-        plain.split('.').map(|part| part.parse().unwrap_or_default()).collect()
-    };
-    number(one) > number(other)
+    let (one, other) = (Version::parse(one).ok(), Version::parse(other).ok());
+    match (one, other) {
+        (Some(one), Some(other)) => one.cmp_precedence(&other).is_gt(),
+        (one, _) => one.is_some(),
+    }
 }
 
 /// Makes sure that a server runs which is at least as new as this program. An older one makes room, and what it was working
@@ -231,9 +232,9 @@ mod tests {
     fn an_entry_belongs_to_one_server() {
         let folder = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
         let file = folder.join("state/service.json");
-        let first = Registration::new(&file, "1", "http://127.0.0.1:1", "a").unwrap();
+        let first = Registration::new(&file, "1.0.0", "http://127.0.0.1:1", "a").unwrap();
         assert!(first.stands());
-        let second = Registration::new(&file, "1", "http://127.0.0.1:2", "b").unwrap();
+        let second = Registration::new(&file, "1.0.0", "http://127.0.0.1:2", "b").unwrap();
         assert!(!first.stands());
         drop(first);
         assert!(second.stands());
@@ -241,18 +242,22 @@ mod tests {
         assert!(!file.exists());
 
         let ours = env::current_exe().unwrap();
-        assert_eq!(Last::newer(&file, "0.9", Path::new("/elsewhere")), Some(ours.clone()));
-        assert_eq!(Last::newer(&file, "0.9", &ours), None);
-        assert_eq!(Last::newer(&file, "1", Path::new("/elsewhere")), None);
+        assert_eq!(Last::newer(&file, "0.9.0", Path::new("/elsewhere")), Some(ours.clone()));
+        assert_eq!(Last::newer(&file, "0.9.0", &ours), None);
+        assert_eq!(Last::newer(&file, "1.0.0", Path::new("/elsewhere")), None);
         fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
-    fn versions_are_numbers() {
+    fn versions_are_numbers_and_a_release_comes_after_its_trials() {
         assert!(is_newer("0.10.0", "0.9.3"));
         assert!(is_newer("1.0.0", "0.10.0"));
         assert!(!is_newer("0.2.0", "0.2.0"));
         assert!(!is_newer("0.2.0-dev", "0.2.0"));
         assert!(!is_newer("0.1.9", "0.2.0"));
+        assert!(is_newer("0.7.0-alpha.1", "0.6.0"));
+        assert!(is_newer("0.7.0-alpha.10", "0.7.0-alpha.9"));
+        assert!(!is_newer("0.7.0-alpha.1", "0.7.0-alpha.1"));
+        assert!(is_newer("0.7.0", "0.7.0-alpha.10"));
     }
 }

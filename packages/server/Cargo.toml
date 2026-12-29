@@ -1,6 +1,6 @@
 [package]
 name = "thinkite"
-version = "0.1.0"
+version = "0.7.0-alpha.1"
 edition = "2024"
 license = "MIT"
 rust-version = "1.100"
@@ -61,6 +61,7 @@ rusqlite = { version = "0.44", features = ["bundled", "functions", "serde_json"]
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"] }
+semver = "1"
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 serde_with = { version = "3.25", default-features = false, features = ["macros"] }
 sha1 = "0.11"

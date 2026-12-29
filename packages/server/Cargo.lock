@@ -4764,7 +4764,7 @@ dependencies = [
 
 [[package]]
 name = "thinkite"
-version = "0.1.0"
+version = "0.7.0-alpha.1"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4811,6 +4811,7 @@ dependencies = [
  "rmcp",
  "rusqlite",
  "rustls",
+ "semver",
  "serde",
  "serde-saphyr",
  "serde_json",

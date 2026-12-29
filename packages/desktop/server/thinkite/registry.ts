@@ -41,18 +41,20 @@ export function isTooNew(version: string): boolean {
 }
 
 /** Whether version `one` is newer than `other`, as the server's own `start`
- *  compares them: by their numbers alone. */
+ *  compares them: a release comes after its trials, `0.7.0-alpha.2` before
+ *  `0.7.0`. */
 export function isNewer(one: string, other: string): boolean {
-  const numbers = (version: string) =>
-    (version.split(/[-+]/)[0] ?? "")
-      .split(".")
-      .map((part) => Number.parseInt(part, 10) || 0);
-  const [a, b] = [numbers(one), numbers(other)];
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const difference = (a[i] ?? 0) - (b[i] ?? 0);
-    if (difference !== 0) return difference > 0;
-  }
-  return false;
+  const parse = (version: string) => {
+    const [numbers = "", ...trial] = (version.split("+")[0] ?? "").split("-");
+    return { numbers, trial: trial.join("-") };
+  };
+  const [a, b] = [parse(one), parse(other)];
+  const order = (x: string, y: string) =>
+    x.localeCompare(y, "en", { numeric: true });
+  const difference = order(a.numbers, b.numbers);
+  if (difference !== 0) return difference > 0;
+  if (!a.trial || !b.trial) return !a.trial && !!b.trial;
+  return order(a.trial, b.trial) > 0;
 }
 
 export function registryPath(env: NodeJS.ProcessEnv = process.env): string {
