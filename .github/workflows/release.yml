@@ -1,25 +1,22 @@
-name: Release desktop
+name: Release
 
-# Tag-driven release of the Thinkite desktop app, draft-first:
+# Releases the desktop app and the command line program together, as a draft:
 #
-#   git tag v0.0.2 && git push origin v0.0.2
-#     → builds, signs, notarizes, and uploads dmg + zip + blockmaps +
-#       latest-mac.yml to a DRAFT GitHub release, and with them the browser
-#       extension as thinkite-browser-extension.zip
-#     → smoke-test the draft's dmg locally, then click "Publish release"
+#   1. Give packages/desktop/package.json and packages/server/Cargo.toml (and
+#      its Cargo.lock) the same version, such as 0.7.0-alpha.1 or 0.7.0.
+#   2. git tag v0.7.0-alpha.1 && git push origin v0.7.0-alpha.1
+#   3. Try the draft's files, write what is new, and publish it.
 #
-# electron-updater only sees PUBLISHED releases, so the draft is the safety
-# gate: installed apps' periodic checks (server/updater.ts) start picking
-# the version up only at the moment of manual publish. A bad build never
-# reaches users — delete the draft and re-tag.
+# A version with a - is a trial. GitHub never calls such a release the latest,
+# so the website, the README's links and the installed apps go on with the last
+# real one. Only an app that is a trial itself finds newer trials, and later
+# the real release (electron-updater does that by the app's own version).
 #
-# `workflow_dispatch` is the no-release path: same build + sign + notarize,
-# but artifacts land on the workflow run (Actions → run → Artifacts) instead
-# of a release — for grabbing an installer to inspect without cutting a tag.
+# Nobody sees a draft: a bad build is deleted, and tagged again. Started by
+# hand, this builds everything too, keeps it with the run and releases nothing.
 #
-# The extension's zip keeps one name across releases, so
-# releases/latest/download/thinkite-browser-extension.zip always points at
-# the newest one (the README links there).
+# The files keep their names, so releases/latest/download/<file> is always the
+# newest one of a real release.
 #
 # Required repo secrets (Settings → Secrets and variables → Actions):
 #   CSC_LINK           base64 of the Developer ID Application .p12 export
@@ -37,11 +34,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # create the draft release + upload assets
+  contents: read
 
 jobs:
-  release:
-    runs-on: macos-15 # Apple Silicon — we ship arm64-only (V0)
+  # What fails early, and the draft that the other jobs put their files into.
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,24 +56,19 @@ jobs:
         with:
           node-version: 24
 
+      # The apps look for updates by the version in them, not by the tag.
+      - name: The tag, the app and the server have one version
+        run: |
+          app=$(node -p "require('./packages/desktop/package.json').version")
+          server=$(sed -n 's/^version = "\(.*\)"/\1/p' packages/server/Cargo.toml | head -1)
+          echo "app $app, server $server"
+          test "$app" = "$server"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "v$app"; fi
+
       - run: bun install --frozen-lockfile
 
-      # The feed (latest-mac.yml) advertises the package.json version; if the
-      # tag disagrees, installed apps would update to something other than
-      # what the tag claims. Fail fast instead. (Dispatch runs skip this —
-      # no tag to be truthful to.)
-      - name: Assert tag matches desktop package version
-        if: github.ref_type == 'tag'
-        run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          PKG_VERSION=$(node -p "require('./packages/desktop/package.json').version")
-          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
-            echo "::error::tag $GITHUB_REF_NAME but packages/desktop/package.json is $PKG_VERSION — bump the package version (or re-tag) so the update feed stays truthful"
-            exit 1
-          fi
-
-      # Same gate as ci.yml minus the app (iOS) leg — desktop releases
-      # shouldn't be blocked by the phone app's separately-pinned toolchain.
+      # Same gate as ci.yml minus the app (iOS) leg — releases shouldn't be
+      # blocked by the phone app's separately-pinned toolchain.
       - name: Typecheck + tests
         run: |
           bunx vp run -F './packages/*' -F '!@thinkite/app' typecheck
@@ -83,8 +78,7 @@ jobs:
       # Chrome or Edge, and it is in no store yet, so each release carries it
       # as a zip to unzip and "Load unpacked". The folder has no build step:
       # the zip is the folder as it is, manifest.json at its root (which is
-      # also the shape a store upload wants). Packed here, before the long
-      # build, so a broken manifest fails the run early.
+      # also the shape a store upload wants).
       - name: Package the browser extension
         working-directory: packages/browser-extension
         run: |
@@ -97,32 +91,125 @@ jobs:
           zip -r -X "$RUNNER_TEMP/thinkite-browser-extension.zip" . -x '.*' -x '*/.*'
           unzip -l "$RUNNER_TEMP/thinkite-browser-extension.zip"
 
-      # Pre-create the draft release BEFORE electron-builder runs. Its GitHub
-      # publisher spins up one instance per artifact; when no draft exists yet
-      # they race to create one and a past run ended with TWO drafts and the
-      # assets split between them. A pre-existing draft (matching tag +
-      # version-named title) is found by every instance — no race. The body is
-      # the commit log since the previous tag (direct-to-main workflow means
-      # GitHub's PR-based auto-notes would be empty); hand-write a short
-      # user-facing What's New above it before publishing.
-      - name: Create draft release with commit-log notes
+      # So that a trial's script installs that trial.
+      - name: Write the version into the install script
+        run: |
+          version=
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="$GITHUB_REF_NAME"; fi
+          sed "s/^VERSION=$/VERSION=$version/" packages/server/install.sh > "$RUNNER_TEMP/install.sh"
+
+      # electron-builder's GitHub publisher runs once per file, and without a
+      # draft each would make one of its own. The commits are only a reminder
+      # for writing the notes.
+      - name: Create the draft
         if: github.ref_type == 'tag'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="$GITHUB_REF_NAME"
-          PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
-          RANGE="${PREV:+$PREV..}$TAG"
+          tag="$GITHUB_REF_NAME"
+          before=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
+          case "$tag" in *-*) trial=--prerelease ;; *) trial= ;; esac
           {
-            echo "<!-- Add a short user-facing What's New above the commit list before publishing. -->"
-            echo ""
-            echo "## Commits${PREV:+ since $PREV}"
-            echo ""
+            echo "<!-- Write what is new here, and delete the list of commits. -->"
+            echo
+            echo "**Mac** (Apple silicon): download \`Thinkite-${tag#v}-arm64.dmg\` below."
+            echo
+            echo "**Command line**, on Linux or a Mac with Apple silicon:"
+            echo
+            echo '```bash'
+            echo "curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/install.sh | sh"
+            echo '```'
+            echo
+            echo "The browser extension belongs to this version: replace an older one with \`thinkite-browser-extension.zip\`."
+            echo
+            echo "## Commits${before:+ since $before}"
+            echo
             # Only what happened here, not the server's history before it came
             # into this repository.
-            git log --first-parent --no-merges --pretty='- %s' "$RANGE"
+            git log --first-parent --no-merges --pretty='- %s' "${before:+$before..}$tag"
           } > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" --draft --title "${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --draft $trial --title "${tag#v}" --notes-file "$RUNNER_TEMP/notes.md" \
+            "$RUNNER_TEMP/thinkite-browser-extension.zip" "$RUNNER_TEMP/install.sh"
+
+      - name: Keep the files with the run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-and-install-script
+          path: |
+            ${{ runner.temp }}/thinkite-browser-extension.zip
+            ${{ runner.temp }}/install.sh
+          if-no-files-found: error
+
+  linux:
+    needs: prepare
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        # Old ones, so that the program also runs with an old glibc.
+        include:
+          - { on: ubuntu-22.04, system: linux-x64 }
+          - { on: ubuntu-22.04-arm, system: linux-arm64 }
+    runs-on: ${{ matrix.on }}
+    env:
+      PROGRAM: packages/server/target/release/thinkite
+      SYSTEM: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # rustup takes the version from packages/server/rust-toolchain.toml.
+      - name: Build the server
+        working-directory: packages/server
+        run: cargo build --release --locked
+
+      - &pack
+        name: Pack the command line program
+        run: |
+          name="thinkite-$SYSTEM.tar.gz"
+          mkdir -p out pack
+          cp "$PROGRAM" packages/server/LICENSE packages/server/LICENSE-opencode pack
+          pack/thinkite --version
+          tar -czf "out/$name" -C pack .
+          cd out && shasum -a 256 "$name" > "$name.sha256"
+
+      - &release
+        name: Put it into the draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" out/*
+
+      - &keep
+        name: Keep it with the run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: command-line-${{ runner.os }}-${{ runner.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  mac:
+    needs: prepare
+    runs-on: macos-15 # Apple Silicon — we ship arm64-only (V0)
+    permissions:
+      contents: write
+    env:
+      # The one that is signed and notarized as a part of the app.
+      PROGRAM: packages/desktop/release/mac-arm64/Thinkite.app/Contents/Resources/thinkite
+      SYSTEM: darwin-arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile
 
       - name: Write App Store Connect API key
         env:
@@ -131,7 +218,6 @@ jobs:
           echo "$APPLE_API_KEY_P8" | base64 --decode > "$RUNNER_TEMP/asc-api-key.p8"
           echo "APPLE_API_KEY=$RUNNER_TEMP/asc-api-key.p8" >> "$GITHUB_ENV"
 
-      # rustup takes the version from packages/server/rust-toolchain.toml.
       - name: Build the server
         working-directory: packages/server
         run: cargo build --release --locked
@@ -154,22 +240,11 @@ jobs:
           bunx vp build
           bunx electron-builder --mac --arm64 --publish "$PUBLISH_FLAG"
 
-      # After the build: a draft that holds the extension holds the app too.
-      - name: Upload the browser extension to the draft release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/thinkite-browser-extension.zip"
+      - *pack
+      - *release
+      - *keep
 
-      - name: Upload the browser extension as workflow artifact (dispatch only)
-        if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Thinkite-browser-extension
-          path: ${{ runner.temp }}/thinkite-browser-extension.zip
-          if-no-files-found: error
-
-      - name: Upload installer as workflow artifact (dispatch only)
+      - name: Keep the app with the run
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
@@ -178,5 +253,5 @@ jobs:
             packages/desktop/release/*.dmg
             packages/desktop/release/*.zip
             packages/desktop/release/*.blockmap
-            packages/desktop/release/latest-mac.yml
+            packages/desktop/release/*-mac.yml
           if-no-files-found: error

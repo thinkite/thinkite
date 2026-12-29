@@ -36,6 +36,7 @@ import {
 } from "@/lib/browser";
 import { isDesktopShell } from "@/lib/desktop-shell";
 import { stoppedServerAt, useServers } from "@/lib/servers";
+import { type UpdateInfo, useUpdate } from "@/lib/update";
 import { StreamStage } from "./browser/stage";
 import { PanelTabs } from "./PanelTabs";
 
@@ -122,12 +123,18 @@ function Notice({
   );
 }
 
-/** Not in the Chrome Web Store yet: each release has it as a zip. */
-const EXTENSION_ZIP =
-  "https://github.com/thinkite/thinkite/releases/latest/download/thinkite-browser-extension.zip";
+/** Not in the Chrome Web Store yet: each release has the one that goes with it
+ *  as a zip. A development build is not released, so it gets the newest. */
+function extensionZip(app: UpdateInfo | null): string {
+  const release = app?.packaged
+    ? `download/v${app.version}`
+    : "latest/download";
+  return `https://github.com/thinkite/thinkite/releases/${release}/thinkite-browser-extension.zip`;
+}
 
 /** In place of the panel while no browser is connected. */
 function ConnectBrowser() {
+  const app = useUpdate();
   return (
     <Notice
       title="Use your browser here"
@@ -135,7 +142,7 @@ function ConnectBrowser() {
     >
       <Button
         nativeButton={false}
-        render={<a href={EXTENSION_ZIP} target="_blank" rel="noreferrer" />}
+        render={<a href={extensionZip(app)} target="_blank" rel="noreferrer" />}
       >
         Download extension
       </Button>
