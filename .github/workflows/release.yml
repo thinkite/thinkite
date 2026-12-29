@@ -24,9 +24,8 @@ name: Release
 #   APPLE_API_KEY_P8   base64 of the App Store Connect API .p8 key
 #   APPLE_API_KEY_ID   the key's ID
 #   APPLE_API_ISSUER   the ASC issuer UUID
-# (electron-builder imports the cert into a temp keychain via CSC_LINK and
-# notarizes via notarytool with the API key — same env contract as the local
-# `package:notarize` script's .env.local.)
+# packages/desktop/build/developer-id.pem is the public part of the certificate
+# in CSC_LINK, and has to change along with it.
 
 on:
   push:
@@ -163,7 +162,7 @@ jobs:
       # rustup takes the version from packages/server/rust-toolchain.toml.
       - name: Build the server
         working-directory: packages/server
-        run: cargo build --release --locked
+        run: cargo build --release --locked && target/release/thinkite --version
 
       - &pack
         name: Pack the command line program
@@ -171,7 +170,6 @@ jobs:
           name="thinkite-$SYSTEM.tar.gz"
           mkdir -p out pack
           cp "$PROGRAM" packages/server/LICENSE packages/server/LICENSE-opencode pack
-          pack/thinkite --version
           tar -czf "out/$name" -C pack .
           cd out && shasum -a 256 "$name" > "$name.sha256"
 
@@ -187,18 +185,133 @@ jobs:
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@v4
         with:
-          name: command-line-${{ runner.os }}-${{ runner.arch }}
+          name: ${{ env.SYSTEM }}
           path: out/*
           if-no-files-found: error
 
-  mac:
+  # The Mac app is made on Linux too, as GitHub has too few Macs: in three jobs,
+  # so that the one with the certificate and Apple's key runs nothing but
+  # rcodesign and this repository's script.
+  mac-app:
     needs: prepare
-    runs-on: macos-15 # Apple Silicon — we ship arm64-only (V0)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile
+
+      # The macOS SDK (from Apple) and a compiler and linker set up for it.
+      - uses: ShintoKosei/apple-cross-action/actions/setup@28b9257b7a1e3605aae98864d1dd5141203909a5 # v1.7.1
+        with:
+          accept-apple-sdk-license: "true"
+
+      - name: Build the server
+        working-directory: packages/server
+        run: |
+          rustup target add aarch64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin
+
+      - name: Assemble the app
+        working-directory: packages/desktop
+        env:
+          THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/aarch64-apple-darwin/release/thinkite
+        run: |
+          bunx vp run -F '@thinkite/protocol' build
+          bunx vp build
+          # The zip is thrown away, being of an unsigned app: without one the
+          # app gets no app-update.yml, and never looks for updates.
+          bunx electron-builder --mac zip --arm64 --publish never -c.electronFuses.resetAdHocDarwinSignature=false -c.compression=store
+          test -f release/mac-arm64/Thinkite.app/Contents/Resources/app-update.yml
+          # An artifact keeps neither links nor what may be executed; a tar does.
+          tar -C release/mac-arm64 --zstd -cf "$RUNNER_TEMP/app.tar.zst" Thinkite.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app
+          path: ${{ runner.temp }}/app.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  mac-sign:
+    needs: mac-app
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-app
+          path: ${{ runner.temp }}
+
+      - name: Get rcodesign
+        env:
+          NAME: apple-codesign-0.29.0-aarch64-unknown-linux-musl
+          SHA256: 4af92c87ddf52f5f2d1258a3b4e56c7dcb8f1b2468df744976c5f139e031961f
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO --retry 3 "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$NAME.tar.gz"
+          echo "$SHA256  $NAME.tar.gz" | sha256sum --check
+          tar xzf "$NAME.tar.gz"
+          echo "RCODESIGN=$RUNNER_TEMP/$NAME/rcodesign" >> "$GITHUB_ENV"
+          mkdir app && tar -C app --zstd -xf app.tar.zst
+
+      - name: Sign
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          umask 077
+          keys=$(mktemp -d) && trap 'rm -rf "$keys"' EXIT
+          base64 --decode <<<"$CSC_LINK" > "$keys/certificate.p12"
+          printf %s "$CSC_KEY_PASSWORD" > "$keys/password"
+          unset CSC_LINK CSC_KEY_PASSWORD
+          # The .p12 holds Apple's certificate too, which rcodesign would take for
+          # ours: the first it is given is the one it signs with. It is public,
+          # and changes along with CSC_LINK.
+          python3 packages/desktop/scripts/sign-on-linux.py "$RUNNER_TEMP/app/Thinkite.app" \
+            --pem-file packages/desktop/build/developer-id.pem \
+            --p12-file "$keys/certificate.p12" --p12-password-file "$keys/password"
+
+      - name: Notarize
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          umask 077
+          keys=$(mktemp -d) && trap 'rm -rf "$keys"' EXIT
+          base64 --decode <<<"$APPLE_API_KEY_P8" > "$keys/key.p8"
+          "$RCODESIGN" encode-app-store-connect-api-key -o "$keys/key.json" "$APPLE_API_ISSUER" "$APPLE_API_KEY_ID" "$keys/key.p8"
+          unset APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER
+          "$RCODESIGN" notary-submit --api-key-file "$keys/key.json" --max-wait-seconds 1800 --staple "$RUNNER_TEMP/app/Thinkite.app"
+          test -s "$RUNNER_TEMP/app/Thinkite.app/Contents/CodeResources"
+
+      - name: Pack the app
+        run: tar -C "$RUNNER_TEMP/app" --zstd -cf "$RUNNER_TEMP/signed.tar.zst" Thinkite.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-app
+          path: ${{ runner.temp }}/signed.tar.zst
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  mac-package:
+    needs: mac-sign
+    runs-on: ubuntu-24.04-arm
     permissions:
       contents: write
     env:
-      # The one that is signed and notarized as a part of the app.
-      PROGRAM: packages/desktop/release/mac-arm64/Thinkite.app/Contents/Resources/thinkite
       SYSTEM: darwin-arm64
     steps:
       - uses: actions/checkout@v4
@@ -213,47 +326,51 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - name: Write App Store Connect API key
-        env:
-          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-app
+          path: ${{ runner.temp }}
+
+      - name: Unpack the app
         run: |
-          echo "$APPLE_API_KEY_P8" | base64 --decode > "$RUNNER_TEMP/asc-api-key.p8"
-          echo "APPLE_API_KEY=$RUNNER_TEMP/asc-api-key.p8" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/dmg" packages/desktop/release
+          tar -C "$RUNNER_TEMP/dmg" --zstd -xf "$RUNNER_TEMP/signed.tar.zst"
+          echo "APP=$RUNNER_TEMP/dmg/Thinkite.app" >> "$GITHUB_ENV"
+          # The one that is signed and notarized as a part of the app.
+          echo "PROGRAM=$RUNNER_TEMP/dmg/Thinkite.app/Contents/Resources/thinkite" >> "$GITHUB_ENV"
+          echo "VERSION=$(node -p "require('./packages/desktop/package.json').version")" >> "$GITHUB_ENV"
 
-      - name: Build the server
-        working-directory: packages/server
-        run: cargo build --release --locked
-
-      - name: Build, sign, notarize
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_LINK: ${{ secrets.CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          # APPLE_API_KEY exported by the previous step; its presence flips
-          # electron-builder.cjs's `notarize` gate on.
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          # Tag run → upload to the pre-created draft; dispatch run → build
-          # only, artifacts collected by the upload step below.
-          PUBLISH_FLAG: ${{ github.ref_type == 'tag' && 'always' || 'never' }}
+      # What electron-updater installs from: the signed app, zipped.
+      - name: Make the update zip
         working-directory: packages/desktop
+        env:
+          THINKITE_SERVER: ${{ runner.temp }}/dmg/Thinkite.app/Contents/Resources/thinkite
+        run: bunx electron-builder --prepackaged "$APP" --mac zip --arm64 --publish never
+
+      # As Firefox does it.
+      - name: Make the dmg
+        env:
+          LIBDMG: fa1f1561cad074f5bd75811d3914a4d6191679e1
         run: |
-          bunx vp run -F '@thinkite/protocol' build
-          bunx vp build
-          bunx electron-builder --mac --arm64 --publish "$PUBLISH_FLAG"
+          sudo apt-get install -y -qq hfsprogs liblzma-dev libbz2-dev zlib1g-dev >/dev/null
+          git init -q "$RUNNER_TEMP/libdmg" && cd "$RUNNER_TEMP/libdmg"
+          git fetch -q --depth 1 https://github.com/mozilla/libdmg-hfsplus "$LIBDMG" && git checkout -q FETCH_HEAD
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null
+          make -C build -j"$(nproc)" dmg-bin hfsplus >/dev/null
+
+          cd "$GITHUB_WORKSPACE"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          size=$(du -sk "$RUNNER_TEMP/dmg" | cut -f1)
+          truncate -s "$((size + size / 10 + 4096))K" "$RUNNER_TEMP/app.hfs"
+          mkfs.hfsplus -v Thinkite "$RUNNER_TEMP/app.hfs"
+          "$RUNNER_TEMP/libdmg/build/hfs/hfsplus" "$RUNNER_TEMP/app.hfs" addall "$RUNNER_TEMP/dmg" --symlinks clone_link --special-modes no >/dev/null
+          "$RUNNER_TEMP/libdmg/build/dmg/dmg" --compression lzma --level 5 --run-sectors 2048 build "$RUNNER_TEMP/app.hfs" "packages/desktop/release/Thinkite-$VERSION-arm64.dmg" >/dev/null
+          ls -l packages/desktop/release/*.dmg
 
       - *pack
+
+      - name: Collect the app's files
+        run: cp packages/desktop/release/{*.dmg,*.zip,*.blockmap,latest-mac.yml} out
+
       - *release
       - *keep
-
-      - name: Keep the app with the run
-        if: github.ref_type != 'tag'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Thinkite-mac-arm64
-          path: |
-            packages/desktop/release/*.dmg
-            packages/desktop/release/*.zip
-            packages/desktop/release/*.blockmap
-            packages/desktop/release/*-mac.yml
-          if-no-files-found: error

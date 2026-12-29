@@ -14,9 +14,8 @@ on:
   pull_request:
     paths: *paths
 
-# Linux, although the app ships for the Mac: the few lines that differ between
-# the two are chosen at run time, so both are compiled here, and these runners
-# are faster. The release is built on a Mac.
+# Linux, although the app is for the Mac: the few lines that differ between the
+# two are chosen at run time, so both are compiled here.
 env:
   # What makes a build slow, and is of no use here.
   CARGO_INCREMENTAL: 0
