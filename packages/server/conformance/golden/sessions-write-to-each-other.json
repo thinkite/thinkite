@@ -694,7 +694,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t8n0",
-         "content": "Model \"fake/none\" is not available."
+         "content": "Model \"fake/none\" is not available. Use the models tool to see what is available."
         }
        ]
       }
@@ -737,7 +737,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: Model \"fake/none\" is not available."
+         "content": "Tool said: Model \"fake/none\" is not available. Use the models tool"
         },
         {
          "role": "user",

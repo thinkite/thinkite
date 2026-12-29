@@ -5,6 +5,7 @@ mod diff;
 mod execute;
 pub mod files;
 pub mod mcp;
+mod models;
 pub mod output;
 mod patch;
 mod question;

@@ -15,7 +15,7 @@ tools are in `packages/core/src/tool/plugin/`. The texts here are in `src/tool/d
 | `patch` | `write.rs`, `patch/` | `patch.ts` | |
 | `glob`, `grep` | `search.rs` | `glob.ts`, `grep.ts` | |
 | `shell` | `shell.rs` | `shell.ts` | `THINKITE_SESSION_ID` instead of `OPENCODE_SESSION_ID` |
-| `subagent` | `subagent.rs` | `subagent.ts` | its text names the tool `models`, which is missing here |
+| `subagent` | `subagent.rs` | `subagent.ts` | |
 | `question` | `question.rs` | `question.ts` | |
 | `skill` | `skill.rs` | `skill.ts` | |
 | `webfetch` | `web.rs` | `webfetch.ts` | |
@@ -29,6 +29,7 @@ A script reaches those with a dot in their name as `tools.<name>`. The permissio
 |---|---|---|---|
 | `execute` | `execute.rs`, `../script/` | `codemode/` | more advice on returning little; a picture is only shown when the script asks for it with `image()`; nothing of what is behind experimental switches |
 | `harness.list_mcp_resources`, `harness.read_mcp_resource` | `mcp.rs` | `mcp-resource.ts`: `opencode.…` | the name |
+| `harness.models` | `models.rs` | `opencode.ts`: `opencode.models` | the name; only models that chat, because there are no tools for the others |
 | `harness.create_session` | `sessions.rs` | `cross-session.ts`: `opencode.session.create` | the name |
 | `harness.prompt_session` | `sessions.rs` | `cross-session.ts`: `opencode.session.prompt` | the name |
 
@@ -46,7 +47,6 @@ A script reaches those with a dot in their name as `tools.<name>`. The permissio
 
 | Tool | What it does | Switch |
 |---|---|---|
-| `opencode.models` | looks up models and prices | |
 | `opencode.session.rename` | gives a session another title | |
 | `opencode.session.move` | takes a session to another folder | |
 | `opencode.session.interrupt` | stops a session | |

@@ -150,6 +150,28 @@ export default [
       await t.step("refused without a reason", async () => { await t.say(id, code(`try { await fetch("${base}/ask") } catch (e) { return [e.name, e.message] }`)); await t.answer(id, await t.permission(id), "reject"); await t.idle(id) })
     } finally { site.stop(true) }
   }, () => ({ permissions: [{ action: "webfetch", resource: "*/forbidden", effect: "deny" }, { action: "webfetch", resource: "*/ask", effect: "ask" }] })),
+  scenario("a script looks up models", async (t) => {
+    const id = await t.session("models"), run = runner(t, id)
+    const ids = (input: object) => `(await tools.harness.models(${JSON.stringify(input)})).providers.map((one) => [one.id, one.models.map((model) => model.id)])`
+    await run("one in full", 'return await tools.harness.models({ query: "SWIFT two" })')
+    await run("only the newest of a family, unless one asks for more", `return [${ids({})}, ${ids({ all: true })}, ${ids({ query: "swift" })}]`)
+    await run("of one provider", `return [${ids({ provider: "a shop" })}, ${ids({ provider: "SHOP" })}, ${ids({ provider: "nobody" })}]`)
+    await run("page by page", 'const out = []; let offset = 0; while (offset !== null) { const page = await tools.harness.models({ all: true, limit: 2, offset }); out.push([page.total, page.next, page.providers.map((one) => one.models.length)]); offset = page.next } return out')
+    await run("too many", "try { await tools.harness.models({ limit: 1000 }) } catch (e) { return e.message }")
+  }, (server) => ({
+    providers: {
+      fake: { name: "Fake", package: "aisdk:@ai-sdk/openai-compatible", settings: { baseURL: server.model.url, apiKey: "x" }, models: { fake: { name: "Fake", capabilities: { tools: true }, limit: { context: 100000, output: 8000 } } } },
+      shop: {
+        name: "A Shop", package: "aisdk:@ai-sdk/openai-compatible", settings: { baseURL: server.model.url, apiKey: "x" }, models: {
+          "swift-1": { name: "Swift One", family: "swift", releaseDate: "2025-01-01" },
+          "swift-2": { name: "Swift Two", family: "swift", releaseDate: "2026-01-01", cost: { input: 1, output: 2 } },
+          "swift-2-free": { name: "Swift Two Free", family: "swift", releaseDate: "2026-01-01" },
+          painter: { name: "Painter", type: "image" },
+          plain: { name: "Plain" },
+        },
+      },
+    },
+  })),
   scenario("sessions write to each other", async (t) => {
     fs.mkdirSync(t.file("sub"))
     const id = await t.session("asks"), run = runner(t, id)

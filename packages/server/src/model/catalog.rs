@@ -440,7 +440,7 @@ impl Catalog {
             return Err(wrong());
         }
         let Some(found) = self.model(provider, id) else {
-            return Err(format!("Model \"{path}\" is not available."));
+            return Err(format!("Model \"{path}\" is not available. Use the models tool to see what is available."));
         };
         let known: Vec<_> = found.variants.into_iter().map(|variant| variant.id).collect();
         match variant {
