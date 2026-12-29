@@ -56,10 +56,10 @@ const DEFINITIONS: Definition[] = [
   {
     name: "browser_tabs",
     description:
-      "List, open or close tabs of the user's own signed-in browser. A tab marked \"the user's\" is theirs.\n" +
+      "List, open or close the tabs of the user's own signed-in browser that Thinkite holds.\n" +
       "The user watches these tabs in Thinkite's browser panel and can use them at the same time. " +
-      "`list` shows every tab Thinkite holds. `new` opens a tab (at `url` if given) and returns its id. " +
-      "`close` closes a tab you opened; close yours when you are done. Work in a tab that is the user's or another session's only when asked to.",
+      "`list` shows them all, those the user put there included. `new` opens a tab (at `url` if given) and returns its id. " +
+      "`close` closes one; close the tabs you opened when you are done.",
     inputSchema: {
       type: "object",
       properties: {
@@ -513,18 +513,14 @@ const HANDLERS: Record<string, Handler> = {
     }
     if (action === "close") {
       const page = tabOf(browser, args);
-      if (!browser.isMine(page))
-        throw new Error(
-          `${String(args.tab)} is ${browser.ownerOf(page)} tab, not one you opened. It stays open.`,
-        );
       await page.close();
       return `closed ${String(args.tab)}`;
     }
     if (action !== "list")
       throw new Error('`action` is "list", "new" or "close".');
-    const lines: string[] = [];
-    for (const page of browser.allPages())
-      lines.push(`${await browser.describe(page)} — ${browser.ownerOf(page)}`);
+    const lines = await Promise.all(
+      browser.allPages().map((page) => browser.describe(page)),
+    );
     return lines.join("\n") || "no tabs";
   },
 
@@ -779,7 +775,7 @@ export function browserTools(browser: AgentBrowser): AgentTool[] {
     if (!handler) throw new Error(`No handler for ${definition.name}`);
     return {
       ...definition,
-      call: (args, ctx) => browser.call(handler, args, ctx.sessionID),
+      call: (args) => browser.call(handler, args),
     };
   });
 }

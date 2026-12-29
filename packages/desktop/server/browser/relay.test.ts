@@ -50,8 +50,6 @@ const page = {
   noDebugger: new Set<number>(),
   /** Tabs that kept this extension's debugger from an earlier worker. */
   stillAttached: new Set<number>(),
-  /** The person is dragging a tab: the tab strip cannot be changed. */
-  dragging: false,
   /** Tabs with an open dialog or an endless script: no command to them is
    *  ever answered. */
   silent: new Set<number>(),
@@ -94,12 +92,6 @@ const chrome = {
       page.stillAttached.delete(tabId);
       calls.push({ api: "detach", tabId });
     },
-    // One tab still has the debugger of a worker that is gone, and nothing
-    // accounts for it.
-    getTargets: async () => [
-      { attached: true, tabId: 77, type: "page" },
-      { attached: false, tabId: 7, type: "page" },
-    ],
     sendCommand: async (
       { tabId, sessionId }: any,
       method: string,
@@ -187,12 +179,6 @@ const chrome = {
         ? [{ id: 7, windowId: 1 }]
         : [...browserTabs.values()].filter((t) => t.groupId === q.groupId),
     ungroup: async (tabId: number) => {
-      if (page.dragging) {
-        calls.push({ api: "tabs.ungroup.refused", tabId });
-        throw new Error(
-          "Tabs cannot be edited right now (user may be dragging a tab).",
-        );
-      }
       browserTabs.get(tabId).groupId = -1;
       calls.push({ api: "tabs.ungroup", tabId });
     },
@@ -821,14 +807,6 @@ describe("the browser relay, with the real extension", () => {
   const listed = (tabId: number) =>
     lastStatus()?.tabs.some((t: any) => t.tabId === tabId) === true;
 
-  it("drops a debugger an earlier worker left behind", () => {
-    check(
-      "the stray tab is let go, the unattached one is left alone",
-      detached.includes(77) && !detached.includes(7),
-      detached.join(),
-    );
-  });
-
   it("takes a tab the person drags into the app's group", async () => {
     browserTabs.set(60, {
       id: 60,
@@ -880,40 +858,7 @@ describe("the browser relay, with the real extension", () => {
     );
   });
 
-  it("moves a web page it cannot take back out, once the drag is over", async () => {
-    browserTabs.set(62, {
-      id: 62,
-      windowId: 1,
-      title: "Store",
-      url: "https://store.example/",
-    });
-    page.noDebugger.add(62);
-    page.dragging = true;
-    calls.length = 0;
-    ui.json.length = 0;
-    moveTab(62, appGroup());
-    check(
-      "while the drag lasts the browser refuses, and it tries again",
-      await waitFor(
-        () => calls.filter((c) => c.api === "tabs.ungroup.refused").length >= 2,
-        4000,
-      ),
-    );
-    page.dragging = false;
-    check(
-      "the tab is moved out of the group",
-      await waitFor(() =>
-        calls.some((c) => c.api === "tabs.ungroup" && c.tabId === 62),
-      ),
-    );
-    check(
-      "the panel hears nothing of it",
-      !listed(62) && !ui.json.some((m) => m.type === "error"),
-    );
-    page.noDebugger.delete(62);
-  });
-
-  it("leaves a new-tab page in the group and takes it when it goes to a web page", async () => {
+  it("leaves a page it cannot take in the group, and takes it when it goes to one it can", async () => {
     browserTabs.set(63, {
       id: 63,
       windowId: 1,
@@ -925,8 +870,10 @@ describe("the browser relay, with the real extension", () => {
     moveTab(63, appGroup());
     await sleep(900);
     check(
-      "the browser's own page stays in the group, not held",
-      !calls.some((c) => c.api.startsWith("tabs.ungroup")) && !listed(63),
+      "the page stays in the group, not held, and the panel hears nothing",
+      !calls.some((c) => c.api === "tabs.ungroup") &&
+        !listed(63) &&
+        !ui.json.some((m) => m.type === "error"),
     );
     page.noDebugger.delete(63);
     Object.assign(browserTabs.get(63), {
@@ -1080,17 +1027,13 @@ describe("the browser relay, with the real extension", () => {
     ui.json.length = 0;
     const other = await takeSeat();
     check(
-      "on disconnect: screencast stopped and viewport override cleared",
-      await waitFor(
-        () =>
-          cdpCalls(100).includes("Page.stopScreencast") &&
-          cdpCalls(100).includes("Emulation.clearDeviceMetricsOverride"),
-      ),
+      "on disconnect: the tab gets its own size back and is let go, not closed",
+      (await waitFor(() =>
+        calls.some((c) => c.api === "detach" && c.tabId === 100),
+      )) &&
+        cdpCalls(100).at(-1) === "Emulation.clearDeviceMetricsOverride" &&
+        browserTabs.has(100),
       cdpCalls(100).join(","),
-    );
-    check(
-      "on disconnect: debugger stays attached",
-      !calls.some((c) => c.api === "detach"),
     );
     calls.length = 0;
     other.close();
@@ -1105,9 +1048,10 @@ describe("the browser relay, with the real extension", () => {
       await waitFor(() => ui.json.some((m) => m.type === "hello"), 5000),
     );
     check(
-      "after reconnect: viewport re-applied and screencast restarted",
+      "after reconnect: the tab in the group is taken again and streams",
       await waitFor(
         () =>
+          calls.some((c) => c.api === "attach" && c.tabId === 100) &&
           cdpCalls(100).includes("Emulation.setDeviceMetricsOverride") &&
           cdpCalls(100).includes("Page.startScreencast"),
       ),
@@ -1741,110 +1685,6 @@ describe("the browser relay, with the real extension", () => {
           m.type === "cdpResult" ||
           m.type === "tabCreated",
       ) && ui.json.length === uiJsonBefore,
-    );
-  });
-
-  it("takes back an agent's setup when the app goes away with the agent attached", async () => {
-    // A client of the bridge that sets a tab up the way Playwright does.
-    const setUp = async () => {
-      const sock = new WsClient(endpoint);
-      const answered = new Set<number>();
-      await new Promise((r) => sock.on("open", r));
-      sock.on("message", (data: Buffer) => {
-        const msg = JSON.parse(data.toString());
-        if (msg.id !== undefined) answered.add(msg.id);
-      });
-      let seq = 0;
-      const send = async (
-        method: string,
-        params: object,
-        sessionId?: string,
-      ) => {
-        const id = ++seq;
-        sock.send(JSON.stringify({ id, method, params, sessionId }));
-        await waitFor(() => answered.has(id));
-      };
-      await send("Target.setAutoAttach", { autoAttach: true, flatten: true });
-      await send("Page.enable", {}, "tab-100");
-      await send("Runtime.enable", {}, "tab-100");
-      await send("Network.enable", {}, "tab-100");
-      await send("Network.disable", {}, "tab-100");
-      await send(
-        "Target.setAutoAttach",
-        { autoAttach: true, waitForDebuggerOnStart: true, flatten: true },
-        "tab-100",
-      );
-      await send(
-        "Page.addScriptToEvaluateOnNewDocument",
-        { source: "1" },
-        "tab-100",
-      );
-      return sock;
-    };
-    // The app goes away (another connection takes the extension's seat) and
-    // comes back; `during` is what the extension sent to tab 100 meanwhile.
-    const appRestarts = async () => {
-      calls.length = 0;
-      ui.json.length = 0;
-      const other = await takeSeat();
-      await waitFor(() =>
-        cdpCalls(100).includes("Emulation.clearDeviceMetricsOverride"),
-      );
-      await sleep(60);
-      const during = calls.filter((c) => c.api === "cdp" && c.tabId === 100);
-      other.close();
-      await waitFor(() => ui.json.some((m) => m.type === "hello"), 5000);
-      await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
-      return during;
-    };
-    const TAKEN_BACK = [
-      "Runtime.disable",
-      "Network.disable",
-      "Page.removeScriptToEvaluateOnNewDocument",
-      "Target.setAutoAttach",
-      "Page.disable",
-    ];
-
-    // The client left first, and everything was taken back then.
-    const polite = await setUp();
-    calls.length = 0;
-    polite.close();
-    await waitFor(() => calls.some((c) => c.method === "Target.setAutoAttach"));
-    await sleep(60);
-    const afterLeave = (await appRestarts())
-      .map((c) => c.method)
-      .filter((m) => TAKEN_BACK.includes(m));
-    check(
-      "app gone after the client left: nothing is taken back twice",
-      afterLeave.length === 0,
-      afterLeave.join(),
-    );
-
-    // The app goes with the client still attached. Without this the next
-    // client's Runtime.enable would announce no execution contexts.
-    const abandoned = await setUp();
-    const during = await appRestarts();
-    const taken = during
-      .map((c) => c.method)
-      .filter((m) => TAKEN_BACK.includes(m));
-    check(
-      "app gone with a client attached: the extension takes its setup back, auto-attach first, Page left on",
-      taken.join(" > ") ===
-        "Target.setAutoAttach > Page.removeScriptToEvaluateOnNewDocument > Runtime.disable",
-      taken.join(" > "),
-    );
-    check(
-      "the script is removed by its id, and auto-attach is turned off",
-      during.find((c) => c.method.startsWith("Page.removeScript"))?.params
-        .identifier === "S1" &&
-        during.find((c) => c.method === "Target.setAutoAttach")?.params
-          .autoAttach === false,
-    );
-    abandoned.close();
-    await sleep(80);
-    check(
-      "after reconnect: status still lists the tab",
-      await waitFor(() => lastStatus()?.activeTabId === 100),
     );
   });
 

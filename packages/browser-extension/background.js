@@ -90,7 +90,7 @@ let pressedTabId = null;
 // it is, every CDP event of an attached tab is also sent to the app, child sessions (iframes, workers) included.
 let agentAttached = false;
 // What the agent's client turned on in each tab and has not turned off again: tabId -> Map of key -> [method,
-// params] that takes it back, once the client or the app is gone. Left on, they break the next client:
+// params] that takes it back, once the client is gone. Left on, they break the next client:
 //   - Runtime.enable on a tab where it is already on announces no execution contexts, so every evaluate of the next
 //     client waits forever;
 //   - Target.setAutoAttach holds new iframes / workers until a client that is gone lets them run;
@@ -141,7 +141,7 @@ function noteAgentCommand(tabId, method, params, result) {
   }
 }
 
-// The client is gone, or the app with it: take back what it left on, newest first. Auto-attach goes first of all: the
+// The client is gone: take back what it left on, newest first. Auto-attach goes first of all: the
 // browser itself answers it, and until then new iframes and workers wait for a client that is not there.
 function releaseAgentState() {
   for (const [tabId, undo] of agentUndo) {
@@ -254,7 +254,7 @@ function connectSocket() {
     // The UI answers `hello` with `ui_ready` (its panel size and settings), which resumes streaming.
     sendJson({ type: "hello", userAgent: navigator.userAgent });
     announceState();
-    void enqueue(reconcileOnConnect);
+    void enqueue(reconcileAll);
   };
 
   socket.onclose = () => {
@@ -262,13 +262,11 @@ function connectSocket() {
     ws = null;
     uiPresent = false;
     agentAttached = false;
-    clearAgentFocus();
-    releaseAgentState();
     if (keepaliveTimer) {
       clearInterval(keepaliveTimer);
       keepaliveTimer = null;
     }
-    void enqueue(suspendAll);
+    void enqueue(letGoOfAll);
     scheduleReconnect();
   };
 
@@ -344,7 +342,7 @@ function setAgentFocus(tabId, on) {
   else if (!streamingFocus(tabId)) setFocusEmulation(tabId, false);
 }
 
-// The agent is gone (it disconnected, or the app did): no tab is being acted in any more.
+// The agent is gone: no tab is being acted in any more.
 function clearAgentFocus() {
   for (const tabId of sessions.keys()) setAgentFocus(tabId, false);
 }
@@ -530,6 +528,23 @@ async function attachTab(tab, { quiet = false } = {}) {
   return true;
 }
 
+// Gives a tab back to the person as it was. Letting go of the debugger takes back all that was turned on in the page
+// but its size.
+async function letGo(tabId) {
+  tell(tabId, "Emulation.clearDeviceMetricsOverride");
+  await chrome.debugger.detach({ tabId }).catch(() => {});
+  await chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {});
+}
+
+// The app is gone. Its tabs stay in their group, and are taken again when it is back.
+async function letGoOfAll() {
+  const held = Array.from(sessions.keys());
+  sessions.clear();
+  agentUndo.clear();
+  activeTabId = null;
+  await Promise.all(held.map(letGo));
+}
+
 async function activateTab(tabId) {
   if (!sessions.has(tabId)) return;
   const prev = activeTabId;
@@ -547,8 +562,8 @@ async function activateTab(tabId) {
   if (watching()) startStreaming(tabId);
 }
 
-// The app lets go of a tab. `close` closes it in the browser. `detach` gives it back to the person as it was (they
-// took it out of the app's group): its own size, no debugger. With neither the tab is already gone, or the browser
+// One tab is no longer the app's. `close` closes it in the browser. `detach` gives it back to the person (they
+// took it out of the app's group). With neither the tab is already gone, or the browser
 // took the debugger away, and only the app's record of it goes.
 async function releaseTab(tabId, { close = false, detach = false } = {}) {
   const session = sessions.get(tabId);
@@ -565,14 +580,7 @@ async function releaseTab(tabId, { close = false, detach = false } = {}) {
   if (close) {
     closingTabs.add(tabId);
     await chrome.tabs.remove(tabId).catch(() => closingTabs.delete(tabId));
-  } else {
-    if (detach) {
-      // Letting go does not give a page its own size back.
-      tell(tabId, "Emulation.clearDeviceMetricsOverride");
-      await chrome.debugger.detach({ tabId }).catch(() => {});
-    }
-    await chrome.tabs.update(tabId, { autoDiscardable: true }).catch(() => {});
-  }
+  } else if (detach) await letGo(tabId);
 
   if (wasActive && next !== undefined) await activateTab(next);
   else announceState();
@@ -589,9 +597,6 @@ const GROUP_TITLE = "🪁 Thinkite";
 const GROUP_COLOR = "blue";
 // A drag passes through groups before it ends: wait for the tab to stay put.
 const GROUP_SETTLE_MS = 500;
-// While a tab is being dragged the browser refuses changes to its tab strip.
-const UNGROUP_RETRY_MS = 400;
-const UNGROUP_TRIES = 6;
 
 async function inAppGroup(tab) {
   if (!chrome.tabGroups || typeof tab.groupId !== "number" || tab.groupId < 0)
@@ -631,22 +636,6 @@ async function joinGroup(tab) {
   }
 }
 
-// Puts a tab the app does not hold back among the person's own. Not awaited by its callers: it may have to wait for
-// a drag to end.
-async function leaveGroup(tabId) {
-  for (let attempt = 0; attempt < UNGROUP_TRIES; attempt++) {
-    if (sessions.has(tabId)) return;
-    const tab = await chrome.tabs.get(tabId).catch(() => null);
-    if (!tab || !(await inAppGroup(tab))) return;
-    try {
-      await chrome.tabs.ungroup(tabId);
-      return;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, UNGROUP_RETRY_MS));
-    }
-  }
-}
-
 /**
  * Makes one tab agree with the group (always through enqueue). `show`: a tab that is taken becomes the one on screen.
  * A tab is only taken while the app is there: a browser that starts with the group restored attaches nothing.
@@ -667,12 +656,9 @@ async function reconcileTab(tabId, { show = false } = {}) {
     await syncOrder();
     if (show || activeTabId === null) await activateTab(tabId);
     else announceState();
-    return;
   }
-  // A web page that cannot be taken (the browser's store, a tab another debugger holds) goes back out, so the group
-  // shows only what the app has. A page of the browser itself, such as a new tab, may stay: it is taken once it
-  // goes to a web page (tabs.onUpdated).
-  if (/^https?:/i.test(tab.url || tab.pendingUrl || "")) void leaveGroup(tabId);
+  // A page that cannot be taken (the browser's store, a new tab) stays in the group, unseen by the app until it goes
+  // to one that can (tabs.onUpdated).
 }
 
 async function reconcileAll() {
@@ -688,23 +674,6 @@ async function reconcileAll() {
   for (const tabId of grouped) await reconcileTab(tabId);
   for (const tabId of Array.from(sessions.keys()))
     if (!grouped.has(tabId)) await reconcileTab(tabId);
-}
-
-// Once per worker: after the group's tabs are taken, a tab that still has this extension's debugger on it is one the
-// last worker held and nothing accounts for now (it left the group meanwhile, or sits in a popup window).
-let straysDropped = false;
-async function reconcileOnConnect() {
-  if (!socketOpen()) return;
-  await reconcileAll();
-  if (straysDropped || !chrome.debugger.getTargets) return;
-  straysDropped = true;
-  const targets = await chrome.debugger.getTargets().catch(() => []);
-  for (const target of targets) {
-    if (!target.attached || target.tabId === undefined) continue;
-    if (sessions.has(target.tabId)) continue;
-    // Fails, harmlessly, for a tab that someone else is debugging.
-    await chrome.debugger.detach({ tabId: target.tabId }).catch(() => {});
-  }
 }
 
 const settleTimers = new Map();
@@ -827,15 +796,6 @@ async function closeTab(tabId) {
   const session = sessions.get(tabId);
   if (!session) return;
   await releaseTab(tabId, { close: true });
-}
-
-// The app went away: stop encoding frames and give the tabs their real size back, but stay attached.
-function suspendAll() {
-  if (socketOpen()) return;
-  for (const tabId of sessions.keys()) {
-    if (tabId === activeTabId) stopStreaming(tabId);
-    tell(tabId, "Emulation.clearDeviceMetricsOverride");
-  }
 }
 
 // The panel shows, or has another size. It may be gone again when this has waited its turn.
@@ -1131,7 +1091,8 @@ chrome.debugger.onDetach.addListener((source, reason) => {
     await releaseTab(tabId);
     // The person stopped the debugging from the browser's own bar: the tab is theirs again, so it leaves the group
     // (left there, it would be taken again).
-    if (reason === "canceled_by_user") void leaveGroup(tabId);
+    if (reason === "canceled_by_user")
+      await chrome.tabs.ungroup(tabId).catch(() => {});
   });
 });
 

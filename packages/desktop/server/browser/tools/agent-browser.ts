@@ -1,5 +1,5 @@
 // The agent's hold on the user's browser: one stock Playwright connection
-// through the bridge (../bridge.ts), the table of tabs and who opened each,
+// through the bridge (../bridge.ts), the table of tabs,
 // the wait for a page to go quiet, and the snapshot a later diff compares
 // with. The tools in ./plain.ts are thin handlers on top of this.
 //
@@ -37,7 +37,7 @@ const CONTENT_REQUESTS = new Set([
 // Some never end as far as Playwright can tell (a worker's script request on
 // github.com stays "in flight" for good), others are long polls.
 const SLOW_REQUEST_MS = 1500;
-const DEFAULT_IDLE_MS = 60_000;
+const DEFAULT_IDLE_MS = 10 * 60_000;
 /** The box Playwright draws around the element of an action. */
 const ACTION_HIGHLIGHT =
   "outline: 2px solid rgba(37, 99, 235, 0.9); background: rgba(37, 99, 235, 0.12); border-radius: 4px;";
@@ -47,8 +47,6 @@ const ACTION_HIGHLIGHT =
  *  click itself. */
 const ACTION_POINT =
   "width: 28px; height: 28px; border-radius: 50%; outline: 2px solid rgba(37, 99, 235, 0.9); background: rgba(37, 99, 235, 0.35);";
-/** Who opened a tab when a call carries no session id. */
-const NO_SESSION = "";
 
 /** What the tools need of the relay (../relay.ts). */
 export interface BrowserLink {
@@ -203,14 +201,8 @@ export class AgentBrowser {
   private nextId = 1;
   private readonly ids = new Map<Page, string>();
   private readonly pages = new Map<string, Page>();
-  // The session that opened a tab. Known only for the life of one
-  // connection: after a reconnect every tab counts as the user's, so none
-  // is closed by mistake.
-  private readonly owners = new Map<Page, string>();
   private readonly watch = new Map<Page, Watch>();
   private readonly baselines = new Map<Page, Baseline>();
-  /** The session whose call is running. */
-  private caller = NO_SESSION;
   /** Tabs that appeared during the call that is running. */
   opened: Page[] = [];
 
@@ -231,15 +223,10 @@ export class AgentBrowser {
   }
 
   /** One call at a time: two actions in one tab would trip over each other. */
-  call(
-    handler: Handler,
-    args: Record<string, unknown>,
-    sessionID: string | undefined,
-  ): Promise<ToolResult> {
+  call(handler: Handler, args: Record<string, unknown>): Promise<ToolResult> {
     const run = async (): Promise<ToolResult> => {
       clearTimeout(this.idleTimer);
       this.inCall = true;
-      this.caller = sessionID ?? NO_SESSION;
       this.opened = [];
       try {
         await this.ensure();
@@ -288,12 +275,10 @@ export class AgentBrowser {
     this.ctx = context;
     context.setDefaultTimeout(ACTION_TIMEOUT_MS);
     context.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT_MS);
-    for (const page of context.pages()) this.track(page, undefined);
-    // A tab that appears while a call is running was opened by that call
-    // (a new tab, a popup); otherwise by the user.
+    for (const page of context.pages()) this.track(page);
     context.on("page", (page) => {
       if (this.inCall) this.opened.push(page);
-      this.track(page, this.inCall ? this.caller : undefined);
+      this.track(page);
     });
     browser.on("disconnected", () => {
       if (this.browser === browser) this.forget();
@@ -305,22 +290,16 @@ export class AgentBrowser {
     this.ctx = null;
     this.ids.clear();
     this.pages.clear();
-    this.owners.clear();
     this.watch.clear();
     this.baselines.clear();
   }
 
-  /** `owner`: the session that opened the tab; undefined for the user's. */
-  private track(page: Page, owner: string | undefined): string {
+  private track(page: Page): string {
     const known = this.ids.get(page);
-    if (known) {
-      if (owner !== undefined) this.owners.set(page, owner);
-      return known;
-    }
+    if (known) return known;
     const id = `t${this.nextId++}`;
     this.ids.set(page, id);
     this.pages.set(id, page);
-    if (owner !== undefined) this.owners.set(page, owner);
     if (this.options.showActionsMs)
       page.screencast
         .showActions({
@@ -352,7 +331,6 @@ export class AgentBrowser {
       this.watch.delete(page);
       this.ids.delete(page);
       this.pages.delete(id);
-      this.owners.delete(page);
       this.baselines.delete(page);
     });
     return id;
@@ -373,23 +351,10 @@ export class AgentBrowser {
     }
   }
 
-  /** A new tab, the calling session's own. */
   async newPage(): Promise<Page> {
     const page = await this.context.newPage();
-    this.track(page, this.caller);
+    this.track(page);
     return page;
-  }
-
-  /** Whether the session whose call is running opened this tab. */
-  isMine(page: Page): boolean {
-    return this.owners.get(page) === this.caller;
-  }
-
-  /** In the words a tab list uses. */
-  ownerOf(page: Page): string {
-    const owner = this.owners.get(page);
-    if (owner === undefined) return "the user's";
-    return owner === this.caller ? "opened by you" : "another session's";
   }
 
   idOf(page: Page): string {
@@ -430,24 +395,15 @@ export class AgentBrowser {
     return url.href;
   }
 
-  /** The line a result starts with. A tab that is not the caller's is shown
-   *  by where it is and nothing more: its title can carry an account name
-   *  or a subject line, and the query part of its address what the user
-   *  typed. The agent reads such a tab only when asked to work in it. */
+  /** The line a result starts with. */
   async describe(page: Page): Promise<string> {
     const id = this.idOf(page);
     if (page.isClosed()) return `${id} (closed)`;
-    let address = page.url();
-    let title = "";
-    if (this.isMine(page)) {
-      title = await withTimeout(page.title(), 1500, () => "").catch(() => "");
-    } else {
-      try {
-        const url = new URL(address);
-        address = `${url.origin}${url.pathname}${url.search || url.hash ? " (…)" : ""}`;
-      } catch {}
-    }
-    if (address.length > 200) address = `${address.slice(0, 199)}…`;
+    const url = page.url();
+    const address = url.length > 200 ? `${url.slice(0, 199)}…` : url;
+    const title = await withTimeout(page.title(), 1500, () => "").catch(
+      () => "",
+    );
     return `${id} — ${address}${title ? ` ("${title.slice(0, 80).trim()}")` : ""}`;
   }
 
@@ -561,18 +517,16 @@ export class AgentBrowser {
   /**
    * While connected, Playwright is attached to every tab the app holds, the
    * user's included (Runtime.enable and the rest). So after `idleMs` without
-   * a call the connection is given up and made again on the next call. Not
-   * while an agent has tabs of its own: whose they are is known only for
-   * the life of a connection.
+   * a call the connection is given up and made again on the next call. The
+   * tabs then have new ids.
    */
   private restIfIdle(): void {
     clearTimeout(this.idleTimer);
     if (!this.idleMs) return;
     this.idleTimer = setTimeout(() => {
       if (this.inCall || !this.browser?.isConnected()) return;
-      if (this.owners.size > 0) return this.restIfIdle();
       this.log(
-        `browser tools idle for ${this.idleMs} ms with no agent tabs: leaving the browser until the next call`,
+        `browser tools idle for ${this.idleMs} ms: leaving the browser until the next call`,
       );
       this.browser.close().catch(() => undefined);
     }, this.idleMs);
