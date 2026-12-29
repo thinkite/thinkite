@@ -157,6 +157,14 @@ async fn launch(program: &Path, file: &Path, client: &reqwest::Client) -> Result
     Ok(())
 }
 
+/// Until a server answers that somebody else has started.
+pub async fn wait(file: &Path, client: &reqwest::Client) {
+    let deadline = Instant::now() + START;
+    while find(file, client).await.is_none() && Instant::now() < deadline {
+        sleep(Duration::from_millis(20)).await;
+    }
+}
+
 /// Ends the server that `file` names. Tells whether there was one.
 pub async fn stop(file: &Path, client: &reqwest::Client) -> Result<bool> {
     let Some(info) = find(file, client).await else { return Ok(false) };

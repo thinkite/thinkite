@@ -43,6 +43,7 @@ mod sort;
 mod switches;
 mod terminal;
 mod tool;
+mod upgrade;
 mod vcs;
 mod watch;
 mod websearch;
@@ -89,6 +90,8 @@ enum Task {
     Start,
     /// Stop the running server. Work that is cut off goes on with the next one.
     Stop,
+    /// Put the newest version in the place of this program. A running server goes on with it.
+    Upgrade,
     /// Give the agent one task and print what it does, without a server. `run --help` says more.
     #[command(disable_help_flag = true)]
     Run {
@@ -136,6 +139,10 @@ async fn main() -> Result<()> {
             let is_stopped = service::stop(&Paths::from_env()?.registration, &client().no_proxy().build()?).await?;
             println!("thinkite {}", if is_stopped { "has stopped" } else { "is not running" });
             return Ok(());
+        }
+        Task::Upgrade => {
+            let file = Paths::from_env()?.registration;
+            return upgrade::run(&file, client().build()?, client().no_proxy().build()?).await;
         }
         Task::Run { rest } => {
             let errand = errand::Errand::parse_from(["thinkite run".to_owned()].into_iter().chain(rest));

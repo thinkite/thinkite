@@ -1,4 +1,4 @@
-// What clients on the same computer rely on: `thinkite serve` and `thinkite stop`, and `thinkite run` beside a server.
+// What clients on the same computer rely on: `thinkite serve` and `thinkite stop`, `thinkite run` beside a server, and `thinkite upgrade`.
 //   bun conformance/service.ts target/debug/thinkite
 import { Database } from "bun:sqlite"
 import fs from "node:fs"
@@ -19,9 +19,9 @@ const env = { PATH: process.env.PATH!, HOME: home, SHELL: "/bin/sh", TMPDIR: os.
 
 let failed = 0
 const check = (what: string, good: unknown, more: unknown = "") => { if (!good) failed++; console.log(good ? "ok  " : "FAIL", what, good ? "" : JSON.stringify(more)?.slice(0, 900)) }
-const spawn = (args: string[], more: object = {}) => Bun.spawn([program, ...args], { cwd: project, env: { ...env, ...more }, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
-async function call(args: string[], more: object = {}) {
-  const child = spawn(args, more), late = setTimeout(() => child.kill(9), 20000)
+const spawn = (args: string[], more: object = {}, by = program) => Bun.spawn([by, ...args], { cwd: project, env: { ...env, ...more }, stdin: "ignore", stdout: "pipe", stderr: "pipe" })
+async function call(args: string[], more: object = {}, by = program) {
+  const child = spawn(args, more, by), late = setTimeout(() => child.kill(9), 20000)
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited])
   clearTimeout(late)
   return { code, said: out + err }
@@ -85,6 +85,29 @@ try {
   fs.writeFileSync(entry, JSON.stringify({ pid: stranger.pid, url: "http://127.0.0.1:9", password: "x" }))
   check("stop does not end another program", (await call(["stop"])).said.includes("is not running") && stranger.exitCode === null)
   stranger.kill()
+
+  {
+    // The new one says so, and is this one otherwise.
+    const bin = `${home}/bin`, out = `${home}/release`, log = `${home}/asked.log`
+    for (const folder of [bin, out, `${home}/pack`]) fs.mkdirSync(folder)
+    fs.copyFileSync(program, `${bin}/thinkite`); fs.symlinkSync(`${bin}/thinkite`, `${home}/link`)
+    fs.writeFileSync(`${home}/pack/thinkite`, `#!/bin/sh\necho "$1" >> ${log}\n[ "$1" = --version ] && echo thinkite 99.0.0 && exit\nexec ${program} "$@"\n`, { mode: 0o755 })
+    const file = `thinkite-${process.platform}-${process.arch}.tar.gz`
+    Bun.spawnSync(["tar", "-czf", `${out}/${file}`, "-C", `${home}/pack`, "."])
+    const sum = (text: string) => fs.writeFileSync(`${out}/${file}.sha256`, `${text}  ${file}\n`)
+    let tag = "v0.0.1"
+    const releases = Bun.serve({ port: 0, fetch: () => Response.json([{ tag_name: tag, assets: [{ name: "install.sh" }] }]) })
+    const size = () => fs.statSync(`${bin}/thinkite`).size, old = size()
+    const upgrade = () => call(["upgrade"], { THINKITE_RELEASES: releases.url.href, THINKITE_DOWNLOAD: `file://${out}` }, `${home}/link`)
+    let told = await upgrade()
+    check("upgrade does not go back to an older release", told.code === 0 && told.said.includes("is the newest one") && size() === old, told)
+    tag = "v99.0.0"; sum("0"); told = await upgrade()
+    check("a download that is not whole is not installed", told.code === 1 && told.said.includes("checksum") && size() === old, told)
+    sum(new Bun.CryptoHasher("sha256").update(fs.readFileSync(`${out}/${file}`)).digest("hex"))
+    server = await serve(); told = await upgrade()
+    check("upgrade replaces the program and lets the new one take over the server", told.code === 0 && told.said.includes("goes on with it") && size() < 1000 && fs.readFileSync(log, "utf8") === "--version\n--version\nstart\n", told)
+    await call(["stop"]); await server.exited; releases.stop()
+  }
 
   const foreign = `${home}/opencode.db`; { const db = new Database(foreign); db.run("CREATE TABLE migration (id TEXT)"); db.close() }
   const bytes = fs.readFileSync(foreign), theirs = await call(["serve", "--port", "0"], { THINKITE_DB: foreign })

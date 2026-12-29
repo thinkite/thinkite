@@ -44,6 +44,7 @@ a copy of this repository.
 | `thinkite serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
 | `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for each user, the newest: a newer program replaces an older server and goes on with its work, and an older program uses a newer server |
 | `thinkite stop` | stops it, however it was started |
+| `thinkite upgrade` | puts the newest release in the place of this program. A running server goes on with it. A trial version such as 0.7.0-alpha.1 also finds newer trials |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
 | `thinkite login` | puts this computer into your Thinkite account, so that your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with your email address and allow it. On Linux with systemd, the server also starts together with the computer |
 | `thinkite logout` | takes it out again. The app on this computer uses the same sign-in, so it is signed out too |

@@ -120,6 +120,8 @@ jobs:
             echo "curl -fsSL https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/install.sh | sh"
             echo '```'
             echo
+            echo "Whoever has it already runs \`thinkite upgrade\`."
+            echo
             echo "The browser extension belongs to this version: replace an older one with \`thinkite-browser-extension.zip\`."
             echo
             echo "## Commits${before:+ since $before}"

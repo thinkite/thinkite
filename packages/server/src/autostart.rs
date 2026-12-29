@@ -38,6 +38,13 @@ pub fn disable() -> Result<()> {
     run("systemctl", &["--user", "daemon-reload"])
 }
 
+/// Starts the server of the unit again, with whatever program is there now. Tells whether there was one.
+pub fn restart() -> bool {
+    cfg!(target_os = "linux")
+        && run("systemctl", &["--user", "is-active", UNIT]).is_ok()
+        && run("systemctl", &["--user", "restart", UNIT]).is_ok()
+}
+
 fn file() -> Result<PathBuf> {
     Ok(Xdg::new()?.config_dir().join("systemd/user").join(UNIT))
 }
