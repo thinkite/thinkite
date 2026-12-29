@@ -9,19 +9,18 @@ look at: other programs talk to it, and `thinkite run` gives it one task on the 
 a subscription, automations and some more are missing. See [what to know](#what-to-know) and
 [what is different](#different-from-opencode-on-purpose).
 
-| | Thinkite | opencode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.11.7 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.11.0 |
+| | Thinkite 0.7.0 | opencode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.12.0 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.12.0 |
 |---|---|---|---|---|---|
-| 1 session, short tasks | **39 MB** | 294 MB | 68 MB | 91 MB | 91 MB |
-| 5 sessions, short tasks | **44 MB** | 352 MB | 74 MB | 92 MB | 298 MB |
-| the same, 30 seconds later | **43 MB** | 296 MB | 50 MB | 92 MB | 288 MB |
-| 10 sessions, short tasks | **49 MB** | 406 MB | 78 MB | 94 MB | 556 MB |
-| 5 sessions, long conversations | 76 MB | 474 MB | **73 MB** | 108 MB | 376 MB |
-| the same, 30 seconds later | **58 MB** | 330 MB | 70 MB | 92 MB | 363 MB |
-| Start | **0.05 s** | 0.91 s | 0.08 s | 0.08 s | 0.66 s |
+| 1 session, short tasks | **46 MB** | 287 MB | 69 MB | 91 MB | 85 MB |
+| 5 sessions, short tasks | **51 MB** | 333 MB | 70 MB | 92 MB | 287 MB |
+| the same, 30 seconds later | **50 MB** | 302 MB | 61 MB | 92 MB | 278 MB |
+| 10 sessions, short tasks | **56 MB** | 382 MB | 71 MB | 94 MB | 536 MB |
+| 5 sessions, long conversations | 77 MB | 398 MB | **76 MB** | 105 MB | 358 MB |
+| the same, 30 seconds later | 77 MB | 340 MB | **76 MB** | 105 MB | 351 MB |
+| Start | **0.01 s** | 0.17 s | **0.01 s** | 0.03 s | 0.27 s |
 
-Memory of the servers (this one is 0.1.0), without an interface, on Linux x64 with 2 cores (medians). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
-or thirty with files to read. With a real model (DeepSeek V4.1 Flash, one run each) it was 43 MB, and 322 MB for opencode. Part of the
-difference is that [thinkite does less](#different-from-opencode-on-purpose). Try it yourself: [`conformance/memory.py`](conformance).
+Memory of the servers, without an interface, on Linux x64 with 2 cores (medians of 3 to 12 runs). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
+or thirty with files to read. Part of the difference is that [thinkite does less](#different-from-opencode-on-purpose). Try it yourself: [`conformance/memory.py`](conformance).
 
 ## Before you start
 
