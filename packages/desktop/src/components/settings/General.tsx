@@ -31,16 +31,22 @@ function Appearance() {
   );
 }
 
-function KeepRunning() {
-  const [isOn, turn] = useAppSetting("/api/keep-running");
+/** A switch whose setting the app keeps, at `path` on its own server. */
+function AppSwitch({
+  title,
+  description,
+  path,
+}: {
+  title: string;
+  description: string;
+  path: string;
+}) {
+  const [isOn, turn] = useAppSetting(path);
   return (
-    <Row
-      title="Keep running in the background"
-      description="Chats go on after you quit Thinkite, and your other devices can still reach them"
-    >
+    <Row title={title} description={description}>
       {isOn !== undefined && (
         <Switch
-          aria-label="Keep running in the background"
+          aria-label={title}
           checked={isOn}
           onCheckedChange={(on) => turn(on)}
         />
@@ -53,7 +59,16 @@ export function General() {
   return (
     <Section>
       <Appearance />
-      <KeepRunning />
+      <AppSwitch
+        title="Keep running in the background"
+        description="Chats go on after you quit Thinkite, and your other devices can still reach them"
+        path="/api/keep-running"
+      />
+      <AppSwitch
+        title="Let the agent use your browser"
+        description="It can open pages and act in them, signed in as you"
+        path="/api/agent-browser"
+      />
     </Section>
   );
 }

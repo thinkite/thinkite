@@ -569,6 +569,8 @@ function leave(): void {
   void agentBrowser.close();
   browser.close();
   link.stop();
+  // While the server goes on, macOS would keep the app in the Dock as "Running in Background".
+  app.dock?.hide();
   app.exit(0);
 }
 // NOT `await app.whenReady()`: with an ESM entry Electron delays `ready`

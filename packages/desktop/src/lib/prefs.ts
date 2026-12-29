@@ -18,6 +18,8 @@ export interface Prefs {
     hidden: string[];
     /** Refs the user showed although they are not the latest of their family. */
     shown: string[];
+    /** Refs picked last, latest first. */
+    recent: string[];
   };
   sidebar: {
     /** Hidden entirely; the window's top row then offers to bring it back. */
@@ -36,7 +38,7 @@ const DEFAULTS: Prefs = {
   welcomed: false,
   offeredSignIn: false,
   appearance: { mode: "system" },
-  models: { hidden: [], shown: [] },
+  models: { hidden: [], shown: [], recent: [] },
   sidebar: { collapsed: false, width: 256 },
   infoPanel: { closed: ["context"] },
 };

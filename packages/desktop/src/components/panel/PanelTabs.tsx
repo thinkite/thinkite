@@ -158,7 +158,7 @@ export function PanelTabs({
                   aria-label={`${tab.closeLabel}: ${tab.label}`}
                   title={tab.closeLabel}
                   tabIndex={isActive ? 0 : -1}
-                  className={`${TAB_BUTTON} flex size-5 shrink-0 items-center justify-center rounded hover:bg-foreground/10 focus-visible:opacity-100 group-hover/tab:opacity-100 [&>svg]:size-3 ${
+                  className={`${TAB_BUTTON} flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-foreground/10 focus-visible:opacity-100 group-hover/tab:opacity-100 [&>svg]:size-3 ${
                     isActive ? "" : "opacity-0"
                   }`}
                   onClick={() => onClose(tab.id)}

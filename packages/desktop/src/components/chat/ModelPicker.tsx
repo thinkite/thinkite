@@ -1,7 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { useSelector } from "@tanstack/react-store";
 import {
-  formatModelRef,
   type ModelInfo,
   variantLabel,
   displayName,
@@ -9,7 +8,6 @@ import {
   providerRank,
   refOf,
 } from "@thinkite/client";
-import { useSessions } from "@thinkite/client/react";
 import { CheckIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { SearchMenuContent } from "@/components/SearchMenu";
@@ -26,9 +24,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InputGroupButton } from "@/components/ui/input-group";
-import { chatStore } from "@/lib/client";
 import { findModel, isVisible, useModels } from "@/lib/models";
-import { modelMenuOpen, prefs } from "@/lib/prefs";
+import { modelMenuOpen, prefs, updatePrefs } from "@/lib/prefs";
 
 /** No variant: the model's own setting. */
 export const DEFAULT_VARIANT = "default";
@@ -37,17 +34,22 @@ const RECENT_MAX = 3;
 /** A list this short needs no scrolling, so no "recently used" either. */
 const RECENT_NEEDS = 8;
 
-/** The models of the latest chats, latest first. */
-function useRecentModels(): string[] {
-  const sessions = useSessions(chatStore);
-  return useMemo(() => {
-    const refs = new Set<string>();
-    for (const { model } of sessions) {
-      if (refs.size === RECENT_MAX) break;
-      if (model) refs.add(formatModelRef(model.providerID, model.id));
-    }
-    return [...refs];
-  }, [sessions]);
+/** The model in use, then those picked before. */
+function recentOf(value: string | null, picked: readonly string[]): string[] {
+  const refs = value === null ? picked : [value, ...picked];
+  return [...new Set(refs)].slice(0, RECENT_MAX);
+}
+
+/** Remembers a pick, and the model it replaces: that may be the default one,
+ *  which nobody picked. */
+function rememberPick(ref: string, before: string | null): void {
+  updatePrefs((p) => ({
+    ...p,
+    models: {
+      ...p.models,
+      recent: recentOf(ref, recentOf(before, p.models.recent)),
+    },
+  }));
 }
 
 /** ⌘⇧D takes the next effort. */
@@ -92,7 +94,7 @@ export function ModelPicker({
   const models = useModels();
   const visibility = useSelector(prefs, (p) => p.models);
   const isOpen = useSelector(modelMenuOpen);
-  const used = useRecentModels();
+  const used = recentOf(value, visibility.recent);
   // As it was when the menu opened: a pick must not move the rows while it
   // closes.
   const [recent, setRecent] = useState(used);
@@ -147,7 +149,10 @@ export function ModelPicker({
       key={refOf(m)}
       model={m}
       variant={refOf(m) === value ? currentVariant : null}
-      onPick={(next) => onChange(refOf(m), next)}
+      onPick={(next) => {
+        rememberPick(refOf(m), value);
+        onChange(refOf(m), next);
+      }}
     />
   );
   const name = current ? displayName(current) : "Choose model";

@@ -253,7 +253,7 @@ export class AgentBrowser {
   private async ensure(): Promise<void> {
     if (this.link?.connected() && !this.link.allowed())
       throw new Error(
-        `The user has not let you use their browser. Ask them to open a new tab in Thinkite's browser panel and turn on "Let the agent use your browser" there, then try again.`,
+        `The user has not let you use their browser. Ask them to turn on "Let the agent use your browser" in Thinkite's Settings > General, then try again.`,
       );
     if (this.browser?.isConnected()) return;
     if (!this.link?.connected())

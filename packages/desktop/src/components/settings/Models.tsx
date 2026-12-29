@@ -54,6 +54,7 @@ function useShown() {
       return {
         ...p,
         models: {
+          ...p.models,
           hidden: !isOn && isDefault ? [...hidden, ref] : hidden,
           shown: isOn && !isDefault ? [...shown, ref] : shown,
         },

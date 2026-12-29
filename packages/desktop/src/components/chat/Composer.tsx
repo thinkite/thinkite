@@ -205,6 +205,11 @@ export function Composer({
   const kinds = [reads.image && "images", reads.pdf && "PDFs"]
     .filter(Boolean)
     .join(" and ");
+  const whyNoFiles = needsKey
+    ? "Add a provider first"
+    : modelInfo === undefined
+      ? "Choose a model first"
+      : "This model reads text only";
 
   async function addFiles(list: Iterable<File>) {
     const picked = [...list];
@@ -213,8 +218,8 @@ export function Composer({
     const skipped = picked.filter((f) => !fits(f)).map((f) => f.name);
     setProblem(
       skipped.length > 0
-        ? `Can't attach ${skipped.join(", ")}. This model reads ${
-            canAttach ? `${kinds} up to 20 MB` : "text only"
+        ? `Can't attach ${skipped.join(", ")}. ${
+            canAttach ? `This model reads ${kinds} up to 20 MB` : whyNoFiles
           }.`
         : null,
     );
@@ -494,7 +499,7 @@ export function Composer({
                     Add {kinds} <Kbd>⌘U</Kbd>
                   </>
                 ) : (
-                  "This model reads text only"
+                  whyNoFiles
                 )}
               </TooltipContent>
             </Tooltip>

@@ -16,20 +16,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldLabel,
-} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { useAppSetting } from "@/lib/app-setting";
 import {
   addressToUrl,
   type BrowserTab,
@@ -159,29 +151,6 @@ function ConnectBrowser() {
         Already installed? Open that browser.
       </p>
     </Notice>
-  );
-}
-
-/** The user's own use of the panel does not need it. */
-function AgentSwitch() {
-  const [isOn, turn] = useAppSetting("/api/agent-browser");
-  if (isOn === undefined) return null;
-  return (
-    <Field orientation="horizontal" className="text-left">
-      <FieldContent>
-        <FieldLabel htmlFor="agent-browser">
-          Let the agent use your browser
-        </FieldLabel>
-        <FieldDescription>
-          It can open pages and act in them, signed in as you
-        </FieldDescription>
-      </FieldContent>
-      <Switch
-        id="agent-browser"
-        checked={isOn}
-        onCheckedChange={(on) => turn(on)}
-      />
-    </Field>
   );
 }
 
@@ -374,9 +343,7 @@ export function BrowserPanel({ directory }: { directory: string }) {
                     ? "Enter an address above. Pages here are tabs of your own browser, signed in as you are there."
                     : "Enter an address above, or drag a tab of yours into the browser's 🪁 Thinkite group."
                 }
-              >
-                <AgentSwitch />
-              </Notice>
+              />
             )}
           </div>
         )}
