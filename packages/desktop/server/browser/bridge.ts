@@ -68,12 +68,11 @@ const SWALLOWED = new Set([
   "Emulation.setFocusEmulationEnabled",
 ]);
 
-// JS dialogs (alert / confirm / prompt / beforeunload) belong to the person
-// by default: the panel shows a card and the person answers. Measured with
+// JS dialogs (alert / confirm / prompt / beforeunload) belong to the
+// person: the panel shows a card and the person answers. Measured with
 // playwright-core 1.66.0: a client with no dialog listener answers every
 // dialog "cancel" at once, including one the person's own click opened, so
-// by default the client is not told about dialogs and may not answer them.
-// `dialogs=agent` in the endpoint address gives them to the client instead.
+// the client is not told about dialogs and may not answer them.
 const DIALOG_EVENTS = new Set([
   "Page.javascriptDialogOpening",
   "Page.javascriptDialogClosed",
@@ -88,15 +87,11 @@ interface BridgeTab {
   announced: Promise<void> | null;
   /** The client has been told about the tab. */
   live: boolean;
-  /** What to send when the client goes away, oldest first. */
-  undo: [method: string, params: Params][];
-  autoAttach: boolean;
 }
 
 interface Client {
   socket: WebSocket;
   autoAttach: boolean;
-  dialogs: "agent" | "person";
 }
 
 interface Waiter {
@@ -139,10 +134,6 @@ export class CdpBridge {
 
   private log(line: string): void {
     (this.opts.log ?? console.log)(line);
-  }
-
-  get hasClient(): boolean {
-    return this.client !== null;
   }
 
   checkToken(candidate: string | null): boolean {
@@ -226,8 +217,6 @@ export class CdpBridge {
         targetId: null,
         announced: null,
         live: false,
-        undo: [],
-        autoAttach: false,
       };
       this.tabs.set(tabId, tab);
     }
@@ -291,7 +280,7 @@ export class CdpBridge {
     if (method === "Target.detachedFromTarget" && typeof child === "string")
       this.children.delete(child);
     if (!tab.live) return;
-    if (DIALOG_EVENTS.has(method) && this.client?.dialogs !== "agent") return;
+    if (DIALOG_EVENTS.has(method)) return;
     const sessionId =
       typeof msg.sessionId === "string" && msg.sessionId !== ""
         ? msg.sessionId
@@ -321,19 +310,16 @@ export class CdpBridge {
   }
 
   /** One client at a time: a newer one replaces the one before. */
-  acceptClient(
-    socket: WebSocket,
-    { dialogs = "person" }: { dialogs?: "agent" | "person" } = {},
-  ): void {
+  acceptClient(socket: WebSocket): void {
     if (this.client) {
       const previous = this.client;
-      void this.releaseClient(previous);
+      this.releaseClient(previous);
       previous.socket.close(1000, "Replaced by a newer client");
     }
-    const client: Client = { socket, autoAttach: false, dialogs };
+    const client: Client = { socket, autoAttach: false };
     this.client = client;
     this.opts.sendToExtension({ type: "agent", attached: true });
-    this.log(`[browser] CDP client connected (dialogs: ${dialogs})`);
+    this.log("[browser] CDP client connected");
 
     socket.on("message", (data) => {
       let msg: {
@@ -349,7 +335,7 @@ export class CdpBridge {
       }
       void this.onClientMessage(client, msg);
     });
-    socket.on("close", () => void this.releaseClient(client));
+    socket.on("close", () => this.releaseClient(client));
   }
 
   private async onClientMessage(
@@ -392,7 +378,7 @@ export class CdpBridge {
         ? "it would stand in for the person's passkeys"
         : "");
     if (refused) throw new Error(`${method} is refused: ${refused}`);
-    if (method === "Page.handleJavaScriptDialog" && client.dialogs !== "agent")
+    if (method === "Page.handleJavaScriptDialog")
       throw new Error(
         "Page.handleJavaScriptDialog is refused: dialogs are answered by the person in the app",
       );
@@ -415,43 +401,7 @@ export class CdpBridge {
         on: true,
       });
     }
-    const result = await this.ext(
-      tab.tabId,
-      method,
-      params,
-      isPage ? undefined : sessionId,
-    );
-    if (isPage) this.remember(tab, method, params, result);
-    return result;
-  }
-
-  /** What has to be taken back when the client goes away, so the tab is
-   *  left as the client found it. */
-  private remember(
-    tab: BridgeTab,
-    method: string,
-    params: Params,
-    result: Params,
-  ): void {
-    if (
-      method === "Page.addScriptToEvaluateOnNewDocument" &&
-      result.identifier
-    ) {
-      tab.undo.push([
-        "Page.removeScriptToEvaluateOnNewDocument",
-        { identifier: result.identifier },
-      ]);
-    } else if (method === "Runtime.addBinding" && params.name) {
-      tab.undo.push(["Runtime.removeBinding", { name: params.name }]);
-    } else if (method === "Target.setAutoAttach") {
-      tab.autoAttach = params.autoAttach !== false;
-    } else if (method.endsWith(".enable") && method !== "Page.enable") {
-      // Page stays enabled: the extension's own screencast and dialog
-      // handling need it.
-      const disable = `${method.slice(0, -".enable".length)}.disable`;
-      if (!tab.undo.some(([name]) => name === disable))
-        tab.undo.push([disable, {}]);
-    }
+    return this.ext(tab.tabId, method, params, isPage ? undefined : sessionId);
   }
 
   private async root(
@@ -588,34 +538,17 @@ export class CdpBridge {
       socket.send(JSON.stringify({ method, params, sessionId }));
   }
 
-  /** The client is gone: take back what it turned on in each tab. */
-  private async releaseClient(client: Client): Promise<void> {
+  /** The client is gone. The extension takes back what it turned on. */
+  private releaseClient(client: Client): void {
     if (this.client !== client) return;
     this.client = null;
     this.setActing(false);
     this.opts.sendToExtension({ type: "agent", attached: false });
     this.log("[browser] CDP client disconnected");
-    // Reset every tab before the first await, so a client that connects
-    // meanwhile starts clean.
-    const work: [tabId: number, undo: BridgeTab["undo"]][] = [];
     for (const tab of this.tabs.values()) {
-      const undo = tab.undo.splice(0).reverse();
-      // Children the client asked to be held at start would stay frozen
-      // without this.
-      if (tab.autoAttach)
-        undo.push([
-          "Target.setAutoAttach",
-          { autoAttach: false, waitForDebuggerOnStart: false, flatten: true },
-        ]);
-      tab.autoAttach = false;
       tab.announced = null;
       tab.live = false;
-      work.push([tab.tabId, undo]);
     }
     this.children.clear();
-    for (const [tabId, undo] of work) {
-      for (const [method, params] of undo)
-        await this.ext(tabId, method, params).catch(() => {});
-    }
   }
 }

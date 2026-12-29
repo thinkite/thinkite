@@ -50,7 +50,6 @@ export interface RelayHost {
 /** Sent to the panel when no extension is connected. */
 const NO_EXTENSION = JSON.stringify({
   type: "status",
-  attached: false,
   disconnected: true,
   activeTabId: null,
   tabs: [],
@@ -69,9 +68,6 @@ export class BrowserRelay {
   private lastBlurAt = 0;
   private reclaimUntil = 0;
   private fileDialogOpen = false;
-  // Tells a restart of the extension's service worker (new bootId, its tab
-  // list gone) from an ordinary reconnect.
-  private lastBootId: number | null = null;
   /** The extension's latest `status`, for a panel that connects later. */
   private lastStatus: string | null = null;
 
@@ -114,14 +110,16 @@ export class BrowserRelay {
       socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       return true;
     }
+    // The first browser keeps the seat: were the newer one let in, the two
+    // would push each other out forever, each time they reconnect.
+    if (role === "ext" && this.ext !== null) {
+      socket.end("HTTP/1.1 409 Conflict\r\n\r\n");
+      return true;
+    }
     this.wss.handleUpgrade(req, socket, head, (ws) => {
       if (role === "ext") this.acceptExtension(ws);
       else if (role === "ui") this.acceptPanel(ws);
-      else
-        this.bridge.acceptClient(ws, {
-          dialogs:
-            url.searchParams.get("dialogs") === "agent" ? "agent" : "person",
-        });
+      else this.bridge.acceptClient(ws);
     });
     return true;
   }
@@ -152,7 +150,6 @@ export class BrowserRelay {
   }
 
   private acceptExtension(socket: WebSocket): void {
-    if (this.ext !== null && this.ext !== socket) this.ext.close();
     this.ext = socket;
     this.log("[browser] extension connected");
 
@@ -166,7 +163,6 @@ export class BrowserRelay {
         }
         if (msg !== null && typeof msg === "object") {
           if (msg.type === "ping") return;
-          if (msg.type === "hello" || msg.type === "status") this.noteBoot(msg);
           if (msg.type === "status") this.lastStatus = data.toString();
           if (this.bridge.onExtensionMessage(msg)) return;
           if (msg.type === "popup") {
@@ -219,14 +215,6 @@ export class BrowserRelay {
       // its tabs for the agent and for the panel's return.
       this.toExtension({ type: "ui_gone" });
     });
-  }
-
-  private noteBoot(msg: ExtensionMessage): void {
-    if (typeof msg.bootId !== "number" || msg.bootId === this.lastBootId)
-      return;
-    if (this.lastBootId !== null)
-      this.log("[browser] the extension's service worker restarted");
-    this.lastBootId = msg.bootId;
   }
 
   // ---- A page opened a tab -----------------------------------------------

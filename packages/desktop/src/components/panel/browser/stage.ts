@@ -31,10 +31,8 @@ const MAC_EDIT_COMMANDS: Record<string, string> = {
 interface Packet {
   meta: {
     tabId?: number;
-    mime?: string;
     deviceWidth?: number;
     deviceHeight?: number;
-    pageScaleFactor?: number;
     offsetTop?: number;
   };
   image: Uint8Array<ArrayBuffer>;
@@ -91,6 +89,9 @@ export class StreamStage implements BrowserViewer {
 
   private status: BrowserStatus | null = null;
   private activeTabId: number | null = null;
+  /** The tab whose picture is on the canvas: for a moment after a switch
+   *  still the one before. */
+  private shownTabId: number | null = null;
   /** The page's viewport, CSS px, as the last frame reported it. */
   private viewport = { width: 1280, height: 800, offsetTop: 0 };
   /** Where the picture sits in the stage (letterboxed), CSS px. */
@@ -182,16 +183,9 @@ export class StreamStage implements BrowserViewer {
   config(): StreamConfig {
     const rect = this.root.getBoundingClientRect();
     return {
-      format: "jpeg",
-      quality: 90,
-      fpsCap: 60,
       maxWidth: Math.max(320, Math.round(rect.width)),
       maxHeight: Math.max(240, Math.round(rect.height)),
       dpr: Math.min(2, window.devicePixelRatio || 1),
-      retina: true,
-      syncViewport: true,
-      screenshotFallback: false,
-      focusEmulation: true,
     };
   }
 
@@ -242,7 +236,7 @@ export class StreamStage implements BrowserViewer {
     try {
       const { meta } = packet;
       const bitmap = await createImageBitmap(
-        new Blob([packet.image], { type: meta.mime || "image/jpeg" }),
+        new Blob([packet.image], { type: "image/jpeg" }),
       );
       const rect = this.root.getBoundingClientRect();
       if (this.isStale(packet) || rect.width === 0) {
@@ -277,6 +271,7 @@ export class StreamStage implements BrowserViewer {
       this.ctx.clearRect(0, 0, rect.width, rect.height);
       this.ctx.drawImage(bitmap, this.drawRect.x, this.drawRect.y, w, h);
       bitmap.close();
+      this.shownTabId = this.activeTabId;
     } catch {
       // a frame that does not decode is skipped
     } finally {
@@ -451,19 +446,30 @@ export class StreamStage implements BrowserViewer {
 
   // ---- Mouse and keys ----------------------------------------------------
 
-  /** A pointer position in the page's CSS px; null outside the picture. */
-  private mapPoint(e: MouseEvent): { x: number; y: number } | null {
+  /** A pointer position in the page's CSS px; outside the picture, its
+   *  nearest edge. */
+  private nearestPoint(e: MouseEvent): { x: number; y: number } {
     const rect = this.canvas.getBoundingClientRect();
-    const lx = e.clientX - rect.left - this.drawRect.x;
-    const ly = e.clientY - rect.top - this.drawRect.y;
-    if (lx < 0 || ly < 0 || lx > this.drawRect.w || ly > this.drawRect.h)
-      return null;
+    const clamp = (value: number, max: number) =>
+      Math.max(0, Math.min(value, max));
+    const lx = clamp(e.clientX - rect.left - this.drawRect.x, this.drawRect.w);
+    const ly = clamp(e.clientY - rect.top - this.drawRect.y, this.drawRect.h);
     return {
       x: Math.round((lx / this.drawRect.w) * this.viewport.width),
       y: Math.round(
         (ly / this.drawRect.h) * this.viewport.height - this.viewport.offsetTop,
       ),
     };
+  }
+
+  /** The same, or null outside the picture. */
+  private mapPoint(e: MouseEvent): { x: number; y: number } | null {
+    const rect = this.canvas.getBoundingClientRect();
+    const lx = e.clientX - rect.left - this.drawRect.x;
+    const ly = e.clientY - rect.top - this.drawRect.y;
+    const isInside =
+      lx >= 0 && ly >= 0 && lx <= this.drawRect.w && ly <= this.drawRect.h;
+    return isInside ? this.nearestPoint(e) : null;
   }
 
   private listen(): void {
@@ -580,6 +586,8 @@ export class StreamStage implements BrowserViewer {
       (e) => {
         if (!this.attached) return;
         e.preventDefault();
+        // Aimed at a page that is no longer the one on screen.
+        if (this.shownTabId !== this.activeTabId) return;
         // The proxy sits under the pointer so the input method's candidate
         // window opens near where the person is typing.
         imeProxy.style.left = `${Math.round(e.clientX)}px`;
@@ -604,13 +612,12 @@ export class StreamStage implements BrowserViewer {
       "mouseup",
       (e) => {
         if (!this.attached || this.mouseButtons === 0) return;
-        const pt = this.mapPoint(e);
         this.mouseButtons = e.buttons;
-        if (!pt) return;
         sendToBrowser({
           type: "mouse",
           eventType: "mouseReleased",
-          ...pt,
+          // Let go outside the picture is still let go.
+          ...this.nearestPoint(e),
           button: buttonName(e.button),
           buttons: e.buttons,
           clickCount: e.detail || 1,

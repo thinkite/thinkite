@@ -52,6 +52,9 @@ const page = {
   stillAttached: new Set<number>(),
   /** The person is dragging a tab: the tab strip cannot be changed. */
   dragging: false,
+  /** Tabs with an open dialog or an endless script: no command to them is
+   *  ever answered. */
+  silent: new Set<number>(),
 };
 /** Every tab the debugger was taken off, whatever `calls` was reset to. */
 const detached: number[] = [];
@@ -88,6 +91,7 @@ const chrome = {
     },
     detach: async ({ tabId }: any) => {
       detached.push(tabId);
+      page.stillAttached.delete(tabId);
       calls.push({ api: "detach", tabId });
     },
     // One tab still has the debugger of a worker that is gone, and nothing
@@ -104,6 +108,7 @@ const chrome = {
       if (page.noDebugger.has(tabId))
         throw new Error("Debugger is not attached to the tab");
       calls.push({ api: "cdp", tabId, sessionId, method, params });
+      if (page.silent.has(tabId)) await new Promise(() => {});
       if (method === "Target.getTargetInfo")
         return {
           targetInfo: {
@@ -300,18 +305,7 @@ const ui = {
   /** What it answers when the extension asks who is watching. */
   watching: true,
 };
-const UI_CONFIG = {
-  format: "jpeg",
-  quality: 90,
-  fpsCap: 60,
-  maxWidth: 1000,
-  maxHeight: 700,
-  dpr: 2,
-  retina: true,
-  syncViewport: true,
-  screenshotFallback: false,
-  focusEmulation: true,
-};
+const UI_CONFIG = { maxWidth: 1000, maxHeight: 700, dpr: 2 };
 const uiSend = (obj: object) => ui.sock?.send(JSON.stringify(obj));
 const announce = () =>
   uiSend(
@@ -370,6 +364,18 @@ const mouseCalls = () =>
   calls
     .filter((c) => c.method === "Input.dispatchMouseEvent")
     .map((c) => c.params.type);
+
+/** The app goes away for the extension: it is dropped, and another holds its
+ *  seat until that one is closed. */
+async function takeSeat(): Promise<WsClient> {
+  (relay as unknown as { ext: { terminate(): void } }).ext.terminate();
+  await waitFor(() => !relay.extensionConnected);
+  const other = new WsClient(`ws://127.0.0.1:${port}/browser/ext`, {
+    origin: "chrome-extension://other",
+  });
+  await new Promise((r) => other.on("open", r));
+  return other;
+}
 
 /** How a connection attempt ends: an HTTP status when refused. */
 function attempt(
@@ -528,7 +534,7 @@ describe("the browser relay, with the real extension", () => {
     check(
       "CDP order: enable, viewport, focus, stop, start",
       order ===
-        "Page.enable > Emulation.setDeviceMetricsOverride > Emulation.setFocusEmulationEnabled > Page.stopScreencast > Page.setInterceptFileChooserDialog > Page.startScreencast",
+        "Page.enable > Emulation.setDeviceMetricsOverride > Emulation.setDeviceMetricsOverride > Emulation.setFocusEmulationEnabled > Page.stopScreencast > Page.setInterceptFileChooserDialog > Page.startScreencast",
       order,
     );
     const vp = calls.find(
@@ -553,12 +559,7 @@ describe("the browser relay, with the real extension", () => {
     check(
       "frame forwarded with its tabId",
       await waitFor(() =>
-        ui.frames.some(
-          (f) =>
-            f.meta.tabId === 100 &&
-            f.meta.source === "screencast" &&
-            f.body === "frame",
-        ),
+        ui.frames.some((f) => f.meta.tabId === 100 && f.body === "frame"),
       ),
     );
     check(
@@ -607,10 +608,7 @@ describe("the browser relay, with the real extension", () => {
     check(
       "initial still sent when no screencast frame came",
       await waitFor(
-        () =>
-          ui.frames.some(
-            (f) => f.meta.tabId === 101 && f.meta.source === "initial",
-          ),
+        () => ui.frames.some((f) => f.meta.tabId === 101 && f.body === "still"),
         1000,
       ),
     );
@@ -628,14 +626,38 @@ describe("the browser relay, with the real extension", () => {
     check(
       "frames flow from the switched-to tab",
       await waitFor(() =>
-        ui.frames.some(
-          (f) => f.meta.tabId === 100 && f.meta.source === "screencast",
-        ),
+        ui.frames.some((f) => f.meta.tabId === 100 && f.body === "frame"),
       ),
+    );
+    await sleep(300);
+    check(
+      "no still after a real frame, which is newer",
+      !ui.frames.some((f) => f.meta.tabId === 100 && f.body === "still"),
     );
   });
 
-  it("sends input to the tab on screen, and a resize to every tab", async () => {
+  it("is not held up by a tab that answers nothing", async () => {
+    // An open dialog or an endless script, in the tab behind the one on
+    // screen.
+    page.silent.add(101);
+    uiSend({ type: "config", ...UI_CONFIG, maxWidth: 1100 });
+    uiSend({ type: "tab", action: "activate", tabId: 101 });
+    check(
+      "it can be brought to the screen",
+      await waitFor(() => lastStatus()?.activeTabId === 101),
+    );
+    uiSend({ type: "config", ...UI_CONFIG });
+    calls.length = 0;
+    uiSend({ type: "tab", action: "activate", tabId: 100 });
+    check(
+      "and left again, with the other tab streaming",
+      (await waitFor(() => lastStatus()?.activeTabId === 100)) &&
+        (await waitFor(() => cdpCalls(100).includes("Page.startScreencast"))),
+    );
+    page.silent.delete(101);
+  });
+
+  it("sends input and a resize to the tab on screen", async () => {
     calls.length = 0;
     uiSend({
       type: "mouse",
@@ -659,14 +681,26 @@ describe("the browser relay, with the real extension", () => {
     uiSend({ type: "config", ...UI_CONFIG, maxWidth: 1200 });
     await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
     check(
-      "resize re-applies viewport on all tabs",
+      "a resize goes to the tab on screen; the others get it when shown",
       cdpCalls(100).includes("Emulation.setDeviceMetricsOverride") &&
-        cdpCalls(101).includes("Emulation.setDeviceMetricsOverride"),
+        cdpCalls(101).length === 0,
     );
+
+    // The tab changes while a button is held down.
+    calls.length = 0;
+    mouse("mousePressed");
+    uiSend({ type: "tab", action: "activate", tabId: 101 });
+    await waitFor(() => lastStatus()?.activeTabId === 101);
+    mouse("mouseReleased", { buttons: 0 });
+    await waitFor(() => mouseCalls().includes("mouseReleased"));
     check(
-      "resize restarts the screencast only on the active tab",
-      !cdpCalls(101).includes("Page.startScreencast"),
+      "the release goes to the page that had the press",
+      calls
+        .filter((c) => c.method === "Input.dispatchMouseEvent")
+        .every((c) => c.tabId === 100) && mouseCalls().length === 2,
     );
+    uiSend({ type: "tab", action: "activate", tabId: 100 });
+    await waitFor(() => lastStatus()?.activeTabId === 100);
   });
 
   it("stops encoding while nobody looks at the panel", async () => {
@@ -828,7 +862,7 @@ describe("the browser relay, with the real extension", () => {
     check(
       "it is detached with its own size back, and not closed",
       calls.some((c) => c.api === "detach" && c.tabId === 60) &&
-        cdpCalls(60).includes("Emulation.clearDeviceMetricsOverride") &&
+        cdpCalls(60).at(-1) === "Emulation.clearDeviceMetricsOverride" &&
         !calls.some((c) => c.api === "tabs.remove"),
       cdpCalls(60).join(),
     );
@@ -911,7 +945,7 @@ describe("the browser relay, with the real extension", () => {
     );
   });
 
-  it("takes back, as it is, a tab that kept the debugger from an earlier worker", async () => {
+  it("takes a tab that kept the debugger from an earlier worker", async () => {
     browserTabs.set(64, {
       id: 64,
       windowId: 1,
@@ -922,16 +956,13 @@ describe("the browser relay, with the real extension", () => {
     calls.length = 0;
     moveTab(64, appGroup());
     check(
-      "the tab is listed without a second attach",
+      "it lets go first, which clears what that worker left running",
       (await waitFor(() => listed(64))) &&
-        !calls.some((c) => c.api === "attach" && c.tabId === 64),
+        calls
+          .filter((c) => c.tabId === 64 && c.api.endsWith("tach"))
+          .map((c) => c.api)
+          .join() === "detach,attach",
     );
-    check(
-      "what the earlier worker left running on it is stopped",
-      cdpCalls(64).includes("Page.stopScreencast"),
-      cdpCalls(64).join(),
-    );
-    page.stillAttached.delete(64);
   });
 
   it("puts a tab out of the group when the person cancels the debugging", async () => {
@@ -1023,12 +1054,9 @@ describe("the browser relay, with the real extension", () => {
       url: "https://meanwhile.example/",
       groupId: appGroup(),
     });
-    const killer = new WsClient(`ws://127.0.0.1:${port}/browser/ext`, {
-      origin: "chrome-extension://other",
-    });
-    await new Promise((r) => killer.on("open", r));
+    const other = await takeSeat();
     ui.json.length = 0;
-    killer.close();
+    other.close();
     check(
       "when the app is back the tab is taken, and the one on screen stays",
       (await waitFor(() => listed(65) && listed(100), 5000)) &&
@@ -1039,16 +1067,18 @@ describe("the browser relay, with the real extension", () => {
     await waitFor(() => !listed(65));
   });
 
+  it("keeps the first browser when a second one has the extension too", async () => {
+    expect(
+      await attempt("/browser/ext", { origin: "chrome-extension://second" }),
+    ).toBe(409);
+    check("the first is still there", relay.extensionConnected);
+  });
+
   it("survives the app going away and coming back", async () => {
     await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
     calls.length = 0;
     ui.json.length = 0;
-    // Another extension connection takes the relay's one seat: the real
-    // one is dropped, as if the app had quit.
-    const killer = new WsClient(`ws://127.0.0.1:${port}/browser/ext`, {
-      origin: "chrome-extension://other",
-    });
-    await new Promise((r) => killer.on("open", r));
+    const other = await takeSeat();
     check(
       "on disconnect: screencast stopped and viewport override cleared",
       await waitFor(
@@ -1063,7 +1093,7 @@ describe("the browser relay, with the real extension", () => {
       !calls.some((c) => c.api === "detach"),
     );
     calls.length = 0;
-    killer.close();
+    other.close();
     check(
       "the panel is told the browser is gone",
       await waitFor(() =>
@@ -1201,12 +1231,6 @@ describe("the browser relay, with the real extension", () => {
 
   it("hands the panel the page UI a stream cannot show", async () => {
     await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
-    check(
-      "status says file choosers can be intercepted",
-      await waitFor(() => lastStatus()?.fileChooser === "ok"),
-      lastStatus()?.fileChooser,
-    );
-
     // An ordinary press: checked for a <select> first, and the release
     // still follows the press.
     calls.length = 0;
@@ -1521,7 +1545,7 @@ describe("the browser relay, with the real extension", () => {
       "tab-100",
     );
     check(
-      "dialog: by default the client is neither told nor allowed to answer",
+      "dialog: the client is neither told nor allowed to answer",
       eventsOf("Page.javascriptDialogOpening").length === 0 &&
         /refused/.test(answer.error?.message) &&
         calls.length === 0,
@@ -1704,63 +1728,6 @@ describe("the browser relay, with the real extension", () => {
       undone.join(),
     );
 
-    // A client that asked for the dialogs gets them.
-    {
-      const sock = new WsClient(`${endpoint}&dialogs=agent`);
-      const got: any[] = [];
-      await new Promise((r) => sock.on("open", r));
-      sock.on("message", (data: Buffer) =>
-        got.push(JSON.parse(data.toString())),
-      );
-      sock.send(
-        JSON.stringify({
-          id: 1,
-          method: "Target.setAutoAttach",
-          params: { autoAttach: true, flatten: true },
-        }),
-      );
-      await waitFor(() => got.some((m) => m.id === 1));
-      emit("debugger.onEvent", { tabId: 100 }, "Page.javascriptDialogOpening", {
-        type: "confirm",
-        message: "sure?",
-      });
-      await waitFor(() =>
-        got.some((m) => m.method === "Page.javascriptDialogOpening"),
-      );
-      calls.length = 0;
-      sock.send(
-        JSON.stringify({
-          id: 2,
-          method: "Page.handleJavaScriptDialog",
-          params: { accept: true },
-          sessionId: "tab-100",
-        }),
-      );
-      await waitFor(() => got.some((m) => m.id === 2));
-      check(
-        "dialogs=agent: the client is told and may answer",
-        got.some(
-          (m) =>
-            m.method === "Page.javascriptDialogOpening" &&
-            m.sessionId === "tab-100",
-        ) &&
-          calls.some(
-            (c) =>
-              c.method === "Page.handleJavaScriptDialog" &&
-              c.params.accept === true,
-          ),
-      );
-      emit(
-        "debugger.onEvent",
-        { tabId: 100 },
-        "Page.javascriptDialogClosed",
-        {},
-      );
-      sock.close();
-      await waitFor(() => lastStatus()?.dialog === null);
-      await sleep(80);
-    }
-
     const uiJsonBefore = ui.json.length;
     emit("debugger.onEvent", { tabId: 100 }, "Runtime.consoleAPICalled", {
       type: "log",
@@ -1777,7 +1744,7 @@ describe("the browser relay, with the real extension", () => {
     );
   });
 
-  it("takes back an agent's setup itself when the app goes away with the agent attached", async () => {
+  it("takes back an agent's setup when the app goes away with the agent attached", async () => {
     // A client of the bridge that sets a tab up the way Playwright does.
     const setUp = async () => {
       const sock = new WsClient(endpoint);
@@ -1819,16 +1786,13 @@ describe("the browser relay, with the real extension", () => {
     const appRestarts = async () => {
       calls.length = 0;
       ui.json.length = 0;
-      const killer = new WsClient(`ws://127.0.0.1:${port}/browser/ext`, {
-        origin: "chrome-extension://other",
-      });
-      await new Promise((r) => killer.on("open", r));
+      const other = await takeSeat();
       await waitFor(() =>
         cdpCalls(100).includes("Emulation.clearDeviceMetricsOverride"),
       );
       await sleep(60);
       const during = calls.filter((c) => c.api === "cdp" && c.tabId === 100);
-      killer.close();
+      other.close();
       await waitFor(() => ui.json.some((m) => m.type === "hello"), 5000);
       await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
       return during;
@@ -1841,8 +1805,7 @@ describe("the browser relay, with the real extension", () => {
       "Page.disable",
     ];
 
-    // The client left first: the app took everything back, nothing is left
-    // for the extension to do.
+    // The client left first, and everything was taken back then.
     const polite = await setUp();
     calls.length = 0;
     polite.close();
@@ -1865,9 +1828,9 @@ describe("the browser relay, with the real extension", () => {
       .map((c) => c.method)
       .filter((m) => TAKEN_BACK.includes(m));
     check(
-      "app gone with a client attached: the extension takes its setup back, auto-attach last, Page left on",
+      "app gone with a client attached: the extension takes its setup back, auto-attach first, Page left on",
       taken.join(" > ") ===
-        "Page.removeScriptToEvaluateOnNewDocument > Runtime.disable > Target.setAutoAttach",
+        "Target.setAutoAttach > Page.removeScriptToEvaluateOnNewDocument > Runtime.disable",
       taken.join(" > "),
     );
     check(

@@ -30,19 +30,12 @@ export interface BrowserStatus {
   dialog: PageDialog | null;
 }
 
-/** What the extension needs to size and encode the stream. */
+/** What the extension needs to size the stream. */
 export interface StreamConfig {
-  format: "jpeg" | "png";
-  quality: number;
-  fpsCap: number;
   /** The panel's size, CSS px: the tabs are laid out at it. */
   maxWidth: number;
   maxHeight: number;
   dpr: number;
-  retina: boolean;
-  syncViewport: boolean;
-  screenshotFallback: boolean;
-  focusEmulation: boolean;
 }
 
 /** The option list of a `<select>` the user pressed, which the browser
@@ -222,7 +215,7 @@ export function watchBrowser(v: BrowserViewer): () => void {
   };
 }
 
-/** The stage's size or settings changed. */
+/** The stage's size changed. */
 export function pushStreamConfig(v: BrowserViewer): void {
   if (viewer === v) sendToBrowser({ type: "config", ...v.config() });
 }
