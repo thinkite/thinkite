@@ -17,40 +17,6 @@ body {
   overscroll-behavior: none;
 }
 
-/* Scrollbars, after DeepSeek Harness's (ui-theme scrollbar.css): a thin
-   pill on a transparent track, in every scrolling region. A non-auto
-   `scrollbar-width` or `scrollbar-color` would make Chromium drop these
-   rules, so only engines without them get the standard properties. */
-:root {
-  --scrollbar-size: 5px;
-  --scrollbar-thumb: light-dark(rgb(229 229 229), rgb(60 60 61));
-  --scrollbar-thumb-hover: light-dark(rgb(212 212 212), rgb(84 85 87));
-}
-@supports not selector(::-webkit-scrollbar) {
-  body,
-  body * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) transparent;
-  }
-}
-::-webkit-scrollbar {
-  width: var(--scrollbar-size);
-  height: var(--scrollbar-size);
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--scrollbar-thumb);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--scrollbar-thumb-hover);
-}
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
 /* The chat list lets the window's frosted glass through (server/index.ts):
    the page behind it is transparent, and its own colors are partly so. In a
    narrow window it lies over the chat and stays opaque. */
