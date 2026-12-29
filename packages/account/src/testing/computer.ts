@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Endpoint, EndpointAddr, EndpointId } from "@number0/iroh";
+import type { EndpointAddr } from "@number0/iroh";
 import {
   type DaemonFrame,
   decodeWireFrameLength,
@@ -23,6 +23,10 @@ import {
   PROTOCOL_VERSION,
   WIRE_FRAME_HEADER_BYTES,
 } from "@thinkite/protocol";
+
+/** Not loaded until a test needs it: there is none for Macs with Intel, where
+ *  the release is packaged and these tests are skipped. */
+const loadIroh = () => import("@number0/iroh");
 
 /** The server's program, as in development. */
 export const SERVER = process.env.THINKITE_SERVER;
@@ -67,6 +71,7 @@ export async function startComputer(
   name = "Test Mac",
 ): Promise<TestComputer> {
   if (!SERVER) throw new Error("THINKITE_SERVER not set");
+  const iroh = await loadIroh();
   const home = mkdtempSync(join(tmpdir(), "computer-"));
   const password = randomBytes(16).toString("hex");
   const env = {
@@ -142,10 +147,10 @@ export async function startComputer(
         ...said.matchAll(/can connect sockets=\[0\.0\.0\.0:(\d+)/g),
       ].at(-1)?.[1];
       if (!port) throw new Error("not listening");
-      const id = EndpointId.fromBytes(
+      const id = iroh.EndpointId.fromBytes(
         Array.from(Buffer.from(publicKey, "base64url")),
       );
-      return new EndpointAddr(id, null, [`127.0.0.1:${port}`]);
+      return new iroh.EndpointAddr(id, null, [`127.0.0.1:${port}`]);
     },
     configure(settings) {
       const folder = join(home, "CONFIG/thinkite");
@@ -165,6 +170,7 @@ export async function startComputer(
 
 /** With the key of a computer, it passes for that one. */
 export async function makeDevice(secret: Uint8Array = randomBytes(32)) {
+  const { Endpoint } = await loadIroh();
   const builder = Endpoint.builder();
   builder.applyMinimal();
   builder.secretKey(Array.from(secret));
