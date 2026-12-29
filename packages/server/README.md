@@ -71,8 +71,8 @@ Settings are in `~/.config/thinkite/thinkite.json`, in the format of opencode 2,
   has used it there day by day. Builds for other computers have not been tried.
 - It does not touch the database of opencode, and refuses to work with it. A session can be brought over with
   `/api/experimental/session/import`.
-- Tools that are missing: making pictures and videos, `classify`, automations, starting or moving a session from within a session,
-  and worktrees. The skill for the browser is missing too.
+- Tools that are missing: making pictures and videos, `classify`, automations, moving a session from within a session, finding other
+  sessions, and worktrees. The skill for the browser is missing too.
 
 These variables work like those of opencode that begin with `OPENCODE_`: `THINKITE_CONFIG`,
 `_CONFIG_CONTENT`, `_DISABLE_PROJECT_CONFIG`, `_DISABLE_CLAUDE_CODE`, `_DISABLE_CLAUDE_CODE_PROMPT`, `_DISABLE_CLAUDE_CODE_SKILLS`,
@@ -102,8 +102,8 @@ them is in [`conformance/`](conformance), and how the program is built in [`CODE
 ## Different from opencode on purpose
 
 - The model is told that it runs in Thinkite, and so are commands (`THINKITE`, `THINKITE_SESSION_ID`, `THINKITE_TERMINAL`, `AI_AGENT`)
-  and providers that ask which program it is. Tools for the resources of tool servers are called `harness_…`. What the
-  settings are called inside of a file is as in opencode.
+  and providers that ask which program it is. The tools for other sessions and for the resources of tool servers are called
+  `harness_…`. What the settings are called inside of a file is as in opencode.
 - Instead of the skills about opencode itself (`opencode` and `report`) there is one about the settings here, `thinkite`.
 - Settings in the format of opencode 1 are not read, except `small_model`.
 - Settings managed by a company (system folder, macOS profiles, Windows policies) are not read.

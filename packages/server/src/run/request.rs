@@ -138,7 +138,8 @@ pub fn users_pieces(message: &Message) -> Vec<Piece> {
     match message {
         Message::User(user) => {
             let skills = user.skills.iter().filter_map(|skill| skill.text.as_deref());
-            let texts = skills.chain([user.text.as_str()]).filter(|text| !text.is_empty());
+            let words = user.words();
+            let texts = skills.chain([&*words]).filter(|text| !text.is_empty());
             let pieces: Vec<_> = texts.flat_map(text).chain(attachment::pieces(&user.files)).collect();
             // Texts alone are one text.
             let words = pieces.iter().map(|piece| match piece {

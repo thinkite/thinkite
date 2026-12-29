@@ -1,6 +1,8 @@
 //! The lines of a conversation. Rows hold everything but the ID and the kind; the parts of an answer have rows of
 //! their own, so that a long answer is not rewritten with every step.
 
+use std::borrow::Cow;
+
 use rusqlite::{Connection, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -98,6 +100,25 @@ pub struct User {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub skills: Vec<UsedSkill>,
     pub metadata: Option<super::Metadata>,
+}
+
+/// Notes in the metadata of a message which session it came from.
+const ORIGIN: &str = "sessionOrigin";
+
+/// The metadata of a message that the agent of the session `from` wrote.
+pub fn origin(from: &str) -> super::Metadata {
+    super::Metadata(Map::from_iter([(ORIGIN.to_owned(), json!({"sessionID": from}))]))
+}
+
+impl User {
+    /// The text as the model reads it. What another session wrote looks like a message of the user otherwise.
+    pub fn words(&self) -> Cow<'_, str> {
+        let origin = || self.metadata.as_ref()?.0.get(ORIGIN)?.get("sessionID")?.as_str();
+        origin().map_or(Cow::Borrowed(&self.text), |from| {
+            format!("[From session {from} — respond normally here, do not reply back unless asked]\n\n{}", self.text)
+                .into()
+        })
+    }
 }
 
 /// A skill the user brings up. The text is only there the first time a message mentions it.

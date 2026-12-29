@@ -12,7 +12,7 @@ use super::words::{Index, Texts};
 use crate::input;
 use crate::permission::never;
 use crate::run::Turn;
-use crate::tool::mcp::{LIST, READ, Scripted};
+use crate::tool::mcp::Scripted;
 
 const LIMIT: usize = 10;
 const HINT: &str = "Use search to find available tools.";
@@ -108,14 +108,13 @@ impl Known {
 
 impl Catalog {
     pub fn new(turn: &Turn) -> Self {
-        let resources = [("list_mcp_resources", LIST, Scripted::List), ("read_mcp_resource", READ, Scripted::Read)];
-        let resources = resources.into_iter().filter(|(_, id, _)| !never(&turn.rules, id));
-        let resources = resources.map(|(name, _, tool)| ("harness".to_owned(), name.to_owned(), tool));
+        let own = Scripted::HARNESS.into_iter().filter(|tool| !never(&turn.rules, &tool.name()));
+        let own = own.map(|tool| ("harness".to_owned(), tool.name().replacen("harness_", "", 1), tool));
         let offered = turn.offered.iter().filter(|tool| !tool.direct);
         let offered = offered.map(|tool| (tool.namespace(), tool.short_name(), Scripted::Offered(tool.clone())));
         // Of two tools with the same name the last one counts.
         let mut spaces: IndexMap<String, IndexMap<String, Scripted>> = IndexMap::new();
-        for (namespace, name, tool) in resources.chain(offered) {
+        for (namespace, name, tool) in own.chain(offered) {
             spaces.entry(namespace).or_default().insert(name, tool);
         }
         let names = spaces.iter().map(|(space, tools)| (space.clone(), tools.keys().cloned().collect())).collect();

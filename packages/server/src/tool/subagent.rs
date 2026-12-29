@@ -43,7 +43,12 @@ impl Tool for Subagent {
         let Input { agent, description, prompt, model, session } = call.arguments(self.name(), input)?;
         let (turn, engine) = (call.turn, &call.turn.engine);
         let parent = &turn.session;
-        check_depth(call).await?;
+        if let Some(limit) = depth_reached(call).await {
+            return Err(Failure::new(format!(
+                "Subagent depth limit reached ({limit}). Increase \"experimental.subagent_depth\" to allow nested \
+                 subagents."
+            )));
+        }
         let agents = agent::all(&turn.entries, &engine.paths.home);
         let agent = agents.get(&agent).ok_or_else(|| Failure::new(format!("Unknown agent: {agent}")))?;
         if agent.mode == Mode::Primary {
@@ -108,17 +113,12 @@ impl Tool for Subagent {
     }
 }
 
-async fn check_depth(call: &Call<'_>) -> Result<(), Failure> {
+/// The limit, if this session is so deep that it may not start another.
+pub(super) async fn depth_reached(call: &Call<'_>) -> Option<u64> {
     let limit = call.turn.experimental("subagent_depth").and_then(Value::as_u64).unwrap_or(DEPTH);
     let mut parent = call.turn.session.parent.clone();
     for _ in 0..limit {
-        let Some(id) = parent else { return Ok(()) };
-        parent = match call.turn.engine.sessions.get(&id).await {
-            Ok(session) => session.parent,
-            Err(_) => return Ok(()),
-        };
+        parent = call.turn.engine.sessions.get(&parent?).await.ok()?.parent;
     }
-    Err(Failure::new(format!(
-        "Subagent depth limit reached ({limit}). Increase \"experimental.subagent_depth\" to allow nested subagents."
-    )))
+    Some(limit)
 }

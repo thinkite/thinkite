@@ -212,6 +212,20 @@ impl New {
             permissions: None,
         }
     }
+
+    /// A session of its own that an agent starts.
+    pub fn independent(title: Option<String>, agent: String, model: Option<Model>, permissions: Option<Rules>) -> Self {
+        Self {
+            id: None,
+            parent: None,
+            title,
+            agent: Some(AgentId(agent)),
+            model,
+            location: None,
+            metadata: None,
+            permissions,
+        }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]

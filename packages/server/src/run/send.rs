@@ -32,6 +32,23 @@ pub struct Send {
     skills: Option<Vec<NamedSkill>>,
 }
 
+impl Send {
+    /// What the agent of the session `from` writes to another session.
+    pub fn from_session(from: &str, text: String, delivery: Delivery) -> Self {
+        let metadata = Some(message::origin(from));
+        Self {
+            id: None,
+            text,
+            metadata,
+            delivery: Some(delivery),
+            resume: None,
+            files: None,
+            agents: None,
+            skills: None,
+        }
+    }
+}
+
 #[skip_serializing_none]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename = "Prompt.AgentAttachment")]

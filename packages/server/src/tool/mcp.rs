@@ -1,4 +1,5 @@
-//! The tools of tool servers, and those that read what the servers offer besides.
+//! The tools that scripts reach: those of tool servers, those that read what the servers offer besides, and those for
+//! other sessions.
 
 use std::sync::Arc;
 
@@ -9,14 +10,17 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::output::Limits;
+use super::sessions::Act;
 use super::{Call, Failure, Output, fields};
 use crate::mcp::Offered;
 use crate::permission::{Wish, never};
 use crate::run::Turn;
 use crate::session::message::{Content, Problem};
 
-pub const LIST: &str = "harness_list_mcp_resources";
-pub const READ: &str = "harness_read_mcp_resource";
+/// What there is to say about the tools that do not come from a server.
+pub const HARNESS: &str = "Tools for reading MCP resources and for working with other sessions.";
+const LIST: &str = "harness_list_mcp_resources";
+const READ: &str = "harness_read_mcp_resource";
 
 /// A model can look at these.
 const SEEN: [&str; 5] = ["image/png", "image/jpeg", "image/gif", "image/webp", "application/pdf"];
@@ -27,24 +31,24 @@ pub enum Scripted {
     Offered(Arc<Offered>),
     List,
     Read,
+    Session(Act),
 }
 
 impl Scripted {
+    /// Those that do not come from a server.
+    pub const HARNESS: [Self; 4] = [Self::List, Self::Read, Self::Session(Act::Create), Self::Session(Act::Prompt)];
+
     pub fn find(turn: &Turn, name: &str) -> Option<Self> {
-        let found = match name {
-            LIST => Self::List,
-            READ => Self::Read,
-            _ => Self::Offered(turn.offered.iter().find(|tool| tool.name() == name)?.clone()),
-        };
-        (!never(&turn.rules, name)).then_some(found)
+        let own = Self::HARNESS.into_iter().find(|tool| tool.name() == name);
+        let offered = || turn.offered.iter().find(|tool| tool.name() == name).cloned().map(Self::Offered);
+        own.or_else(offered).filter(|_| !never(&turn.rules, name))
     }
 
     /// How a script calls it.
     pub fn expression(&self) -> String {
         match self {
             Self::Offered(tool) => tool.expression(),
-            Self::List => "tools.harness.list_mcp_resources".to_owned(),
-            Self::Read => "tools.harness.read_mcp_resource".to_owned(),
+            own => own.name().replacen("harness_", "tools.harness.", 1),
         }
     }
 
@@ -54,6 +58,7 @@ impl Scripted {
             Self::Offered(tool) => tool.name(),
             Self::List => LIST.to_owned(),
             Self::Read => READ.to_owned(),
+            Self::Session(act) => act.name().to_owned(),
         }
     }
 
@@ -71,6 +76,7 @@ impl Scripted {
                  than slicing or filtering them; oversized output is truncated automatically and the full content is \
                  saved to a file you can read. Images and PDFs are shown to you directly."
             }
+            Self::Session(act) => act.description(),
         }
     }
 
@@ -78,7 +84,7 @@ impl Scripted {
     pub fn namespace_description(&self) -> &str {
         match self {
             Self::Offered(_) => "",
-            Self::List | Self::Read => "Tools for reading MCP resources.",
+            _ => HARNESS,
         }
     }
 
@@ -100,6 +106,7 @@ impl Scripted {
                 "required": ["server", "uri"],
                 "additionalProperties": false,
             }),
+            Self::Session(act) => act.schema(),
         }
     }
 
@@ -132,6 +139,7 @@ impl Scripted {
                 let contents = list(json!({"anyOf": [part("text"), part("blob")]}));
                 object(json!({"server": text, "uri": text, "contents": contents}))
             }
+            Self::Session(act) => act.output_schema(),
         }
     }
 
@@ -140,6 +148,7 @@ impl Scripted {
             Self::Offered(tool) => run(tool, call, input, limits).await,
             Self::List => list(call, input).await,
             Self::Read => read(call, input).await,
+            Self::Session(act) => act.run(call, input).await,
         }
     }
 }

@@ -12,6 +12,7 @@ mod read;
 mod repair;
 mod search;
 mod server;
+pub mod sessions;
 mod shell;
 mod skill;
 mod subagent;

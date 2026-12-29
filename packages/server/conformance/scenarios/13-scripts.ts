@@ -150,4 +150,53 @@ export default [
       await t.step("refused without a reason", async () => { await t.say(id, code(`try { await fetch("${base}/ask") } catch (e) { return [e.name, e.message] }`)); await t.answer(id, await t.permission(id), "reject"); await t.idle(id) })
     } finally { site.stop(true) }
   }, () => ({ permissions: [{ action: "webfetch", resource: "*/forbidden", effect: "deny" }, { action: "webfetch", resource: "*/ask", effect: "ask" }] })),
+  scenario("sessions write to each other", async (t) => {
+    fs.mkdirSync(t.file("sub"))
+    const id = await t.session("asks"), run = runner(t, id)
+    const harness = (call: string) => `try { return await tools.harness.${call} } catch (e) { return e.message }`
+    const newest = () => t.server.events.findLast((e) => e.type === "session.created")!.data.sessionID
+    let other = ""
+    await t.step("a new session with a first message", async () => {
+      await t.say(id, code(harness('create_session({ title: "helper", prompt: "hello there" })'))); await t.idle(id)
+      other = newest(); await t.idle(other)
+      await t.call("GET", `/api/session/${other}`); await t.history(other); await t.history(id)
+    })
+    await t.step("somewhere else, for the user to begin", async () => {
+      await t.say(id, code(harness('create_session({ directory: "sub", agent: "plan", model: "fake/fake", title: "" })'))); await t.idle(id)
+      await t.call("GET", `/api/session/${newest()}`)
+    })
+    await run("no such folder", harness('create_session({ directory: "nowhere" })'))
+    await run("agents that cannot", `const out = []; for (const agent of ["explore", "title", "nobody"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out`)
+    await run("no such model", harness('create_session({ model: "fake/none" })'))
+    await t.step("to one that rests", async () => {
+      await t.say(id, code(harness(`prompt_session({ sessionID: "${other}", text: "how is it going" })`))); await t.idle(id); await t.idle(other)
+      await t.history(other)
+    })
+    await t.step("to one at work", async () => {
+      await t.say(other, 'DO shell {"command":"printf busy"}'); const request = await t.permission(other)
+      await t.say(id, code(`return [${["later", "now"].map((text) => `await tools.harness.prompt_session({ sessionID: "${other}", text: "${text}", queue: ${text === "later"} })`)}]`)); await t.idle(id)
+      await t.call("GET", `/api/session/${other}/inbox`)
+      await t.answer(other, request, "once"); await t.idle(other); await t.history(other)
+    })
+    await run("to one that is not there", harness('prompt_session({ sessionID: "ses_nobody", text: "hello" })'))
+    await t.step("where it came from outlives a summary", async () => {
+      await t.call("POST", `/api/session/${other}/compact`, {}); await t.idle(other)
+      await t.say(other, "and now"); await t.idle(other)
+    })
+    await t.step("a question about it", () => t.call("POST", `/api/session/${other}/generate`, { prompt: "who wrote to you" }))
+    await t.step("too deep", async () => {
+      await t.say(id, `DO subagent ${JSON.stringify({ agent: "general", description: "deep", prompt: code(harness(`prompt_session({ sessionID: "${other}", text: "from below" })`)) })}`)
+      const child = await t.server.until("the subagent", async () => (await t.quiet("GET", `/api/session?parentID=${id}`))[0])
+      await t.idle(child.id); await t.idle(id); await t.history(child.id)
+    })
+    await t.step("what a session may not do, the one it makes may not do", async () => {
+      const bound = await t.session("bound", { permissions: [{ action: "shell", resource: "*", effect: "deny" }] })
+      await t.say(bound, code(harness("create_session({})"))); await t.idle(bound)
+      await t.call("GET", `/api/session/${newest()}`)
+    })
+    await t.step("the rules forbid it", async () => {
+      const bound = await t.session("quiet", { permissions: [{ action: "harness_prompt_session", resource: "*", effect: "deny" }] })
+      await t.say(bound, code(harness(`prompt_session({ sessionID: "${other}", text: "hello" })`))); await t.idle(bound)
+    })
+  }, () => ({ experimental: { subagent_depth: 1 } })),
 ]

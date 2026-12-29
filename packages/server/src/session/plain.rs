@@ -12,7 +12,7 @@ pub fn text(message: &Message) -> Option<String> {
                 |skill: &UsedSkill| Some(format!("[Skill activated: {}]\n{}", skill.name, skill.text.as_ref()?));
             let skills = user.skills.iter().filter_map(skill);
             let files = user.files.iter().map(|file| format!("[Attached {}: {}]", file.mime, file.label()));
-            let said = format!("[User]: {}", user.text);
+            let said = format!("[User]: {}", user.words());
             skills.chain([said]).chain(files).collect::<Vec<_>>().join("\n")
         }
         Message::Moved { location } => {

@@ -76,7 +76,7 @@ fn message(message: &Message) -> u64 {
                 Piece::Text(piece) => text(piece),
                 Piece::Media { data, mime, .. } => media(mime, data.len()),
             };
-            text(&user.text) + skills + attachment::pieces(&user.files).iter().map(piece).sum::<u64>()
+            text(&user.words()) + skills + attachment::pieces(&user.files).iter().map(piece).sum::<u64>()
         }
         Message::Synthetic { text } | Message::System { text } => self::text(text),
         Message::Moved { location } => text(&location.directory) + 10,

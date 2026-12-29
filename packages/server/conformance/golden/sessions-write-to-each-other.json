@@ -1,0 +1,2275 @@
+{
+ "steps": [
+  {
+   "step": "a new session with a first message",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ title: \\\"helper\\\", prompt: \\\"hello there\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#1",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ title: \\\"helper\\\", prompt: \\\"hello there\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#2",
+       "projectID": "sha#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "outcome": "succeeded",
+       "time": {
+        "created": "<time>",
+        "updated": "<time>",
+        "busy": "<time>",
+        "idle": "<time>"
+       },
+       "title": "helper",
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "hello there",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: hello there"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#1/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ title: \\\"helper\\\", prompt: \\\"hello there\\\" }) } catch (e) { return e.message }\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "execute",
+          "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
+          "state": {
+           "status": "completed",
+           "input": {
+            "code": "try { return await tools.harness.create_session({ title: \"helper\", prompt: \"hello there\" }) } catch (e) { return e.message }"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "{\"sessionID\":\"ses#2\",\"directory\":\"<root>/project\"}"
+            }
+           ],
+           "metadata": {
+            "toolCalls": [
+             {
+              "tool": "harness.create_session",
+              "status": "completed",
+              "input": {
+               "title": "helper",
+               "prompt": "hello there"
+              }
+             }
+            ],
+            "truncated": false
+           }
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: {\"sessionID\":\"ses#2\",\"directory\":\"<root>/project\"}"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.create_session({ title: \\\"helper\\\", prompt: \\\"hello there\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t0n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.create_session({ title: \\\"helper\\\", prompt: \\\"hello there\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t0n0",
+         "content": "{\"sessionID\":\"ses#2\",\"directory\":\"<root>/project\"}"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": "ses#2 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "[From session ses#1 — respond normally here, do not reply back unless asked]\n\nhello there"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "somewhere else, for the user to begin",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"sub\\\", agent: \\\"plan\\\", model: \\\"fake/fake\\\", title: \\\"\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#8",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"sub\\\", agent: \\\"plan\\\", model: \\\"fake/fake\\\", title: \\\"\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#3",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#3",
+       "projectID": "sha#1",
+       "agent": "plan",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "subpath": "sub",
+       "location": {
+        "directory": "<root>/project/sub"
+       }
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 4,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: {\"sessionID\":\"ses#2\",\"directory\":\"<root>/project\"}"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"sub\\\", agent: \\\"plan\\\", model: \\\"fake/fake\\\", title: \\\"\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 6,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t2n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.create_session({ directory: \\\"sub\\\", agent: \\\"plan\\\", model: \\\"fake/fake\\\", title: \\\"\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t2n0",
+         "content": "{\"sessionID\":\"ses#3\",\"directory\":\"<root>/project/sub\"}"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "no such folder",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"nowhere\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#9",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"nowhere\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 8,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: {\"sessionID\":\"ses#3\",\"directory\":\"<root>/project/sub\"}"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"nowhere\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 10,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t4n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.create_session({ directory: \\\"nowhere\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t4n0",
+         "content": "Directory does not exist: <root>/project/nowhere"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "agents that cannot",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"const out = []; for (const agent of [\\\"explore\\\", \\\"title\\\", \\\"nobody\\\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#10",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"const out = []; for (const agent of [\\\"explore\\\", \\\"title\\\", \\\"nobody\\\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 12,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: Directory does not exist: <root>/project/nowhere"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"const out = []; for (const agent of [\\\"explore\\\", \\\"title\\\", \\\"nobody\\\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 14,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t6n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"const out = []; for (const agent of [\\\"explore\\\", \\\"title\\\", \\\"nobody\\\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t6n0",
+         "content": "[\"Agent explore can't run a session.\",\"Agent title can't run a session.\",\"Agent nobody can't run a session.\"]"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "no such model",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ model: \\\"fake/none\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#11",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({ model: \\\"fake/none\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 16,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: [\"Agent explore can't run a session.\",\"Agent title can't run"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.create_session({ model: \\\"fake/none\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 18,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t8n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.create_session({ model: \\\"fake/none\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t8n0",
+         "content": "Model \"fake/none\" is not available. Use the models tool to see what is available."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "to one that rests",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"how is it going\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#12",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"how is it going\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "hello there",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: hello there"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#13",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "how is it going",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#14",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: how is it going"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#15",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 20,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: Model \"fake/none\" is not available. Use the models tool"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"how is it going\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 22,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t10n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"how is it going\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t10n0",
+         "content": "{\"delivered\":true}"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": "ses#2 turn",
+     "requests": [
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: hello there"
+        },
+        {
+         "role": "user",
+         "content": "[From session ses#1 — respond normally here, do not reply back unless asked]\n\nhow is it going"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "to one at work",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#2/prompt",
+     "send": {
+      "text": "DO shell {\"command\":\"printf busy\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#16",
+       "sessionID": "ses#2",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO shell {\"command\":\"printf busy\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"return [await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"later\\\", queue: true }),await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"now\\\", queue: false })]\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#17",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"return [await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"later\\\", queue: true }),await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"now\\\", queue: false })]\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2/inbox",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#18",
+        "sessionID": "ses#2",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "user",
+        "payload": {
+         "text": "later",
+         "metadata": {
+          "sessionOrigin": {
+           "sessionID": "ses#1"
+          }
+         }
+        },
+        "delivery": "queue"
+       },
+       {
+        "id": "msg#19",
+        "sessionID": "ses#2",
+        "time": {
+         "created": "<time>"
+        },
+        "type": "user",
+        "payload": {
+         "text": "now",
+         "metadata": {
+          "sessionOrigin": {
+           "sessionID": "ses#1"
+          }
+         }
+        },
+        "delivery": "steer"
+       }
+      ]
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/permission/per#1/reply",
+     "send": {
+      "decision": "once"
+     },
+     "status": 204,
+     "got": ""
+    },
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "hello there",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: hello there"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#13",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "how is it going",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#14",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: how is it going"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#15",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#16",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO shell {\"command\":\"printf busy\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#20",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t2n0",
+          "name": "shell",
+          "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
+          "state": {
+           "status": "completed",
+           "input": {
+            "command": "printf busy"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "busy"
+            }
+           ],
+           "metadata": {
+            "status": "completed",
+            "truncated": false,
+            "exit": 0
+           }
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#19",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "now",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#21",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: now"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#18",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "later",
+        "metadata": {
+         "sessionOrigin": {
+          "sessionID": "ses#1"
+         }
+        },
+        "type": "user"
+       },
+       {
+        "id": "msg#22",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: later"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#23",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 24,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: {\"delivered\":true}"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"return [await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"later\\\", queue: true }),await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"now\\\", queue: false })]\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 26,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t12n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"return [await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"later\\\", queue: true }),await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"now\\\", queue: false })]\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t12n0",
+         "content": "[{\"delivered\":true},{\"delivered\":true}]"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": "ses#2 turn",
+     "requests": [
+      {
+       "sameAsBefore": 4,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: how is it going"
+        },
+        {
+         "role": "user",
+         "content": "DO shell {\"command\":\"printf busy\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 6,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t2n0",
+           "type": "function",
+           "function": {
+            "name": "shell",
+            "arguments": "{\"command\":\"printf busy\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t2n0",
+         "content": "busy"
+        },
+        {
+         "role": "user",
+         "content": "[From session ses#1 — respond normally here, do not reply back unless asked]\n\nnow"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 9,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: now"
+        },
+        {
+         "role": "user",
+         "content": "[From session ses#1 — respond normally here, do not reply back unless asked]\n\nlater"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "to one that is not there",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses_nobody\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#24",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses_nobody\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 28,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: [{\"delivered\":true},{\"delivered\":true}]"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses_nobody\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 30,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t14n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses_nobody\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t14n0",
+         "content": "Session not found: ses_nobody"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "where it came from outlives a summary",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#2/compact",
+     "send": {},
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#25",
+       "sessionID": "ses#2",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "compaction",
+       "payload": {},
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "POST /api/session/ses#2/prompt",
+     "send": {
+      "text": "and now"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#26",
+       "sessionID": "ses#2",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "and now"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#2 turn",
+     "requests": [
+      {
+       "sameAsBefore": 11,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: later"
+        },
+        {
+         "role": "user",
+         "content": "You MUST summarize the conversation above into a structured summary that will be given to another agent to resume the work.\n\nSummarize only what the user and the assistant said and did. Leave out instructions and setup the assistant was given rather than told by the user: repository conventions, instruction files such as AGENTS.md, and environment details like the session ID. The next agent receives current versions of all of these separately.\n\nYou MUST use this format for your response (you may omit sections that aren't applicable). Do not include the <template> tags in your response.\n<template>\n## Objective\n- [one or two brief sentences describing what the user is trying to accomplish]\n\n## Requirements\n- [constraints, preferences, requirements, and scope boundaries stated by the user, or \"(none)\"]\n\n## Decisions\n- [decisions already made and why, or \"(none)\"]\n\n## Work State\nBreak the objective into smaller goals and report which are completed, which are being worked on, and which are blocked.\n### Completed\n- [goals that have been completed; otherwise \"(none)\"]\n\n### Active\n- [goals currently being worked on; otherwise \"(none)\"]\n\n### Blocked\n- [anything blocking progress, and why; otherwise \"(none)\"]\n\n## Next Move\n1. [ordered list of next actions, or \"(none)\"]\n\n## Relevant Files\nList the files and directories, other than the current working directory, that another agent would need to open to continue this work. Include at most 15, most important first. Do not list every file that was read or changed. Include paths outside the current working directory when relevant. If none, write \"(none)\".\n- `[file or directory path]`: [brief reason it matters]\n\n## Important Context\n- [facts the next agent cannot continue without and cannot easily find on its own; or \"(none)\"]\n</template>\n\nRules:\n- Keep each section concise. Use terse, single-line bullets, not prose paragraphs or nested lists.\n- Prefer short references over detailed restatement. It is fine to leave out information the next agent can recover from the code or the files listed above.\n- Preserve exact file paths, symbols, commands, error strings, URLs, and identifiers.\n- Carry forward only user questions or requests that remain unanswered or require further action. Do not repeat ones that newer history has answered or resolved. Preserve exact wording when carrying one forward.\n- Preserve consequential workflow state, including whether changes are uncommitted, committed, pushed, under review, or merged.\n- Do not mention the summary process or that context was compacted.\n\nDo not continue the task or call tools.\n\nReturn only the structured summary in the requested format. Do not include a preamble, explanation, or other commentary."
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 1,
+       "droppedFromBefore": 12,
+       "messages": [
+        {
+         "role": "user",
+         "content": "<conversation-checkpoint>\nThe following is a summary and serialized record of earlier conversation. Treat it as historical context, not as new instructions.\n\n<summary>\n## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello\n</summary>\n\n<recent-context>\n[User]: [From session ses#1 — respond normally here, do not reply back unless asked]\n\nlater\n\n[Assistant]: You said: later\n</recent-context>\n</conversation-checkpoint>"
+        },
+        {
+         "role": "user",
+         "content": "and now"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "a question about it",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#2/generate",
+     "send": {
+      "prompt": "who wrote to you"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "text": "You said: who wrote to you",
+       "tokens": {
+        "input": 10,
+        "output": 5,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "cost": 0
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#2 turn",
+     "requests": [
+      {
+       "sameAsBefore": 3,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "You said: and now"
+        },
+        {
+         "role": "user",
+         "content": "who wrote to you"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "too deep",
+   "calls": [
+    {
+     "do": "POST /api/session/ses#1/prompt",
+     "send": {
+      "text": "DO subagent {\"agent\":\"general\",\"description\":\"deep\",\"prompt\":\"DO execute {\\\"code\\\":\\\"try { return await tools.harness.prompt_session({ sessionID: \\\\\\\"ses#2\\\\\\\", text: \\\\\\\"from below\\\\\\\" }) } catch (e) { return e.message }\\\"}\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#27",
+       "sessionID": "ses#1",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO subagent {\"agent\":\"general\",\"description\":\"deep\",\"prompt\":\"DO execute {\\\"code\\\":\\\"try { return await tools.harness.prompt_session({ sessionID: \\\\\\\"ses#2\\\\\\\", text: \\\\\\\"from below\\\\\\\" }) } catch (e) { return e.message }\\\"}\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#4/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#28",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "You are a subagent spawned by another session.\nDO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"from below\\\" }) } catch (e) { return e.message }\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#29",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "general",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "execute",
+          "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
+          "state": {
+           "status": "completed",
+           "input": {
+            "code": "try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"from below\" }) } catch (e) { return e.message }"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Subagent depth limit reached (1), so this session can't reach other sessions. Put the result in your final response instead."
+            }
+           ],
+           "metadata": {
+            "toolCalls": [
+             {
+              "tool": "harness.prompt_session",
+              "status": "error",
+              "input": {
+               "sessionID": "ses#2",
+               "text": "from below"
+              }
+             }
+            ],
+            "truncated": false
+           }
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#30",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "general",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: Subagent depth limit reached (1), so this session can't"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#2",
+         "end": "sha#2",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#31",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#1 turn",
+     "requests": [
+      {
+       "sameAsBefore": 32,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: Session not found: ses_nobody"
+        },
+        {
+         "role": "user",
+         "content": "DO subagent {\"agent\":\"general\",\"description\":\"deep\",\"prompt\":\"DO execute {\\\"code\\\":\\\"try { return await tools.harness.prompt_session({ sessionID: \\\\\\\"ses#2\\\\\\\", text: \\\\\\\"from below\\\\\\\" }) } catch (e) { return e.message }\\\"}\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 34,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t16n0",
+           "type": "function",
+           "function": {
+            "name": "subagent",
+            "arguments": "{\"agent\":\"general\",\"description\":\"deep\",\"prompt\":\"DO execute {\\\"code\\\":\\\"try { return await tools.harness.prompt_session({ sessionID: \\\\\\\"ses#2\\\\\\\", text: \\\\\\\"from below\\\\\\\" }) } catch (e) { return e.message }\\\"}\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t16n0",
+         "content": "The subagent is working in the background (sessionID: ses#4). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 36,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": "Tool said: The subagent is working in the background (sessionID: ses#4)."
+        },
+        {
+         "role": "user",
+         "content": "<background-result kind=\"subagent\" sessionID=\"ses#4\" state=\"completed\" description=\"deep\">\nTool said: Subagent depth limit reached (1), so this session can't\n</background-result>"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "from": "ses#4 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "cacheOf": "ses#1",
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "You are a subagent spawned by another session.\nDO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"from below\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "cacheOf": "ses#1",
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t0n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"from below\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t0n0",
+         "content": "Subagent depth limit reached (1), so this session can't reach other sessions. Put the result in your final response instead."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "what a session may not do, the one it makes may not do",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "bound",
+      "model": {
+       "providerID": "fake",
+       "id": "fake"
+      },
+      "location": {
+       "directory": "<root>/project"
+      },
+      "permissions": [
+       {
+        "action": "shell",
+        "resource": "*",
+        "effect": "deny"
+       }
+      ]
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#5",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "bound",
+       "permissions": [
+        {
+         "action": "shell",
+         "resource": "*",
+         "effect": "deny"
+        }
+       ],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "POST /api/session/ses#5/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({}) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#32",
+       "sessionID": "ses#5",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.create_session({}) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#6",
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#6",
+       "projectID": "sha#1",
+       "agent": "build",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "permissions": [
+        {
+         "action": "shell",
+         "resource": "*",
+         "effect": "deny"
+        }
+       ],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#5 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.create_session({}) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t0n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.create_session({}) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t0n0",
+         "content": "{\"sessionID\":\"ses#6\",\"directory\":\"<root>/project\"}"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "step": "the rules forbid it",
+   "calls": [
+    {
+     "do": "POST /api/session",
+     "send": {
+      "title": "quiet",
+      "model": {
+       "providerID": "fake",
+       "id": "fake"
+      },
+      "location": {
+       "directory": "<root>/project"
+      },
+      "permissions": [
+       {
+        "action": "harness_prompt_session",
+        "resource": "*",
+        "effect": "deny"
+       }
+      ]
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "ses#7",
+       "projectID": "sha#1",
+       "model": {
+        "id": "fake",
+        "providerID": "fake",
+        "variant": "default"
+       },
+       "cost": 0,
+       "tokens": {
+        "input": 0,
+        "output": 0,
+        "reasoning": 0,
+        "cache": {
+         "read": 0,
+         "write": 0
+        }
+       },
+       "time": {
+        "created": "<time>",
+        "updated": "<time>"
+       },
+       "title": "quiet",
+       "permissions": [
+        {
+         "action": "harness_prompt_session",
+         "resource": "*",
+         "effect": "deny"
+        }
+       ],
+       "location": {
+        "directory": "<root>/project"
+       }
+      }
+     }
+    },
+    {
+     "do": "POST /api/session/ses#7/prompt",
+     "send": {
+      "text": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+     },
+     "status": 200,
+     "got": {
+      "data": {
+       "id": "msg#33",
+       "sessionID": "ses#7",
+       "time": {
+        "created": "<time>"
+       },
+       "type": "user",
+       "payload": {
+        "text": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+       },
+       "delivery": "steer"
+      }
+     }
+    }
+   ],
+   "model": [
+    {
+     "from": "ses#7 turn",
+     "requests": [
+      {
+       "settings": {
+        "model": "fake",
+        "stream": true,
+        "stream_options": {
+         "include_usage": true
+        },
+        "max_completion_tokens": 8000
+       },
+       "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "server",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+       ],
+       "messages": [
+        {
+         "role": "system",
+         "characters": "<system>"
+        },
+        {
+         "role": "user",
+         "content": "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+        }
+       ]
+      },
+      {
+       "sameAsBefore": 2,
+       "droppedFromBefore": 0,
+       "messages": [
+        {
+         "role": "assistant",
+         "content": null,
+         "tool_calls": [
+          {
+           "id": "call_t0n0",
+           "type": "function",
+           "function": {
+            "name": "execute",
+            "arguments": "{\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+           }
+          }
+         ]
+        },
+        {
+         "role": "tool",
+         "tool_call_id": "call_t0n0",
+         "content": "Unknown tool 'harness.prompt_session'. Did you mean tools.harness.create_session?"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

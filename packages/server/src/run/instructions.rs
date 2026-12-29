@@ -21,7 +21,7 @@ use crate::permission::{judge, never};
 use crate::session::instruction::{self, Hashes, State};
 use crate::session::message::{self, Message};
 use crate::session::{Change, Effect};
-use crate::tool::mcp::{LIST, READ};
+use crate::tool::mcp::{HARNESS, Scripted};
 use crate::{skill, sort};
 
 const CODE_MODE: &str = "core/codemode";
@@ -107,8 +107,8 @@ pub async fn read(turn: &Turn) -> Result<Parts> {
     let mut parts = Parts::new();
     let scripted = turn.offered.iter().filter(|tool| !tool.direct);
     let mut spaces: BTreeMap<_, _> = scripted.map(|tool| (tool.namespace(), String::new())).collect();
-    if ![LIST, READ].iter().all(|name| never(&turn.rules, name)) {
-        spaces.insert("harness".to_owned(), " // Tools for reading MCP resources.".to_owned());
+    if Scripted::HARNESS.iter().any(|tool| !never(&turn.rules, &tool.name())) {
+        spaces.insert("harness".to_owned(), format!(" // {HARNESS}"));
     }
     let block = |(name, about)| json!({"_tag": "namespace", "path": [name], "text": format!("- {name}{about}")});
     let header = include_str!("../agent/prompt/codemode.txt").trim_end();
