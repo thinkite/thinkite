@@ -68,7 +68,8 @@ async fn remote(server: &Server, method: Method, body: Option<Value>) -> Result<
     Ok(serde_json::from_value(server.ask(method, &REMOTE, body).await?)?)
 }
 
-pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
+/// Tells whether the server starts together with the computer from now on.
+pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<bool> {
     if remote(server, Method::GET, None).await?.account.is_some() {
         bail!("this computer is in an account already. To use another one, run `thinkite logout` first");
     }
@@ -96,12 +97,13 @@ pub async fn log_in(server: &Server, client: reqwest::Client) -> Result<()> {
     } else {
         println!("But remote control did not start. `thinkite stop` and `thinkite start` try it again.");
     }
-    match autostart::enable() {
+    let starts = autostart::enable();
+    match &starts {
         Ok(true) => println!("Thinkite starts together with this computer."),
         Ok(false) => {}
         Err(error) => println!("Thinkite does not start together with this computer: {error:#}."),
     }
-    Ok(())
+    Ok(starts.unwrap_or(false))
 }
 
 async fn wait(service: &Service, opened: &Opened) -> Result<User> {

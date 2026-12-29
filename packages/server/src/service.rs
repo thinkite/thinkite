@@ -21,6 +21,8 @@ use serde_json::Value;
 use serde_with::skip_serializing_none;
 use tokio::time::{Instant, sleep};
 
+use crate::autostart;
+
 /// How long the server may take to answer, and to end.
 const ANSWER: Duration = Duration::from_secs(2);
 const END: Duration = Duration::from_millis(11_500);
@@ -139,7 +141,24 @@ pub async fn start(file: &Path, version: &str, client: &reqwest::Client) -> Resu
     launch(&program, file, client).await
 }
 
+/// What the server is working on goes on.
+pub async fn restart(file: &Path, version: &str, client: &reqwest::Client) -> Result<()> {
+    stop(file, client).await?;
+    start(file, version, client).await
+}
+
 async fn launch(program: &Path, file: &Path, client: &reqwest::Client) -> Result<()> {
+    if autostart::start(program) {
+        let deadline = Instant::now() + START;
+        while find(file, client).await.is_none() {
+            ensure!(
+                Instant::now() <= deadline,
+                "the server did not start. `journalctl --user -u thinkite` may say why"
+            );
+            sleep(Duration::from_millis(20)).await;
+        }
+        return Ok(());
+    }
     let log = file.with_file_name("server.log");
     let messages = OpenOptions::new().create(true).append(true).mode(0o600).open(&log)?;
     let mut server = Command::new(program);
@@ -155,14 +174,6 @@ async fn launch(program: &Path, file: &Path, client: &reqwest::Client) -> Result
         sleep(Duration::from_millis(20)).await;
     }
     Ok(())
-}
-
-/// Until a server answers that somebody else has started.
-pub async fn wait(file: &Path, client: &reqwest::Client) {
-    let deadline = Instant::now() + START;
-    while find(file, client).await.is_none() && Instant::now() < deadline {
-        sleep(Duration::from_millis(20)).await;
-    }
 }
 
 /// Ends the server that `file` names. Tells whether there was one.

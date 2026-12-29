@@ -10,7 +10,7 @@ use semver::Version;
 use serde::Deserialize;
 
 use crate::paths::{VERSION, setting};
-use crate::{autostart, service};
+use crate::service;
 
 const RELEASES: &str = "https://api.github.com/repos/thinkite/thinkite/releases";
 const INSTALL: &str = include_str!("../install.sh");
@@ -46,10 +46,6 @@ pub async fn run(registration: &Path, web: reqwest::Client, local: reqwest::Clie
         println!("Done.");
         return Ok(());
     }
-    if autostart::restart() {
-        service::wait(registration, &local).await;
-    }
-    // Does nothing if the new one runs already.
     let is_started = Command::new(&program).arg("start").status().context("cannot start the new one")?.success();
     ensure!(is_started, "it is installed, but the server did not change over");
     println!("Done. The server goes on with it.");

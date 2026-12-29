@@ -10,7 +10,7 @@ use etcetera::base_strategy::{BaseStrategy, Xdg};
 
 const UNIT: &str = "thinkite.service";
 
-/// Tells whether it does so here. The server that runs already is left alone.
+/// Tells whether it does so here. The server that runs already is left alone, see [`crate::service::restart`].
 pub fn enable() -> Result<bool> {
     if !cfg!(target_os = "linux") {
         return Ok(false);
@@ -38,10 +38,11 @@ pub fn disable() -> Result<()> {
     run("systemctl", &["--user", "daemon-reload"])
 }
 
-/// Starts the server of the unit again, with whatever program is there now. Tells whether there was one.
-pub fn restart() -> bool {
+/// Starts the server as the computer does, if that is with `program`. It then also comes back after a crash.
+pub fn start(program: &Path) -> bool {
+    let unit = file().and_then(|file| Ok(fs::read_to_string(file)?));
     cfg!(target_os = "linux")
-        && run("systemctl", &["--user", "is-active", UNIT]).is_ok()
+        && unit.is_ok_and(|unit| unit.contains(&command(program)))
         && run("systemctl", &["--user", "restart", UNIT]).is_ok()
 }
 
@@ -55,12 +56,16 @@ fn unit(program: &Path, path: &str) -> String {
     format!(
         "# Written by `thinkite login`, and removed by `thinkite logout`.\n\
          [Unit]\nDescription=Thinkite\n\n\
-         [Service]\nExecStart={} serve --port 0\nEnvironment={}\nWorkingDirectory=%h\n\
+         [Service]\n{}\nEnvironment={}\nWorkingDirectory=%h\n\
          StandardOutput=null\nRestart=on-failure\n\n\
          [Install]\nWantedBy=default.target\n",
-        quoted(&program.to_string_lossy()).replace('$', "$$"),
+        command(program),
         quoted(&format!("PATH={path}")),
     )
+}
+
+fn command(program: &Path) -> String {
+    format!("ExecStart={} serve --port 0", quoted(&program.to_string_lossy()).replace('$', "$$"))
 }
 
 /// As systemd reads it, for which `%` is special too.

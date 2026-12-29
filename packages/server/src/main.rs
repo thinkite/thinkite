@@ -157,12 +157,16 @@ async fn main() -> Result<()> {
             return remote::command::status(service::Server::running(&file, client().no_proxy().build()?).await).await;
         }
         task @ (Task::Mcp(_) | Task::Login | Task::Logout | Task::Devices) => {
-            let server = client().no_proxy().build()?;
+            let local = client().no_proxy().build()?;
             let file = Paths::from_env()?.registration;
-            let server = service::Server::find(&file, VERSION, server, env::current_dir()?).await?;
+            let server = service::Server::find(&file, VERSION, local.clone(), env::current_dir()?).await?;
             let result = match task {
                 Task::Mcp(action) => mcp::command::run(action, &server).await,
-                Task::Login => remote::command::log_in(&server, client().build()?).await,
+                Task::Login => match remote::command::log_in(&server, client().build()?).await {
+                    // Now it can run the way it does from the next start of the computer on.
+                    Ok(true) => service::restart(&file, VERSION, &local).await,
+                    told => told.map(drop),
+                },
                 Task::Devices => remote::command::devices(&server).await,
                 _ => remote::command::log_out(&server).await,
             };

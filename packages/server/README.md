@@ -42,7 +42,7 @@ a copy of this repository.
 | Command | What it does |
 |---|---|
 | `thinkite serve` | runs the server until Ctrl+C, on `127.0.0.1:4096` unless `--hostname` and `--port` say otherwise. It goes on with whatever the last one was cut off from |
-| `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for each user, the newest: a newer program replaces an older server and goes on with its work, and an older program uses a newer server |
+| `thinkite start` | makes sure that a server runs in the background, for programs that need one. There is one for each user, the newest: a newer program replaces an older server and goes on with its work, and an older program uses a newer server. After `thinkite login` on Linux it is systemd that starts it, also after a crash |
 | `thinkite stop` | stops it, however it was started |
 | `thinkite upgrade` | puts the newest release in the place of this program. A running server goes on with it. A trial version such as 0.7.0-alpha.1 also finds newer trials |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
