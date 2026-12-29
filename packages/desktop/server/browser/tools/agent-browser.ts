@@ -54,6 +54,8 @@ const NO_SESSION = "";
 export interface BrowserLink {
   /** Whether the extension in the user's browser is connected. */
   connected(): boolean;
+  /** Whether the user lets the agent use it. */
+  allowed(): boolean;
   /** The bridge's address for one CDP client, token included. */
   endpoint(): string;
   /** An action in a page starts (true) or has ended: see the bridge's
@@ -262,6 +264,10 @@ export class AgentBrowser {
   }
 
   private async ensure(): Promise<void> {
+    if (this.link?.connected() && !this.link.allowed())
+      throw new Error(
+        `The user has not let you use their browser. Ask them to open a new tab in Thinkite's browser panel and turn on "Let the agent use your browser" there, then try again.`,
+      );
     if (this.browser?.isConnected()) return;
     if (!this.link?.connected())
       throw new Error(

@@ -6,21 +6,30 @@ import {
   GlobeIcon,
   RotateCwIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useAppSetting } from "@/lib/app-setting";
 import {
   addressToUrl,
   type BrowserTab,
@@ -101,9 +110,11 @@ function Stage() {
 function Notice({
   title,
   description,
+  children,
 }: {
   title: string;
   description: string;
+  children?: ReactNode;
 }) {
   return (
     <Empty className="h-full">
@@ -114,7 +125,63 @@ function Notice({
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
+      {children && <EmptyContent>{children}</EmptyContent>}
     </Empty>
+  );
+}
+
+/** Not in the Chrome Web Store yet: each release has it as a zip. */
+const EXTENSION_ZIP =
+  "https://github.com/thinkite/thinkite/releases/latest/download/thinkite-browser-extension.zip";
+
+/** In place of the panel while no browser is connected. */
+function ConnectBrowser() {
+  return (
+    <Notice
+      title="Use your browser here"
+      description="See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
+    >
+      <Button
+        nativeButton={false}
+        render={<a href={EXTENSION_ZIP} target="_blank" rel="noreferrer" />}
+      >
+        Download extension
+      </Button>
+      <ol className="list-decimal space-y-1 pl-5 text-left text-muted-foreground">
+        <li>Unzip the download</li>
+        <li>
+          Open <span className="select-all">chrome://extensions</span> and turn
+          on Developer mode
+        </li>
+        <li>Click Load unpacked and choose the unzipped folder</li>
+      </ol>
+      <p className="text-muted-foreground">
+        Already installed? Open that browser.
+      </p>
+    </Notice>
+  );
+}
+
+/** The user's own use of the panel does not need it. */
+function AgentSwitch() {
+  const [isOn, turn] = useAppSetting("/api/agent-browser");
+  if (isOn === undefined) return null;
+  return (
+    <Field orientation="horizontal" className="text-left">
+      <FieldContent>
+        <FieldLabel htmlFor="agent-browser">
+          Let the agent use your browser
+        </FieldLabel>
+        <FieldDescription>
+          It can open pages and act in them, signed in as you
+        </FieldDescription>
+      </FieldContent>
+      <Switch
+        id="agent-browser"
+        checked={isOn}
+        onCheckedChange={(on) => turn(on)}
+      />
+    </Field>
   );
 }
 
@@ -157,6 +224,8 @@ export function BrowserPanel({ directory }: { directory: string }) {
         description="Pages open in the Thinkite app, not in a browser tab."
       />
     );
+
+  if (link === "no-extension") return <ConnectBrowser />;
 
   const newTab = () => {
     setDraft(null);
@@ -297,21 +366,18 @@ export function BrowserPanel({ directory }: { directory: string }) {
         )}
         {current === undefined && (
           <div className="absolute inset-0 bg-background">
-            {isNew ? (
+            {isNew && (
               <Notice
                 title="New tab"
                 description={
                   tabs.length === 0
-                    ? "Enter an address above to open a page. Pages here are tabs of your own browser, signed in as you are there; a tab you drag into its 🪁 Thinkite group shows up here too."
-                    : "Enter an address above. The tab opens in your browser once you do."
+                    ? "Enter an address above. Pages here are tabs of your own browser, signed in as you are there."
+                    : "Enter an address above, or drag a tab of yours into the browser's 🪁 Thinkite group."
                 }
-              />
-            ) : link === "no-extension" ? (
-              <Notice
-                title="Your browser isn't connected"
-                description="This panel shows tabs of your own browser, signed in as you are there. Open Chrome or Edge with the Thinkite extension installed; it connects by itself."
-              />
-            ) : null}
+              >
+                <AgentSwitch />
+              </Notice>
+            )}
           </div>
         )}
       </div>

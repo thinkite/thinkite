@@ -37,6 +37,7 @@ import { handOverSignIn } from "./old-sign-in";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
 import { keepsRunning, mayQuit, setKeepRunning } from "./quit";
 import { createRequestGuard } from "./request-guard";
+import { Setting } from "./setting";
 import { resolveThinkiteHome } from "./thinkite/home.ts";
 import { connectServer } from "./thinkite/index.ts";
 import {
@@ -92,6 +93,7 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 //
 // The agent's side of the browser panel: tools on the same tabs, handed to
 // the server here and joined to the relay once the server below exists.
+const agentMayBrowse = new Setting("browser.json", "agentMayBrowse");
 const agentBrowser = new AgentBrowser({
   ownHosts: [
     `127.0.0.1:${PORT}`,
@@ -167,6 +169,7 @@ const browser = new BrowserRelay({
 });
 agentBrowser.attach({
   connected: () => browser.extensionConnected,
+  allowed: () => agentMayBrowse.get() ?? false,
   endpoint: () => browser.cdpEndpoint(`ws://127.0.0.1:${PORT}`),
   acting: (on) => browser.bridge.setActing(on),
 });
@@ -210,6 +213,16 @@ const server = createServer(async (req, res) => {
         setKeepRunning(url.searchParams.get("on") === "true");
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(keepsRunning()));
+      return;
+    }
+    if (url.pathname === "/api/agent-browser") {
+      if (req.method === "POST") {
+        agentMayBrowse.set(url.searchParams.get("on") === "true");
+        // Also in the middle of its work.
+        if (!agentMayBrowse.get()) void agentBrowser.close();
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(agentMayBrowse.get() ?? false));
       return;
     }
     // The session title bar's "Open in" (server/open-in.ts): the installed

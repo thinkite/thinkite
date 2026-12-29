@@ -44,6 +44,7 @@ describe("browser tools", () => {
     // The relay is there but the extension is not.
     agent.attach({
       connected: () => false,
+      allowed: () => false,
       endpoint: () => "ws://unused",
       acting: () => undefined,
     });
@@ -53,6 +54,18 @@ describe("browser tools", () => {
     );
     expect(again.isError).toBe(true);
     expect(again.text).toContain("Thinkite extension");
+  });
+
+  it("wait for the user to let the agent in", async () => {
+    agent.attach({
+      connected: () => true,
+      allowed: () => false,
+      endpoint: () => "ws://unused",
+      acting: () => undefined,
+    });
+    const outcome = await tool("browser_tabs").call({}, { directory: "/p" });
+    expect(outcome.isError).toBe(true);
+    expect(outcome.text).toContain("Let the agent use your browser");
   });
 
   it("pace typing as asked, within what a call has time for", () => {
