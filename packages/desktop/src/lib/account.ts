@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createAtom } from "@tanstack/store";
 import type { Device as ListedDevice } from "@thinkite/protocol";
 import { picked, switchTo } from "./computers";
@@ -68,13 +68,19 @@ const statusOf = (remote: Remote): AccountStatus => ({
   wasTurnedOut: remote.wasTurnedOut,
 });
 
+const accountQuery = queryOptions({
+  queryKey: accountKeys.status,
+  queryFn: async () => statusOf(await ask<Remote>("GET")),
+});
+
 /** The account's state. The server says when it changes. */
-export function useAccount(): AccountStatus | null {
-  const { data } = useQuery({
-    queryKey: accountKeys.status,
-    queryFn: async () => statusOf(await ask<Remote>("GET")),
-  });
-  return data ?? null;
+export const useAccount = (): AccountStatus | null =>
+  useQuery(accountQuery).data ?? null;
+
+/** Undefined while loading, null when the server cannot say. */
+export function useIsSignedIn(): boolean | null | undefined {
+  const { data, isPending } = useQuery(accountQuery);
+  return isPending ? undefined : data ? data.user !== null : null;
 }
 
 /** The server says that something changed. */

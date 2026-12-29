@@ -14,11 +14,12 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Spinner } from "@/components/ui/spinner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { isMobileNow, useIsMobile } from "@/hooks/use-mobile";
-import { Onboarding } from "../components/Onboarding";
+import { ModelPage, SignInPage } from "../components/Onboarding";
 import { PierrePool } from "../components/PierrePool";
 import { ProviderDialog } from "../components/settings/ProviderDialog";
 import { SettingsDialog } from "../components/settings/SettingsDialog";
 import { SignInDialog } from "../components/settings/SignInDialog";
+import { useIsSignedIn } from "../lib/account";
 import { chatStore } from "../lib/client";
 import { isHere } from "../lib/computers";
 import { isDesktopShell } from "../lib/desktop-shell";
@@ -55,21 +56,41 @@ function RootLayout() {
   return <Connected />;
 }
 
-/** The app; the first time, and without a key, the page that asks for one. */
+/** The app; the first time a page that asks for a key, and one that asks to
+ *  sign in, each only if there is none. */
 function Connected() {
-  const welcomed = useSelector(prefs, (p) => p.welcomed);
+  const page = useFirstPage();
+  return (
+    <>
+      {page ?? (
+        <PierrePool>
+          <RootChrome />
+        </PierrePool>
+      )}
+      {/* After Settings, which opens it: the later dialog is on top. */}
+      <SignInDialog />
+    </>
+  );
+}
+
+/** What stands in place of the app, if anything. */
+function useFirstPage() {
+  const { welcomed, offeredSignIn } = useSelector(prefs);
   const needsKey = useNeedsKey();
+  const isSignedIn = useIsSignedIn();
   // Whoever has a key once is not greeted again after deleting it.
   useEffect(() => {
     if (needsKey === false) updatePrefs((p) => ({ ...p, welcomed: true }));
   }, [needsKey]);
+  // Nor is who signed out asked to sign in.
+  useEffect(() => {
+    if (isSignedIn) updatePrefs((p) => ({ ...p, offeredSignIn: true }));
+  }, [isSignedIn]);
   if (!welcomed && needsKey === undefined) return <LoadingScreen />;
-  if (!welcomed && needsKey === true) return <Onboarding />;
-  return (
-    <PierrePool>
-      <RootChrome />
-    </PierrePool>
-  );
+  if (!welcomed && needsKey === true) return <ModelPage />;
+  if (!offeredSignIn && isSignedIn === undefined) return <LoadingScreen />;
+  if (!offeredSignIn && isSignedIn === false) return <SignInPage />;
+  return null;
 }
 
 /** Longest the window waits on the first connection before it shows the
@@ -224,8 +245,6 @@ function RootChrome() {
         </ResizablePanelGroup>
         <SearchDialog />
         <SettingsDialog />
-        {/* After Settings, which opens it: the later dialog is on top. */}
-        <SignInDialog />
         <ProviderDialog
           start={addingKey ? "add" : null}
           onClose={() => addKeyOpen.set(false)}

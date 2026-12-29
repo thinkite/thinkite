@@ -7,6 +7,8 @@ import { createAtom } from "@tanstack/store";
 export interface Prefs {
   /** The first page is done with: a key was added, or the user skipped it. */
   welcomed: boolean;
+  /** So is the page after it: the user signed in, or skipped it. */
+  offeredSignIn: boolean;
   appearance: {
     /** Color mode; "system" follows the OS. */
     mode: "system" | "light" | "dark";
@@ -32,6 +34,7 @@ export interface Prefs {
 const KEY = "thinkite:prefs";
 const DEFAULTS: Prefs = {
   welcomed: false,
+  offeredSignIn: false,
   appearance: { mode: "system" },
   models: { hidden: [], shown: [] },
   sidebar: { collapsed: false, width: 256 },
