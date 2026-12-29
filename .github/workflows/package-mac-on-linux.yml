@@ -49,9 +49,13 @@ jobs:
           echo "VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
           bunx vp run -F '@thinkite/protocol' build
           bunx vp build
-          bunx electron-builder --mac dir --arm64 --publish never -c.electronFuses.resetAdHocDarwinSignature=false
+          # The zip is thrown away, being of an unsigned app: without one the
+          # app gets no app-update.yml, and never looks for updates.
+          bunx electron-builder --mac zip --arm64 --publish never -c.electronFuses.resetAdHocDarwinSignature=false -c.compression=store
+          rm release/*.zip*
+          test -f release/mac-arm64/Thinkite.app/Contents/Resources/app-update.yml
 
-      - name: Sign, and make the dmg
+      - name: Sign the app
         id: package
         uses: ShintoKosei/apple-cross-action/actions/package@28b9257b7a1e3605aae98864d1dd5141203909a5 # v1.7.1
         with:
@@ -61,6 +65,30 @@ jobs:
           app-bundle: packages/desktop/release/mac-arm64/Thinkite.app
           entitlements-path: packages/desktop/build/entitlements.mac.plist
           strip-symbols: "false"
+          build-dmg: "false"
+
+      # As Firefox does it, with lzma: the action's own dmg is a third larger.
+      - name: Make the dmg
+        env:
+          APP: ${{ steps.package.outputs.app-path }}
+          LIBDMG: fa1f1561cad074f5bd75811d3914a4d6191679e1
+        run: |
+          sudo apt-get install -y -qq hfsprogs liblzma-dev libbz2-dev zlib1g-dev >/dev/null
+          git init -q "$RUNNER_TEMP/libdmg" && cd "$RUNNER_TEMP/libdmg"
+          git fetch -q --depth 1 https://github.com/mozilla/libdmg-hfsplus "$LIBDMG" && git checkout -q FETCH_HEAD
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null
+          make -C build -j"$(nproc)" dmg-bin hfsplus >/dev/null
+
+          cd "$GITHUB_WORKSPACE"
+          mkdir "$RUNNER_TEMP/dmg"
+          cp -a "$APP" "$RUNNER_TEMP/dmg/"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          size=$(du -sk "$RUNNER_TEMP/dmg" | cut -f1)
+          truncate -s "$((size + size / 10 + 4096))K" "$RUNNER_TEMP/app.hfs"
+          mkfs.hfsplus -v Thinkite "$RUNNER_TEMP/app.hfs"
+          "$RUNNER_TEMP/libdmg/build/hfs/hfsplus" "$RUNNER_TEMP/app.hfs" addall "$RUNNER_TEMP/dmg" --symlinks clone_link --special-modes no >/dev/null
+          "$RUNNER_TEMP/libdmg/build/dmg/dmg" --compression lzma --level 5 --run-sectors 2048 build "$RUNNER_TEMP/app.hfs" "packages/desktop/release/Thinkite-$VERSION-arm64.dmg" >/dev/null
+          ls -l packages/desktop/release/*.dmg
 
       # What electron-updater installs from: the signed app, zipped.
       - name: Make the update zip
@@ -75,7 +103,7 @@ jobs:
         with:
           name: Thinkite-mac-arm64-from-linux
           path: |
-            dist-macos/*.dmg
+            packages/desktop/release/*.dmg
             packages/desktop/release/*.zip
             packages/desktop/release/*.blockmap
             packages/desktop/release/latest-mac.yml
