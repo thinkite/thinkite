@@ -22,6 +22,8 @@ pub struct Paths {
     pub database: PathBuf,
     /// Tells clients where the server is.
     pub registration: PathBuf,
+    /// Where the app writes how one reaches the browser of the user.
+    pub browser: PathBuf,
     pub tmp: PathBuf,
     pub switches: Switches,
 }
@@ -38,6 +40,7 @@ impl Paths {
             database: data.join(setting("DB").unwrap_or_else(|| format!("{APP}.db"))),
             data,
             registration: state.join(APP).join("service.json"),
+            browser: state.join(APP).join("browser.json"),
             tmp: env::temp_dir().join(APP),
             switches: Switches::read(setting),
         })

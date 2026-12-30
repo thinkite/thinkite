@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { authorization } from "./thinkite/events.ts";
+import { authorization } from "./thinkite/registry.ts";
 import type { ResolveServer } from "./thinkite/service.ts";
 
 interface AccountFile {

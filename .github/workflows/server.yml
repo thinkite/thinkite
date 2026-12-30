@@ -91,6 +91,12 @@ jobs:
         working-directory: packages/server
         run: bun conformance/run.ts --server "$PWD/target/debug/thinkite serve --port {port}" --prefix THINKITE
 
+      - name: The browser tools
+        working-directory: packages/server
+        run: |
+          ./get-browser.sh linux-x64 target/debug
+          THINKITE_BROWSER=target/debug/blood-browser bun conformance/browser.ts target/debug/thinkite
+
       - name: Account tests
         env:
           THINKITE_SERVER: ${{ github.workspace }}/packages/server/target/debug/thinkite

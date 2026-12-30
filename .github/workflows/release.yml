@@ -158,14 +158,16 @@ jobs:
       # rustup takes the version from packages/server/rust-toolchain.toml.
       - name: Build the server
         working-directory: packages/server
-        run: cargo build --release --locked && target/release/thinkite --version
+        run: |
+          cargo build --release --locked && target/release/thinkite --version
+          ./get-browser.sh "$SYSTEM" target/release && target/release/blood-browser --version
 
       - &pack
         name: Pack the command line program
         run: |
           name="thinkite-$SYSTEM.tar.gz"
           mkdir -p out pack
-          cp "$PROGRAM" packages/server/LICENSE packages/server/LICENSE-opencode pack
+          cp "$PROGRAM" "$(dirname "$PROGRAM")"/{,LICENSE-}blood-browser packages/server/LICENSE{,-opencode} pack
           tar -czf "out/$name" -C pack .
           cd out && shasum -a 256 "$name" > "$name.sha256"
 
@@ -214,6 +216,7 @@ jobs:
         run: |
           rustup target add aarch64-apple-darwin
           cargo build --release --locked --target aarch64-apple-darwin
+          ./get-browser.sh darwin-arm64 target/aarch64-apple-darwin/release
 
       - name: Assemble the app
         working-directory: packages/desktop

@@ -2,6 +2,7 @@ mod account;
 mod agent;
 mod attachment;
 mod autostart;
+mod browser;
 mod changes;
 mod claim;
 mod command;

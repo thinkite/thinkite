@@ -30,9 +30,8 @@ import {
   shell,
   Tray,
 } from "electron";
+import { removeLink, writeLink } from "./browser/link";
 import { BrowserRelay } from "./browser/relay";
-import { AgentBrowser } from "./browser/tools/agent-browser";
-import { browserTools } from "./browser/tools/plain";
 import { askForNotifications } from "./notifications";
 import { handOverSignIn } from "./old-sign-in";
 import { listOpenInApps, openIn, openInIcon } from "./open-in";
@@ -90,28 +89,12 @@ const pageBase = process.env.VITE_DEV_SERVER_URL ?? BASE;
 // ─── The server, and what this process gives it ─────────────────────────────
 // Thinkite's server does the work and outlives the app: sessions, and the
 // user's other devices when remote control is on. `thinkite/` finds it or
-// starts it, and offers its sessions the browser tools.
-//
-// The agent's side of the browser panel: tools on the same tabs, handed to
-// the server here and joined to the relay once the server below exists.
+// starts it. Its browser tools reach the tabs of the browser panel through
+// the relay below.
 const browsing = new Setting("browser.json", "agentMayBrowse");
 // Who installs the extension wants this, so it is on until they turn it off.
 const agentMayBrowse = () => browsing.get() ?? true;
-const agentBrowser = new AgentBrowser({
-  ownHosts: [
-    `127.0.0.1:${PORT}`,
-    `localhost:${PORT}`,
-    ...(process.env.VITE_DEV_SERVER_URL
-      ? [new URL(process.env.VITE_DEV_SERVER_URL).host]
-      : []),
-  ],
-  // An experiment (Playwright's own action pointer, drawn in the page);
-  // THINKITE_BROWSER_CURSOR=0 turns it off.
-  showActionsMs: process.env.THINKITE_BROWSER_CURSOR === "0" ? 0 : 400,
-  log: (message) => console.log(`[browser] ${message}`),
-});
 const link = connectServer({
-  tools: browserTools(agentBrowser),
   // In development the one built in packages/server.
   server: app.isPackaged
     ? join(process.resourcesPath, "thinkite")
@@ -154,6 +137,7 @@ const fromApp = createRequestGuard([
 // Thinkite extension there (server/browser/relay.ts).
 const browser = new BrowserRelay({
   serverHosts: [`127.0.0.1:${PORT}`, `localhost:${PORT}`],
+  pageHosts: [new URL(pageBase).host],
   isAppPage: fromApp,
   isAppFocused: () =>
     mainWin !== null && !mainWin.isDestroyed() && mainWin.isFocused(),
@@ -170,12 +154,10 @@ const browser = new BrowserRelay({
     return picked.canceled ? [] : picked.filePaths;
   },
 });
-agentBrowser.attach({
-  connected: () => browser.extensionConnected,
-  allowed: agentMayBrowse,
-  endpoint: () => browser.cdpEndpoint(`ws://127.0.0.1:${PORT}`),
-  acting: (on) => browser.bridge.setActing(on),
-});
+const shareBrowser = () =>
+  writeLink(
+    agentMayBrowse() ? browser.cdpEndpoint(`ws://127.0.0.1:${PORT}`) : null,
+  );
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", BASE);
@@ -222,7 +204,8 @@ const server = createServer(async (req, res) => {
       if (req.method === "POST") {
         browsing.set(url.searchParams.get("on") === "true");
         // Also in the middle of its work.
-        if (!agentMayBrowse()) void agentBrowser.close();
+        if (!agentMayBrowse()) browser.bridge.dropClient();
+        shareBrowser();
       }
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify(agentMayBrowse()));
@@ -354,6 +337,7 @@ await new Promise<void>((resolve, reject) => {
   );
   app.exit(1);
 });
+shareBrowser();
 console.log(`[desktop] serving ${DIST} + /api /browser on ${BASE}`);
 
 // ─── Windows ────────────────────────────────────────────────────────────────
@@ -582,7 +566,7 @@ async function quitByHand(): Promise<void> {
   leave();
 }
 function leave(): void {
-  void agentBrowser.close();
+  removeLink();
   browser.close();
   link.stop();
   // While the server goes on, macOS would keep the app in the Dock as "Running in Background".

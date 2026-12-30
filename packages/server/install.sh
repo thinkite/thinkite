@@ -41,6 +41,13 @@ checksum() {
     if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d ' ' -f 1
 }
 
+# Moved within one folder, so that there is always a whole program, also while the old one runs.
+put() {
+    cp "$work/$1" "$folder/.$1.new"
+    chmod 755 "$folder/.$1.new"
+    mv -f "$folder/.$1.new" "$folder/$1"
+}
+
 main() {
     name="thinkite-$(system).tar.gz"
     folder="${THINKITE_INSTALL_DIR:-$HOME/.local/bin}"
@@ -63,11 +70,10 @@ main() {
     tar -xzf "$work/$name" -C "$work"
     "$work/thinkite" --version >/dev/null || fail "thinkite does not run on this system"
 
-    # Moved within one folder, so that there is always a whole program, also while the old one runs.
     mkdir -p "$folder"
-    cp "$work/thinkite" "$folder/.thinkite.new"
-    chmod 755 "$folder/.thinkite.new"
-    mv -f "$folder/.thinkite.new" "$folder/thinkite"
+    # The agent's browser. Processors from before about 2013 cannot run it, and thinkite does without.
+    if "$work/blood-browser" --version >/dev/null 2>&1; then put blood-browser; else rm -f "$folder/blood-browser"; fi
+    put thinkite
     echo "Installed $("$folder/thinkite" --version) as $folder/thinkite"
 
     found="$(command -v thinkite || true)"

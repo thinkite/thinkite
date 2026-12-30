@@ -30,12 +30,14 @@ use tokio_util::task::TaskTracker;
 use crate::account::Integration;
 use crate::account::login::Logins;
 use crate::account::store::Store;
+use crate::browser::{self, Browsers};
 use crate::config::{Config, Entry};
 use crate::db::Database;
 use crate::error::{Error, Result};
 use crate::event::{Bus, Event};
 use crate::form::Forms;
 use crate::lock::Locks;
+use crate::paths::Paths;
 use crate::project::Location;
 use crate::script::signature::expression;
 use crate::sort;
@@ -107,6 +109,7 @@ pub struct Hub {
     accounts: Arc<Store>,
     http: reqwest::Client,
     home: PathBuf,
+    browsers: Browsers,
     /// One renewal of a token at a time.
     locks: Arc<Locks<String>>,
     tasks: TaskTracker,
@@ -168,7 +171,7 @@ impl Servers {
         forms: Arc<Forms>,
         accounts: Arc<Store>,
         http: reqwest::Client,
-        home: PathBuf,
+        paths: &Paths,
     ) -> Arc<Self> {
         let hub = Hub {
             db,
@@ -176,7 +179,8 @@ impl Servers {
             forms,
             accounts,
             http,
-            home,
+            home: paths.home.clone(),
+            browsers: Browsers::new(paths.browser.clone()),
             locks: Arc::default(),
             tasks: TaskTracker::new(),
             stop: CancellationToken::new(),
@@ -242,6 +246,7 @@ impl Servers {
     /// Stops all of them, because the server stops.
     pub async fn close(&self) {
         self.hub.stop.cancel();
+        self.hub.browsers.close();
         let places: Vec<_> = self.places.lock().unwrap().drain().map(|(_, place)| place).collect();
         join_all(places.iter().flat_map(|place| place.all()).map(|server| async move { server.remove().await })).await;
         self.hub.tasks.close();
@@ -373,10 +378,18 @@ impl Place {
             let free = own.iter().filter(|tool| !taken.contains(&(tool.server.clone(), tool.tool.name.clone())));
             tools.extend(free.cloned());
         }
+        if self.has_browser() {
+            tools.extend(self.hub.browsers.tools());
+        }
         tools.sort_by(|a, b| {
             sort::by_name(&a.server, &b.server).then_with(|| sort::by_name(&a.tool.name, &b.tool.name))
         });
         tools
+    }
+
+    /// Somebody's own server with that name goes first.
+    fn has_browser(&self) -> bool {
+        self.find(browser::NAME).is_none() && self.guest(browser::NAME).is_none()
     }
 
     /// What the servers say about how to use them.
@@ -389,6 +402,9 @@ impl Place {
             let text = guests.last().and_then(|guest| guest.client.instructions.clone());
             all.extend(text.map(|text| (name.clone(), text)));
         }
+        if self.has_browser() {
+            all.insert(browser::NAME.to_owned(), browser::INSTRUCTIONS.to_owned());
+        }
         let mut all: Vec<_> = all.into_iter().collect();
         all.sort_by(|(a, _), (b, _)| sort::by_name(a, b));
         all
@@ -397,6 +413,9 @@ impl Place {
     /// Runs a tool. The error is for the model.
     pub async fn call(&self, offered: &Offered, input: JsonObject, session: &str) -> Result<CallToolResult, String> {
         let (name, tool) = (&offered.server, &*offered.tool.name);
+        if name == browser::NAME && self.has_browser() {
+            return self.hub.browsers.call(tool, input, session, &self.location.directory).await;
+        }
         let failed = |owner: &str, trouble: &Trouble| match trouble {
             Trouble::Closed(why) if owner == "server" && !why.contains("exited") => format!(
                 "MCP tool \"{tool}\" on {owner} \"{name}\" lost its reply before it finished. It may already have run, \

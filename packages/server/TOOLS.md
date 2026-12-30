@@ -40,7 +40,21 @@ A script reaches those with a dot in their name as `tools.<name>`. The permissio
 |---|---|---|---|
 | `server` | `server.rs` | runs a web page or API server that the user can open on their phone too | none |
 | `harness.list_sessions` | `sessions.rs` | finds another session by its title, to write to it | `opencode.session.search`, which also searches what was said, needs an index, and is behind the switch `sqlite_fts` |
-| `thinkite.browser_navigate`, `_snapshot`, `_click`, `_fill`, `_type`, `_press`, `_select`, `_wait_for`, `_evaluate`, `_tabs` | `packages/desktop/server/browser/tools/plain.ts` | the tabs in the user's own browser that they let the agent use; only there with the desktop app | `browser.…` of `packages/plugin-browser`, for the browser inside of its desktop app |
+| `browse.tabs` | `../browser/mod.rs` | lists, opens and closes tabs, in the agent's own browser or the user's | `tabs` of browse, which goes with its own program |
+
+## From browse
+
+`browse.navigate`, `snapshot`, `click`, `fill`, `type`, `press`, `select`, `hover`, `drag`, `scroll`, `eval`, `wait_for`, `dialog`,
+`upload`, `emulate`, `screenshot`, `console` and `network` are the tools of [browse](https://github.com/anomalyco/browse), by the
+makers of opencode. Its crates are in `Cargo.toml`, at one commit, and we keep its texts. `src/browser/` gives them a browser:
+
+- By default the agent's own, which nobody sees: Blood Browser, in the version that `get-browser.sh` names. Each session has one, and
+  its subagents share it. It opens pages of this computer and its network only.
+- With `browser: "user"` for a new tab, the user's. The desktop app passes on what goes to the tabs that its extension holds there. If
+  that is not possible, the agent gets an error that says why. It never gets the other browser instead.
+
+Left out are `webmcp`, `pdf`, `recording` and `screenshot_diff`, because a page that one builds rarely needs them, and what belongs to
+browse's own program. With a new version of browse or of the browser, run `conformance/browser.ts` before anything else.
 
 ## In opencode, but not here
 

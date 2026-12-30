@@ -67,7 +67,7 @@ How to run them is in [`conformance/`](conformance).
 - Code Mode is the one that released versions of opencode have. What is behind its experimental switches is missing:
   scripts that go on in the background or after a restart, `agent()` and `llm()`, variables that stay between scripts,
   `path` and `Bun`, and `opencode://` addresses in `fetch`.
-- No plugins, automations and worktrees, no tools for pictures and videos, and no skill for the browser.
+- No plugins, automations and worktrees, and no tools for pictures and videos.
 
 ## The list of models
 

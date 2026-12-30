@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use super::output::Limits;
 use super::sessions::Act;
 use super::{Call, Failure, Output, fields, models};
+use crate::browser;
 use crate::mcp::Offered;
 use crate::permission::{Wish, never};
 use crate::run::Turn;
@@ -176,7 +177,11 @@ async fn run(tool: &Offered, call: &Call<'_>, input: Value, limits: &Limits) -> 
     let any = || vec!["*".to_owned()];
     let metadata = Some(json!({"input": input}));
     call.ask(Wish { action: &tool.name(), resources: any(), save: any(), metadata }).await?;
-    let result = call.turn.place.call(tool, fields(input), &call.turn.log.session).await.map_err(Failure::new)?;
+    let turn = call.turn;
+    // A subagent works in the browser of whoever sent it.
+    let family = turn.session.parent.as_deref().unwrap_or(&turn.log.session);
+    let session = if tool.server == browser::NAME { family } else { &turn.log.session };
+    let result = turn.place.call(tool, fields(input), session).await.map_err(Failure::new)?;
     if result.is_error == Some(true) {
         let texts = result.content.iter().filter_map(|part| Some(part.as_text()?.text.clone()));
         let text = joined(texts).trim().to_owned();

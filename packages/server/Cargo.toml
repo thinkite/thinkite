@@ -12,9 +12,15 @@ anyhow = "1"
 async-trait = "0.1.92"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "ws"] }
 base64 = "0.23.1"
+# The tools of the browser. All four of one commit: v0.5.4.
+browse-capture = { git = "https://github.com/anomalyco/browse", rev = "024e1139d98f518e71fc98cf03513477c2c472a8" }
+browse-cdp = { git = "https://github.com/anomalyco/browse", rev = "024e1139d98f518e71fc98cf03513477c2c472a8" }
+browse-core = { git = "https://github.com/anomalyco/browse", rev = "024e1139d98f518e71fc98cf03513477c2c472a8" }
+browse-page = { git = "https://github.com/anomalyco/browse", rev = "024e1139d98f518e71fc98cf03513477c2c472a8" }
 bytes = "1"
 chrono = { version = "0.4.46", default-features = false, features = ["clock"] }
 clap = { version = "4.6", features = ["derive"] }
+command-fds = "0.3.4"
 etcetera = "0.11"
 fail-parallel = { version = "0.6", features = ["failpoints"], optional = true }
 flate2 = "1.1"
@@ -75,6 +81,8 @@ thiserror = "2"
 tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "net", "signal", "process", "time", "sync", "fs", "io-util"] }
 tokio-rusqlite = "0.11"
 tokio-stream = { version = "0.1", features = ["sync"] }
+# The version that axum uses.
+tokio-tungstenite = "0.29"
 tokio-util = { version = "0.7", features = ["codec", "io", "rt"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.7.1", features = ["compression-gzip"] }

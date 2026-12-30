@@ -89,6 +89,15 @@ bun conformance/mcp.ts target/debug/thinkite
 
 Lists servers and signs in to one that wants a login. A script takes the place of the browser.
 
+## The browser tools
+
+```sh
+./get-browser.sh darwin-arm64 target/debug   # or linux-x64, linux-arm64
+THINKITE_BROWSER=target/debug/blood-browser bun conformance/browser.ts target/debug/thinkite
+```
+
+Builds and looks at a page with a real browser. A second one stands in for that of the user. Chrome works in place of the first one.
+
 ## `thinkite serve` and `thinkite stop`
 
 ```sh

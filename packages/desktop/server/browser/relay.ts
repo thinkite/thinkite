@@ -7,7 +7,7 @@
 //   /browser/ext   the extension's service worker (one browser at a time)
 //   /browser/ui    the app's window (src/lib/browser); frames only while the
 //                  panel is on screen
-//   /browser/cdp   a CDP client for the agent's tools (./bridge)
+//   /browser/cdp   Thinkite's server, for the agent's tools (./bridge)
 //
 // Frames and input pass through untouched; a frame is a binary message
 // (uint32 header length, JSON header, then the JPEG bytes), everything else
@@ -36,6 +36,8 @@ const ROLES: Record<string, BrowserRole> = {
 export interface RelayHost {
   /** This server's own `Host` values (`127.0.0.1:5199`, `localhost:5199`). */
   serverHosts: readonly string[];
+  /** Where else the app's own page is, in development. */
+  pageHosts?: readonly string[];
   /** The request guard of the app's own page (server/request-guard). */
   isAppPage(headers: IncomingHttpHeaders): boolean;
   /** Whether the app's window has the keyboard. */
@@ -73,6 +75,7 @@ export class BrowserRelay {
 
   constructor(private readonly host: RelayHost) {
     this.bridge = new CdpBridge({
+      ownHosts: [...host.serverHosts, ...(host.pageHosts ?? [])],
       sendToExtension: (message) => this.toExtension(message),
       log: (line) => this.log(line),
     });
@@ -87,7 +90,8 @@ export class BrowserRelay {
   }
 
   /** Where a CDP client finds the bridge; `base` is this server's ws://
-   *  address. The token is made at start and never leaves the process. */
+   *  address. The token is made at start; only the user's own programs get to
+   *  read it (./link). */
   cdpEndpoint(base: string): string {
     return `${base}/browser/cdp?token=${this.bridge.token}`;
   }
@@ -114,6 +118,10 @@ export class BrowserRelay {
     // would push each other out forever, each time they reconnect.
     if (role === "ext" && this.ext !== null) {
       socket.end("HTTP/1.1 409 Conflict\r\n\r\n");
+      return true;
+    }
+    if (role === "cdp" && this.ext === null) {
+      socket.end("HTTP/1.1 503 Service Unavailable\r\n\r\n");
       return true;
     }
     this.wss.handleUpgrade(req, socket, head, (ws) => {

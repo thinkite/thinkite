@@ -1,5 +1,5 @@
 const { existsSync } = require("node:fs");
-const { join } = require("node:path");
+const { dirname, join } = require("node:path");
 
 // electron-builder config, harvested from the menubar app's electron-builder.cjs
 // with four desktop-specific inversions (marked DESKTOP below). CJS (.cjs) on
@@ -20,6 +20,14 @@ const server =
   join(__dirname, "../server/target/release/thinkite");
 if (!existsSync(server)) {
   throw new Error(`${server} is not there: cargo build --release --locked`);
+}
+
+// The agent's browser lies next to the server.
+const browser = join(dirname(server), "blood-browser");
+if (!existsSync(browser)) {
+  throw new Error(
+    `${browser} is not there: packages/server/get-browser.sh darwin-arm64 ${dirname(server)}`,
+  );
 }
 
 /** @type {import("electron-builder").Configuration} */
@@ -55,6 +63,11 @@ module.exports = {
     ],
     extraResources: [
       { from: server, to: "thinkite" },
+      { from: browser, to: "blood-browser" },
+      {
+        from: join(dirname(server), "LICENSE-blood-browser"),
+        to: "LICENSE-blood-browser",
+      },
       { from: "../server/LICENSE-opencode", to: "LICENSE-opencode" },
     ],
   },

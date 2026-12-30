@@ -328,6 +328,72 @@ dependencies = [
 ]
 
 [[package]]
+name = "browse-capture"
+version = "0.5.4"
+source = "git+https://github.com/anomalyco/browse?rev=024e1139d98f518e71fc98cf03513477c2c472a8#024e1139d98f518e71fc98cf03513477c2c472a8"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "browse-core",
+ "browse-page",
+ "regex",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "browse-cdp"
+version = "0.5.4"
+source = "git+https://github.com/anomalyco/browse?rev=024e1139d98f518e71fc98cf03513477c2c472a8#024e1139d98f518e71fc98cf03513477c2c472a8"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "browse-core",
+ "jpeg-encoder",
+ "png",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+]
+
+[[package]]
+name = "browse-core"
+version = "0.5.4"
+source = "git+https://github.com/anomalyco/browse?rev=024e1139d98f518e71fc98cf03513477c2c472a8#024e1139d98f518e71fc98cf03513477c2c472a8"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "getrandom 0.3.4",
+ "libc",
+ "png",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.24",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "browse-page"
+version = "0.5.4"
+source = "git+https://github.com/anomalyco/browse?rev=024e1139d98f518e71fc98cf03513477c2c472a8#024e1139d98f518e71fc98cf03513477c2c472a8"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.22.1",
+ "browse-core",
+ "regex-lite",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "bstr"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -535,6 +601,16 @@ checksum = "4356eba6976435498d05a311ee9fc486da3bc81c200d3f0d7dd9703b41913f92"
 dependencies = [
  "bytes",
  "memchr",
+]
+
+[[package]]
+name = "command-fds"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7f7cac61f94c3dde1a995a8819fa609572d309118648f02d166c21ed1bdfd977"
+dependencies = [
+ "nix",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -2371,6 +2447,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "jpeg-encoder"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b454d911ac55068f53495488d8ccd0646eaa540c033a28ee15b07838afafb01f"
+
+[[package]]
 name = "js-sys"
 version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3919,6 +4001,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "regex-lite"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
+
+[[package]]
 name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4770,9 +4858,14 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.23.1",
+ "browse-capture",
+ "browse-cdp",
+ "browse-core",
+ "browse-page",
  "bytes",
  "chrono",
  "clap",
+ "command-fds",
  "etcetera",
  "fail-parallel",
  "flate2",
@@ -4826,6 +4919,7 @@ dependencies = [
  "tokio",
  "tokio-rusqlite",
  "tokio-stream",
+ "tokio-tungstenite",
  "tokio-util",
  "tower",
  "tower-http 0.7.1",

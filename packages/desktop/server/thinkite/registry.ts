@@ -26,6 +26,10 @@ export interface ServerConnection {
   version: string;
 }
 
+export function authorization(conn: ServerConnection): string {
+  return `Basic ${Buffer.from(`${conn.username}:${conn.password}`).toString("base64")}`;
+}
+
 export interface DiscoveredServer extends ServerConnection {
   username: "opencode";
   pid: number;

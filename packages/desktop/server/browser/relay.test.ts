@@ -1506,7 +1506,7 @@ describe("the browser relay, with the real extension", () => {
         !calls.some((c) => c.method === "Emulation.setDeviceMetricsOverride"),
     );
 
-    // A dialog goes to the person, not to the client.
+    // The person answers a dialog, not the client.
     emit("debugger.onEvent", { tabId: 100 }, "Page.javascriptDialogOpening", {
       type: "alert",
       message: "hi",
@@ -1523,8 +1523,8 @@ describe("the browser relay, with the real extension", () => {
       "tab-100",
     );
     check(
-      "dialog: the client is neither told nor allowed to answer",
-      eventsOf("Page.javascriptDialogOpening").length === 0 &&
+      "dialog: the client is told, but not allowed to answer",
+      eventsOf("Page.javascriptDialogOpening").length === 1 &&
         /refused/.test(answer.error?.message) &&
         calls.length === 0,
       JSON.stringify(answer),
@@ -1542,19 +1542,8 @@ describe("the browser relay, with the real extension", () => {
         calls.length === 0,
       JSON.stringify(refused),
     );
-    const media = await rpc(
-      "Emulation.setEmulatedMedia",
-      { features: [{ name: "prefers-color-scheme", value: "light" }] },
-      "tab-100",
-    );
-    check(
-      "the client's appearance defaults are answered but never reach the person's tab",
-      media.result && !media.error && calls.length === 0,
-      JSON.stringify(media),
-    );
-
     // Focus emulation is the extension's: on for the tab on screen, and for
-    // a tab the client is acting in, for as long as the action runs.
+    // a tab the client is acting in, for as long as it says so.
     const focusCalls = () =>
       calls
         .filter(
@@ -1563,16 +1552,8 @@ describe("the browser relay, with the real extension", () => {
             c.method === "Emulation.setFocusEmulationEnabled",
         )
         .map((c) => c.params.enabled);
-    const ownFocus = await rpc(
-      "Emulation.setFocusEmulationEnabled",
-      { enabled: true },
-      "tab-100",
-    );
-    check(
-      "the client's own focus emulation is answered but never sent",
-      ownFocus.result && !ownFocus.error && calls.length === 0,
-      JSON.stringify(ownFocus),
-    );
+    const act = (enabled: boolean) =>
+      rpc("Emulation.setFocusEmulationEnabled", { enabled }, "tab-100");
     const wasWatching = ui.watching;
     check(
       "tab 100 is the tab on screen",
@@ -1590,17 +1571,16 @@ describe("the browser relay, with the real extension", () => {
       focusCalls().length === 0,
       cdpCalls(100).join(),
     );
-    relay.bridge.setActing(true);
+    await act(true);
     await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
-    await rpc("Runtime.evaluate", { expression: "2" }, "tab-100");
     check(
-      "an action turns focus emulation on in its tab, once, ahead of its first command",
+      "an action turns focus emulation on in its tab, ahead of its first command",
       cdpCalls(100).join(" > ") ===
-        "Runtime.evaluate > Emulation.setFocusEmulationEnabled > Runtime.evaluate > Runtime.evaluate" &&
+        "Runtime.evaluate > Emulation.setFocusEmulationEnabled > Runtime.evaluate" &&
         focusCalls().join() === "true",
       cdpCalls(100).join(" > "),
     );
-    relay.bridge.setActing(false);
+    await act(false);
     check(
       "the end of the action turns it off again",
       await waitFor(() => focusCalls().join() === "true,false"),
@@ -1611,16 +1591,16 @@ describe("the browser relay, with the real extension", () => {
     ui.watching = true;
     announce();
     await waitFor(() => cdpCalls(100).includes("Page.startScreencast"));
-    relay.bridge.setActing(true);
+    await act(true);
     await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
-    relay.bridge.setActing(false);
+    await act(false);
     await sleep(80);
     check(
       "the tab on screen keeps focus emulation when an action in it ends",
       !focusCalls().includes(false),
       focusCalls().join(),
     );
-    relay.bridge.setActing(true);
+    await act(true);
     await rpc("Runtime.evaluate", { expression: "1" }, "tab-100");
     calls.length = 0;
     ui.watching = false;
@@ -1632,7 +1612,7 @@ describe("the browser relay, with the real extension", () => {
       focusCalls().length === 0,
       cdpCalls(100).join(),
     );
-    relay.bridge.setActing(false);
+    await act(false);
     check(
       "and loses it then",
       await waitFor(() => focusCalls().join() === "false"),
@@ -1652,6 +1632,15 @@ describe("the browser relay, with the real extension", () => {
       /not available/.test(
         (await rpc("Browser.getWindowForTarget", {})).error?.message,
       ),
+    );
+
+    const own = await rpc("Page.navigate", { url: `${base}/` }, "tab-100");
+    const file = await rpc("Target.createTarget", { url: "file:///etc/hosts" });
+    check(
+      "neither the app itself nor files are opened",
+      /Thinkite itself/.test(own.error?.message) &&
+        /Only http/.test(file.error?.message),
+      JSON.stringify([own, file]),
     );
 
     // The client opens a tab, then closes it.

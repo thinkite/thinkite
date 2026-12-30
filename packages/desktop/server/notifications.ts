@@ -3,7 +3,7 @@
 // is reached. Only a build that Apple lets have notifications gets any.
 
 import { pushNotifications } from "electron";
-import { authorization } from "./thinkite/events.ts";
+import { authorization } from "./thinkite/registry.ts";
 import type { ResolveServer } from "./thinkite/service.ts";
 
 /** macOS asks the user the first time, so not before they are signed in. */

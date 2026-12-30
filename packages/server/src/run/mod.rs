@@ -208,8 +208,7 @@ impl Engine {
         let plain = client().build()?;
         let forms = Arc::new(Forms::new(bus.clone()));
         let accounts = models.accounts.clone();
-        let home = paths.home.clone();
-        let servers = Servers::new(db.clone(), bus.clone(), config.clone(), forms.clone(), accounts, plain, home);
+        let servers = Servers::new(db.clone(), bus.clone(), config.clone(), forms.clone(), accounts, plain, &paths);
         let terminals = Terminals::new(bus.clone());
         let engine = Arc::new(Self {
             terminals,

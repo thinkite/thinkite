@@ -1,9 +1,5 @@
-import { PROTOCOL_VERSION } from "@thinkite/protocol";
-import { AgentTools } from "./agent-tools.ts";
-import { followEvents } from "./events.ts";
 import { handOverIdentity } from "./hand-over.ts";
 import { resolveThinkiteHome } from "./home.ts";
-import type { AgentTool } from "./mcp-connection.ts";
 import { createServerDiscovery, isTooNew } from "./registry.ts";
 import {
   createServerStarter,
@@ -17,15 +13,9 @@ export interface ServerLinkOptions {
   homeDir?: string;
   /** Thinkite's server, the program. `THINKITE_SERVER` names another one. */
   server?: string;
-  /**
-   * Tools of the host process, served to the server's sessions
-   * (the desktop app's browser tools).
-   */
-  tools?: AgentTool[];
 }
 
 export { resolveThinkiteHome } from "./home.ts";
-export type { AgentTool, ToolOutcome } from "./mcp-connection.ts";
 export type { ServerConnection } from "./registry.ts";
 
 export interface ServerLink {
@@ -43,9 +33,8 @@ export interface ServerLink {
 }
 
 /**
- * The app's side of Thinkite's server: finds or starts it, and gives its
- * sessions the tools of this process. Everything else is the server's,
- * devices that connect from elsewhere included.
+ * The app's side of Thinkite's server: finds or starts it. Everything else is
+ * the server's, devices that connect from elsewhere included.
  */
 export function connectServer(options: ServerLinkOptions = {}): ServerLink {
   handOverIdentity(options.homeDir ?? resolveThinkiteHome());
@@ -92,28 +81,8 @@ export function connectServer(options: ServerLinkOptions = {}): ServerLink {
     return found;
   };
 
-  const tools = new AgentTools({
-    resolve: server,
-    version: PROTOCOL_VERSION,
-    tools: options.tools ?? [],
-    log: (message) => console.log(`[thinkite] ${message}`),
-  });
-  const following = new AbortController();
-  void followEvents(
-    server,
-    (event) => {
-      // The first sign of life is the message that the agent answers next.
-      const directory = event.location?.directory;
-      if (event.type.startsWith("session.") && directory)
-        void tools.serve(directory);
-    },
-    following.signal,
-  );
-
   const stop = () => {
     isOver = true;
-    following.abort();
-    tools.stop();
   };
   return {
     server,
