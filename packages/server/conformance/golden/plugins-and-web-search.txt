@@ -1,0 +1,7 @@
+# nothing to check or update
+note: checked {"plugins":[],"status":200}
+POST /api/plugin/check?location[directory]=<root>/project {"target":"no-such-plugin"} 400 {"_tag":"InvalidRequestError","field":"target","message":"Plugin package is not in the current server inventory: no-such-plugin"}
+
+# search without a provider
+POST /api/websearch?location[directory]=<root>/project {"providerID":"nobody","query":"x"} 400 {"_tag":"InvalidRequestError","field":"providerID","kind":"websearch_provider_not_found","message":"Web search provider not found: nobody"}
+POST /api/websearch?location[directory]=<root>/project {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"query\"]"}

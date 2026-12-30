@@ -1,0 +1,28 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"killed"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"killed"}
+say to ses#1 {"text":"DO shell {\"command\":\"sleep 2; echo survived\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+
+# the turn goes on by itself
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"sleep 2; echo survived"}
+  shell {"command":"sleep 2; echo survived"}
+    error: {"message":"Tool execution interrupted: shell","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  synthetic: The server restarted while you were working. Continue from where you left off without repeating completed work. {"description":"Continuing after restart","metadata":{"notice":"restart"}}
+  text: You said: The server restarted while you were working. Continue from where you left off wi
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"killed"}
+
+# and a new message works
+say to ses#1 {"text":"hello again"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"sleep 2; echo survived"}
+  assistant calls shell {"command":"sleep 2; echo survived"}
+  tool: {"error":{"type":"aborted","message":"Tool execution interrupted: shell"},"content":[]}
+  user: The server restarted while you were working. Continue from where you left off without repeating completed work.
+  assistant: You said: The server restarted while you were working. Continue from where you left off wi
+  user: hello again

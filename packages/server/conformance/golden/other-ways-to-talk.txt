@@ -1,0 +1,116 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"input"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"input"}
+say to ses#1 {"text":"one"} 200
+
+# a slash command
+POST /api/session/ses#1/command {"name":"hello","text":"Ada and Bob"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: Say hello to Ada and Bob, first Ada and Bob.
+
+# a note from the app
+POST /api/session/ses#1/synthetic {"text":"the page was reloaded"} 200 {"delivery":"steer","payload":{"text":"the page was reloaded"},"sessionID":"ses#1","type":"synthetic"}
+model for ses#1 turn
+  assistant: You said: Say hello to Ada and Bob, first Ada and Bob.
+  user: the page was reloaded
+
+# a note that does not wake it
+POST /api/session/ses#1/synthetic {"resume":false,"text":"for later"} 200 {"delivery":"steer","payload":{"text":"for later"},"sessionID":"ses#1","type":"synthetic"}
+
+# instructions
+PUT /api/experimental/session/ses#1/instructions/entries/app {"value":"Be brief"} 204
+GET /api/experimental/session/ses#1/instructions/entries 200 [{"key":"app","value":"Be brief"}]
+say to ses#1 {"text":"two"} 200
+DELETE /api/experimental/session/ses#1/instructions/entries/app 204
+GET /api/experimental/session/ses#1/instructions/entries 200 []
+say to ses#1 {"text":"three"} 200
+model for ses#1 turn
+  assistant: You said: the page was reloaded
+  user: <system-update>
+    &lt;context key="app"&gt;
+    Be brief
+    &lt;/context&gt;
+    </system-update>
+  user: for later
+  user: two
+model for ses#1 turn
+  assistant: You said: two
+  user: <system-update>
+    The context under "app" no longer applies. Disregard it.
+    </system-update>
+  user: three
+
+# ask once, keep nothing
+POST /api/session/ses#1/generate {"prompt":"say one word"} 200 {"text":"You said: say one word"}
+note: messages added 0
+model for ses#1 turn
+  assistant: You said: three
+  user: say one word
+
+# a skill
+say to ses#1 {"text":"DO skill {\"id\":\"greeting\"}"} 200
+model for ses#1 turn {"takenBack":1}
+  user: DO skill {"id":"greeting"}
+model for ses#1 turn
+  assistant calls skill {"id":"greeting"}
+  tool: <skill_content name="greeting">
+    # Skill: greeting
+
+    Always wave.
+
+    Base directory for this skill: <root>/home/config/skill/greeting
+    Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+    Note: file list is sampled.
+
+    <skill_files>
+    </skill_files>
+    </skill_content>
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: Say hello to Ada and Bob, first Ada and Bob.
+  text: You said: Say hello to Ada and Bob, first Ada and Bob.
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: the page was reloaded
+  text: You said: the page was reloaded
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  system: <context key="app">
+    Be brief
+    </context> {"description":"Instructions updated: api/app","metadata":{"instructionDelta":{"api/app":"sha256#1"},"instructionSources":["api/app"],"notice":"instructions"}}
+  synthetic: for later
+  user: two
+  text: You said: two
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  system: The context under "app" no longer applies. Disregard it. {"description":"Instructions updated: api/app","metadata":{"instructionDelta":{"api/app":"removed"},"instructionSources":["api/app"],"notice":"instructions"}}
+  user: three
+  text: You said: three
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO skill {"id":"greeting"}
+  skill {"id":"greeting"}
+    completed: <skill_content name="greeting">
+    # Skill: greeting
+
+    Always wave.
+
+    Base directory for this skill: <root>/home/config/skill/greeting
+    Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+    Note: file list is sampled.
+
+    <skill_files>
+    </skill_files>
+    </skill_content> {"metadata":{"directory":"<root>/home/config/skill/greeting","name":"greeting","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: <skill_content name="greeting">
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

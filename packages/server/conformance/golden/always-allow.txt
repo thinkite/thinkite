@@ -1,0 +1,81 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"always"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"always"}
+
+# allowed for good
+say to ses#1 {"text":"DO shell {\"command\":\"printf one\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"always"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"printf one"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf one"}
+  tool: one
+
+# not asked again, in another session too
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"always two"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"always two"}
+say to ses#1 {"text":"DO shell {\"command\":\"printf two\"}"} 200
+say to ses#2 {"text":"DO shell {\"command\":\"printf two\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: one
+  user: DO shell {"command":"printf two"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf two"}
+  tool: two
+model for ses#2 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"printf two"}
+model for ses#2 turn
+  assistant calls shell {"command":"printf two"}
+  tool: two
+
+# a second rule
+say to ses#1 {"text":"DO shell {\"command\":\"date +%Y\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"always"} 204
+GET /api/permission/saved?location[directory]=<root>/project 200 [{"action":"shell","id":"psv#1","resource":"date *"},{"action":"shell","id":"psv#2","resource":"printf *"}]
+model for ses#1 turn
+  assistant: Tool said: two
+  user: DO shell {"command":"date +%Y"}
+model for ses#1 turn
+  assistant calls shell {"command":"date +%Y"}
+  tool: 2026
+
+
+# change it
+PATCH /api/permission/saved/psv#2 {"resource":"printf two"} 200 {"action":"shell","id":"psv#2","resource":"printf two"}
+PATCH /api/permission/saved/psv#2 {"resource":"date *"} 409 {"_tag":"ConflictError","message":"A saved permission already allows shell for date *","resource":"psv#2"}
+PATCH /api/permission/saved/psv#3 {"resource":"x"} 404 {"_tag":"PermissionSavedNotFoundError","id":"psv#3","message":"Saved permission not found: psv#3"}
+
+# the narrower rule decides
+say to ses#1 {"text":"DO shell {\"command\":\"printf two\"}"} 200
+say to ses#1 {"text":"DO shell {\"command\":\"printf three\"}"} 200
+POST /api/session/ses#1/permission/per#3/reply {"decision":"reject","message":"no"} 204
+model for ses#1 turn
+  assistant: Tool said: 2026
+  user: DO shell {"command":"printf two"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf two"}
+  tool: two
+model for ses#1 turn
+  assistant: Tool said: two
+  user: DO shell {"command":"printf three"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf three"}
+  tool: {"error":{"type":"permission.rejected","message":"no"},"content":[]}
+
+# remove both
+DELETE /api/permission/saved/psv#1 204
+DELETE /api/permission/saved/psv#2 204
+GET /api/permission/saved?location[directory]=<root>/project 200 []
+
+# asked again
+say to ses#1 {"text":"DO shell {\"command\":\"printf two\"}"} 200
+POST /api/session/ses#1/permission/per#4/reply {"decision":"reject","message":"no"} 204
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"no"},"content":[]}
+  user: DO shell {"command":"printf two"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf two"}
+  tool: {"error":{"type":"permission.rejected","message":"no"},"content":[]}

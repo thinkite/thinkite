@@ -21,16 +21,24 @@ Scenarios made with `bare(…)` (the file `00-skeleton.ts`) need no model, agent
 The recording comes from thinkite, at a time when all it did was compared with a trimmed copy of the original server.
 After a change on purpose, record the scenario anew and read the difference.
 
-Each scenario gets its own server, folder and git project, so a new server can be tested one feature at a time. For
-every step the recording in `golden/` holds:
+Each scenario gets its own server, folder and git project, so a new server can be tested one feature at a time. The recording
+in `golden/` is text to read. For every step it holds the requests and their replies, the conversation as the user sees it, and what
+the model was asked that it had not heard before:
 
-- `calls`: requests and replies
-- `model`: what the model was asked
-- `events`: what `/api/event` sent, in order, for each session. Only a few scenarios have them (`WITH_EVENTS` in
-  `lib/scenario.ts`): when something in the background ends is chance, and with it the order
+```
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    completed: first
+  (tool-calls, build, fake)
+  text: Tool said: first
+```
 
-IDs, times, paths and ports are replaced (`ses#1`, `<time>`, `<root>`). IDs are numbered in order of appearance, so
-two places that name the same message still have to name the same message.
+Bookkeeping is left out (`UNSEEN` in `lib/short.ts`): times, tokens, costs, snapshots. The scenarios in `21-apps.ts` look at what
+would be missed: the events that the apps live on, what an answer costs, and whose title counts. Of a very long text only the two
+ends are kept, and a checksum. IDs, paths and ports are replaced (`ses#1`, `<root>`, `<port 1>`). IDs are numbered in order of
+appearance, so two places that name the same session still have to name the same session.
 
 `endpoints.txt` lists the 97 endpoints that are compared; a full run reports any that no scenario calls.
 

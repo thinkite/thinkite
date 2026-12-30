@@ -1,0 +1,64 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"Alpha one"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"Alpha one"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"beta 100%"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"beta 100%"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"BETA_two"} 200 {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"subpath":"sub","title":"BETA_two"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"parentID":"ses#1","title":"child"} 200 {"id":"ses#4","model":{"id":"fake","providerID":"fake","variant":"default"},"parentID":"ses#1","title":"child"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"Ärger [x]*"} 200 {"id":"ses#5","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"Ärger [x]*"}
+PATCH /api/session/ses#5 {"archived":true} 204
+
+# filters
+note:  ["Ärger [x]*","child","BETA_two","beta 100%","Alpha one"]
+note: order=asc ["Alpha one","beta 100%","BETA_two","child","Ärger [x]*"]
+note: directory=<root>%2Fproject ["Ärger [x]*","child","beta 100%","Alpha one"]
+note: directory=<root>%2Fproject%2Fsub ["BETA_two"]
+note: directory=/nowhere []
+note: project=<project> ["Ärger [x]*","child","BETA_two","beta 100%","Alpha one"]
+note: project=<project>&subpath=sub ["BETA_two"]
+note: project=<project>&subpath= ["Ärger [x]*","child","beta 100%","Alpha one"]
+note: project=none []
+note: subpath=sub ["Ärger [x]*","child","BETA_two","beta 100%","Alpha one"]
+note: parentID=null ["Ärger [x]*","BETA_two","beta 100%","Alpha one"]
+note: parentID=ses#1 ["child"]
+note: archived=true ["Ärger [x]*"]
+note: archived=false ["child","BETA_two","beta 100%","Alpha one"]
+note: unknown=1 ["Ärger [x]*","child","BETA_two","beta 100%","Alpha one"]
+
+# search
+note: beta ["beta 100%","BETA_two"]
+note: ALPHA ["Alpha one"]
+note: one ["Alpha one"]
+note: 0% ["beta 100%"]
+note: a_t ["BETA_two"]
+note: [x] ["Ärger [x]*"]
+note: ]* ["Ärger [x]*"]
+note: ärger ["Ärger [x]*"]
+note: nothing []
+note:  ["Alpha one","beta 100%","BETA_two","child","Ärger [x]*"]
+
+# page by page
+note: desc, first two ["child","BETA_two"]
+note: next ["beta 100%","Alpha one"]
+note: next, other filters are ignored []
+note: back ["child","BETA_two"]
+note: back again []
+note: before the first {"next":null,"previous":null}
+note: what a cursor holds {"anchor":{"direction":"next","id":"ses#1"},"archived":"false","order":"desc"}
+note: asc, first two ["Alpha one","beta 100%"]
+note: next ["BETA_two","child"]
+note: next, other filters are ignored []
+note: back ["Alpha one","beta 100%"]
+note: back again []
+note: before the first {"next":null,"previous":null}
+note: what a cursor holds {"anchor":{"direction":"next","id":"ses#4"},"archived":"false","order":"asc"}
+
+# questions that do not fit
+GET /api/session?limit=0 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected a value greater than 0\n  at [\"limit\"]"}
+GET /api/session?limit=-1 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected a value greater than 0\n  at [\"limit\"]"}
+GET /api/session?limit=1.5 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected an integer\n  at [\"limit\"]"}
+GET /api/session?limit=x 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected an integer\n  at [\"limit\"]"}
+GET /api/session?limit= 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected a value greater than 0\n  at [\"limit\"]"}
+GET /api/session?order=up 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected \"asc\" | \"desc\"\n  at [\"order\"]"}
+GET /api/session?archived=yes 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected \"true\" | \"false\"\n  at [\"archived\"]"}
+GET /api/session?parentID=x 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected a string starting with \"ses\"\n  at [\"parentID\"]"}
+GET /api/session?cursor=x 400 {"_tag":"InvalidCursorError","message":"Invalid cursor"}
+GET /api/session?cursor=e30= 400 {"_tag":"InvalidCursorError","message":"Invalid cursor"}
+GET /api/session?limit=2&limit=3 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected string\n  at [\"limit\"]"}

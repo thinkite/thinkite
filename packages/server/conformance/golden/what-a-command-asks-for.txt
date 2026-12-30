@@ -1,0 +1,11 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"ask"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"ask"}
+
+# requests
+note: git status && git push origin main [{"action":"shell","resources":["git status","git push origin main"],"save":["git status *","git push *"]}]
+note: cd /usr && ls -la [{"action":"shell","resources":["ls -la"],"save":["ls *"]}]
+note: eval 'echo hi' [{"action":"shell","resources":["eval 'echo hi'"],"save":["eval *"]}]
+note: cd sub []
+note: npm run build -- --watch; FOO=1 make test [{"action":"shell","resources":["npm run build -- --watch","FOO=1 make test"],"save":["npm run build *","make test *"]}]
+note: cat a.txt | grep one > out.txt [{"action":"shell","resources":["cat a.txt","grep one > out.txt"],"save":["cat *","grep *"]}]
+note: for f in *.txt; do wc -l $f; done [{"action":"shell","resources":["wc -l $f"],"save":["wc *"]}]
+note: echo $(date) [{"action":"shell","resources":["echo $(date)","date"],"save":["echo *","date *"]}]

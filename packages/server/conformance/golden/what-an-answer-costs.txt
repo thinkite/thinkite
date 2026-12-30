@@ -1,0 +1,17 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"bill"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"bill"}
+
+# one answer
+say to ses#1 {"text":"hello"} 200
+note: bill ["cost 0.0273","tokens {\"input\":700,\"output\":150,\"reasoning\":50,\"cache\":{\"read\":300,\"write\":0}}"]
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello
+
+# all of them
+say to ses#1 {"text":"again"} 200
+note: sum ["cost 0.0546","tokens {\"input\":1400,\"output\":300,\"reasoning\":100,\"cache\":{\"read\":600,\"write\":0}}"]
+model for ses#1 turn
+  assistant: You said: hello
+  user: again

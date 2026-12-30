@@ -1,0 +1,696 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"told"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"told"}
+
+# nothing
+say to ses#1 {"text":"DO execute {\"code\":\"const a = 1\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"const a = 1"}
+model for ses#1 turn
+  assistant calls execute {"code":"const a = 1"}
+  tool: null
+
+# the last expression
+say to ses#1 {"text":"DO execute {\"code\":\"const a = 1; a + 1\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: null
+  user: DO execute {"code":"const a = 1; a + 1"}
+model for ses#1 turn
+  assistant calls execute {"code":"const a = 1; a + 1"}
+  tool: 2
+
+# types are left out
+say to ses#1 {"text":"DO execute {\"code\":\"const a: number = 4; type B = { c: string }; return a as unknown\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: 2
+  user: DO execute {"code":"const a: number = 4; type B = { c: string }; return a as unknown"}
+model for ses#1 turn
+  assistant calls execute {"code":"const a: number = 4; type B = { c: string }; return a as unknown"}
+  tool: 4
+
+# the session
+say to ses#1 {"text":"DO execute {\"code\":\"return typeof sessionID + sessionID.length\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: 4
+  user: DO execute {"code":"return typeof sessionID + sessionID.length"}
+model for ses#1 turn
+  assistant calls execute {"code":"return typeof sessionID + sessionID.length"}
+  tool: string30
+
+# text blocks
+say to ses#1 {"text":"DO execute {\"code\":\"// @input: body <<'END'\\nit's `here`\\n\\n// @input: other <<X\\nEND\\nreturn [inputs, typeof inputs.body]\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: string30
+  user: DO execute {"code":"// @input: body <<'END'\nit's `here`\n\n// @input: other <<X\nEND\nreturn [inputs, typeof inputs.body]"}
+model for ses#1 turn
+  assistant calls execute {"code":"// @input: body <<'END'\nit's `here`\n\n// @input: other <<X\nEND\nreturn [inputs, typeof inputs.body]"}
+  tool: [{"body":"it's `here`\n\n// @input: other <<X"},"string"]
+
+# a text block that ends too early
+say to ses#1 {"text":"DO execute {\"code\":\"// @input: body <<END\\none\\nEND\\ntwo\\nEND\\nreturn inputs.body\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [{"body":"it's `here`\n\n// @input: other <<X"},"string"]
+  user: DO execute {"code":"// @input: body <<END\none\nEND\ntwo\nEND\nreturn inputs.body"}
+model for ses#1 turn
+  assistant calls execute {"code":"// @input: body <<END\none\nEND\ntwo\nEND\nreturn inputs.body"}
+  tool: ReferenceError: Unknown identifier 'two'.
+        at <program>:4:1
+
+# a text block without an end
+say to ses#1 {"text":"DO execute {\"code\":\"// @input: body <<END\\none\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ReferenceError: Unknown identifier 'two'.
+  user: DO execute {"code":"// @input: body <<END\none"}
+model for ses#1 turn
+  assistant calls execute {"code":"// @input: body <<END\none"}
+  tool: SyntaxError: input block "body" has no closing END line
+        at <program>:1:1
+
+# two text blocks with one name
+say to ses#1 {"text":"DO execute {\"code\":\"// @input: a <<X\\nX\\n// @input: a <<X\\nX\\nreturn 1\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: SyntaxError: input block "body" has no closing END line
+  user: DO execute {"code":"// @input: a <<X\nX\n// @input: a <<X\nX\nreturn 1"}
+model for ses#1 turn
+  assistant calls execute {"code":"// @input: a <<X\nX\n// @input: a <<X\nX\nreturn 1"}
+  tool: SyntaxError: duplicate input block name "a"
+        at <program>:3:1
+
+# a comment that looks like one
+say to ses#1 {"text":"DO execute {\"code\":\"return 1\\n// @input: body <<END\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: SyntaxError: duplicate input block name "a"
+  user: DO execute {"code":"return 1\n// @input: body <<END"}
+model for ses#1 turn
+  assistant calls execute {"code":"return 1\n// @input: body <<END"}
+  tool: 1
+
+# printed text of every kind
+say to ses#1 {
+      text: "DO execute {\"code\":\"console.log(\\\"%s is %d\\\", \\\"a\\\", 4, { b: [1, { c: 2 }] }); console.error(new Error(\\\"bad\\\")); console.warn(undefined, null, 1.5); console.info([1, \\\"x\\\"]); console.debug(\\\"d\\\"); console.table?.([{ a: 1 }]); return \\\"done\\\"\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: 1
+  user: DO execute {"code":"console.log(\"%s is %d\", \"a\", 4, { b: [1, { c: 2 }] }); console.error(new Error(\"bad\")); console.warn(undefined, null, 1.5); console.info([1, \"x\"]); console.debug(\"d\"); console.table?.([{ a: 1 }]); return \"done\""}
+model for ses#1 turn
+  assistant calls execute {"code":"console.log(\"%s is %d\", \"a\", 4, { b: [1, { c: 2 }] }); console.error(new Error(\"bad\")); console.warn(undefined, null, 1.5); console.info([1, \"x\"]); console.debug(\"d\"); console.table?.([{ a: 1 }]); return \"done\""}
+  tool: done
+
+    Logs:
+    %s is %d a 4 {"b":[1,{"c":2}]}
+    [error] Error: bad
+    [warn] undefined null 1.5
+    [1,"x"]
+    [debug] d
+    (index)	a
+    0	1
+
+# values of every kind
+say to ses#1 {
+      text: "DO execute {\"code\":\"return { d: new Date(0), s: new Set([1]), m: new Map([[\\\"a\\\", 1]]), n: NaN, u: undefined, f: () => 1, e: new Error(\\\"x\\\"), b: new Uint8Array([1, 2]), g: \\\"é😀\\\" }\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: done
+  user: DO execute {"code":"return { d: new Date(0), s: new Set([1]), m: new Map([[\"a\", 1]]), n: NaN, u: undefined, f: () => 1, e: new Error(\"x\"), b: new Uint8Array([1, 2]), g: \"é😀\" }"}
+model for ses#1 turn
+  assistant calls execute {"code":"return { d: new Date(0), s: new Set([1]), m: new Map([[\"a\", 1]]), n: NaN, u: undefined, f: () => 1, e: new Error(\"x\"), b: new Uint8Array([1, 2]), g: \"é😀\" }"}
+  tool: TypeError: A Uint8Array cannot cross to the host; pass text instead, e.g. `new TextDecoder().decode(bytes)` or `bytes.toBase64()`.
+
+# more than one call and a failure
+say to ses#1 {
+      text: "DO execute {\"code\":\"await tools.my_shapes.json(); await tools.my_shapes.echo({ value: \\\"v\\\".repeat(400) }); await tools.read({ path: \\\"missing.txt\\\" })\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: TypeError: A Uint8Array cannot cross to the host; pass
+  user: DO execute {"code":"await tools.my_shapes.json(); await tools.my_shapes.echo({ value: \"v\".repeat(400) }); await tools.read({ path: \"missing.txt\" })"}
+model for ses#1 turn
+  assistant calls execute {"code":"await tools.my_shapes.json(); await tools.my_shapes.echo({ value: \"v\".repeat(400) }); await tools.read({ path: \"missing.txt\" })"}
+  tool: Error: File not found: missing.txt
+        at <program>:1:93
+
+    Failed call: read({"path":"missing.txt"})
+
+    Tool calls that already ran; a failed script doesn't undo them:
+    - my_shapes.json({})
+    - my_shapes.echo({"value":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv…)
+
+# many calls and a failure
+say to ses#1 {"text":"DO execute {\"code\":\"for (let i = 0; i < 13; i++) await tools.my_shapes.echo({ value: i }); throw new TypeError(\\\"enough\\\")\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: Error: File not found: missing.txt
+  user: DO execute {"code":"for (let i = 0; i < 13; i++) await tools.my_shapes.echo({ value: i }); throw new TypeError(\"enough\")"}
+model for ses#1 turn
+  assistant calls execute {"code":"for (let i = 0; i < 13; i++) await tools.my_shapes.echo({ value: i }); throw new TypeError(\"enough\")"}
+  tool: TypeError: enough
+        at <program>:1:78
+
+    Tool calls that already ran; a failed script doesn't undo them:
+    - … 3 earlier calls
+    - my_shapes.echo({"value":3})
+    - my_shapes.echo({"value":4})
+    - my_shapes.echo({"value":5})
+    - my_shapes.echo({"value":6})
+    - my_shapes.echo({"value":7})
+    - my_shapes.echo({"value":8})
+    - my_shapes.echo({"value":9})
+    - my_shapes.echo({"value":10})
+    - my_shapes.echo({"value":11})
+    - my_shapes.echo({"value":12})
+
+# a failure in a function
+say to ses#1 {"text":"DO execute {\"code\":\"function inner() { throw new RangeError(\\\"deep\\\") }\\nfunction outer() {\\n  inner()\\n}\\nouter()\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: TypeError: enough
+  user: DO execute {"code":"function inner() { throw new RangeError(\"deep\") }\nfunction outer() {\n  inner()\n}\nouter()"}
+model for ses#1 turn
+  assistant calls execute {"code":"function inner() { throw new RangeError(\"deep\") }\nfunction outer() {\n  inner()\n}\nouter()"}
+  tool: RangeError: deep
+        at inner (<program>:1:26)
+        at outer (<program>:3:3)
+        at <program>:5:1
+
+# something that is not an error
+say to ses#1 {"text":"DO execute {\"code\":\"throw { code: 5, message: \\\"odd\\\" }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: RangeError: deep
+  user: DO execute {"code":"throw { code: 5, message: \"odd\" }"}
+model for ses#1 turn
+  assistant calls execute {"code":"throw { code: 5, message: \"odd\" }"}
+  tool: Uncaught {"code":5,"message":"odd"}
+        at <program>:1:1
+
+# names that are not there
+say to ses#1 {"text":"DO execute {\"code\":\"return missing + 1\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: Uncaught {"code":5,"message":"odd"}
+  user: DO execute {"code":"return missing + 1"}
+model for ses#1 turn
+  assistant calls execute {"code":"return missing + 1"}
+  tool: ReferenceError: Unknown identifier 'missing'.
+        at <program>:1:8
+
+# things that do not exist here
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const f of [() => setTimeout(() => {}, 1), () => require(\\\"fs\\\"), () => new WebSocket(\\\"x\\\"), () => eval(\\\"1\\\")]) try { out.push(typeof f()) } catch (e) { out.push(e.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ReferenceError: Unknown identifier 'missing'.
+  user: DO execute {"code":"const out = []; for (const f of [() => setTimeout(() => {}, 1), () => require(\"fs\"), () => new WebSocket(\"x\"), () => eval(\"1\")]) try { out.push(typeof f()) } catch (e) { out.push(e.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const f of [() => setTimeout(() => {}, 1), () => require(\"fs\"), () => new WebSocket(\"x\"), () => eval(\"1\")]) try { out.push(typeof f()) } catch (e) { out.push(e.message) } return out"}
+  tool: ["Unknown identifier 'setTimeout'.","Cannot import \"fs\": this runtime doesn't provide it.","Unknown identifier 'WebSocket'.","Unknown identifier 'eval'."]
+
+# an import
+say to ses#1 {"text":"DO execute {\"code\":\"import fs from \\\"node:fs\\\"\\nreturn 1\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ["Unknown identifier 'setTimeout'.","Cannot import \"fs\": this runtime doesn't provide
+  user: DO execute {"code":"import fs from \"node:fs\"\nreturn 1"}
+model for ses#1 turn
+  assistant calls execute {"code":"import fs from \"node:fs\"\nreturn 1"}
+  tool: Error: Cannot import "node:fs": this runtime doesn't provide it.
+        at <program>:1:8
+
+# a loop with calls at once
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await Promise.allSettled([1, 2, 3].map((n) => n === 2 ? tools.my_shapes.fails() : tools.my_shapes.echo({ value: n }))); return r.map((x) => x.status + (x.reason?.message ?? x.value.value))\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Error: Cannot import "node:fs": this runtime doesn't provide it.
+  user: DO execute {"code":"const r = await Promise.allSettled([1, 2, 3].map((n) => n === 2 ? tools.my_shapes.fails() : tools.my_shapes.echo({ value: n }))); return r.map((x) => x.status + (x.reason?.message ?? x.value.value))"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await Promise.allSettled([1, 2, 3].map((n) => n === 2 ? tools.my_shapes.fails() : tools.my_shapes.echo({ value: n }))); return r.map((x) => x.status + (x.reason?.message ?? x.value.value))"}
+  tool: ["fulfilled1","rejected{\"code\":7}","fulfilled3"]
+
+# a call nobody waits for
+say to ses#1 {"text":"DO execute {\"code\":\"tools.my_shapes.slow({ ms: 3000 }); await tools.my_shapes.json(); return \\\"over\\\"\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ["fulfilled1","rejected{\"code\":7}","fulfilled3"]
+  user: DO execute {"code":"tools.my_shapes.slow({ ms: 3000 }); await tools.my_shapes.json(); return \"over\""}
+model for ses#1 turn
+  assistant calls execute {"code":"tools.my_shapes.slow({ ms: 3000 }); await tools.my_shapes.json(); return \"over\""}
+  tool: over
+
+# a promise that fails unheard
+say to ses#1 {"text":"DO execute {\"code\":\"tools.my_shapes.fails(); await tools.my_shapes.slow({ ms: 200 }); return \\\"over\\\"\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: over
+  user: DO execute {"code":"tools.my_shapes.fails(); await tools.my_shapes.slow({ ms: 200 }); return \"over\""}
+model for ses#1 turn
+  assistant calls execute {"code":"tools.my_shapes.fails(); await tools.my_shapes.slow({ ms: 200 }); return \"over\""}
+  tool: over
+
+    Warnings:
+    - [ToolFailure] Unhandled rejection from an un-awaited promise: Error: {"code":7}
+        at <program>:1:1
+
+# pictures from two calls
+say to ses#1 {"text":"DO execute {\"code\":\"const p = tools.my_shapes.picture; await Promise.all([p(), p()]); console.log(\\\"with a note\\\"); return null\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: over
+  user: DO execute {"code":"const p = tools.my_shapes.picture; await Promise.all([p(), p()]); console.log(\"with a note\"); return null"}
+model for ses#1 turn
+  assistant calls execute {"code":"const p = tools.my_shapes.picture; await Promise.all([p(), p()]); console.log(\"with a note\"); return null"}
+  tool: Logs:
+    with a note
+
+    [Picture 1 was not shown to you: image/png, 72 bytes, saved to <root>/home/data/<app>/tool-output/tool#1.png]
+    [Picture 2 was not shown to you: image/png, 72 bytes, saved to <root>/home/data/<app>/tool-output/tool#2.png]
+
+# a large result
+say to ses#1 {"text":"DO execute {\"code\":\"return Array.from({ length: 3000 }, (_, i) => \\\"row \\\" + i).join(\\\"\\\\n\\\")\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: Logs:
+  user: DO execute {"code":"return Array.from({ length: 3000 }, (_, i) => \"row \" + i).join(\"\\n\")"}
+model for ses#1 turn
+  assistant calls execute {"code":"return Array.from({ length: 3000 }, (_, i) => \"row \" + i).join(\"\\n\")"}
+  tool: row 0
+    row 1
+    row 2
+    row 3
+    row 4
+    row 5
+    row 6
+    row 7
+    row 8
+    row 9
+    row 10
+    row 11
+    row 12
+    row 13
+    row 14
+    row 15
+    row 16
+    row 17
+    row 18
+    row 19
+    row 20
+    row 21
+    row 22
+    row 23
+    row 24
+    row 25
+    row 26
+    row 27
+    row 28
+    row 29
+
+    … 16992 characters, c8c34e85 …
+    77
+    row 2978
+    row 2979
+    row 2980
+    row 2981
+    row 2982
+    row 2983
+    row 2984
+    row 2985
+    row 2986
+    row 2987
+    row 2988
+    row 2989
+    row 2990
+    row 2991
+    row 2992
+    row 2993
+    row 2994
+    row 2995
+    row 2996
+    row 2997
+    row 2998
+    row 2999
+
+# a large input
+say to ses#1 {"text":"DO execute {\"code\":\"const r = await tools.my_shapes.echo({ value: \\\"y\\\".repeat(20000) }); return r.value.length\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: row 0
+  user: DO execute {"code":"const r = await tools.my_shapes.echo({ value: \"y\".repeat(20000) }); return r.value.length"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.my_shapes.echo({ value: \"y\".repeat(20000) }); return r.value.length"}
+  tool: 20000
+
+# the wrong kind of code
+say to ses#1 {"text":"DO execute {\"code\":5}"} 200
+say to ses#1 {"text":"DO execute {}"} 200
+model for ses#1 turn
+  assistant: Tool said: 20000
+  user: DO execute {"code":5}
+model for ses#1 turn
+  assistant calls execute {"code":5}
+  tool: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"execute\":\n- code: Expected string\n\nArguments provided:\n{\n  \"code\": 5\n}\n\nUpdate the arguments and call the tool again."},"content":[]}
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"execute\":\n- code: Expected string\n\nArguments provided:\n{\n
+  user: DO execute {}
+model for ses#1 turn
+  assistant calls execute {}
+  tool: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"execute\":\n- code: Missing key\n\nArguments provided:\n{}\n\nUpdate the arguments and call the tool again."},"content":[]}
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO execute {"code":"const a = 1"}
+  execute {"code":"const a = 1"}
+    completed: null {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: null
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const a = 1; a + 1"}
+  execute {"code":"const a = 1; a + 1"}
+    completed: 2 {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: 2
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const a: number = 4; type B = { c: string }; return a as unknown"}
+  execute {"code":"const a: number = 4; type B = { c: string }; return a as unknown"}
+    completed: 4 {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: 4
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"return typeof sessionID + sessionID.length"}
+  execute {"code":"return typeof sessionID + sessionID.length"}
+    completed: string30 {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: string30
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"// @input: body <<'END'\nit's `here`\n\n// @input: other <<X\nEND\nreturn [inputs, typeof inputs.body]"}
+  execute {"code":"// @input: body <<'END'\nit's `here`\n\n// @input: other <<X\nEND\nreturn [inputs, typeof inputs.body]"}
+    completed: [{"body":"it's `here`\n\n// @input: other <<X"},"string"] {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: [{"body":"it's `here`\n\n// @input: other <<X"},"string"]
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"// @input: body <<END\none\nEND\ntwo\nEND\nreturn inputs.body"}
+  execute {"code":"// @input: body <<END\none\nEND\ntwo\nEND\nreturn inputs.body"}
+    completed: ReferenceError: Unknown identifier 'two'.
+        at <program>:4:1 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: ReferenceError: Unknown identifier 'two'.
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"// @input: body <<END\none"}
+  execute {"code":"// @input: body <<END\none"}
+    completed: SyntaxError: input block "body" has no closing END line
+        at <program>:1:1 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: SyntaxError: input block "body" has no closing END line
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"// @input: a <<X\nX\n// @input: a <<X\nX\nreturn 1"}
+  execute {"code":"// @input: a <<X\nX\n// @input: a <<X\nX\nreturn 1"}
+    completed: SyntaxError: duplicate input block name "a"
+        at <program>:3:1 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: SyntaxError: duplicate input block name "a"
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"return 1\n// @input: body <<END"}
+  execute {"code":"return 1\n// @input: body <<END"}
+    completed: 1 {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: 1
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"console.log(\"%s is %d\", \"a\", 4, { b: [1, { c: 2 }] }); console.error(new Error(\"bad\")); console.warn(undefined, null, 1.5); console.info([1, \"x\"]); console.debug(\"d\"); console.table?.([{ a: 1 }]); return \"done\""}
+  execute {
+      code: "console.log(\"%s is %d\", \"a\", 4, { b: [1, { c: 2 }] }); console.error(new Error(\"bad\")); console.warn(undefined, null, 1.5); console.info([1, \"x\"]); console.debug(\"d\"); console.table?.([{ a: 1 }]); return \"done\""
+    }
+    completed: done
+
+    Logs:
+    %s is %d a 4 {"b":[1,{"c":2}]}
+    [error] Error: bad
+    [warn] undefined null 1.5
+    [1,"x"]
+    [debug] d
+    (index)	a
+    0	1 {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: done
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"return { d: new Date(0), s: new Set([1]), m: new Map([[\"a\", 1]]), n: NaN, u: undefined, f: () => 1, e: new Error(\"x\"), b: new Uint8Array([1, 2]), g: \"é😀\" }"}
+  execute {
+      code: "return { d: new Date(0), s: new Set([1]), m: new Map([[\"a\", 1]]), n: NaN, u: undefined, f: () => 1, e: new Error(\"x\"), b: new Uint8Array([1, 2]), g: \"é😀\" }"
+    }
+    completed: TypeError: A Uint8Array cannot cross to the host; pass text instead, e.g. `new TextDecoder().decode(bytes)` or `bytes.toBase64()`. {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: TypeError: A Uint8Array cannot cross to the host; pass
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"await tools.my_shapes.json(); await tools.my_shapes.echo({ value: \"v\".repeat(400) }); await tools.read({ path: \"missing.txt\" })"}
+  execute {"code":"await tools.my_shapes.json(); await tools.my_shapes.echo({ value: \"v\".repeat(400) }); await tools.read({ path: \"missing.txt\" })"}
+    completed: Error: File not found: missing.txt
+        at <program>:1:93
+
+    Failed call: read({"path":"missing.txt"})
+
+    Tool calls that already ran; a failed script doesn't undo them:
+    - my_shapes.json({})
+    - my_shapes.echo({"value":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv…) {
+      metadata: {
+        error: true
+        toolCalls: [
+          {"status":"completed","tool":"my_shapes.json"}
+          {
+            input: {
+              value: "vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+            }
+            status: "completed"
+            tool: "my_shapes.echo"
+          }
+          {"input":{"path":"missing.txt"},"status":"error","tool":"read"}
+        ]
+        truncated: false
+      }
+    }
+  (tool-calls, build, fake)
+  text: Tool said: Error: File not found: missing.txt
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"for (let i = 0; i < 13; i++) await tools.my_shapes.echo({ value: i }); throw new TypeError(\"enough\")"}
+  execute {"code":"for (let i = 0; i < 13; i++) await tools.my_shapes.echo({ value: i }); throw new TypeError(\"enough\")"}
+    completed: TypeError: enough
+        at <program>:1:78
+
+    Tool calls that already ran; a failed script doesn't undo them:
+    - … 3 earlier calls
+    - my_shapes.echo({"value":3})
+    - my_shapes.echo({"value":4})
+    - my_shapes.echo({"value":5})
+    - my_shapes.echo({"value":6})
+    - my_shapes.echo({"value":7})
+    - my_shapes.echo({"value":8})
+    - my_shapes.echo({"value":9})
+    - my_shapes.echo({"value":10})
+    - my_shapes.echo({"value":11})
+    - my_shapes.echo({"value":12}) {
+      metadata: {
+        error: true
+        toolCalls: [
+          {"input":{"value":0},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":1},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":2},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":3},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":4},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":5},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":6},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":7},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":8},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":9},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":10},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":11},"status":"completed","tool":"my_shapes.echo"}
+          {"input":{"value":12},"status":"completed","tool":"my_shapes.echo"}
+        ]
+        truncated: false
+      }
+    }
+  (tool-calls, build, fake)
+  text: Tool said: TypeError: enough
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"function inner() { throw new RangeError(\"deep\") }\nfunction outer() {\n  inner()\n}\nouter()"}
+  execute {"code":"function inner() { throw new RangeError(\"deep\") }\nfunction outer() {\n  inner()\n}\nouter()"}
+    completed: RangeError: deep
+        at inner (<program>:1:26)
+        at outer (<program>:3:3)
+        at <program>:5:1 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: RangeError: deep
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"throw { code: 5, message: \"odd\" }"}
+  execute {"code":"throw { code: 5, message: \"odd\" }"}
+    completed: Uncaught {"code":5,"message":"odd"}
+        at <program>:1:1 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Uncaught {"code":5,"message":"odd"}
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"return missing + 1"}
+  execute {"code":"return missing + 1"}
+    completed: ReferenceError: Unknown identifier 'missing'.
+        at <program>:1:8 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: ReferenceError: Unknown identifier 'missing'.
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const out = []; for (const f of [() => setTimeout(() => {}, 1), () => require(\"fs\"), () => new WebSocket(\"x\"), () => eval(\"1\")]) try { out.push(typeof f()) } catch (e) { out.push(e.message) } return out"}
+  execute {
+      code: "const out = []; for (const f of [() => setTimeout(() => {}, 1), () => require(\"fs\"), () => new WebSocket(\"x\"), () => eval(\"1\")]) try { out.push(typeof f()) } catch (e) { out.push(e.message) } return out"
+    }
+    completed: ["Unknown identifier 'setTimeout'.","Cannot import \"fs\": this runtime doesn't provide it.","Unknown identifier 'WebSocket'.","Unknown identifier 'eval'."] {"metadata":{"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: ["Unknown identifier 'setTimeout'.","Cannot import \"fs\": this runtime doesn't provide
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"import fs from \"node:fs\"\nreturn 1"}
+  execute {"code":"import fs from \"node:fs\"\nreturn 1"}
+    completed: Error: Cannot import "node:fs": this runtime doesn't provide it.
+        at <program>:1:8 {"metadata":{"error":true,"toolCalls":[],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Error: Cannot import "node:fs": this runtime doesn't provide it.
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const r = await Promise.allSettled([1, 2, 3].map((n) => n === 2 ? tools.my_shapes.fails() : tools.my_shapes.echo({ value: n }))); return r.map((x) => x.status + (x.reason?.message ?? x.value.value))"}
+  execute {
+      code: "const r = await Promise.allSettled([1, 2, 3].map((n) => n === 2 ? tools.my_shapes.fails() : tools.my_shapes.echo({ value: n }))); return r.map((x) => x.status + (x.reason?.message ?? x.value.value))"
+    }
+    completed: ["fulfilled1","rejected{\"code\":7}","fulfilled3"] {
+      metadata: {
+        toolCalls: [
+          {"input":{"value":1},"status":"completed","tool":"my_shapes.echo"}
+          {"status":"error","tool":"my_shapes.fails"}
+          {"input":{"value":3},"status":"completed","tool":"my_shapes.echo"}
+        ]
+        truncated: false
+      }
+    }
+  (tool-calls, build, fake)
+  text: Tool said: ["fulfilled1","rejected{\"code\":7}","fulfilled3"]
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"tools.my_shapes.slow({ ms: 3000 }); await tools.my_shapes.json(); return \"over\""}
+  execute {"code":"tools.my_shapes.slow({ ms: 3000 }); await tools.my_shapes.json(); return \"over\""}
+    completed: over {
+      metadata: {"toolCalls":[{"input":{"ms":3000},"status":"interrupted","tool":"my_shapes.slow"},{"status":"completed","tool":"my_shapes.json"}],"truncated":false}
+    }
+  (tool-calls, build, fake)
+  text: Tool said: over
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"tools.my_shapes.fails(); await tools.my_shapes.slow({ ms: 200 }); return \"over\""}
+  execute {"code":"tools.my_shapes.fails(); await tools.my_shapes.slow({ ms: 200 }); return \"over\""}
+    completed: over
+
+    Warnings:
+    - [ToolFailure] Unhandled rejection from an un-awaited promise: Error: {"code":7}
+        at <program>:1:1 {"metadata":{"toolCalls":[{"status":"error","tool":"my_shapes.fails"},{"input":{"ms":200},"status":"completed","tool":"my_shapes.slow"}],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: over
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const p = tools.my_shapes.picture; await Promise.all([p(), p()]); console.log(\"with a note\"); return null"}
+  execute {"code":"const p = tools.my_shapes.picture; await Promise.all([p(), p()]); console.log(\"with a note\"); return null"}
+    completed: Logs:
+    with a note
+
+    [Picture 1 was not shown to you: image/png, 72 bytes, saved to <root>/home/data/<app>/tool-output/tool#1.png]
+    [Picture 2 was not shown to you: image/png, 72 bytes, saved to <root>/home/data/<app>/tool-output/tool#2.png] {"metadata":{"toolCalls":[{"status":"completed","tool":"my_shapes.picture"},{"status":"completed","tool":"my_shapes.picture"}],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Logs:
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"return Array.from({ length: 3000 }, (_, i) => \"row \" + i).join(\"\\n\")"}
+  execute {"code":"return Array.from({ length: 3000 }, (_, i) => \"row \" + i).join(\"\\n\")"}
+    completed: row 0
+    row 1
+    row 2
+    row 3
+    row 4
+    row 5
+    row 6
+    row 7
+    row 8
+    row 9
+    row 10
+    row 11
+    row 12
+    row 13
+    row 14
+    row 15
+    row 16
+    row 17
+    row 18
+    row 19
+    row 20
+    row 21
+    row 22
+    row 23
+    row 24
+    row 25
+    row 26
+    row 27
+    row 28
+    row 29
+
+    … 16992 characters, c8c34e85 …
+    77
+    row 2978
+    row 2979
+    row 2980
+    row 2981
+    row 2982
+    row 2983
+    row 2984
+    row 2985
+    row 2986
+    row 2987
+    row 2988
+    row 2989
+    row 2990
+    row 2991
+    row 2992
+    row 2993
+    row 2994
+    row 2995
+    row 2996
+    row 2997
+    row 2998
+    row 2999 {"metadata":{"outputPath":"<root>/home/data/<app>/tool-output/tool#3","toolCalls":[],"truncated":true}}
+  (tool-calls, build, fake)
+  text: Tool said: row 0
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const r = await tools.my_shapes.echo({ value: \"y\".repeat(20000) }); return r.value.length"}
+  execute {"code":"const r = await tools.my_shapes.echo({ value: \"y\".repeat(20000) }); return r.value.length"}
+    completed: 20000 {
+      metadata: {
+        toolCalls: [
+          {
+            input: {
+              value: "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n… 16019 characters, e87e3d40 …\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy… [4000 more chars]"
+            }
+            status: "completed"
+            tool: "my_shapes.echo"
+          }
+        ]
+        truncated: false
+      }
+    }
+  (tool-calls, build, fake)
+  text: Tool said: 20000
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":5}
+  execute {"code":5}
+    error: {
+      message: "Invalid arguments for tool \"execute\":\n- code: Expected string\n\nArguments provided:\n{\n  \"code\": 5\n}\n\nUpdate the arguments and call the tool again."
+      type: "tool.execution"
+    }
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"execute\":\n- code: Expected string\n\nArguments provided:\n{\n
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

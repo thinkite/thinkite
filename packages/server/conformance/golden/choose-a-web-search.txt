@@ -1,0 +1,41 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"test"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"test"}
+
+# switch it off
+say to ses#1 {"text":"DO websearch {\"query\":\"news\"}"} 200
+note: the form {
+      fields: [
+        {
+          custom: false
+          description: "Allow Thinkite to search the web for up-to-date information?"
+          key: "choice"
+          options: [
+            {"label":"Allow search via Exa, Firecrawl, Parallel, Tavily, TinyFish","value":"allow"}
+            {"label":"Choose another provider","value":"choose"}
+            {"label":"Disable web search","value":"disable"}
+          ]
+          required: true
+          type: "string"
+        }
+      ]
+      id: "frm#1"
+      metadata: {"kind":"websearch.provider"}
+      sessionID: "ses#1"
+      title: "Web Search"
+    }
+POST /api/session/ses#1/form/frm#1/reply {"answer":{"choice":"disable"}} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO websearch {"query":"news"}
+model for ses#1 turn
+    tools edit glob grep question read server shell skill subagent webfetch write execute
+  assistant calls websearch {"query":"news"}
+  tool: {"error":{"type":"tool.execution","message":"Web search is disabled. Set websearch.provider or choose a provider to enable it."},"content":[]}
+
+# it stays off
+POST /api/websearch?location[directory]=<root>/project {"query":"x"} 400 {"_tag":"InvalidRequestError","kind":"websearch_disabled","message":"Web search is disabled"}
+say to ses#1 {"text":"Hello"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Web search is disabled. Set websearch.provider or choose a
+  user: Hello

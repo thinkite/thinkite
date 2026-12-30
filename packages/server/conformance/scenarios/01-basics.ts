@@ -83,7 +83,7 @@ export default [
       const sorted = (list: any[], pick: (x: any) => unknown) => list.map(pick).sort()
       const skills = await t.quiet("GET", t.at("/api/skill"))
       // One of them describes the program itself.
-      t.note("skills", skills.map((s: any) => (s.id === "report" ? { ...s, content: "<report>" } : s)))
+      t.note("skills", skills.map((s: any) => (["report", "thinkite"].includes(s.id) ? { ...s, content: "<its text>" } : s)))
       // The parts of the original are plugins of its own, which says nothing about others.
       t.note("plugins", sorted(await t.quiet("GET", t.at("/api/plugin")), (p) => p.id).filter((id) => !String(id).startsWith("opencode")))
       t.note("models", sorted(await t.quiet("GET", t.at("/api/model")), (m) => `${m.providerID}/${m.id}`).filter((m) => String(m).startsWith("fake")))

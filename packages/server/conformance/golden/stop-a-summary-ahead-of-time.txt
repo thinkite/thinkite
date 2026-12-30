@@ -1,0 +1,7 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"ahead"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"ahead"}
+say to ses#1 {"text":"one"} 200
+say to ses#1 {"text":"two"} 200
+say to ses#1 {"text":"three"} 200
+
+# nobody writes it any more
+POST /api/session/ses#1/interrupt 200 {"interrupted":false}

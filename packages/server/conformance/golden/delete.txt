@@ -1,0 +1,59 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"gone"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"gone"}
+
+# with a file, a command and a subagent
+say to ses#1 {"text":"DO shell {\"command\":\"printf x\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+say to ses#1 {"text":"DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"printf x"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf x"}
+  tool: x
+model for ses#1 turn
+  assistant: Tool said: x
+  user: DO subagent {"agent":"general","description":"Say hi","prompt":"DO later hi"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"Say hi","prompt":"DO later hi"}
+  tool: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#2).
+  user: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Say hi">
+    hi
+    </background-result>
+model for ses#2 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO later hi
+
+# delete
+DELETE /api/session/ses#1 204
+GET /api/session/ses#1 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#1","sessionID":"ses#1"}
+DELETE /api/session/ses#1 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#1","sessionID":"ses#1"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"busy"} 200 {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"busy"}
+say to ses#3 {"text":"DO shell {\"command\":\"sleep 300\",\"background\":true}"} 200
+POST /api/session/ses#3/permission/per#2/reply {"decision":"once"} 204
+
+# delete while a permission waits
+say to ses#3 {"text":"DO shell {\"command\":\"printf y\"}"} 200
+DELETE /api/session/ses#3 204
+note: commands left 0
+model for ses#3 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"sleep 300","background":true}
+  assistant calls shell {"command":"sleep 300","background":true}
+  tool: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+  assistant: Tool said: Command moved to the background (shell ID: sh#1).
+  user: DO shell {"command":"printf y"}

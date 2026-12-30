@@ -1,0 +1,130 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"commands"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"commands"}
+
+# in the background
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await tools.shell({ command: \\\"sleep 0.5; echo later\\\", background: true }); return [Object.keys(r), r.exitCode, r.truncated, r.output.split(\\\"\\\\n\\\")[0].replace(/shell ID: .*/, \\\"\\\")]\"}"
+    } 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"const r = await tools.shell({ command: \"sleep 0.5; echo later\", background: true }); return [Object.keys(r), r.exitCode, r.truncated, r.output.split(\"\\n\")[0].replace(/shell ID: .*/, \"\")]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.shell({ command: \"sleep 0.5; echo later\", background: true }); return [Object.keys(r), r.exitCode, r.truncated, r.output.split(\"\\n\")[0].replace(/shell ID: .*/, \"\")]"}
+  tool: [["shellID","exitCode","truncated","fullOutputPath","pid","wallTimeSeconds","output"],null,false,"Command moved to the background ("]
+model for ses#1 turn
+  assistant: Tool said: [["shellID","exitCode","truncated","fullOutputPath","pid","wallTimeSeconds","output"],null,false,"Command moved to the background ("]
+  user: <background-result kind="shell" id="sh#1" state="completed" command="sleep 0.5; echo later">
+    later
+
+    </background-result>
+
+# moved to the background by the user
+say to ses#1 {"text":"DO execute {\"code\":\"const r = await tools.shell({ command: \\\"sleep 1.5; echo moved\\\" }); return [Object.keys(r), r.exitCode]\"}"} 200
+POST /api/session/ses#1/background 204
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO execute {"code":"const r = await tools.shell({ command: \"sleep 1.5; echo moved\" }); return [Object.keys(r), r.exitCode]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.shell({ command: \"sleep 1.5; echo moved\" }); return [Object.keys(r), r.exitCode]"}
+  tool: [["shellID","exitCode","truncated","fullOutputPath","pid","wallTimeSeconds","output"],null]
+  user: User requested that active blocking work be moved to the background.
+
+    Backgrounded work:
+    - shell: sleep 1.5; echo moved
+
+    The backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.
+model for ses#1 turn
+  assistant: You said: The backgrounded work is still unfinished. Move on to other work if you can. If 
+  user: <background-result kind="shell" id="sh#2" state="completed" command="sleep 1.5; echo moved">
+    moved
+
+    </background-result>
+
+# stopped by the user
+say to ses#1 {"text":"DO execute {\"code\":\"await tools.read({ path: \\\"a.txt\\\" }); return await tools.shell({ command: \\\"sleep 30\\\" })\"}"} 200
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+note: still running 0
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO execute {"code":"await tools.read({ path: \"a.txt\" }); return await tools.shell({ command: \"sleep 30\" })"}
+
+# left alone by the script
+say to ses#1 {"text":"DO execute {\"code\":\"tools.shell({ command: \\\"sleep 30\\\" }); await tools.shell({ command: \\\"sleep 0.4\\\" }); return \\\"done\\\"\"}"} 200
+note: still running 0
+model for ses#1 turn
+  assistant calls execute {"code":"await tools.read({ path: \"a.txt\" }); return await tools.shell({ command: \"sleep 30\" })"}
+  tool: {"error":{"type":"aborted","message":"Tool execution interrupted"},"content":[]}
+  user: DO execute {"code":"tools.shell({ command: \"sleep 30\" }); await tools.shell({ command: \"sleep 0.4\" }); return \"done\""}
+model for ses#1 turn
+  assistant calls execute {"code":"tools.shell({ command: \"sleep 30\" }); await tools.shell({ command: \"sleep 0.4\" }); return \"done\""}
+  tool: done
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO execute {"code":"const r = await tools.shell({ command: \"sleep 0.5; echo later\", background: true }); return [Object.keys(r), r.exitCode, r.truncated, r.output.split(\"\\n\")[0].replace(/shell ID: .*/, \"\")]"}
+  execute {
+      code: "const r = await tools.shell({ command: \"sleep 0.5; echo later\", background: true }); return [Object.keys(r), r.exitCode, r.truncated, r.output.split(\"\\n\")[0].replace(/shell ID: .*/, \"\")]"
+    }
+    completed: [["shellID","exitCode","truncated","fullOutputPath","pid","wallTimeSeconds","output"],null,false,"Command moved to the background ("] {"metadata":{"toolCalls":[{"input":{"background":true,"command":"sleep 0.5; echo later"},"status":"completed","tool":"shell"}],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: [["shellID","exitCode","truncated","fullOutputPath","pid","wallTimeSeconds","output"],null,false,"Command moved to the background ("]
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="shell" id="sh#1" state="completed" command="sleep 0.5; echo later">
+    later
+
+    </background-result> {
+      description: "sleep 0.5; echo later"
+      metadata: {"exit":0,"jobID":"sh#1","outputLength":6,"shellID":"sh#1","source":"shell","state":"completed","truncated":false}
+    }
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const r = await tools.shell({ command: \"sleep 1.5; echo moved\" }); return [Object.keys(r), r.exitCode]"}
+  execute {"code":"const r = await tools.shell({ command: \"sleep 1.5; echo moved\" }); return [Object.keys(r), r.exitCode]"}
+    completed: [["shellID","exitCode","truncated","fullOutputPath","pid","wallTimeSeconds","output"],null] {"metadata":{"toolCalls":[{"input":{"command":"sleep 1.5; echo moved"},"status":"completed","tool":"shell"}],"truncated":false}}
+  (tool-calls, build, fake)
+  synthetic: User requested that active blocking work be moved to the background.
+
+    Backgrounded work:
+    - shell: sleep 1.5; echo moved
+
+    The backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.
+  text: You said: The backgrounded work is still unfinished. Move on to other work if you can. If 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="shell" id="sh#2" state="completed" command="sleep 1.5; echo moved">
+    moved
+
+    </background-result> {
+      description: "sleep 1.5; echo moved"
+      metadata: {"exit":0,"jobID":"sh#2","outputLength":6,"shellID":"sh#2","source":"shell","state":"completed","truncated":false}
+    }
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"await tools.read({ path: \"a.txt\" }); return await tools.shell({ command: \"sleep 30\" })"}
+  execute {"code":"await tools.read({ path: \"a.txt\" }); return await tools.shell({ command: \"sleep 30\" })"}
+    error: {"message":"Tool execution interrupted","type":"aborted"} {
+      metadata: {
+        toolCalls: [
+          {"input":{"path":"a.txt"},"metadata":{"truncated":false},"status":"completed","tool":"read"}
+          {"input":{"command":"sleep 30"},"status":"interrupted","tool":"shell"}
+        ]
+      }
+    }
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: DO execute {"code":"tools.shell({ command: \"sleep 30\" }); await tools.shell({ command: \"sleep 0.4\" }); return \"done\""}
+  execute {"code":"tools.shell({ command: \"sleep 30\" }); await tools.shell({ command: \"sleep 0.4\" }); return \"done\""}
+    completed: done {
+      metadata: {
+        toolCalls: [{"input":{"command":"sleep 30"},"status":"interrupted","tool":"shell"},{"input":{"command":"sleep 0.4"},"status":"completed","tool":"shell"}]
+        truncated: false
+      }
+    }
+  (tool-calls, build, fake)
+  text: Tool said: done
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

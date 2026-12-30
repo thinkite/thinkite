@@ -1,0 +1,204 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"files"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"files"}
+
+# read
+say to ses#1 {"text":"DO read {\"path\":\"a.txt\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO read {"path":"a.txt"}
+model for ses#1 turn
+  assistant calls read {"path":"a.txt"}
+  tool: Read file a.txt, lines 1-2
+    1: one
+    2: two
+
+# read a missing file
+say to ses#1 {"text":"DO read {\"path\":\"missing.txt\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: Read file a.txt, lines 1-2
+  user: DO read {"path":"missing.txt"}
+model for ses#1 turn
+  assistant calls read {"path":"missing.txt"}
+  tool: {"error":{"type":"tool.execution","message":"File not found: missing.txt"},"content":[]}
+
+# write
+say to ses#1 {"text":"DO write {\"path\":\"w.txt\",\"content\":\"new file\\n\"}"} 200
+note: w.txt new file
+
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"File not found: missing.txt"},"content":[]}
+  user: DO write {"path":"w.txt","content":"new file\n"}
+model for ses#1 turn
+  assistant calls write {"path":"w.txt","content":"new file\n"}
+  tool: Created file successfully: w.txt
+
+# edit
+say to ses#1 {"text":"DO edit {\"path\":\"a.txt\",\"oldString\":\"two\",\"newString\":\"three\"}"} 200
+note: a.txt one
+    three
+
+model for ses#1 turn
+  assistant: Tool said: Created file successfully: w.txt
+  user: DO edit {"path":"a.txt","oldString":"two","newString":"three"}
+model for ses#1 turn
+  assistant calls edit {"path":"a.txt","oldString":"two","newString":"three"}
+  tool: Edited a.txt (1 replacement)
+
+# edit text that is not there
+say to ses#1 {"text":"DO edit {\"path\":\"a.txt\",\"oldString\":\"nowhere\",\"newString\":\"x\"}"} 200
+note: a.txt one
+    three
+
+model for ses#1 turn
+  assistant: Tool said: Edited a.txt (1 replacement)
+  user: DO edit {"path":"a.txt","oldString":"nowhere","newString":"x"}
+model for ses#1 turn
+  assistant calls edit {"path":"a.txt","oldString":"nowhere","newString":"x"}
+  tool: {"error":{"type":"tool.execution","message":"Could not find oldString in a.txt. It must match exactly, including whitespace and indentation."},"content":[]}
+
+# glob
+say to ses#1 {"text":"DO glob {\"pattern\":\"*.txt\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Could not find oldString in a.txt. It must match
+  user: DO glob {"pattern":"*.txt"}
+model for ses#1 turn
+  assistant calls glob {"pattern":"*.txt"}
+  tool: <root>/project/a.txt
+    <root>/project/w.txt
+
+# grep
+say to ses#1 {"text":"DO grep {\"pattern\":\"three\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: <root>/project/a.txt
+  user: DO grep {"pattern":"three"}
+model for ses#1 turn
+  assistant calls grep {"pattern":"three"}
+  tool: Found 1 matches
+    <root>/project/a.txt:
+      Line 2: three
+
+
+# a tool that does not exist
+say to ses#1 {"text":"DO nonsense {}"} 200
+model for ses#1 turn
+  assistant: Tool said: Found 1 matches
+  user: DO nonsense {}
+model for ses#1 turn
+  assistant calls nonsense {}
+  tool: {"error":{"type":"tool.execution","message":"No tool named \"nonsense\" is currently available. Please use a tool from the available tool list."},"content":[]}
+
+# wrong arguments
+say to ses#1 {"text":"DO read {\"wrong\":1}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"No tool named \"nonsense\" is currently available. Please use
+  user: DO read {"wrong":1}
+model for ses#1 turn
+  assistant calls read {"wrong":1}
+  tool: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{\n  \"wrong\": 1\n}\n\nUpdate the arguments and call the tool again."},"content":[]}
+
+# read outside the project
+say to ses#1 {"text":"DO read {\"path\":\"<root>/outside.txt\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{\n
+  user: DO read {"path":"<root>/outside.txt"}
+model for ses#1 turn
+  assistant calls read {"path":"<root>/outside.txt"}
+  tool: Read file <root>/outside.txt, lines 1-1
+    1: outside
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO read {"path":"a.txt"}
+  read {"path":"a.txt"}
+    completed: Read file a.txt, lines 1-2
+    1: one
+    2: two {"metadata":{"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Read file a.txt, lines 1-2
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO read {"path":"missing.txt"}
+  read {"path":"missing.txt"}
+    error: {"message":"File not found: missing.txt","type":"tool.execution"}
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"File not found: missing.txt"},"content":[]}
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO write {"path":"w.txt","content":"new file\n"}
+  write {"content":"new file\n","path":"w.txt"}
+    completed: Created file successfully: w.txt {"metadata":{"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Created file successfully: w.txt
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO edit {"path":"a.txt","oldString":"two","newString":"three"}
+  edit {"newString":"three","oldString":"two","path":"a.txt"}
+    completed: Edited a.txt (1 replacement) {
+      metadata: {
+        files: [
+          {
+            additions: 1
+            deletions: 1
+            file: "a.txt"
+            patch: "Index: a.txt\n===================================================================\n--- a.txt\n+++ a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
+            status: "modified"
+          }
+        ]
+        truncated: false
+      }
+    }
+  (tool-calls, build, fake)
+  text: Tool said: Edited a.txt (1 replacement)
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO edit {"path":"a.txt","oldString":"nowhere","newString":"x"}
+  edit {"newString":"x","oldString":"nowhere","path":"a.txt"}
+    error: {"message":"Could not find oldString in a.txt. It must match exactly, including whitespace and indentation.","type":"tool.execution"}
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"Could not find oldString in a.txt. It must match
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO glob {"pattern":"*.txt"}
+  glob {"pattern":"*.txt"}
+    completed: <root>/project/a.txt
+    <root>/project/w.txt {"metadata":{"count":2,"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: <root>/project/a.txt
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO grep {"pattern":"three"}
+  grep {"pattern":"three"}
+    completed: Found 1 matches
+    <root>/project/a.txt:
+      Line 2: three
+     {"metadata":{"matches":1,"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Found 1 matches
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO nonsense {}
+  nonsense {}
+    error: {"message":"No tool named \"nonsense\" is currently available. Please use a tool from the available tool list.","type":"tool.execution"}
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"No tool named \"nonsense\" is currently available. Please use
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO read {"wrong":1}
+  read {"wrong":1}
+    error: {
+      message: "Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{\n  \"wrong\": 1\n}\n\nUpdate the arguments and call the tool again."
+      type: "tool.execution"
+    }
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{\n
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO read {"path":"<root>/outside.txt"}
+  read {"path":"<root>/outside.txt"}
+    completed: Read file <root>/outside.txt, lines 1-1
+    1: outside {"metadata":{"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Read file <root>/outside.txt, lines 1-1
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

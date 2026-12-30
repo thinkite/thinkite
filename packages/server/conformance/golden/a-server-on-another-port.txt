@@ -1,0 +1,43 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"moved"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"moved"}
+
+# started
+say to ses#1 {
+      text: "DO server {\"name\":\"web\",\"port\":<port 1>,\"command\":\"echo Port <port 1> is in use, trying another one...; exec python3 -m http.server <port 2> --bind 127.0.0.1\"}"
+    } 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO server {"name":"web","port":<port 1>,"command":"echo Port <port 1> is in use, trying another one...; exec python3 -m http.server <port 2> --bind 127.0.0.1"}
+model for ses#1 turn
+  assistant calls server {"name":"web","port":<port 1>,"command":"echo Port <port 1> is in use, trying another one...; exec python3 -m http.server <port 2> --bind 127.0.0.1"}
+  tool: web runs, but nothing answers on port <port 1> yet. If it took another port, call server again with that port and without a command, or the user cannot open it.
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+
+    Output so far:
+    Port <port 1> is in use, trying another one...
+
+
+# told the right one
+say to ses#1 {"text":"DO server {\"name\":\"web\",\"port\":<port 2>}"} 200
+GET /api/experimental/server 200 [
+      {
+        command: "echo Port <port 1> is in use, trying another one...; exec python3 -m http.server <port 2> --bind 127.0.0.1"
+        directory: "<root>/project"
+        id: "srv#1"
+        name: "web"
+        port: "<port 2>"
+        sessionID: "ses#1"
+        status: "running"
+      }
+    ]
+model for ses#1 turn
+  assistant: Tool said: web runs, but nothing answers on port <port 1> yet.
+  user: DO server {"name":"web","port":<port 2>}
+model for ses#1 turn
+  assistant calls server {"name":"web","port":<port 2>}
+  tool: The user can open web at http://localhost:<port 2>/, also from Thinkite on their phone.
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out

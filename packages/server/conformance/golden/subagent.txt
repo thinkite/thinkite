@@ -1,0 +1,63 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"parent"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"parent"}
+
+# does its work and reports back
+say to ses#1 {"text":"DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi from the child\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO subagent {"agent":"general","description":"Say hi","prompt":"DO later hi from the child"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"Say hi","prompt":"DO later hi from the child"}
+  tool: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#2).
+  user: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Say hi">
+    hi from the child
+    </background-result>
+model for ses#2 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO later hi from the child
+
+# its own history
+GET /api/session/ses#2 200 {"agent":"general","id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","parentID":"ses#1","title":"Say hi"}
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: You are a subagent spawned by another session.
+    DO later hi from the child
+  text: hi from the child
+  (stop, general, fake)
+  idle: {"outcome":"succeeded"}
+
+# history of the parent
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO subagent {"agent":"general","description":"Say hi","prompt":"DO later hi from the child"}
+  subagent {"agent":"general","description":"Say hi","prompt":"DO later hi from the child"}
+    completed: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID. {"metadata":{"sessionID":"ses#2","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: The subagent is working in the background (sessionID: ses#2).
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Say hi">
+    hi from the child
+    </background-result> {"description":"Say hi","metadata":{"agent":"General","childID":"ses#2","source":"subagent","state":"completed"}}
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# an agent that does not exist
+say to ses#1 {"text":"DO subagent {\"agent\":\"nobody\",\"description\":\"x\",\"prompt\":\"hi\"}"} 200
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO subagent {"agent":"nobody","description":"x","prompt":"hi"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"nobody","description":"x","prompt":"hi"}
+  tool: {"error":{"type":"tool.execution","message":"Unknown agent: nobody"},"content":[]}

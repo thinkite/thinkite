@@ -1,0 +1,22 @@
+# add a key, and another in its place
+POST /api/integration/deepseek/connect/key?location[directory]=<root>/project {"key":"sk-One","label":"One"} 204
+note: announced credential.updated
+POST /api/integration/deepseek/connect/key?location[directory]=<root>/project {"key":"sk-Two","label":"Two"} 204
+note: announced credential.updated
+note: connections [{"id":"cred#1","label":"Two","method":"key","type":"credential"}]
+
+# the models of that provider appear
+note: providers ["deepseek","fake"]
+
+# remove it
+DELETE /api/credential/cred#1 204
+note: announced credential.updated
+note: connections []
+
+# an account that does not exist
+DELETE /api/credential/cred#2 204
+
+# logins that do not fit
+POST /api/integration/nobody/connect/key?location[directory]=<root>/project {"key":"x"} 404 {"_tag":"IntegrationNotFoundError","integrationID":"nobody","message":"Integration not found: nobody"}
+POST /api/integration/amazon-bedrock/connect/key?location[directory]=<root>/project {"key":"x"} 404 {"_tag":"IntegrationNotFoundError","integrationID":"amazon-bedrock","message":"Integration not found: amazon-bedrock"}
+POST /api/integration/deepseek/connect/key?location[directory]=<root>/project {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"key\"]"}

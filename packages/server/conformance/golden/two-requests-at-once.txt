@@ -1,0 +1,10 @@
+# refusing one refuses the other
+note: calls [
+      {"error":{"message":"no","type":"permission.rejected"},"input":{"command":"printf one > 1.txt"},"status":"error"}
+      {"error":{"message":"no","type":"permission.rejected"},"input":{"command":"touch 2.txt"},"status":"error"}
+    ]
+note: files {"1.txt":null,"2.txt":null}
+
+# each one is answered
+note: calls [{"input":{"command":"printf one > 1.txt"},"status":"completed"},{"input":{"command":"touch 2.txt"},"status":"completed"}]
+note: files {"1.txt":"one","2.txt":""}

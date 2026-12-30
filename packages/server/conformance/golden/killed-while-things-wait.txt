@@ -1,0 +1,77 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"asking"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"asking"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"question"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"question"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"queue"} 200 {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"queue"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"rewound"} 200 {"id":"ses#4","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"rewound"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"idle"} 200 {"id":"ses#5","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"idle"}
+say to ses#4 {"text":"one"} 200
+say to ses#5 {"text":"one"} 200
+say to ses#1 {"text":"DO shell {\"command\":\"printf x\"}"} 200
+say to ses#2 {
+      text: "DO question {\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}"
+    } 200
+say to ses#3 {"text":"DO shell {\"command\":\"printf q\"}"} 200
+say to ses#3 {"text":"written before the crash"} 200
+POST /api/session/ses#4/revert/stage {} 200 {"files":[]}
+POST /api/shell?location[directory]=<root>/project {"command":"sleep 300"} 200 {
+      command: "sleep 300"
+      cwd: "<root>/project"
+      file: "<root>/home/data/<app>/shell/sha#1/sh#1.out"
+      id: "sh#1"
+      metadata: {}
+      pid: "<pid>"
+      shell: "/bin/sh"
+      status: "running"
+    }
+
+# the request for permission is gone
+GET /api/session/ses#1/permission 200 []
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 404 {"_tag":"PermissionNotFoundError","message":"Permission request not found: per#1","requestID":"per#1"}
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"printf x"}
+  shell {"command":"printf x"}
+    error: {"message":"Tool execution interrupted: shell","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  synthetic: The server restarted while you were working. Continue from where you left off without repeating completed work. {"description":"Continuing after restart","metadata":{"notice":"restart"}}
+  text: You said: The server restarted while you were working. Continue from where you left off wi
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# the question is gone
+GET /api/session/ses#2/form 200 []
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+  question {"questions":[{"header":"Pick","options":[{"description":"first","label":"A"},{"description":"second","label":"B"}],"question":"Which one?"}]}
+    error: {"message":"Tool execution interrupted: question","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  synthetic: The server restarted while you were working. Continue from where you left off without repeating completed work. {"description":"Continuing after restart","metadata":{"notice":"restart"}}
+  text: You said: The server restarted while you were working. Continue from where you left off wi
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# the waiting message was delivered
+GET /api/session/ses#3/inbox 200 []
+GET /api/session/ses#3/message?order=asc&limit=100 200
+  user: DO shell {"command":"printf q"}
+  shell {"command":"printf q"}
+    error: {"message":"Tool execution interrupted: shell","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  synthetic: The server restarted while you were working. Continue from where you left off without repeating completed work. {"description":"Continuing after restart","metadata":{"notice":"restart"}}
+  user: written before the crash
+  text: You said: written before the crash
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# the rewind is still there
+GET /api/session/ses#4 200 {"id":"ses#4","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","revert":{"files":[]},"title":"rewound"}
+DELETE /api/session/ses#4/revert 204
+
+# the idle session was left alone
+GET /api/session/ses#5/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# the app's command is gone
+GET /api/shell/sh#1?location[directory]=<root>/project 404 {"_tag":"ShellNotFoundError","id":"sh#1","message":"Shell command not found: sh#1"}
+GET /api/shell?location[directory]=<root>/project 200 []

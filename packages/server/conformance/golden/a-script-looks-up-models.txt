@@ -1,0 +1,64 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"models"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"models"}
+
+# one in full
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.harness.models({ query: \\\"SWIFT two\\\" })\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"return await tools.harness.models({ query: \"SWIFT two\" })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.harness.models({ query: \"SWIFT two\" })"}
+  tool: {"total":2,"next":null,"providers":[{"id":"shop","name":"A Shop","models":[{"id":"shop/swift-2","name":"Swift Two","released":<time>,"variants":["low","medium","high"],"cost":[{"input":1,"output":2,"cache":{"read":0,"write":0}}],"status":"active"},{"id":"shop/swift-2-free","name":"Swift Two Free","released":<time>,"variants":["low","medium","high"],"cost":[],"status":"active"}]}]}
+
+# only the newest of a family, unless one asks for more
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [(await tools.harness.models({})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\\\"all\\\":true})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\\\"query\\\":\\\"swift\\\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)])]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: {"total":2,"next":null,"providers":[{"id":"shop","name":"A Shop","models":[{"id":"shop/swift-2","name":"Swift Two","released":<time>,"variants":["low","medium","high"],"cost":[{"input":1,"output":2,"cache":{"read":0,"write":0}}],"status":"active"},{"id":"shop/swift-2-free","name":"Swift Two Free","released":<time>,"variants":["low","medium","high"],"cost":[],"status":"active"}]}]}
+  user: DO execute {"code":"return [(await tools.harness.models({})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"all\":true})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"query\":\"swift\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)])]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [(await tools.harness.models({})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"all\":true})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"query\":\"swift\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)])]"}
+  tool: [[["fake",["fake/fake"]],["shop",["shop/swift-2","shop/swift-2-free","shop/plain"]]],[["fake",["fake/fake"]],["shop",["shop/swift-2","shop/swift-2-free","shop/swift-1","shop/plain"]]],[["shop",["shop/swift-2","shop/swift-2-free","shop/swift-1"]]]]
+
+# of one provider
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [(await tools.harness.models({\\\"provider\\\":\\\"a shop\\\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\\\"provider\\\":\\\"SHOP\\\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\\\"provider\\\":\\\"nobody\\\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)])]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [[["fake",["fake/fake"]],["shop",["shop/swift-2","shop/swift-2-free","shop/plain"]]],[["fake",["fake/fake"]],["shop",["shop/swift-2","shop/swift-2-free","shop/swift-1","shop/plain"]]],[["shop",["shop/swift-2","shop/swift-2-free","shop/swift-1"]]]]
+  user: DO execute {"code":"return [(await tools.harness.models({\"provider\":\"a shop\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"provider\":\"SHOP\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"provider\":\"nobody\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)])]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [(await tools.harness.models({\"provider\":\"a shop\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"provider\":\"SHOP\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)]), (await tools.harness.models({\"provider\":\"nobody\"})).providers.map((one) => [one.id, one.models.map((model) => model.id)])]"}
+  tool: [[["shop",["shop/swift-2","shop/swift-2-free","shop/plain"]]],[["shop",["shop/swift-2","shop/swift-2-free","shop/plain"]]],[]]
+
+# page by page
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; let offset = 0; while (offset !== null) { const page = await tools.harness.models({ all: true, limit: 2, offset }); out.push([page.total, page.next, page.providers.map((one) => one.models.length)]); offset = page.next } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [[["shop",["shop/swift-2","shop/swift-2-free","shop/plain"]]],[["shop",["shop/swift-2","shop/swift-2-free","shop/plain"]]],[]]
+  user: DO execute {"code":"const out = []; let offset = 0; while (offset !== null) { const page = await tools.harness.models({ all: true, limit: 2, offset }); out.push([page.total, page.next, page.providers.map((one) => one.models.length)]); offset = page.next } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; let offset = 0; while (offset !== null) { const page = await tools.harness.models({ all: true, limit: 2, offset }); out.push([page.total, page.next, page.providers.map((one) => one.models.length)]); offset = page.next } return out"}
+  tool: [[5,2,[1,1]],[5,4,[2]],[5,null,[1]]]
+
+# too many
+say to ses#1 {"text":"DO execute {\"code\":\"try { await tools.harness.models({ limit: 1000 }) } catch (e) { return e.message }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [[5,2,[1,1]],[5,4,[2]],[5,null,[1]]]
+  user: DO execute {"code":"try { await tools.harness.models({ limit: 1000 }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { await tools.harness.models({ limit: 1000 }) } catch (e) { return e.message }"}
+  tool: Invalid arguments for tool "harness_models":
+    - limit: Expected a value less than or equal to 100
+
+    Expected input: { query?: string; provider?: string; all?: boolean; limit?: number; offset?: number }
+
+    Arguments provided:
+    {
+      "limit": 1000
+    }
+
+    Update the arguments and call the tool again.

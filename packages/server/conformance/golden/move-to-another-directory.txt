@@ -1,0 +1,57 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"move"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"move"}
+say to ses#1 {"text":"one"} 200
+
+# move
+POST /api/session/ses#1/move {"directory":"<root>/other"} 204
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"move"}
+
+# tools work there
+say to ses#1 {"text":"DO read {\"path\":\"b.txt\"}"} 200
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  location-switched: {"previous":{"subpath":""},"subpath":""}
+  system: The environment you are running in is now:
+    <env>
+      Working directory: <root>/other
+      Workspace root folder: <root>/other
+      Is directory a git repo: no
+      Platform: darwin
+    </env> {
+      description: "Instructions updated: core/environment"
+      metadata: {"instructionDelta":{"core/environment":"sha256#1"},"instructionSources":["core/environment"],"notice":"instructions"}
+    }
+  user: DO read {"path":"b.txt"}
+  read {"path":"b.txt"}
+    completed: Read file b.txt, lines 1-1
+    1: elsewhere {"metadata":{"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Read file b.txt, lines 1-1
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: The working directory has been changed to <root>/other.
+    <system-update>
+    The environment you are running in is now:
+    &lt;env&gt;
+      Working directory: <root>/other
+      Workspace root folder: <root>/other
+      Is directory a git repo: no
+      Platform: darwin
+    &lt;/env&gt;
+    </system-update>
+  user: DO read {"path":"b.txt"}
+model for ses#1 turn
+  assistant calls read {"path":"b.txt"}
+  tool: Read file b.txt, lines 1-1
+    1: elsewhere
+
+# a directory that does not exist
+POST /api/session/ses#1/move {"directory":"/no/such/directory"} 400 {"_tag":"InvalidRequestError","message":"Directory does not exist: /no/such/directory"}

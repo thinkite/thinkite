@@ -1,0 +1,61 @@
+# three sessions, one archived
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"first"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"first"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"second"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"second"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"third"} 200 {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"third"}
+PATCH /api/session/ses#2 {"archived":true} 204
+
+# list
+GET /api/session?directory=<root>/project&order=desc&limit=10 200 [
+      {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"second"}
+      {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"third"}
+      {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"first"}
+    ]
+GET /api/session?directory=<root>/project&order=desc&limit=10&archived=false 200 [
+      {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"third"}
+      {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"first"}
+    ]
+GET /api/session?directory=<root>/project&order=asc&limit=10&search=thi 200 [{"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"third"}]
+
+# page by page
+GET /api/session?directory=<root>/project&order=desc&limit=2 200 [
+      {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"second"}
+      {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"third"}
+    ]
+note: second page [{"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"first"}]
+
+# messages page by page
+say to ses#1 {"text":"one"} 200
+say to ses#1 {"text":"two"} 200
+note: newest three [
+      {"outcome":"succeeded","type":"idle"}
+      {
+        agent: "build"
+        content: [{"text":"You said: two","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"text":"two","type":"user"}
+    ]
+note: three before those [
+      {"outcome":"succeeded","type":"idle"}
+      {
+        agent: "build"
+        content: [{"text":"You said: one","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"text":"one","type":"user"}
+    ]
+GET /api/session/ses#1/message?order=asc&type=user 200
+  user: one
+  user: two
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+model for ses#1 turn
+  assistant: You said: one
+  user: two

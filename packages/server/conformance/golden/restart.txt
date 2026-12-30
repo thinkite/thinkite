@@ -1,0 +1,17 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"one"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"one"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"two"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"two"}
+PATCH /api/session/ses#1 {"archived":true} 204
+
+# after SIGTERM
+GET /api/session?limit=5 200 [
+      {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"one"}
+      {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"two"}
+    ]
+PATCH /api/session/ses#2 {"title":"two SIGTERM"} 204
+
+# after SIGKILL
+GET /api/session?limit=5 200 [
+      {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"two SIGTERM"}
+      {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"one"}
+    ]
+PATCH /api/session/ses#2 {"title":"two SIGKILL"} 204

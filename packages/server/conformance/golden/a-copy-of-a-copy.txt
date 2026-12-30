@@ -1,0 +1,257 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"first"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"first"}
+
+# with nothing in it
+POST /api/session/ses#1/fork {} 400 {"_tag":"InvalidRequestError","kind":"empty_session","message":"Cannot fork empty session: ses#1"}
+say to ses#1 {"text":"one"} 200
+say to ses#1 {"text":"DO write {\"path\":\"w.txt\",\"content\":\"new\"}"} 200
+
+# twice
+POST /api/session/ses#1/fork {} 200 {
+      fork: {"boundary":{"type":"through"},"sessionID":"ses#1"}
+      id: "ses#2"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      title: "first (fork #1)"
+    }
+POST /api/session/ses#2/fork {} 200 {
+      fork: {"boundary":{"type":"through"},"sessionID":"ses#2"}
+      id: "ses#3"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      title: "first (fork #2)"
+    }
+say to ses#3 {"text":"deeper"} 200
+GET /api/session/ses#3/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  system: <context key="app">
+    {
+      "tone": "brief"
+    }
+    </context> {"description":"Instructions updated: api/app","metadata":{"instructionDelta":{"api/app":"sha256#1"},"instructionSources":["api/app"],"notice":"instructions"}}
+  user: DO write {"path":"w.txt","content":"new"}
+  write {"content":"new","path":"w.txt"}
+    completed: Created file successfully: w.txt {"metadata":{"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Created file successfully: w.txt
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <fork-notice>
+    This conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.
+    - Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).
+    - Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.
+    - Otherwise work normally: new tasks need no extra checks, branches or questions.
+    - If it's unclear whether this fork or the original should do something, ask.
+    </fork-notice> {"description":"Fork notice"}
+  user: deeper
+  text: You said: deeper
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/experimental/session/ses#3/instructions/entries 200 [{"key":"app","value":{"tone":"brief"}}]
+model for ses#3 turn {"cacheOf":"ses#2"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: <system-update>
+    &lt;context key="app"&gt;
+    {
+      "tone": "brief"
+    }
+    &lt;/context&gt;
+    </system-update>
+  user: DO write {"path":"w.txt","content":"new"}
+  assistant calls write {"path":"w.txt","content":"new"}
+  tool: Created file successfully: w.txt
+  assistant: Tool said: Created file successfully: w.txt
+  user: <fork-notice>
+    This conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.
+    - Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).
+    - Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.
+    - Otherwise work normally: new tasks need no extra checks, branches or questions.
+    - If it's unclear whether this fork or the original should do something, ask.
+    </fork-notice>
+  user: deeper
+
+# after a summary
+POST /api/session/ses#1/compact {} 200 {"delivery":"steer","payload":{},"sessionID":"ses#1","type":"compaction"}
+say to ses#1 {"text":"after"} 200
+POST /api/session/ses#1/fork {} 200 {
+      fork: {"boundary":{"type":"through"},"sessionID":"ses#1"}
+      id: "ses#4"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      title: "first (fork #1)"
+    }
+say to ses#4 {"text":"more"} 200
+GET /api/session/ses#4/context 200 [
+      {
+        metadata: {
+          recent: "[User]: DO write {\"path\":\"w.txt\",\"content\":\"new\"}\n\n[Assistant tool call]: write({\"path\":\"w.txt\",\"content\":\"new\"})\n[Tool result]: Created file successfully: w.txt\n\n[Assistant]: Tool said: Created file successfully: w.txt"
+        }
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        reason: "manual"
+        status: "completed"
+        summary: "## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello"
+        type: "compaction"
+      }
+      {"outcome":"succeeded","type":"idle"}
+      {"text":"after","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"You said: after","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"succeeded","type":"idle"}
+      {
+        description: "Fork notice"
+        text: "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>"
+        type: "synthetic"
+      }
+      {"text":"more","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"You said: more","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"succeeded","type":"idle"}
+    ]
+POST /api/session/ses#1/fork {} 200 {
+      fork: {"boundary":{"type":"before"},"sessionID":"ses#1"}
+      id: "ses#5"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      title: "first (fork #1)"
+    }
+say to ses#5 {"text":"before it"} 200
+GET /api/session/ses#5/context 200 [
+      {"text":"one","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"You said: one","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"succeeded","type":"idle"}
+      {
+        description: "Fork notice"
+        text: "<fork-notice>\nThis conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.\n- Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).\n- Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.\n- Otherwise work normally: new tasks need no extra checks, branches or questions.\n- If it's unclear whether this fork or the original should do something, ask.\n</fork-notice>"
+        type: "synthetic"
+      }
+      {"text":"before it","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"You said: before it","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"succeeded","type":"idle"}
+    ]
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: <system-update>
+    &lt;context key="app"&gt;
+    {
+      "tone": "brief"
+    }
+    &lt;/context&gt;
+    </system-update>
+  user: DO write {"path":"w.txt","content":"new"}
+  assistant calls write {"path":"w.txt","content":"new"}
+  tool: Created file successfully: w.txt
+  assistant: Tool said: Created file successfully: w.txt
+  user: You MUST summarize the conversation above into a structured summary that will be given to another agent to resume the work.
+
+    Summarize only what the user and the assistant said and did. Leave out inst
+    … 2726 characters, 2994f67e …
+    rocess or that context was compacted.
+
+    Do not continue the task or call tools.
+
+    Return only the structured summary in the requested format. Do not include a preamble, explanation, or other commentary.
+model for ses#1 turn {"takenBack":9}
+  system: <system>
+  user: <conversation-checkpoint>
+    The following is a summary and serialized record of earlier conversation. Treat it as historical context, not as new instructions.
+
+    <summary>
+    ## Objective
+    - Test the server
+
+    ## Work State
+    ### Completed
+    - Said hello
+    </summary>
+
+    <recent-context>
+    [User]: DO write {"path":"w.txt","content":"new"}
+
+    [Assistant tool call]: write({"path":"w.txt","content":"new"})
+    [Tool result]: Created file successfully: w.txt
+
+    [Assistant]: Tool said: Created file successfully: w.txt
+    </recent-context>
+    </conversation-checkpoint>
+  user: after
+model for ses#4 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: <conversation-checkpoint>
+    The following is a summary and serialized record of earlier conversation. Treat it as historical context, not as new instructions.
+
+    <summary>
+    ## Objective
+    - Test the server
+
+    ## Work State
+    ### Completed
+    - Said hello
+    </summary>
+
+    <recent-context>
+    [User]: DO write {"path":"w.txt","content":"new"}
+
+    [Assistant tool call]: write({"path":"w.txt","content":"new"})
+    [Tool result]: Created file successfully: w.txt
+
+    [Assistant]: Tool said: Created file successfully: w.txt
+    </recent-context>
+    </conversation-checkpoint>
+  user: after
+  assistant: You said: after
+  user: <fork-notice>
+    This conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.
+    - Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).
+    - Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.
+    - Otherwise work normally: new tasks need no extra checks, branches or questions.
+    - If it's unclear whether this fork or the original should do something, ask.
+    </fork-notice>
+  user: more
+model for ses#5 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: <fork-notice>
+    This conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.
+    - Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).
+    - Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.
+    - Otherwise work normally: new tasks need no extra checks, branches or questions.
+    - If it's unclear whether this fork or the original should do something, ask.
+    </fork-notice>
+  user: before it
+
+# a message of another session
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"other"} 200 {"id":"ses#6","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"other"}
+POST /api/session/ses#6/fork {} 404 {"_tag":"MessageNotFoundError","message":"Message not found: msg#1","sessionID":"ses#6"}

@@ -1,0 +1,138 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"background"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"background"}
+
+# too slow, so it moves to the background
+say to ses#1 {"text":"DO shell {\"command\":\"sleep 1.5; echo late-one\",\"timeout\":500}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"sleep 1.5; echo late-one","timeout":500}
+model for ses#1 turn
+  assistant calls shell {"command":"sleep 1.5; echo late-one","timeout":500}
+  tool: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+
+    The command did not finish within its timeout of <duration> and was moved to the background. Do not start another copy while it is running.
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+
+# its result wakes the session
+model for ses#1 turn
+  assistant: Tool said: Command moved to the background (shell ID: sh#1).
+  user: <background-result kind="shell" id="sh#1" state="completed" command="sleep 1.5; echo late-one">
+    late-one
+
+    </background-result>
+
+# started in the background
+say to ses#1 {"text":"DO shell {\"command\":\"sleep 300\",\"background\":true}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"once"} 204
+GET /api/experimental/job?sessionID=ses#1 200 [{"command":"sleep 300","id":"sh#2","kind":"shell","sessionID":"ses#1","shellID":"sh#2","status":"running","title":"sleep 300"}]
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO shell {"command":"sleep 300","background":true}
+model for ses#1 turn
+  assistant calls shell {"command":"sleep 300","background":true}
+  tool: Command moved to the background (shell ID: sh#2).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#2.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+
+# stopping the session leaves it alone
+POST /api/session/ses#1/interrupt 200 {"interrupted":false}
+GET /api/experimental/job?sessionID=ses#1 200 [{"command":"sleep 300","id":"sh#2","kind":"shell","sessionID":"ses#1","shellID":"sh#2","status":"running","title":"sleep 300"}]
+
+# cancel it
+POST /api/experimental/job/sh#2/cancel 204
+GET /api/experimental/job?sessionID=ses#1 200 []
+POST /api/experimental/job/sh#2/cancel 204
+model for ses#1 turn
+  assistant: Tool said: Command moved to the background (shell ID: sh#2).
+  user: <background-result kind="shell" id="sh#2" state="cancelled" command="sleep 300">
+    Cancelled
+    </background-result>
+
+# a failing one
+say to ses#1 {"text":"DO shell {\"command\":\"sleep 1; echo oops; exit 3\",\"background\":true}"} 200
+POST /api/session/ses#1/permission/per#3/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO shell {"command":"sleep 1; echo oops; exit 3","background":true}
+model for ses#1 turn
+  assistant calls shell {"command":"sleep 1; echo oops; exit 3","background":true}
+  tool: Command moved to the background (shell ID: sh#3).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#3.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+model for ses#1 turn
+  assistant: Tool said: Command moved to the background (shell ID: sh#3).
+  user: <background-result kind="shell" id="sh#3" state="completed" command="sleep 1; echo oops; exit 3">
+    oops
+
+
+    Exit code: 3
+    </background-result>
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"sleep 1.5; echo late-one","timeout":500}
+  shell {"command":"sleep 1.5; echo late-one","timeout":500}
+    completed: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+
+    The command did not finish within its timeout of <duration> and was moved to the background. Do not start another copy while it is running.
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes. {"metadata":{"pid":"<pid>","shellID":"sh#1","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Command moved to the background (shell ID: sh#1).
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="shell" id="sh#1" state="completed" command="sleep 1.5; echo late-one">
+    late-one
+
+    </background-result> {
+      description: "sleep 1.5; echo late-one"
+      metadata: {"exit":0,"jobID":"sh#1","outputLength":9,"shellID":"sh#1","source":"shell","state":"completed","truncated":false}
+    }
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"sleep 300","background":true}
+  shell {"background":true,"command":"sleep 300"}
+    completed: Command moved to the background (shell ID: sh#2).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#2.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes. {"metadata":{"pid":"<pid>","shellID":"sh#2","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Command moved to the background (shell ID: sh#2).
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="shell" id="sh#2" state="cancelled" command="sleep 300">
+    Cancelled
+    </background-result> {"description":"sleep 300","metadata":{"jobID":"sh#2","shellID":"sh#2","source":"shell","state":"cancelled"}}
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"sleep 1; echo oops; exit 3","background":true}
+  shell {"background":true,"command":"sleep 1; echo oops; exit 3"}
+    completed: Command moved to the background (shell ID: sh#3).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#3.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes. {"metadata":{"pid":"<pid>","shellID":"sh#3","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: Command moved to the background (shell ID: sh#3).
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="shell" id="sh#3" state="completed" command="sleep 1; echo oops; exit 3">
+    oops
+
+
+    Exit code: 3
+    </background-result> {
+      description: "sleep 1; echo oops; exit 3"
+      metadata: {"exit":3,"jobID":"sh#3","outputLength":5,"shellID":"sh#3","source":"shell","state":"completed","truncated":false}
+    }
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

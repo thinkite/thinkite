@@ -1,0 +1,50 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"commands"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"commands"}
+
+# shell
+note: shell {"command":"true"} {"content":[{"text":"(no output, exit code 0)","type":"text"}],"metadata":{"exit":0,"status":"completed","truncated":false},"status":"completed"}
+note: shell {"command":"exit 3"} {
+      content: [{"text":"(no output)","type":"text"},{"text":"Exit code: 3","type":"text"}]
+      error: null
+      metadata: {"exit":3,"status":"completed","truncated":false}
+      status: "completed"
+    }
+note: shell {"command":"echo out; echo err >&2; exit 4"} {
+      content: [{"text":"out\nerr\n","type":"text"},{"text":"Exit code: 4","type":"text"}]
+      error: null
+      metadata: {"exit":4,"status":"completed","truncated":false}
+      status: "completed"
+    }
+note: shell {"command":"pwd","workdir":"sub"} {"content":[{"text":"<root>/project/sub\n","type":"text"}],"metadata":{"exit":0,"status":"completed","truncated":false},"status":"completed"}
+note: shell {"command":"pwd","workdir":"gone"} {"error":{"message":"Working directory does not exist: <root>/project/gone","type":"unknown"},"status":"error"}
+note: shell {"command":"pwd","workdir":"a.txt"} {"error":{"message":"Working directory is not a directory: <root>/project/a.txt","type":"unknown"},"status":"error"}
+note: shell {"command":"kill -TERM $$"} {
+      content: [{"text":"(no output)","type":"text"},{"text":"Exit code: 143 (SIGTERM)","type":"text"}]
+      error: null
+      metadata: {"signal":"SIGTERM","status":"completed","truncated":false}
+      status: "completed"
+    }
+note: shell {"command":"seq 1 5000"} {
+      content: [
+        {
+          text: "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n… 8998 characters, c88dde0b …\n\n4961\n4962\n4963\n4964\n4965\n4966\n4967\n4968\n4969\n4970\n4971\n4972\n4973\n4974\n4975\n4976\n4977\n4978\n4979\n4980\n4981\n4982\n4983\n4984\n4985\n4986\n4987\n4988\n4989\n4990\n4991\n4992\n4993\n4994\n4995\n4996\n4997\n4998\n4999\n5000"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"exit":0,"status":"completed","truncated":true}
+      status: "completed"
+    }
+note: shell {"command":"i=0; while [ $i -lt 3000 ]; do printf 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; i=$((i+1)); done"} {
+      content: [
+        {
+          text: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n… 51303 characters, 98a04afe …\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"exit":0,"status":"completed","truncated":true}
+      status: "completed"
+    }
+note: shell {"command":"echo $AGENT $THINKITE $AI_AGENT"} {"content":[{"text":"1 1 thinkite\n","type":"text"}],"metadata":{"exit":0,"status":"completed","truncated":false},"status":"completed"}
+note: shell {"command":"cat"} {"content":[{"text":"(no output, exit code 0)","type":"text"}],"metadata":{"exit":0,"status":"completed","truncated":false},"status":"completed"}
+note: shell {"command":"printf 'no newline'"} {"content":[{"text":"no newline","type":"text"}],"metadata":{"exit":0,"status":"completed","truncated":false},"status":"completed"}

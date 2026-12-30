@@ -1,0 +1,163 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"events"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"events"}
+
+# an answer
+say to ses#1 {"text":"hello"} 200
+  session.inbox.enqueued {"item":{"delivery":"steer","payload":{"text":"hello"},"type":"user"},"sessionID":"ses#1"}
+  session.execution.started {"sessionID":"ses#1"}
+  session.instructions.updated {
+      delta: {"core/codemode":"sha256#1","core/date":"sha256#2","core/environment":"sha256#3","core/skill-guidance":"sha256#4","core/temp-dir":"sha256#5"}
+      sessionID: "ses#1"
+    }
+  session.inbox.delivered {"sessionID":"ses#1"}
+  session.step.started {"agent":"build","model":{"id":"fake","providerID":"fake","variant":"default"},"sessionID":"ses#1","started":"<time>"}
+  session.step.first-token {"sessionID":"ses#1"}
+  session.text.started {"ordinal":0,"sessionID":"ses#1"}
+  session.text.delta {"delta":"You said: hello","ordinal":0,"sessionID":"ses#1"}
+  session.text.ended {"ordinal":0,"sessionID":"ses#1","text":"You said: hello"}
+  session.step.streamed {"sessionID":"ses#1"}
+  session.step.ended {"files":[],"finish":"stop","sessionID":"ses#1"}
+  session.usage.updated {"sessionID":"ses#1"}
+  session.execution.succeeded {"sessionID":"ses#1"}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello
+
+# a command
+say to ses#1 {"text":"DO shell {\"command\":\"printf hi > new.txt\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+  session.inbox.enqueued {"item":{"delivery":"steer","payload":{"text":"DO shell {\"command\":\"printf hi > new.txt\"}"},"type":"user"},"sessionID":"ses#1"}
+  session.execution.started {"sessionID":"ses#1"}
+  session.inbox.delivered {"sessionID":"ses#1"}
+  session.step.started {"agent":"build","model":{"id":"fake","providerID":"fake","variant":"default"},"sessionID":"ses#1","started":"<time>"}
+  session.step.first-token {"sessionID":"ses#1"}
+  session.tool.input.started {"id":"call_t1n0","name":"shell","sessionID":"ses#1"}
+  session.tool.input.ended {"id":"call_t1n0","sessionID":"ses#1","text":"{\"command\":\"printf hi > new.txt\"}"}
+  session.tool.called {"id":"call_t1n0","input":{"command":"printf hi > new.txt"},"sessionID":"ses#1"}
+  session.step.streamed {"sessionID":"ses#1"}
+  permission.asked {"action":"shell","id":"per#1","resources":["printf hi > new.txt"],"save":["printf *"],"sessionID":"ses#1","source":{"id":"call_t1n0","type":"tool"}}
+  permission.replied {"reply":"once","requestID":"per#1","sessionID":"ses#1"}
+  session.tool.success {
+      content: [{"text":"(no output, exit code 0)","type":"text"}]
+      id: "call_t1n0"
+      metadata: {"exit":0,"status":"completed","truncated":false}
+      sessionID: "ses#1"
+    }
+  session.step.ended {"files":["new.txt"],"finish":"tool-calls","sessionID":"ses#1"}
+  session.usage.updated {"sessionID":"ses#1"}
+  session.step.started {"agent":"build","model":{"id":"fake","providerID":"fake","variant":"default"},"sessionID":"ses#1","started":"<time>"}
+  session.step.first-token {"sessionID":"ses#1"}
+  session.text.started {"ordinal":0,"sessionID":"ses#1"}
+  session.text.delta {"delta":"Tool said: (no output, exit code 0)","ordinal":0,"sessionID":"ses#1"}
+  session.text.ended {"ordinal":0,"sessionID":"ses#1","text":"Tool said: (no output, exit code 0)"}
+  session.step.streamed {"sessionID":"ses#1"}
+  session.step.ended {"files":[],"finish":"stop","sessionID":"ses#1"}
+  session.usage.updated {"sessionID":"ses#1"}
+  session.execution.succeeded {"sessionID":"ses#1"}
+model for ses#1 turn
+  assistant: You said: hello
+  user: DO shell {"command":"printf hi > new.txt"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf hi > new.txt"}
+  tool: (no output, exit code 0)
+
+# an answer that fails
+say to ses#1 {"text":"DO fail 400"} 200
+  session.inbox.enqueued {"item":{"delivery":"steer","payload":{"text":"DO fail 400"},"type":"user"},"sessionID":"ses#1"}
+  session.execution.started {"sessionID":"ses#1"}
+  session.inbox.delivered {"sessionID":"ses#1"}
+  session.step.started {"agent":"build","model":{"id":"fake","providerID":"fake","variant":"default"},"sessionID":"ses#1","started":"<time>"}
+  session.step.failed {
+      error: {
+        message: "failed on purpose with 400"
+        response: {"body":"{\"error\":{\"message\":\"failed on purpose with 400\",\"type\":\"test\"}}"}
+        status: 400
+        type: "provider.invalid-request"
+      }
+      files: []
+      sessionID: "ses#1"
+    }
+  session.execution.failed {
+      error: {
+        message: "failed on purpose with 400"
+        response: {"body":"{\"error\":{\"message\":\"failed on purpose with 400\",\"type\":\"test\"}}"}
+        status: 400
+        type: "provider.invalid-request"
+      }
+      sessionID: "ses#1"
+    }
+model for ses#1 turn
+  assistant: Tool said: (no output, exit code 0)
+  user: DO fail 400
+
+# one that is stopped
+say to ses#1 {"text":"DO hang"} 200
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+  session.inbox.enqueued {"item":{"delivery":"steer","payload":{"text":"DO hang"},"type":"user"},"sessionID":"ses#1"}
+  session.execution.started {"sessionID":"ses#1"}
+  session.inbox.delivered {"sessionID":"ses#1"}
+  session.step.started {"agent":"build","model":{"id":"fake","providerID":"fake","variant":"default"},"sessionID":"ses#1","started":"<time>"}
+  session.step.failed {"error":{"message":"Step interrupted","type":"aborted"},"files":[],"sessionID":"ses#1"}
+  session.execution.interrupted {"reason":"user","sessionID":"ses#1"}
+model for ses#1 turn {"aborted":true}
+  user: DO hang
+
+# a summary
+POST /api/session/ses#1/compact {} 200 {"delivery":"steer","payload":{},"sessionID":"ses#1","type":"compaction"}
+  session.inbox.enqueued {"item":{"delivery":"steer","payload":{},"type":"compaction"},"sessionID":"ses#1"}
+  session.execution.started {"sessionID":"ses#1"}
+  session.inbox.delivered {"sessionID":"ses#1"}
+  session.compaction.started {"reason":"manual","sessionID":"ses#1"}
+  session.compaction.delta {"sessionID":"ses#1","text":"## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello"}
+  session.usage.updated {"sessionID":"ses#1"}
+  session.compaction.ended {
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      reason: "manual"
+      sessionID: "ses#1"
+      text: "## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello"
+    }
+  session.execution.succeeded {"sessionID":"ses#1"}
+model for ses#1 turn
+  user: You MUST summarize the conversation above into a structured summary that will be given to another agent to resume the work.
+
+    Summarize only what the user and the assistant said and did. Leave out inst
+    … 2726 characters, 2994f67e …
+    rocess or that context was compacted.
+
+    Do not continue the task or call tools.
+
+    Return only the structured summary in the requested format. Do not include a preamble, explanation, or other commentary.
+
+# a new name
+PATCH /api/session/ses#1 {"title":"Another"} 204
+  session.renamed {"sessionID":"ses#1","title":"Another"}
+
+# going back
+POST /api/session/ses#1/revert/stage {} 200 {
+      files: [
+        {
+          additions: 0
+          deletions: 1
+          file: "new.txt"
+          patch: "diff --git a/new.txt b/new.txt\ndeleted file mode 100644\nindex 32f95c0..0000000\n--- a/new.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-hi\n\\ No newline at end of file\n"
+          status: "deleted"
+        }
+      ]
+    }
+DELETE /api/session/ses#1/revert 204
+  session.revert.staged {
+      revert: {
+        files: [
+          {
+            additions: 0
+            deletions: 1
+            file: "new.txt"
+            patch: "diff --git a/new.txt b/new.txt\ndeleted file mode 100644\nindex 32f95c0..0000000\n--- a/new.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-hi\n\\ No newline at end of file\n"
+            status: "deleted"
+          }
+        ]
+      }
+      sessionID: "ses#1"
+    }
+  session.revert.cleared {"sessionID":"ses#1"}

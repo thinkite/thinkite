@@ -1,0 +1,84 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"shell"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"shell"}
+
+# run one
+POST /api/session/ses#1/shell {"command":"echo mine; basename $PWD; echo bad >&2; exit 3"} 204
+
+# with its own ID, twice
+POST /api/session/ses#1/shell {"command":"echo named"} 204
+POST /api/session/ses#1/shell {"command":"echo named"} 500 {"_tag":"UnknownError","message":"Server failed to handle the request. Check server logs for details.","ref":"err_<random>"}
+
+# the model is told
+say to ses#1 {"text":"what did it say"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: The following shell command was executed by the user:
+    <background-result kind="shell" id="sh#1" state="completed" command="echo mine; basename $PWD; echo bad >&2; exit 3">
+    mine
+    project
+    bad
+
+
+    Exit code: 3
+    </background-result>
+  user: The following shell command was executed by the user:
+    <background-result kind="shell" id="sh#2" state="completed" command="echo named">
+    named
+
+    </background-result>
+  user: what did it say
+
+# while the model answers
+say to ses#1 {"text":"DO slow"} 200
+POST /api/session/ses#1/shell {"command":"echo meanwhile"} 204
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+model for ses#1 turn {"aborted":true}
+  assistant: You said: what did it say
+  user: DO slow
+
+# not possible
+POST /api/session/ses#1/shell {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"command\"]"}
+POST /api/session/ses#2/shell {"command":"true"} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  shell: {
+      command: "echo mine; basename $PWD; echo bad >&2; exit 3"
+      exit: 3
+      metadata: {"background":true}
+      output: {"output":"mine\nproject\nbad\n","size":17,"truncated":false}
+      shellID: "sh#1"
+      status: "exited"
+    }
+  shell: {"command":"echo named","exit":0,"metadata":{"background":true},"output":{"output":"named\n","size":6,"truncated":false},"shellID":"sh#2","status":"exited"}
+  synthetic: The following shell command was executed by the user:
+    <background-result kind="shell" id="sh#1" state="completed" command="echo mine; basename $PWD; echo bad >&2; exit 3">
+    mine
+    project
+    bad
+
+
+    Exit code: 3
+    </background-result> {"metadata":{"exit":3,"shellID":"sh#1","source":"shell","state":"completed","truncated":false}}
+  synthetic: The following shell command was executed by the user:
+    <background-result kind="shell" id="sh#2" state="completed" command="echo named">
+    named
+
+    </background-result> {"metadata":{"exit":0,"shellID":"sh#2","source":"shell","state":"completed","truncated":false}}
+  user: what did it say
+  text: You said: what did it say
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO slow
+  text: <words>
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  shell: {
+      command: "echo meanwhile"
+      exit: 0
+      metadata: {"background":true}
+      output: {"output":"meanwhile\n","size":10,"truncated":false}
+      shellID: "sh#3"
+      status: "exited"
+    }
+  idle: {"outcome":"interrupted"}

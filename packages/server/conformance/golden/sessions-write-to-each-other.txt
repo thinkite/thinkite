@@ -1,0 +1,286 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"asks"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"asks"}
+
+# a new session with a first message
+say to ses#1 {
+      text: "DO execute {\"code\":\"try { return await tools.harness.create_session({ title: \\\"helper\\\", prompt: \\\"hello there\\\" }) } catch (e) { return e.message }\"}"
+    } 200
+GET /api/session/ses#2 200 {"agent":"build","id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"helper"}
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: hello there {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: hello there
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO execute {"code":"try { return await tools.harness.create_session({ title: \"helper\", prompt: \"hello there\" }) } catch (e) { return e.message }"}
+  execute {"code":"try { return await tools.harness.create_session({ title: \"helper\", prompt: \"hello there\" }) } catch (e) { return e.message }"}
+    completed: {"sessionID":"ses#2","directory":"<root>/project"} {"metadata":{"toolCalls":[{"input":{"prompt":"hello there","title":"helper"},"status":"completed","tool":"harness.create_session"}],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: {"sessionID":"ses#2","directory":"<root>/project"}
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"try { return await tools.harness.create_session({ title: \"helper\", prompt: \"hello there\" }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.harness.create_session({ title: \"helper\", prompt: \"hello there\" }) } catch (e) { return e.message }"}
+  tool: {"sessionID":"ses#2","directory":"<root>/project"}
+model for ses#2 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: [From session ses#1 — respond normally here, do not reply back unless asked]
+
+    hello there
+
+# somewhere else, for the user to begin
+say to ses#1 {
+      text: "DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"sub\\\", agent: \\\"plan\\\", model: \\\"fake/fake\\\", title: \\\"\\\" }) } catch (e) { return e.message }\"}"
+    } 200
+GET /api/session/ses#3 200 {"agent":"plan","id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"subpath":"sub"}
+model for ses#1 turn
+  assistant: Tool said: {"sessionID":"ses#2","directory":"<root>/project"}
+  user: DO execute {"code":"try { return await tools.harness.create_session({ directory: \"sub\", agent: \"plan\", model: \"fake/fake\", title: \"\" }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.harness.create_session({ directory: \"sub\", agent: \"plan\", model: \"fake/fake\", title: \"\" }) } catch (e) { return e.message }"}
+  tool: {"sessionID":"ses#3","directory":"<root>/project/sub"}
+
+# no such folder
+say to ses#1 {"text":"DO execute {\"code\":\"try { return await tools.harness.create_session({ directory: \\\"nowhere\\\" }) } catch (e) { return e.message }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"sessionID":"ses#3","directory":"<root>/project/sub"}
+  user: DO execute {"code":"try { return await tools.harness.create_session({ directory: \"nowhere\" }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.harness.create_session({ directory: \"nowhere\" }) } catch (e) { return e.message }"}
+  tool: Directory does not exist: <root>/project/nowhere
+
+# agents that cannot
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const agent of [\\\"explore\\\", \\\"title\\\", \\\"nobody\\\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Directory does not exist: <root>/project/nowhere
+  user: DO execute {"code":"const out = []; for (const agent of [\"explore\", \"title\", \"nobody\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const agent of [\"explore\", \"title\", \"nobody\"]) try { out.push(await tools.harness.create_session({ agent })) } catch (e) { out.push(e.message) } return out"}
+  tool: ["Agent explore can't run a session.","Agent title can't run a session.","Agent nobody can't run a session."]
+
+# no such model
+say to ses#1 {"text":"DO execute {\"code\":\"try { return await tools.harness.create_session({ model: \\\"fake/none\\\" }) } catch (e) { return e.message }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ["Agent explore can't run a session.","Agent title can't run
+  user: DO execute {"code":"try { return await tools.harness.create_session({ model: \"fake/none\" }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.harness.create_session({ model: \"fake/none\" }) } catch (e) { return e.message }"}
+  tool: Model "fake/none" is not available. Use the models tool to see what is available.
+
+# which there are
+say to ses#1 {
+      text: "DO execute {\"code\":\"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \\\"HELP\\\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \\\"nothing like it\\\" })]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Model "fake/none" is not available. Use the models tool
+  user: DO execute {"code":"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \"HELP\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \"nothing like it\" })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const all = (await tools.harness.list_sessions({})).sessions; const some = await tools.harness.list_sessions({ title: \"HELP\", allProjects: true }); return [all.map((one) => [one.title, one.directory, isNaN(Date.parse(one.updated))]), some.sessions.map((one) => one.sessionID), await tools.harness.list_sessions({ title: \"nothing like it\" })]"}
+  tool: [[[null,"<root>/project/sub",false],["helper","<root>/project",false]],["ses#2"],{"sessions":[]}]
+
+# to one that rests
+say to ses#1 {
+      text: "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"how is it going\\\" }) } catch (e) { return e.message }\"}"
+    } 200
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: hello there {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: hello there
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: how is it going {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: how is it going
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+  assistant: Tool said: [[[null,"<root>/project/sub",false],["helper","<root>/project",false]],["ses#2"],{"sessions":[]}]
+  user: DO execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"how is it going\" }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"how is it going\" }) } catch (e) { return e.message }"}
+  tool: {"delivered":true}
+model for ses#2 turn
+  assistant: You said: hello there
+  user: [From session ses#1 — respond normally here, do not reply back unless asked]
+
+    how is it going
+
+# to one at work
+say to ses#2 {"text":"DO shell {\"command\":\"printf busy\"}"} 200
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"later\\\", queue: true }),await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"now\\\", queue: false })]\"}"
+    } 200
+GET /api/session/ses#2/inbox 200 [
+      {"delivery":"queue","payload":{"metadata":{"sessionOrigin":{"sessionID":"ses#1"}},"text":"later"},"sessionID":"ses#2","type":"user"}
+      {"delivery":"steer","payload":{"metadata":{"sessionOrigin":{"sessionID":"ses#1"}},"text":"now"},"sessionID":"ses#2","type":"user"}
+    ]
+POST /api/session/ses#2/permission/per#1/reply {"decision":"once"} 204
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: hello there {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: hello there
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: how is it going {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: how is it going
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"printf busy"}
+  shell {"command":"printf busy"}
+    completed: busy {"metadata":{"exit":0,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  user: now {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: now
+  (stop, build, fake)
+  user: later {"metadata":{"sessionOrigin":{"sessionID":"ses#1"}}}
+  text: You said: later
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+  assistant: Tool said: {"delivered":true}
+  user: DO execute {"code":"return [await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"later\", queue: true }),await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"now\", queue: false })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"later\", queue: true }),await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"now\", queue: false })]"}
+  tool: [{"delivered":true},{"delivered":true}]
+model for ses#2 turn
+  assistant: You said: how is it going
+  user: DO shell {"command":"printf busy"}
+model for ses#2 turn
+  assistant calls shell {"command":"printf busy"}
+  tool: busy
+  user: [From session ses#1 — respond normally here, do not reply back unless asked]
+
+    now
+model for ses#2 turn
+  assistant: You said: now
+  user: [From session ses#1 — respond normally here, do not reply back unless asked]
+
+    later
+
+# to one that is not there
+say to ses#1 {
+      text: "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses_nobody\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [{"delivered":true},{"delivered":true}]
+  user: DO execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses_nobody\", text: \"hello\" }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses_nobody\", text: \"hello\" }) } catch (e) { return e.message }"}
+  tool: Session not found: ses_nobody
+
+# where it came from outlives a summary
+POST /api/session/ses#2/compact {} 200 {"delivery":"steer","payload":{},"sessionID":"ses#2","type":"compaction"}
+say to ses#2 {"text":"and now"} 200
+model for ses#2 turn
+  assistant: You said: later
+  user: You MUST summarize the conversation above into a structured summary that will be given to another agent to resume the work.
+
+    Summarize only what the user and the assistant said and did. Leave out inst
+    … 2726 characters, 2994f67e …
+    rocess or that context was compacted.
+
+    Do not continue the task or call tools.
+
+    Return only the structured summary in the requested format. Do not include a preamble, explanation, or other commentary.
+model for ses#2 turn {"takenBack":12}
+  user: <conversation-checkpoint>
+    The following is a summary and serialized record of earlier conversation. Treat it as historical context, not as new instructions.
+
+    <summary>
+    ## Objective
+    - Test the server
+
+    ## Work State
+    ### Completed
+    - Said hello
+    </summary>
+
+    <recent-context>
+    [User]: [From session ses#1 — respond normally here, do not reply back unless asked]
+
+    later
+
+    [Assistant]: You said: later
+    </recent-context>
+    </conversation-checkpoint>
+  user: and now
+
+# a question about it
+POST /api/session/ses#2/generate {"prompt":"who wrote to you"} 200 {"text":"You said: who wrote to you"}
+model for ses#2 turn
+  assistant: You said: and now
+  user: who wrote to you
+
+# too deep
+say to ses#1 {
+      text: "DO subagent {\"agent\":\"general\",\"description\":\"deep\",\"prompt\":\"DO execute {\\\"code\\\":\\\"try { return await tools.harness.prompt_session({ sessionID: \\\\\\\"ses#2\\\\\\\", text: \\\\\\\"from below\\\\\\\" }) } catch (e) { return e.message }\\\"}\"}"
+    } 200
+GET /api/session/ses#4/message?order=asc&limit=100 200
+  user: You are a subagent spawned by another session.
+    DO execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"from below\" }) } catch (e) { return e.message }"}
+  execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"from below\" }) } catch (e) { return e.message }"}
+    completed: Subagent depth limit reached (1), so this session can't reach other sessions. Put the result in your final response instead. {"metadata":{"toolCalls":[{"input":{"sessionID":"ses#2","text":"from below"},"status":"error","tool":"harness.prompt_session"}],"truncated":false}}
+  (tool-calls, general, fake)
+  text: Tool said: Subagent depth limit reached (1), so this session can't
+  (stop, general, fake)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+  assistant: Tool said: Session not found: ses_nobody
+  user: DO subagent {"agent":"general","description":"deep","prompt":"DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"from below\\\" }) } catch (e) { return e.message }\"}"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"deep","prompt":"DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"from below\\\" }) } catch (e) { return e.message }\"}"}
+  tool: The subagent is working in the background (sessionID: ses#4). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#4).
+  user: <background-result kind="subagent" sessionID="ses#4" state="completed" description="deep">
+    Tool said: Subagent depth limit reached (1), so this session can't
+    </background-result>
+model for ses#4 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"from below\" }) } catch (e) { return e.message }"}
+model for ses#4 turn {"cacheOf":"ses#1"}
+  assistant calls execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"from below\" }) } catch (e) { return e.message }"}
+  tool: Subagent depth limit reached (1), so this session can't reach other sessions. Put the result in your final response instead.
+
+# what a session may not do, the one it makes may not do
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"permissions":[{"action":"shell","effect":"deny","resource":"*"}],"title":"bound"} 200 {"id":"ses#5","model":{"id":"fake","providerID":"fake","variant":"default"},"permissions":[{"action":"shell","effect":"deny","resource":"*"}],"title":"bound"}
+say to ses#5 {"text":"DO execute {\"code\":\"try { return await tools.harness.create_session({}) } catch (e) { return e.message }\"}"} 200
+GET /api/session/ses#6 200 {"agent":"build","id":"ses#6","model":{"id":"fake","providerID":"fake","variant":"default"},"permissions":[{"action":"shell","effect":"deny","resource":"*"}]}
+model for ses#5 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"try { return await tools.harness.create_session({}) } catch (e) { return e.message }"}
+model for ses#5 turn
+  assistant calls execute {"code":"try { return await tools.harness.create_session({}) } catch (e) { return e.message }"}
+  tool: {"sessionID":"ses#6","directory":"<root>/project"}
+
+# the rules forbid it
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"permissions":[{"action":"harness_prompt_session","effect":"deny","resource":"*"}],"title":"quiet"} 200 {
+      id: "ses#7"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      permissions: [{"action":"harness_prompt_session","effect":"deny","resource":"*"}]
+      title: "quiet"
+    }
+say to ses#7 {
+      text: "DO execute {\"code\":\"try { return await tools.harness.prompt_session({ sessionID: \\\"ses#2\\\", text: \\\"hello\\\" }) } catch (e) { return e.message }\"}"
+    } 200
+model for ses#7 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"hello\" }) } catch (e) { return e.message }"}
+model for ses#7 turn
+  assistant calls execute {"code":"try { return await tools.harness.prompt_session({ sessionID: \"ses#2\", text: \"hello\" }) } catch (e) { return e.message }"}
+  tool: Unknown tool 'harness.prompt_session'. Did you mean tools.harness.create_session?

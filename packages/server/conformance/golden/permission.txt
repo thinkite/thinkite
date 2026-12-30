@@ -1,0 +1,342 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"permission"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"permission"}
+
+# a command asks
+say to ses#1 {"text":"DO shell {\"command\":\"echo from-shell | tee out.txt\"}"} 200
+GET /api/session/ses#1/permission 200 [
+      {
+        action: "shell"
+        id: "per#1"
+        resources: ["echo from-shell","tee out.txt"]
+        save: ["echo *","tee *"]
+        sessionID: "ses#1"
+        source: {"id":"call_t0n0","type":"tool"}
+      }
+    ]
+GET /api/session/ses#1/permission/per#1 200 {
+      action: "shell"
+      id: "per#1"
+      resources: ["echo from-shell","tee out.txt"]
+      save: ["echo *","tee *"]
+      sessionID: "ses#1"
+      source: {"id":"call_t0n0","type":"tool"}
+    }
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo from-shell | tee out.txt"}
+
+# allowed once
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+note: files {"out.txt":"from-shell\n"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo from-shell | tee out.txt"}
+  tool: from-shell
+
+
+# answered twice
+say to ses#1 {"text":"DO shell {\"command\":\"printf again\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"once"} 204
+POST /api/session/ses#1/permission/per#2/reply {"decision":"once"} 404 {"_tag":"PermissionNotFoundError","message":"Permission request not found: per#2","requestID":"per#2"}
+model for ses#1 turn
+  assistant: Tool said: from-shell
+  user: DO shell {"command":"printf again"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf again"}
+  tool: again
+
+# refused with a reason
+say to ses#1 {"text":"DO shell {\"command\":\"echo no > no.txt\"}"} 200
+POST /api/session/ses#1/permission/per#3/reply {"decision":"reject","message":"not now"} 204
+note: files {"no.txt":null}
+model for ses#1 turn
+  assistant: Tool said: again
+  user: DO shell {"command":"echo no > no.txt"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo no > no.txt"}
+  tool: {"error":{"type":"permission.rejected","message":"not now"},"content":[]}
+
+# refused without a reason
+say to ses#1 {"text":"DO shell {\"command\":\"echo no > no.txt\"}"} 200
+POST /api/session/ses#1/permission/per#4/reply {"decision":"reject"} 204
+note: files {"no.txt":null}
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"not now"},"content":[]}
+  user: DO shell {"command":"echo no > no.txt"}
+
+# a command that fails
+say to ses#1 {"text":"DO shell {\"command\":\"echo oops >&2; exit 5\"}"} 200
+POST /api/session/ses#1/permission/per#5/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant calls shell {"command":"echo no > no.txt"}
+  tool: {"error":{"type":"aborted","message":"The user declined this tool call"},"content":[]}
+  user: DO shell {"command":"echo oops >&2; exit 5"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo oops >&2; exit 5"}
+  tool: oops
+
+    Exit code: 5
+
+# a command that says too much
+say to ses#1 {"text":"DO shell {\"command\":\"seq 1 40000\"}"} 200
+POST /api/session/ses#1/permission/per#6/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: Tool said: oops
+  user: DO shell {"command":"seq 1 40000"}
+model for ses#1 turn
+  assistant calls shell {"command":"seq 1 40000"}
+  tool: 1
+    2
+    3
+    4
+    5
+    6
+    7
+    8
+    9
+    10
+    11
+    12
+    13
+    14
+    15
+    16
+    17
+    18
+    19
+    20
+    21
+    22
+    23
+    24
+    25
+    26
+    27
+    28
+    29
+    30
+    31
+    32
+    33
+    34
+    35
+    36
+    37
+    38
+    39
+    40
+    41
+    42
+    43
+    44
+    45
+    46
+    47
+    48
+    49
+    50
+    51
+    52
+    53
+    54
+    55
+    56
+    57
+    58
+    59
+    60
+    61
+    62
+    63
+    64
+    65
+    66
+    67
+    68
+    69
+    70
+    … 10001 characters, d2b6da13 …
+    67
+    39968
+    39969
+    39970
+    39971
+    39972
+    39973
+    39974
+    39975
+    39976
+    39977
+    39978
+    39979
+    39980
+    39981
+    39982
+    39983
+    39984
+    39985
+    39986
+    39987
+    39988
+    39989
+    39990
+    39991
+    39992
+    39993
+    39994
+    39995
+    39996
+    39997
+    39998
+    39999
+    40000
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"echo from-shell | tee out.txt"}
+  shell {"command":"echo from-shell | tee out.txt"}
+    completed: from-shell
+     {"metadata":{"exit":0,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: from-shell
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"printf again"}
+  shell {"command":"printf again"}
+    completed: again {"metadata":{"exit":0,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: again
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"echo no > no.txt"}
+  shell {"command":"echo no > no.txt"}
+    error: {"message":"not now","type":"permission.rejected"}
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"permission.rejected","message":"not now"},"content":[]}
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"echo no > no.txt"}
+  shell {"command":"echo no > no.txt"}
+    error: {"message":"The user declined this tool call","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: DO shell {"command":"echo oops >&2; exit 5"}
+  shell {"command":"echo oops >&2; exit 5"}
+    completed: oops
+
+    Exit code: 5 {"metadata":{"exit":5,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: oops
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"seq 1 40000"}
+  shell {"command":"seq 1 40000"}
+    completed: 1
+    2
+    3
+    4
+    5
+    6
+    7
+    8
+    9
+    10
+    11
+    12
+    13
+    14
+    15
+    16
+    17
+    18
+    19
+    20
+    21
+    22
+    23
+    24
+    25
+    26
+    27
+    28
+    29
+    30
+    31
+    32
+    33
+    34
+    35
+    36
+    37
+    38
+    39
+    40
+    41
+    42
+    43
+    44
+    45
+    46
+    47
+    48
+    49
+    50
+    51
+    52
+    53
+    54
+    55
+    56
+    57
+    58
+    59
+    60
+    61
+    62
+    63
+    64
+    65
+    66
+    67
+    68
+    69
+    70
+    … 10001 characters, d2b6da13 …
+    67
+    39968
+    39969
+    39970
+    39971
+    39972
+    39973
+    39974
+    39975
+    39976
+    39977
+    39978
+    39979
+    39980
+    39981
+    39982
+    39983
+    39984
+    39985
+    39986
+    39987
+    39988
+    39989
+    39990
+    39991
+    39992
+    39993
+    39994
+    39995
+    39996
+    39997
+    39998
+    39999
+    40000 {"metadata":{"exit":0,"status":"completed","truncated":true}}
+  (tool-calls, build, fake)
+  text: Tool said: 1
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

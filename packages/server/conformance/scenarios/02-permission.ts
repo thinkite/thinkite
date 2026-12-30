@@ -39,10 +39,10 @@ export default [
     }
     await t.quiet("POST", `/api/session/${id}/prompt`, { text: both })
     const [first] = await waiting(); await answer(first, "reject", "no"); await t.idle(id); await t.quietEvents()
-    t.begin(); await result(); t.end("refusing one refuses the other", false)
+    t.begin("refusing one refuses the other"); await result()
     await t.quiet("POST", `/api/session/${id}/prompt`, { text: both })
     for (const p of await waiting()) { await answer(p, "once"); await t.quietEvents() }
-    t.begin(); await result(); t.end("each one is answered", false)
+    t.begin("each one is answered"); await result()
   }),
 
   scenario("always allow", async (t) => {

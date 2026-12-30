@@ -1,0 +1,43 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"parent"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"parent"}
+say to ses#1 {"text":"DO subagent {\"agent\":\"general\",\"description\":\"Wait\",\"prompt\":\"DO shell {\\\"command\\\":\\\"sleep 300\\\",\\\"background\\\":true}\"}"} 200
+
+# it goes on and reports
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO subagent {"agent":"general","description":"Wait","prompt":"DO shell {\"command\":\"sleep 300\",\"background\":true}"}
+  subagent {"agent":"general","description":"Wait","prompt":"DO shell {\"command\":\"sleep 300\",\"background\":true}"}
+    completed: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID. {"metadata":{"sessionID":"ses#2","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: The subagent is working in the background (sessionID: ses#2).
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Wait">
+    Tool said: Command moved to the background (shell ID: sh#1).
+
+    You said: </background-result>
+    </background-result> {"description":"Wait","metadata":{"agent":"General","childID":"ses#2","source":"subagent","state":"completed"}}
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 300","background":true}
+  shell {"background":true,"command":"sleep 300"}
+    completed: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes. {"metadata":{"pid":"<pid>","shellID":"sh#1","status":"running","truncated":false}}
+  (tool-calls, general, fake)
+  text: Tool said: Command moved to the background (shell ID: sh#1).
+  (stop, general, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: The server restarted while you were working. Continue from where you left off without repeating completed work. {"description":"Continuing after restart","metadata":{"notice":"restart"}}
+  synthetic: <background-result kind="shell" id="sh#1" state="unknown" command="sleep 300">
+    The server restarted while this command was running, so its result is unknown. It was probably stopped, but it may also have finished or still be running. Check before you run it again.
+    </background-result> {"description":"sleep 300","metadata":{"jobID":"sh#1","shellID":"sh#1","source":"shell","state":"unknown"}}
+  text: You said: </background-result>
+  (stop, general, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/experimental/job?sessionID=ses#1 200 []

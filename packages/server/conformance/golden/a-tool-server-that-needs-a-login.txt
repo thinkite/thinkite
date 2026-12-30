@@ -1,0 +1,59 @@
+# needs a login
+GET /api/mcp?location[directory]=<root>/project 200 [{"integrationID":"mcp#1","name":"remote","status":{"error":"Unauthorized","status":"needs_auth"}}]
+note: integration {"connections":[],"id":"mcp#1","metadata":{"source":"mcp"},"methods":[{"id":"mcp#1","label":"remote","type":"oauth"}],"name":"remote"}
+
+# begin and give up
+POST /api/integration/mcp#1/connect/oauth?location[directory]=<root>/project {"methodID":"mcp#1"} 200 {
+      attemptID: "con#1"
+      instructions: "Authorize remote in your browser. This window will close automatically."
+      mode: "auto"
+      paste: true
+      url: "http://<host>/authorize?client_id=client-1&code_challenge=<random>&code_challenge_method=S256&redirect_uri=http%3A%2F%2F<host>%2Fcallback&resource=http%3A%2F%2F<host>%2Fmcp&response_type=code&state=<random>"
+    }
+note: login address {"asks":["client_id","code_challenge","code_challenge_method","redirect_uri","resource","response_type","state"],"client":"client-1","path":"/authorize"}
+GET /api/integration/mcp#1/connect/oauth/con#1?location[directory]=<root>/project 200 {"status":"pending"}
+DELETE /api/integration/mcp#1/connect/oauth/con#1?location[directory]=<root>/project 204
+GET /api/integration/mcp#1/connect/oauth/con#1?location[directory]=<root>/project 404 {"_tag":"IntegrationAttemptNotFoundError","attemptID":"con#1","integrationID":"mcp#1","message":"OAuth attempt not found: con#1"}
+
+# the login is refused
+POST /api/integration/mcp#1/connect/oauth?location[directory]=<root>/project {"methodID":"mcp#1"} 200 {
+      attemptID: "con#2"
+      instructions: "Authorize remote in your browser. This window will close automatically."
+      mode: "auto"
+      paste: true
+      url: "http://<host>/authorize?client_id=client-1&code_challenge=<random>&code_challenge_method=S256&redirect_uri=http%3A%2F%2F<host>%2Fcallback&resource=http%3A%2F%2F<host>%2Fmcp&response_type=code&state=<random>"
+    }
+note: login address {"asks":["client_id","code_challenge","code_challenge_method","redirect_uri","resource","response_type","state"],"client":"client-1","path":"/authorize"}
+note: page 400
+GET /api/integration/mcp#1/connect/oauth/con#2?location[directory]=<root>/project 200 {"message":"invalid_grant","status":"failed"}
+
+# the login works
+POST /api/integration/mcp#1/connect/oauth?location[directory]=<root>/project {"methodID":"mcp#1"} 200 {
+      attemptID: "con#3"
+      instructions: "Authorize remote in your browser. This window will close automatically."
+      mode: "auto"
+      paste: true
+      url: "http://<host>/authorize?client_id=client-1&code_challenge=<random>&code_challenge_method=S256&redirect_uri=http%3A%2F%2F<host>%2Fcallback&resource=http%3A%2F%2F<host>%2Fmcp&response_type=code&state=<random>"
+    }
+note: login address {"asks":["client_id","code_challenge","code_challenge_method","redirect_uri","resource","response_type","state"],"client":"client-1","path":"/authorize"}
+note: page 200
+GET /api/integration/mcp#1/connect/oauth/con#3?location[directory]=<root>/project 200 {"status":"complete"}
+GET /api/mcp?location[directory]=<root>/project 200 [{"integrationID":"mcp#1","name":"remote","status":{"status":"connected"}}]
+
+# complete a login that does not exist
+POST /api/integration/mcp#1/connect/oauth/con#4/complete?location[directory]=<root>/project {"code":"x"} 404 {"_tag":"IntegrationAttemptNotFoundError","attemptID":"con#4","integrationID":"mcp#1","message":"OAuth attempt not found: con#4"}
+
+# its tool works
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"remote"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"remote"}
+say to ses#1 {"text":"DO remote_ping {}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO remote_ping {}
+model for ses#1 turn
+  assistant calls remote_ping {}
+  tool: <tool-repair>
+    remote_ping is a Code Mode tool, so this ran inside execute as tools.remote.ping(input). Call it there next time.
+    </tool-repair>
+    pong

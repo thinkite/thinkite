@@ -1,0 +1,261 @@
+# what the server offers
+GET /api/info 200 {"capabilities":{"persistentPty":true},"hostname":"<computer>","paths":{"tmp":"<root>/tmp/<app>"},"pid":"<pid>","urls":["http://<host>"],"version":"<version>"}
+GET /api/agent?location[directory]=<root>/project 200 [
+      {
+        description: "The default agent. Executes tools based on configured permissions."
+        hidden: false
+        id: "build"
+        mode: "primary"
+        name: "Build"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"question","effect":"allow","resource":"*"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+      }
+      {
+        description: "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+        hidden: false
+        id: "general"
+        mode: "subagent"
+        name: "General"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"question","effect":"deny","resource":"*"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+      }
+      {
+        description: "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+        hidden: false
+        id: "explore"
+        mode: "subagent"
+        name: "Explore"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"*","effect":"deny","resource":"*"}
+          {"action":"shell","effect":"allow","resource":"*"}
+          {"action":"grep","effect":"allow","resource":"*"}
+          {"action":"glob","effect":"allow","resource":"*"}
+          {"action":"webfetch","effect":"allow","resource":"*"}
+          {"action":"websearch","effect":"allow","resource":"*"}
+          {"action":"read","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"subagent","effect":"deny","resource":"*"}
+          {"action":"external_directory","effect":"allow","resource":"*"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+        system: "You are a file search specialist. You excel at thoroughly navigating and exploring codebases.\n\nGuidelines:\n- Your role is EXCLUSIVELY to search and analyze\n- Parallelize independent tool calls for searches and reads whenever possible\n- Read the relevant parts of files (search matches and targeted line ranges) rather than whole files\n- Return file paths as absolute paths in your final response\n- You MUST NOT create, modify, delete, move, or copy files, including temporary files and reports\n- Shell commands MUST be read-only. NEVER run commands that write files or change system state\n\nComplete the user's search request efficiently and report your findings clearly."
+      }
+      {
+        hidden: true
+        id: "compaction"
+        mode: "primary"
+        name: "Compaction"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+      }
+      {
+        hidden: true
+        id: "title"
+        mode: "primary"
+        model: {"id":"fake","providerID":"fake"}
+        name: "Title"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"*","effect":"deny","resource":"*"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+        system: "You name conversations so the user can find them later in a list of past sessions.\n\nYou will receive the first message of a conversation, or for an ongoing conversation its original request and recent\n… 1806 characters, 4e21cf51 …\n tokens\n\"compare the new cache layer with the v1 one in packages/legacy\" -> New cache layer vs v1\n\"Investigate https://github.com/acme/app/issues/412, don't make edits\" -> Issue #412\n\"hey\" -> Greeting"
+      }
+      {
+        hidden: true
+        id: "summary"
+        mode: "primary"
+        name: "Summary"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"*","effect":"deny","resource":"*"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+        system: "Summarize what was done in this conversation. Write like a pull request description.\n\nRules:\n- 2-3 sentences max\n- Describe the changes made, not the process\n- Do not mention running tests, builds, or other validation steps\n- Do not explain what the user asked for\n- Write in first person (I added..., I fixed...)\n- Never ask questions or add new questions\n- If the conversation ends with an unanswered question to the user, preserve that exact question\n- If the conversation ends with an imperative statement or request to the user (e.g. \"Now please run the command and paste the console output\"), always include that exact request in the summary"
+      }
+      {
+        description: "Read-only agent for exploring the codebase and planning work before implementation."
+        hidden: false
+        id: "plan"
+        instructions: {
+          selected: "You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:\n<root>/home/.thinkite/plan\n\nDo not modify any other files or ask a subagent to do so.\n\nYou remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents."
+          unselected: "You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active."
+        }
+        mode: "primary"
+        name: "Plan"
+        permissions: [
+          {"action":"*","effect":"allow","resource":"*"}
+          {"action":"read","effect":"ask","resource":"*.env"}
+          {"action":"read","effect":"ask","resource":"*.env.*"}
+          {"action":"read","effect":"allow","resource":"*.env.example"}
+          {"action":"question","effect":"allow","resource":"*"}
+          {"action":"edit","effect":"deny","resource":"*"}
+          {"action":"edit","effect":"allow","resource":"<root>/home/.thinkite/plan/*"}
+          {"action":"shell","effect":"ask","resource":"*"}
+        ]
+        request: {"body":{},"headers":{},"settings":{}}
+      }
+    ]
+GET /api/command?location[directory]=<root>/project 200 [{"description":"guided AGENTS.md setup","name":"init"},{"description":"review changes [commit|branch|pr], defaults to uncommitted","name":"review"}]
+GET /api/model/default?location[directory]=<root>/project 200 {
+      capabilities: {"input":["text","image"],"output":["text"],"tools":true}
+      cost: []
+      enabled: true
+      id: "fake"
+      limit: {"context":100000,"output":8000}
+      modelID: "fake"
+      name: "Fake"
+      package: "@opencode/ai/providers/openai-compatible"
+      providerID: "fake"
+      settings: {"apiKey":"x","baseURL":"http://<host>/v1","provider":"fake"}
+      status: "active"
+      variants: [{"id":"low","settings":{"reasoningEffort":"low"}},{"id":"medium","settings":{"reasoningEffort":"medium"}},{"id":"high","settings":{"reasoningEffort":"high"}}]
+    }
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+    ]
+GET /api/mcp?location[directory]=<root>/project 200 []
+GET /api/websearch/provider?location[directory]=<root>/project 200 [
+      {"id":"exa","name":"Exa"}
+      {"id":"firecrawl","name":"Firecrawl"}
+      {"id":"parallel","name":"Parallel"}
+      {"id":"tavily","name":"Tavily"}
+      {"id":"tinyfish","name":"TinyFish"}
+    ]
+note: skills [
+      {
+        content: "<its text>"
+        description: "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+        id: "thinkite"
+        name: "Thinkite"
+        path: "skill://thinkite/SKILL.md"
+      }
+    ]
+note: plugins []
+note: models ["fake/fake","fake/other"]
+note: integrations [
+      "anthropic: key env"
+      "deepseek: key env"
+      "exa: key env"
+      "firecrawl: key env"
+      "google: key env"
+      "moonshotai-cn: key env"
+      "moonshotai: key env"
+      "openai: key env"
+      "opencode-go: key env"
+      "openrouter: key env"
+      "parallel: key env"
+      "perplexity: key env"
+      "tavily: key env"
+      "tinyfish: key env"
+      "vercel: key env"
+      "zai: key env"
+      "zhipuai: key env"
+    ]
+note: special integrations [{"connections":[],"id":"opencode-go","methods":[{"type":"key"},{"names":["OPENCODE_API_KEY"],"type":"env"}],"name":"OpenCode Go"}]
+note: a model {
+      capabilities: {"input":["text","image"],"output":["text"],"tools":true}
+      cost: []
+      enabled: true
+      id: "fake"
+      limit: {"context":100000,"output":8000}
+      modelID: "fake"
+      name: "Fake"
+      package: "@opencode/ai/providers/openai-compatible"
+      providerID: "fake"
+      settings: {"apiKey":"x","baseURL":"http://<host>/v1","provider":"fake"}
+      status: "active"
+      variants: [{"id":"low","settings":{"reasoningEffort":"low"}},{"id":"medium","settings":{"reasoningEffort":"medium"}},{"id":"high","settings":{"reasoningEffort":"high"}}]
+    }
+note: a provider {
+      activation: "enabled"
+      id: "fake"
+      name: "Fake"
+      package: "@opencode/ai/providers/openai-compatible"
+      settings: {"apiKey":"x","baseURL":"http://<host>/v1","provider":"fake"}
+    }
+note: shells have ["acceptable","name","path"]
+
+# one of each
+GET /api/agent/build?location[directory]=<root>/project 200 {
+      description: "The default agent. Executes tools based on configured permissions."
+      hidden: false
+      id: "build"
+      mode: "primary"
+      name: "Build"
+      permissions: [
+        {"action":"*","effect":"allow","resource":"*"}
+        {"action":"read","effect":"ask","resource":"*.env"}
+        {"action":"read","effect":"ask","resource":"*.env.*"}
+        {"action":"read","effect":"allow","resource":"*.env.example"}
+        {"action":"question","effect":"allow","resource":"*"}
+        {"action":"shell","effect":"ask","resource":"*"}
+      ]
+      request: {"body":{},"headers":{},"settings":{}}
+    }
+GET /api/agent/nobody?location[directory]=<root>/project 404 {"_tag":"AgentNotFoundError","agentID":"nobody","message":"Agent not found: nobody"}
+GET /api/provider/fake?location[directory]=<root>/project 200 {
+      activation: "enabled"
+      id: "fake"
+      name: "Fake"
+      package: "@opencode/ai/providers/openai-compatible"
+      settings: {"apiKey":"x","baseURL":"http://<host>/v1","provider":"fake"}
+    }
+GET /api/provider/nobody?location[directory]=<root>/project 404 {"_tag":"ProviderNotFoundError","message":"Provider not found: nobody","providerID":"nobody"}
+GET /api/integration/deepseek?location[directory]=<root>/project 200 {"connections":[],"id":"deepseek","methods":[{"type":"key"},{"names":["DEEPSEEK_API_KEY"],"type":"env"}],"name":"DeepSeek"}
+GET /api/integration/nobody?location[directory]=<root>/project 404 {"_tag":"IntegrationNotFoundError","integrationID":"nobody","message":"Integration not found: nobody"}

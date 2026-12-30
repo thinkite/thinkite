@@ -1,0 +1,61 @@
+# all on
+note: shown {
+      elsewhere: [["both","connected"],["shared","connected"]]
+      global: [["shared",null],["both",null]]
+      here: [["both","connected"],["mine","connected"],["shared","connected"]]
+      project: [["mine",null],["both",null]]
+    }
+
+# one of the user, off everywhere
+PATCH /api/experimental/mcp/shared?location[directory]=<root>/project {"disabled":true} 204
+note: shown {
+      elsewhere: [["both","connected"],["shared","disabled"]]
+      global: [["shared",true],["both",null]]
+      here: [["both","connected"],["mine","connected"],["shared","disabled"]]
+      project: [["mine",null],["both",null]]
+    }
+
+# one of the project
+PATCH /api/experimental/mcp/mine?location[directory]=<root>/project {"disabled":true} 204
+note: shown {
+      elsewhere: [["both","connected"],["shared","disabled"]]
+      global: [["shared",true],["both",null]]
+      here: [["both","connected"],["mine","disabled"],["shared","disabled"]]
+      project: [["mine",true],["both",null]]
+    }
+
+# one in both counts where it is used
+PATCH /api/experimental/mcp/both?location[directory]=<root>/project {"disabled":true} 204
+note: shown {
+      elsewhere: [["both","connected"],["shared","disabled"]]
+      global: [["shared",true],["both",null]]
+      here: [["both","disabled"],["mine","disabled"],["shared","disabled"]]
+      project: [["mine",true],["both",true]]
+    }
+
+# off already
+PATCH /api/experimental/mcp/shared?location[directory]=<root>/project {"disabled":true} 204
+note: same file true
+
+# still off after a restart
+note: shown {
+      elsewhere: [["both","connected"],["shared","disabled"]]
+      global: [["shared",true],["both",null]]
+      here: [["both","disabled"],["mine","disabled"],["shared","disabled"]]
+      project: [["mine",true],["both",true]]
+    }
+
+# on again
+PATCH /api/experimental/mcp/shared?location[directory]=<root>/project {"disabled":false} 204
+PATCH /api/experimental/mcp/mine?location[directory]=<root>/project {"disabled":false} 204
+PATCH /api/experimental/mcp/both?location[directory]=<root>/project {"disabled":false} 204
+note: shown {
+      elsewhere: [["both","connected"],["shared","connected"]]
+      global: [["shared",null],["both",null]]
+      here: [["both","connected"],["mine","connected"],["shared","connected"]]
+      project: [["mine",null],["both",null]]
+    }
+
+# not possible
+PATCH /api/experimental/mcp/nobody?location[directory]=<root>/project {"disabled":true} 404 {"_tag":"McpServerNotFoundError","message":"MCP server not found: nobody","server":"nobody"}
+PATCH /api/experimental/mcp/shared?location[directory]=<root>/project {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"disabled\"]"}

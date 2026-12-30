@@ -1,0 +1,19 @@
+# first message of a session without a title
+POST /api/session {"model":{"id":"fake","providerID":"fake"}} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"}}
+say to ses#1 {"text":"please fix the login page"} 200
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"A title"}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: please fix the login page
+model for ses#1 aside
+    settings {"model":"fake","reasoning_effort":"low","stream":true,"stream_options":{"include_usage":true}}
+  system: <system>
+  user: Here is the first message of the conversation:
+
+    <message>
+    please fix the login page
+    </message>
+
+    Reply with only the title.

@@ -1,0 +1,93 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"busy"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"busy"}
+
+# a second message joins the turn
+say to ses#1 {"text":"DO shell {\"command\":\"printf first\"}"} 200
+say to ses#1 {"text":"second message"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"printf first"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf first"}
+  tool: first
+  user: second message
+
+# a queued message waits for the end
+say to ses#1 {"text":"DO shell {\"command\":\"printf first\"}"} 200
+say to ses#1 {"delivery":"queue","text":"after that"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: You said: second message
+  user: DO shell {"command":"printf first"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf first"}
+  tool: first
+model for ses#1 turn
+  assistant: Tool said: first
+  user: after that
+
+# two are waiting
+say to ses#1 {"text":"DO shell {\"command\":\"printf first\"}"} 200
+say to ses#1 {"text":"take this back"} 200
+say to ses#1 {"text":"keep this"} 200
+GET /api/session/ses#1/inbox 200 [
+      {"delivery":"steer","payload":{"text":"take this back"},"sessionID":"ses#1","type":"user"}
+      {"delivery":"steer","payload":{"text":"keep this"},"sessionID":"ses#1","type":"user"}
+    ]
+model for ses#1 turn
+  assistant: You said: after that
+  user: DO shell {"command":"printf first"}
+
+# one is taken back, one is moved
+DELETE /api/session/ses#1/inbox/msg#1 204
+DELETE /api/session/ses#1/inbox/msg#1 204
+PATCH /api/session/ses#1/inbox/msg#2 {"delivery":"queue"} 204
+GET /api/session/ses#1/inbox 200 [{"delivery":"queue","payload":{"text":"keep this"},"sessionID":"ses#1","type":"user"}]
+
+# the turn goes on
+POST /api/session/ses#1/permission/per#3/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant calls shell {"command":"printf first"}
+  tool: first
+model for ses#1 turn
+  assistant: Tool said: first
+  user: keep this
+
+# too late to take back or move
+DELETE /api/session/ses#1/inbox/msg#2 204
+PATCH /api/session/ses#1/inbox/msg#2 {"delivery":"steer"} 409 {"_tag":"ConflictError","message":"Pending input cannot change to steer: msg#2"}
+GET /api/session/ses#1/inbox 200 []
+note: the model saw the withdrawn message false
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    completed: first {"metadata":{"exit":0,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  user: second message
+  text: You said: second message
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    completed: first {"metadata":{"exit":0,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: first
+  (stop, build, fake)
+  user: after that
+  text: You said: after that
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    completed: first {"metadata":{"exit":0,"status":"completed","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: first
+  (stop, build, fake)
+  user: keep this
+  text: You said: keep this
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

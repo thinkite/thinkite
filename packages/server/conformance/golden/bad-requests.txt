@@ -1,0 +1,29 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"errors"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"errors"}
+
+# a session that does not exist
+GET /api/session/ses#2 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+POST /api/session/ses#2/prompt {"text":"hi"} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+GET /api/session/ses#2/message 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+POST /api/session/ses#2/interrupt 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+DELETE /api/session/ses#2 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+PATCH /api/session/ses#2 {"title":"x"} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+
+# a body that does not fit
+POST /api/session/ses#1/prompt {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"text\"]"}
+POST /api/session/ses#1/prompt {"text":1} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string\n  at [\"text\"]"}
+POST /api/session {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Location.PublicRef | null\n  at [\"location\"]"}
+GET /api/session/not-an-id 400 {"_tag":"InvalidRequestError","kind":"Params","message":"Expected a string starting with \"ses\"\n  at [\"sessionID\"]"}
+GET /api/session?limit=lots 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected an integer\n  at [\"limit\"]"}
+
+# things that do not exist
+GET /api/nothing-here 404
+GET /api/session/ses#1/permission/per#1 404 {"_tag":"PermissionNotFoundError","message":"Permission request not found: per#1","requestID":"per#1"}
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 404 {"_tag":"PermissionNotFoundError","message":"Permission request not found: per#1","requestID":"per#1"}
+GET /api/shell/sh#1?location[directory]=<root>/project 404 {"_tag":"ShellNotFoundError","id":"sh#1","message":"Shell command not found: sh#1"}
+POST /api/session/ses#1/command {"name":"no-such-command","text":""} 404 {"_tag":"CommandNotFoundError","command":"no-such-command","message":"Command not found: no-such-command"}
+POST /api/session/ses#1/agent {"agent":"nobody"} 204
+GET /api/command?location[directory]=/no/such/directory 404 {"_tag":"LocationNotFoundError","message":"Location not found: /no/such/directory"}
+
+# no password
+note: none {"asks":"Basic realm=\"Secure Area\"","body":"{\"_tag\":\"UnauthorizedError\",\"message\":\"Authentication required\"}","status":401}
+note: wrong {"asks":"Basic realm=\"Secure Area\"","body":"{\"_tag\":\"UnauthorizedError\",\"message\":\"Authentication required\"}","status":401}

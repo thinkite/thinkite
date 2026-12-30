@@ -1,0 +1,60 @@
+# mistakes
+note: {"name":"Relay","api":"chat-completions","url":"relay.example"} [400,"Enter an address that starts with http:// or https://.",[]]
+note: {"name":"Relay","api":"smoke-signals","url":"<relay>"} [400,"Expected Api\n  at [\"api\"]",[]]
+note: {"name":"Relay","api":"chat-completions","url":"http://127.0.0.1:1/v1"} [400,"Cannot reach http://127.0.0.1:1/v1/models.",[]]
+note: {"name":"Relay","api":"chat-completions","url":"<relay>/v1"} [400,"This address needs an API key.",["GET /v1/models null"]]
+note: {"name":"Relay","api":"chat-completions","url":"<relay>/v1","key":"wrong"} [400,"This address does not accept the API key.",["GET /v1/models Bearer wrong"]]
+note: {"name":"Relay","api":"chat-completions","url":"<relay>/bare"} [400,"<relay>/bare/models answered with 404. Enter the IDs of its models.",["GET /bare/models null"]]
+note: shown {"models":[]}
+note: saved [404,null]
+
+# with the models it lists
+note: {"name":"Relay","api":"chat-completions","url":"<relay>/v1/","key":"sk-made-up"} [204,null,["GET /v1/models Bearer sk-made-up"]]
+note: shown {
+      address: "<relay>/v1"
+      keys: 1
+      models: [["deepseek/deepseek-v4-pro","DeepSeek V4 Pro",1048576,"text","none,low,high,max"],["small/one","Small One",64000,"text",""],["two","Two",200000,"text",""]]
+      name: "Relay"
+      package: "@opencode/ai/providers/openai-compatible"
+    }
+note: saved [200,{"api":"chat-completions","models":[],"name":"Relay","url":"<relay>/v1"}]
+
+# talk
+note: asked ["POST /v1/chat/completions Bearer sk-made-up"]
+model for  turn {"cacheOf":"none"}
+    settings {"max_completion_tokens":32000,"model":"small/one","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello relay
+
+# change it and keep the key
+note: {"name":"My relay","api":"messages","url":"<relay>/anthropic","models":["two","unlisted"]} [204,null,["GET /anthropic/v1/models?limit=1000 sk-made-up"]]
+note: shown {
+      address: "<relay>/anthropic/v1"
+      keys: 1
+      models: [["two","two",200000,"text,image","low,medium,high,xhigh,max"],["unlisted","unlisted",200000,"text,image","low,medium,high,xhigh,max"]]
+      name: "My relay"
+      package: "@opencode/ai/providers/anthropic-compatible"
+    }
+note: saved [200,{"api":"messages","models":["two","unlisted"],"name":"My relay","url":"<relay>/anthropic/v1"}]
+
+# one that speaks like Google
+note: {"name":"Like Google","api":"generate-content","url":"<relay>/v1beta"} [204,null,["GET /v1beta/models?pageSize=1000 sk-made-up"]]
+note: shown {"address":"<relay>/v1beta","keys":1,"models":[["writer","Writer",32000,"text",""]],"name":"Like Google","package":"@opencode/ai/providers/google"}
+note: saved [200,{"api":"generate-content","models":[],"name":"Like Google","url":"<relay>/v1beta"}]
+
+# an address without a list
+note: {"name":"Bare","api":"responses","url":"<relay>/bare","models":["x","gpt-5.6-luna"]} [204,null,["GET /bare/models Bearer sk-made-up"]]
+note: shown {
+      address: "<relay>/bare"
+      keys: 1
+      models: [["gpt-5.6-luna","GPT-5.6 Luna",400000,"text,image,pdf","none,low,medium,high,xhigh,max"],["x","x",200000,"text,image","low,medium,high"]]
+      name: "Bare"
+      package: "@opencode/ai/providers/openai-compatible/responses"
+    }
+note: saved [200,{"api":"responses","models":["x","gpt-5.6-luna"],"name":"Bare","url":"<relay>/bare"}]
+
+# remove it
+note: shown {"models":[]}
+note: saved [404,null]
+note: file false

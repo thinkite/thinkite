@@ -1,0 +1,77 @@
+# nothing given
+POST /api/session {} 200 {"id":"ses#1"}
+
+# everything given
+POST /api/session {
+      agent: "build"
+      id: "ses#2"
+      metadata: {"a":1,"b":{"c":[true,null]}}
+      model: {"id":"fake","providerID":"fake","variant":"high"}
+      permissions: [{"action":"shell","effect":"deny","resource":"*"}]
+      title: "all"
+    } 200 {
+      agent: "build"
+      id: "ses#2"
+      metadata: {"a":1,"b":{"c":[true,null]}}
+      model: {"id":"fake","providerID":"fake","variant":"high"}
+      permissions: [{"action":"shell","effect":"deny","resource":"*"}]
+      title: "all"
+    }
+
+# the same ID again
+POST /api/session {"id":"ses#2","title":"other"} 200 {
+      agent: "build"
+      id: "ses#2"
+      metadata: {"a":1,"b":{"c":[true,null]}}
+      model: {"id":"fake","providerID":"fake","variant":"high"}
+      permissions: [{"action":"shell","effect":"deny","resource":"*"}]
+      title: "all"
+    }
+
+# a child takes over place, notes and rules
+POST /api/session {"parentID":"ses#2"} 200 {"id":"ses#3","metadata":{"a":1,"b":{"c":[true,null]}},"parentID":"ses#2","permissions":[{"action":"shell","effect":"deny","resource":"*"}]}
+
+# a child with its own
+POST /api/session {"metadata":{},"parentID":"ses#2","permissions":[]} 200 {"id":"ses#4","metadata":{},"parentID":"ses#2","permissions":[]}
+
+# no such parent
+POST /api/session {"parentID":"ses#5"} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#5","sessionID":"ses#5"}
+
+# unknown fields are left out
+POST /api/session {"color":"red","id":"ses#6"} 200 {"id":"ses#6"}
+
+# paths are cleaned
+POST /api/session {"id":"ses#7"} 200 {"id":"ses#7"}
+
+# read
+GET /api/session/ses#2 200 {
+      agent: "build"
+      id: "ses#2"
+      metadata: {"a":1,"b":{"c":[true,null]}}
+      model: {"id":"fake","providerID":"fake","variant":"high"}
+      permissions: [{"action":"shell","effect":"deny","resource":"*"}]
+      title: "all"
+    }
+GET /api/session/active 200 {}
+
+# bodies that do not fit
+POST /api/session [] 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected object"}
+POST /api/session "x" 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected object"}
+POST /api/session {"id":"abc"} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected a string starting with \"ses\"\n  at [\"id\"]"}
+POST /api/session {"id":5} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Session.ID | null\n  at [\"id\"]"}
+POST /api/session {"title":5} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string | null\n  at [\"title\"]"}
+POST /api/session {"title":null} 200 {"id":"ses#8"}
+POST /api/session {"model":"fake/fake"} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Model.Ref | null\n  at [\"model\"]"}
+POST /api/session {"model":{"id":"fake"}} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"model\"][\"providerID\"]"}
+POST /api/session {"model":{"id":1,"providerID":2}} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string\n  at [\"model\"][\"id\"]"}
+POST /api/session {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"location\"][\"directory\"]"}
+POST /api/session {"metadata":[]} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Session.Metadata | null\n  at [\"metadata\"]"}
+POST /api/session {"metadata":"x"} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Session.Metadata | null\n  at [\"metadata\"]"}
+POST /api/session {"permissions":{}} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Permission.Ruleset | null\n  at [\"permissions\"]"}
+POST /api/session {"permissions":[{"action":"a","resource":"b"}]} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"permissions\"][0][\"effect\"]"}
+POST /api/session {"permissions":[{"action":"a","effect":"maybe","resource":"b"}]} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Permission.Effect\n  at [\"permissions\"][0][\"effect\"]"}
+POST /api/session {"parentID":"x"} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected a string starting with \"ses\"\n  at [\"parentID\"]"}
+POST /api/session {"agent":1} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Agent.ID | null\n  at [\"agent\"]"}
+note: broken JSON {"body":{"_tag":"InvalidRequestError","kind":"Payload","message":"Expected a valid JSON body"},"status":400}
+note: no body {"body":{"_tag":"InvalidRequestError","kind":"Payload","message":"Expected object"},"status":400}
+note: another content type {"body":"Unsupported content-type: text/plain","status":415}

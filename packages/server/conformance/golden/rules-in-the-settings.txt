@@ -1,0 +1,62 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"rules"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"rules"}
+
+# allowed
+say to ses#1 {"text":"DO shell {\"command\":\"echo fine\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools glob grep question read server shell skill subagent webfetch websearch execute
+  system: <system>
+  user: DO shell {"command":"echo fine"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo fine"}
+  tool: fine
+
+
+# denied
+say to ses#1 {"text":"DO shell {\"command\":\"rm -f a.txt\"}"} 200
+note: files {"a.txt":"one\ntwo\n"}
+model for ses#1 turn
+  assistant: Tool said: fine
+  user: DO shell {"command":"rm -f a.txt"}
+model for ses#1 turn
+  assistant calls shell {"command":"rm -f a.txt"}
+  tool: {"error":{"type":"permission.rejected","message":"Permission denied: shell"},"content":[]}
+
+# denied inside a chain
+say to ses#1 {"text":"DO shell {\"command\":\"echo fine && rm -f a.txt\"}"} 200
+note: files {"a.txt":"one\ntwo\n"}
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"Permission denied: shell"},"content":[]}
+  user: DO shell {"command":"echo fine && rm -f a.txt"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo fine && rm -f a.txt"}
+  tool: {"error":{"type":"permission.rejected","message":"Permission denied: shell"},"content":[]}
+
+# everything else asks
+say to ses#1 {"text":"DO shell {\"command\":\"touch b.txt\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"Permission denied: shell"},"content":[]}
+  user: DO shell {"command":"touch b.txt"}
+model for ses#1 turn
+  assistant calls shell {"command":"touch b.txt"}
+  tool: (no output, exit code 0)
+
+# reading outside the project asks
+say to ses#1 {"text":"DO read {\"path\":\"/etc/shells\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"reject","message":"stay inside"} 204
+model for ses#1 turn
+  assistant: Tool said: (no output, exit code 0)
+  user: DO read {"path":"/etc/shells"}
+model for ses#1 turn
+  assistant calls read {"path":"/etc/shells"}
+  tool: {"error":{"type":"permission.rejected","message":"stay inside"},"content":[]}
+
+# a denied tool is not offered
+say to ses#1 {"text":"DO write {\"path\":\"b.txt\",\"content\":\"x\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"stay inside"},"content":[]}
+  user: DO write {"path":"b.txt","content":"x"}
+model for ses#1 turn
+  assistant calls write {"path":"b.txt","content":"x"}
+  tool: {"error":{"type":"tool.execution","message":"No tool named \"write\" is currently available. Please use a tool from the available tool list."},"content":[]}

@@ -1,0 +1,75 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"one"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"one"}
+
+# name
+PATCH /api/session/ses#1 {"title":"two"} 204
+PATCH /api/session/ses#1 {"title":"two"} 204
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"two"}
+
+# notes and rules
+PATCH /api/session/ses#1 {"metadata":{"k":"v"}} 204
+PATCH /api/session/ses#1 {"permissions":[{"action":"read","effect":"ask","resource":"*.env"}]} 204
+GET /api/session/ses#1 200 {
+      id: "ses#1"
+      metadata: {"k":"v"}
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      permissions: [{"action":"read","effect":"ask","resource":"*.env"}]
+      title: "two"
+    }
+
+# several at once
+PATCH /api/session/ses#1 {"archived":true,"metadata":{},"permissions":[],"title":"three"} 204
+GET /api/session/ses#1 200 {"id":"ses#1","metadata":{},"model":{"id":"fake","providerID":"fake","variant":"default"},"permissions":[],"title":"three"}
+
+# archive twice, and back twice
+PATCH /api/session/ses#1 {"archived":true} 204
+PATCH /api/session/ses#1 {"archived":false} 204
+PATCH /api/session/ses#1 {"archived":false} 204
+GET /api/session/ses#1 200 {"id":"ses#1","metadata":{},"model":{"id":"fake","providerID":"fake","variant":"default"},"permissions":[],"title":"three"}
+
+# nothing
+PATCH /api/session/ses#1 {} 204
+GET /api/session/ses#1 200 {"id":"ses#1","metadata":{},"model":{"id":"fake","providerID":"fake","variant":"default"},"permissions":[],"title":"three"}
+
+# agent
+POST /api/session/ses#1/agent {"agent":"plan"} 204
+POST /api/session/ses#1/agent {"agent":"plan"} 204
+POST /api/session/ses#1/agent {"agent":"build"} 204
+GET /api/session/ses#1 200 {"agent":"build","id":"ses#1","metadata":{},"model":{"id":"fake","providerID":"fake","variant":"default"},"permissions":[],"title":"three"}
+
+# model
+POST /api/session/ses#1/model {"model":{"id":"fake","providerID":"fake"}} 204
+POST /api/session/ses#1/model {"model":{"id":"fake","providerID":"fake","variant":"default"}} 204
+POST /api/session/ses#1/model {"model":{"id":"other","providerID":"fake","variant":"low"}} 204
+POST /api/session/ses#1/model {"model":{"id":"other","providerID":"fake"}} 204
+GET /api/session/ses#1 200 {"agent":"build","id":"ses#1","metadata":{},"model":{"id":"other","providerID":"fake","variant":"default"},"permissions":[],"title":"three"}
+
+# seen, before there is anything to see
+POST /api/session/ses#1/view {"idle":5} 204
+GET /api/session/ses#1 200 {"agent":"build","id":"ses#1","metadata":{},"model":{"id":"other","providerID":"fake","variant":"default"},"permissions":[],"title":"three"}
+
+# bodies that do not fit
+PATCH /api/session/ses#1 {"title":1} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string | null\n  at [\"title\"]"}
+PATCH /api/session/ses#1 {"archived":"yes"} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected boolean | null\n  at [\"archived\"]"}
+PATCH /api/session/ses#1 {"archived":null} 204
+PATCH /api/session/ses#1 {"metadata":1} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Session.Metadata | null\n  at [\"metadata\"]"}
+PATCH /api/session/ses#1 {"permissions":[1]} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Permission.Rule\n  at [\"permissions\"][0]"}
+PATCH /api/session/ses#1 [] 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected object"}
+POST /api/session/ses#1/agent {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"agent\"]"}
+POST /api/session/ses#1/agent {"agent":1} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected Agent.ID\n  at [\"agent\"]"}
+POST /api/session/ses#1/model {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"model\"]"}
+POST /api/session/ses#1/model {"model":{}} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"model\"][\"id\"]"}
+POST /api/session/ses#1/view {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"idle\"]"}
+POST /api/session/ses#1/view {"idle":"x"} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected number\n  at [\"idle\"]"}
+POST /api/session/ses#1/view {"idle":1.5} 204
+
+# a session that does not exist
+PATCH /api/session/ses#2 {"title":"x"} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+PATCH /api/session/ses#2 {} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+POST /api/session/ses#2/agent {"agent":"a"} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+POST /api/session/ses#2/model {"model":{"id":"fake","providerID":"fake"}} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+POST /api/session/ses#2/view {"idle":1} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+GET /api/session/ses#2 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+DELETE /api/session/ses#2 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+GET /api/session/nope 400 {"_tag":"InvalidRequestError","kind":"Params","message":"Expected a string starting with \"ses\"\n  at [\"sessionID\"]"}
+DELETE /api/session/nope 400 {"_tag":"InvalidRequestError","kind":"Params","message":"Expected a string starting with \"ses\"\n  at [\"sessionID\"]"}
+PATCH /api/session/nope {"title":5} 400 {"_tag":"InvalidRequestError","kind":"Params","message":"Expected a string starting with \"ses\"\n  at [\"sessionID\"]"}

@@ -41,7 +41,7 @@ export default [
       const agents = await t.quiet("GET", t.at("/api/agent"))
       t.note("agents", agents.map((a: any) => a.id).sort())
       for (const id of ["team/reader", "older", "careful", "build"]) t.note(id, agents.find((a: any) => a.id === id))
-      t.note("skills", (await t.quiet("GET", t.at("/api/skill"))).filter((s: any) => !["opencode", "report"].includes(s.id)))
+      t.note("skills", (await t.quiet("GET", t.at("/api/skill"))).filter((s: any) => !["opencode", "report", "thinkite"].includes(s.id)))
     })
   }),
 

@@ -1,0 +1,23 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"parent"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"parent"}
+
+# stopping the parent leaves it running
+POST /api/session/ses#1/interrupt 200 {"interrupted":false}
+note: still running true
+GET /api/experimental/job?sessionID=ses#1 200 [{"agent":"General","childSessionID":"ses#2","description":"Slow","id":"ses#2","kind":"subagent","sessionID":"ses#1","status":"running","title":"Slow"}]
+
+# stopping it tells the parent
+POST /api/session/ses#2/interrupt 200 {"interrupted":true}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO subagent {"agent":"general","description":"Slow","prompt":"DO hang"}
+  assistant calls subagent {"agent":"general","description":"Slow","prompt":"DO hang"}
+  tool: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#2).
+  user: <background-result kind="subagent" sessionID="ses#2" state="cancelled" description="Slow">
+    Subagent cancelled
+    </background-result>

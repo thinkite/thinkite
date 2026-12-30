@@ -1,0 +1,17 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"progress"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"progress"}
+
+# its output is shown while it runs
+say to ses#1 {"text":"DO shell {\"command\":\"echo part one; sleep 1.5; echo part two\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+note: progress {"id":"call_t0n0","metadata":{"shellID":"sh#1"},"sessionID":"ses#1"}
+note: still running true
+note: output so far {"output":"part one\n","size":9,"truncated":false}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo part one; sleep 1.5; echo part two"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo part one; sleep 1.5; echo part two"}
+  tool: part one
+    part two

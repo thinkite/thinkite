@@ -1,0 +1,112 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"stop"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"stop"}
+
+# nothing to stop
+POST /api/session/ses#1/interrupt 200 {"interrupted":false}
+
+# while a permission waits
+say to ses#1 {"text":"DO shell {\"command\":\"printf first\"}"} 200
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+GET /api/session/ses#1/permission 200 []
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 404 {"_tag":"PermissionNotFoundError","message":"Permission request not found: per#1","requestID":"per#1"}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"printf first"}
+
+# while a question waits
+say to ses#1 {
+      text: "DO question {\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}"
+    } 200
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+GET /api/session/ses#1/form 200 []
+model for ses#1 turn
+  assistant calls shell {"command":"printf first"}
+  tool: {"error":{"type":"tool.execution","message":"Command interrupted by the user before it started."},"content":[]}
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+
+# while a command runs
+say to ses#1 {"text":"DO shell {\"command\":\"sleep 20; touch late.txt\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"once"} 204
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+model for ses#1 turn
+  assistant calls question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+  tool: {"error":{"type":"aborted","message":"Tool execution interrupted"},"content":[]}
+  user: DO shell {"command":"sleep 20; touch late.txt"}
+
+# with a message waiting
+say to ses#1 {"text":"DO shell {\"command\":\"printf first\"}"} 200
+say to ses#1 {"text":"left behind"} 200
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+GET /api/session/ses#1/inbox 200 [{"delivery":"steer","payload":{"text":"left behind"},"sessionID":"ses#1","type":"user"}]
+model for ses#1 turn
+  assistant calls shell {"command":"sleep 20; touch late.txt"}
+  tool: {"error":{"type":"tool.execution","message":"[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."},"content":[]}
+  user: DO shell {"command":"printf first"}
+
+# the next message brings it along
+say to ses#1 {"text":"next one"} 200
+model for ses#1 turn
+  assistant calls shell {"command":"printf first"}
+  tool: {"error":{"type":"tool.execution","message":"Command interrupted by the user before it started."},"content":[]}
+  user: left behind
+  user: next one
+
+# stop and go on with what waits
+say to ses#1 {"text":"DO shell {\"command\":\"printf first\"}"} 200
+say to ses#1 {"text":"do this instead"} 200
+POST /api/session/ses#1/interrupt?resume=true 200 {"interrupted":true}
+model for ses#1 turn
+  assistant: You said: next one
+  user: DO shell {"command":"printf first"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf first"}
+  tool: {"error":{"type":"tool.execution","message":"Command interrupted by the user before it started."},"content":[]}
+  user: do this instead
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    error: {"message":"Command interrupted by the user before it started.","type":"tool.execution"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+  question {"questions":[{"header":"Pick","options":[{"description":"first","label":"A"},{"description":"second","label":"B"}],"question":"Which one?"}]}
+    error: {"message":"Tool execution interrupted","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: DO shell {"command":"sleep 20; touch late.txt"}
+  shell {"command":"sleep 20; touch late.txt"}
+    error: {
+      message: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+      type: "tool.execution"
+    } {
+      metadata: {
+        interrupted: true
+        notice: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+        shellID: "sh#1"
+        truncated: false
+      }
+    }
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    error: {"message":"Command interrupted by the user before it started.","type":"tool.execution"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: left behind
+  user: next one
+  text: You said: next one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO shell {"command":"printf first"}
+  shell {"command":"printf first"}
+    error: {"message":"Command interrupted by the user before it started.","type":"tool.execution"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}
+  user: do this instead
+  text: You said: do this instead
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

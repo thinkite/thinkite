@@ -1,0 +1,71 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"switch"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"switch"}
+
+# as configured
+GET /api/mcp?location[directory]=<root>/project 200 [{"name":"broken","status":{"status":"disabled"}},{"name":"local","status":{"status":"connected"}},{"name":"spare","status":{"status":"disabled"}}]
+GET /api/mcp/resource?location[directory]=<root>/project 200 {"resources":[{"mimeType":"text/plain","name":"one","server":"local","uri":"note://one"}],"templates":[]}
+
+# off
+POST /api/experimental/mcp/local/disconnect?location[directory]=<root>/project 204
+GET /api/mcp?location[directory]=<root>/project 200 [{"name":"broken","status":{"status":"disabled"}},{"name":"local","status":{"status":"disabled"}},{"name":"spare","status":{"status":"disabled"}}]
+GET /api/mcp/resource?location[directory]=<root>/project 200 {"resources":[],"templates":[]}
+say to ses#1 {"text":"DO local_add {\"a\":1,\"b\":2}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO local_add {"a":1,"b":2}
+model for ses#1 turn
+  assistant calls local_add {"a":1,"b":2}
+  tool: {"error":{"type":"tool.execution","message":"No tool named \"local_add\" is currently available. Please use a tool from the available tool list."},"content":[]}
+
+# on again
+POST /api/experimental/mcp/local/connect?location[directory]=<root>/project 204
+GET /api/mcp?location[directory]=<root>/project 200 [{"name":"broken","status":{"status":"disabled"}},{"name":"local","status":{"status":"connected"}},{"name":"spare","status":{"status":"disabled"}}]
+GET /api/mcp/resource?location[directory]=<root>/project 200 {"resources":[{"mimeType":"text/plain","name":"one","server":"local","uri":"note://one"}],"templates":[]}
+say to ses#1 {"text":"DO local_add {\"a\":1,\"b\":2}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"No tool named \"local_add\" is currently available. Please use
+  user: <system-update>
+    Code Mode catalog updated.
+
+    Added or updated namespaces (replaces any earlier entry):
+    - local
+
+    &lt;mcp_instructions&gt;
+      &lt;server name="local"&gt;
+        Use tools from this server through `execute` under `tools["local"]`.
+        Use add for sums.
+      &lt;/server&gt;
+    &lt;/mcp_instructions&gt;
+    </system-update>
+  user: DO local_add {"a":1,"b":2}
+model for ses#1 turn
+  assistant calls local_add {"a":1,"b":2}
+  tool: <tool-repair>
+    local_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.
+    </tool-repair>
+    {"sum":3}
+
+# one that is off in the settings
+POST /api/experimental/mcp/spare/connect?location[directory]=<root>/project 204
+GET /api/mcp?location[directory]=<root>/project 200 [{"name":"broken","status":{"status":"disabled"}},{"name":"local","status":{"status":"connected"}},{"name":"spare","status":{"status":"connected"}}]
+GET /api/mcp/resource?location[directory]=<root>/project 200 {
+      resources: [{"mimeType":"text/plain","name":"one","server":"local","uri":"note://one"},{"mimeType":"text/plain","name":"one","server":"spare","uri":"note://one"}]
+      templates: []
+    }
+
+# one that fails
+POST /api/experimental/mcp/broken/connect?location[directory]=<root>/project 204
+GET /api/mcp?location[directory]=<root>/project 200 [
+      {"name":"broken","status":{"error":"Connection closed: MCP server process exited with code 1","status":"failed"}}
+      {"name":"local","status":{"status":"connected"}}
+      {"name":"spare","status":{"status":"connected"}}
+    ]
+GET /api/mcp/resource?location[directory]=<root>/project 200 {
+      resources: [{"mimeType":"text/plain","name":"one","server":"local","uri":"note://one"},{"mimeType":"text/plain","name":"one","server":"spare","uri":"note://one"}]
+      templates: []
+    }
+
+# one that does not exist
+POST /api/experimental/mcp/nobody/connect?location[directory]=<root>/project 404 {"_tag":"McpServerNotFoundError","message":"MCP server not found: nobody","server":"nobody"}
+POST /api/experimental/mcp/nobody/disconnect?location[directory]=<root>/project 404 {"_tag":"McpServerNotFoundError","message":"MCP server not found: nobody","server":"nobody"}

@@ -1,0 +1,14 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"closed"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"closed"}
+say to ses#1 {"text":"DO hang"} 200
+
+# the turn is taken up again
+note: asked again with user: The server restarted while you were working. Continue from where you left off without repeating completed work.
+POST /api/session/ses#1/interrupt 200 {"interrupted":false}
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO hang
+  synthetic: The server restarted while you were working. Continue from where you left off without repeating completed work. {"description":"Continuing after restart","metadata":{"notice":"restart"}}
+  text: You said: The server restarted while you were working. Continue from where you left off wi
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

@@ -1,0 +1,67 @@
+# who may come in
+note: with the password {"body":{"data":{}},"headers":{"content-type":"application/json","www-authenticate":null},"status":200}
+note: without {
+      body: {"_tag":"UnauthorizedError","message":"Authentication required"}
+      headers: {"content-type":"application/json","www-authenticate":"Basic realm=\"Secure Area\""}
+      status: 401
+    }
+note: another user name {
+      body: {"_tag":"UnauthorizedError","message":"Authentication required"}
+      headers: {"content-type":"application/json","www-authenticate":"Basic realm=\"Secure Area\""}
+      status: 401
+    }
+note: not base64 {
+      body: {"_tag":"UnauthorizedError","message":"Authentication required"}
+      headers: {"content-type":"application/json","www-authenticate":"Basic realm=\"Secure Area\""}
+      status: 401
+    }
+note: lower-case scheme {"body":{"data":{}},"status":200}
+note: in the address {"body":{"data":{}},"status":200}
+note: wrong in the address wins over the header {"body":{"_tag":"UnauthorizedError","message":"Authentication required"},"status":401}
+note: a web page's own request gets no prompt {"body":{"_tag":"UnauthorizedError","message":"Authentication required"},"headers":{"content-type":"application/json","www-authenticate":null},"status":401}
+note: an unknown path needs the password too {
+      body: {"_tag":"UnauthorizedError","message":"Authentication required"}
+      headers: {"content-type":"application/json","www-authenticate":"Basic realm=\"Secure Area\""}
+      status: 401
+    }
+note: an unknown path {"body":"","headers":{"content-type":null,"www-authenticate":null},"status":404}
+note: another method {"body":"","headers":{"content-type":null,"www-authenticate":null},"status":404}
+
+# other sites
+note: a foreign page {
+      body: {"_tag":"ForbiddenError","message":"Cross-site requests to the API are not allowed"}
+      headers: {"access-control-allow-origin":null,"access-control-expose-headers":"etag,vary","vary":"accept-encoding, origin"}
+      status: 403
+    }
+note: a page on this computer {
+      body: {"data":{}}
+      headers: {"access-control-allow-origin":"http://<host>","access-control-expose-headers":"etag,vary","vary":"accept-encoding, origin"}
+      status: 200
+    }
+note: following a link {"body":{"_tag":"ForbiddenError","message":"Cross-site requests to the API are not allowed"},"status":403}
+note: asking first {
+      body: ""
+      headers: {
+        access-control-allow-headers: "content-type"
+        access-control-allow-methods: "GET, HEAD, PUT, PATCH, POST, DELETE"
+        access-control-allow-origin: "http://<host>"
+        access-control-expose-headers: "etag,vary"
+        access-control-max-age: "86400"
+        vary: "access-control-request-headers, origin"
+      }
+      status: 204
+    }
+
+# unchanged lists are not sent again
+note: tag W/"<hash>"
+note: same tag {"body":"","headers":{"cache-control":"no-cache","vary":"accept-encoding, authorization, origin, x-opencode-directory"},"status":304}
+note: other tag 200
+
+# the event feed
+note: headers {"cache-control":"no-cache, no-transform","content-type":"text/event-stream","x-accel-buffering":"no","x-content-type-options":"nosniff"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"before"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"before"}
+PATCH /api/session/ses#1 {"title":"after"} 204
+note: only the wanted kinds [["server.connected",["id","type","data"]],["session.renamed",["id","created","type","data","durable"]]]
+
+# information
+GET /api/info 200 {"capabilities":{"persistentPty":true},"hostname":"<computer>","paths":{"tmp":"<root>/tmp/<app>"},"pid":"<pid>","urls":["http://<host>"],"version":"<version>"}

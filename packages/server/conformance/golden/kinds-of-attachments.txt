@@ -1,0 +1,181 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"files"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"files"}
+
+# a folder
+say to ses#1 {"files":[{"name":"folder","uri":"file://<root>/project/folder"}],"text":"look"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: look
+
+    Attached directory: <root>/project/folder
+
+    inner/
+    b.txt
+
+# some lines
+say to ses#1 {"files":[{"name":"long.txt","uri":"file://<root>/project/long.txt?start=3&end=5"}],"text":"look"} 200
+model for ses#1 turn
+  assistant: You said: b.txt
+  user: look
+
+    Attached file: long.txt
+
+    line 3
+    line 4
+    line 5
+
+# mentioned in the text
+say to ses#1 {"files":[{"mention":{"end":12,"start":4,"text":"@page.md"},"name":"page.md","uri":"file://<root>/project/page.md"}],"text":"see @page.md now"} 200
+model for ses#1 turn
+  assistant: You said: line 5
+  user: see @page.md now
+
+    Attached file: page.md
+
+    # Title
+
+
+# nobody can read it
+say to ses#1 {"files":[{"name":"data.bin","uri":"file://<root>/project/data.bin"},{"name":"fake.png","uri":"file://<root>/project/fake.png"}],"text":"look"} 200
+model for ses#1 turn
+  assistant: You said: 
+  user: look
+
+    Attached file: fake.png
+
+    not a picture
+
+
+# text in the message itself
+say to ses#1 {"files":[{"name":"note.txt","uri":"data:text/plain;base64,aGkgdGhlcmU="},{"name":"a.json","uri":"data:application/json,%7B%22a%22%3A1%7D"}],"text":"look"} 200
+model for ses#1 turn
+  assistant: You said: 
+  user: look
+
+    Attached file: note.txt
+
+    hi there
+
+    Attached file: a.json
+
+    {"a":1}
+
+# two pictures and a file
+say to ses#1 {
+      files: [
+        {"name":"a.png","uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        {"name":"a.txt","uri":"file://<root>/project/a.txt"}
+        {"uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+      ]
+      text: "look"
+    } 200
+model for ses#1 turn
+  assistant: You said: {"a":1}
+  user: [
+      {"text":"look","type":"text"}
+      {
+        image_url: {"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        type: "image_url"
+      }
+      {"text":"\n\nAttached file: a.txt\n\none\ntwo\n","type":"text"}
+      {
+        image_url: {"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        type: "image_url"
+      }
+    ]
+
+# nothing but a file
+say to ses#1 {"files":[{"name":"a.txt","uri":"file://<root>/project/a.txt"}],"text":""} 200
+model for ses#1 turn
+  assistant: You said: 
+  user: 
+
+    Attached file: a.txt
+
+    one
+    two
+
+
+# not an address
+say to ses#1 {"files":[{"uri":"nonsense"}],"text":"look"} 400 {"_tag":"InvalidRequestError","field":"files","message":"Invalid attachment URI: nonsense"}
+
+# somewhere else
+say to ses#1 {"files":[{"uri":"https://example.com/a.txt"}],"text":"look"} 400 {"_tag":"InvalidRequestError","field":"files","message":"Unsupported attachment URI: https://example.com/a.txt"}
+
+# ask once about them
+POST /api/session/ses#1/generate {"files":[{"name":"a.txt","uri":"file://<root>/project/a.txt"}],"prompt":"what is it"} 200 {"text":"You said: "}
+POST /api/session/ses#1/generate {"files":[{"name":"data.bin","uri":"file://<root>/project/data.bin"}],"prompt":"what is it"} 400 {"_tag":"InvalidRequestError","field":"files","message":"Cannot include data.bin in a one-shot answer (application/octet-stream)."}
+model for ses#1 turn
+  assistant: You said: 
+  user: what is it
+
+    Attached file: a.txt
+
+    one
+    two
+
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: look {"files":[{"data":"aW5uZXIvCmIudHh0","mime":"application/x-directory","name":"folder","source":{"type":"uri","uri":"file://<root>/project/folder"}}]}
+  text: You said: b.txt
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: look {
+      files: [{"data":"bGluZSAzCmxpbmUgNApsaW5lIDU=","mime":"text/plain","name":"long.txt","source":{"type":"uri","uri":"file://<root>/project/long.txt?start=3&end=5"}}]
+    }
+  text: You said: line 5
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: see @page.md now {
+      files: [
+        {
+          data: "IyBUaXRsZQo="
+          mention: {"end":12,"start":4,"text":"@page.md"}
+          mime: "text/plain"
+          name: "page.md"
+          source: {"type":"uri","uri":"file://<root>/project/page.md"}
+        }
+      ]
+    }
+  text: You said: 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: look {
+      files: [
+        {"data":"AAECA/8=","mime":"application/octet-stream","name":"data.bin","source":{"type":"uri","uri":"file://<root>/project/data.bin"}}
+        {"data":"bm90IGEgcGljdHVyZQo=","mime":"text/plain","name":"fake.png","source":{"type":"uri","uri":"file://<root>/project/fake.png"}}
+      ]
+    }
+  text: You said: 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: look {
+      files: [
+        {"data":"aGkgdGhlcmU=","mime":"text/plain","name":"note.txt","source":{"type":"inline"}}
+        {"data":"eyJhIjoxfQ==","mime":"text/plain","name":"a.json","source":{"type":"inline"}}
+      ]
+    }
+  text: You said: {"a":1}
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: look {
+      files: [
+        {
+          data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+          mime: "image/png"
+          name: "a.png"
+          source: {"type":"inline"}
+        }
+        {"data":"b25lCnR3bwo=","mime":"text/plain","name":"a.txt","source":{"type":"uri","uri":"file://<root>/project/a.txt"}}
+        {"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==","mime":"image/png","source":{"type":"inline"}}
+      ]
+    }
+  text: You said: 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user:  {"files":[{"data":"b25lCnR3bwo=","mime":"text/plain","name":"a.txt","source":{"type":"uri","uri":"file://<root>/project/a.txt"}}]}
+  text: You said: 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

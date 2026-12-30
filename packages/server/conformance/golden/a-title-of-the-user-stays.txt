@@ -1,0 +1,39 @@
+# nobody else has one
+POST /api/session {"model":{"id":"fake","providerID":"fake"}} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"}}
+say to ses#1 {"text":"hello"} 200
+note: title A title
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello
+model for ses#1 aside
+    settings {"model":"fake","reasoning_effort":"low","stream":true,"stream_options":{"include_usage":true}}
+  system: <system>
+  user: Here is the first message of the conversation:
+
+    <message>
+    hello
+    </message>
+
+    Reply with only the title.
+
+# the user was faster
+POST /api/session {"model":{"id":"fake","providerID":"fake"}} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"}}
+say to ses#2 {"text":"hello"} 200
+note: title Mine
+model for ses#2 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello
+model for ses#2 aside
+    settings {"model":"fake","reasoning_effort":"low","stream":true,"stream_options":{"include_usage":true}}
+  system: <system>
+  user: Here is the first message of the conversation:
+
+    <message>
+    hello
+    </message>
+
+    Reply with only the title.

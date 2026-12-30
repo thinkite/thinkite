@@ -1,0 +1,179 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"skills"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"skills"}
+
+# one skill, twice
+say to ses#1 {"skills":[{"id":"greeting","mention":{"end":9,"start":0,"text":"$greeting"}},{"id":"greeting"}],"text":"$greeting please"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: <skill_content name="greeting">
+    # Skill: greeting
+
+    Always wave.
+
+    Base directory for this skill: <root>/home/config/skill/greeting
+    Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+    Note: file list is sampled.
+
+    <skill_files>
+    </skill_files>
+    </skill_content>$greeting please
+
+# nothing but a skill
+say to ses#1 {"skills":[{"id":"quiet"}],"text":""} 200
+model for ses#1 turn
+  assistant: You said: </skill_content>$greeting please
+  user: <skill_content name="quiet">
+    # Skill: quiet
+
+    Say nothing.
+
+    Base directory for this skill: <root>/home/config/skill/quiet
+    Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+    Note: file list is sampled.
+
+    <skill_files>
+    </skill_files>
+    </skill_content>
+
+# which agents it may start
+note: subagents  subagents:
+    - Bare: This subagent should only be called when explicitly requested.
+    - explore: Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it.
+    - general: General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel.
+    - writer: Writes
+
+# one that does not exist
+say to ses#1 {"skills":[{"id":"nope"}],"text":"hi"} 400 {"_tag":"InvalidRequestError","field":"skills","message":"Skill not found: nope"}
+
+# an agent
+say to ses#1 {"agents":[{"mention":{"end":8,"start":0,"text":"@general"},"name":"general"}],"text":"@general look"} 200
+model for ses#1 turn
+  assistant: You said: </skill_content>
+  user: @general look
+
+# a new one, a changed one and one less
+say to ses#1 {"text":"go on"} 200
+model for ses#1 turn
+  assistant: You said: @general look
+  user: <system-update>
+    New skills are available in addition to those previously listed:
+      &lt;skill&gt;
+        &lt;id&gt;loud&lt;/id&gt;
+        &lt;name&gt;loud&lt;/name&gt;
+        &lt;description&gt;How to be loud&lt;/description&gt;
+      &lt;/skill&gt;
+    The following skills have changed. Each entry replaces the previously listed skill with the same ID:
+      &lt;skill&gt;
+        &lt;id&gt;quiet&lt;/id&gt;
+        &lt;name&gt;quiet&lt;/name&gt;
+        &lt;description&gt;How to whisper&lt;/description&gt;
+      &lt;/skill&gt;
+    The following skill IDs are no longer available and must not be used: greeting.
+    </system-update>
+  user: go on
+
+# the tool
+say to ses#1 {"text":"DO skill {\"id\":\"loud\"}"} 200
+say to ses#1 {"text":"DO skill {\"id\":\"nope\"}"} 200
+model for ses#1 turn
+  assistant: You said: go on
+  user: DO skill {"id":"loud"}
+model for ses#1 turn
+  assistant calls skill {"id":"loud"}
+  tool: <skill_content name="loud">
+    # Skill: loud
+
+    Shout.
+
+    Base directory for this skill: <root>/home/config/skill/loud
+    Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+    Note: file list is sampled.
+
+    <skill_files>
+    </skill_files>
+    </skill_content>
+model for ses#1 turn
+  assistant: Tool said: <skill_content name="loud">
+  user: DO skill {"id":"nope"}
+model for ses#1 turn
+  assistant calls skill {"id":"nope"}
+  tool: {"error":{"type":"tool.execution","message":"Unable to load skill nope"},"content":[]}
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: $greeting please {
+      skills: [
+        {
+          id: "greeting"
+          mention: {"end":9,"start":0,"text":"$greeting"}
+          name: "greeting"
+          text: "<skill_content name=\"greeting\">\n# Skill: greeting\n\nAlways wave.\n\nBase directory for this skill: <root>/home/config/skill/greeting\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
+        }
+        {"id":"greeting","name":"greeting"}
+      ]
+    }
+  text: You said: </skill_content>$greeting please
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user:  {
+      skills: [
+        {
+          id: "quiet"
+          name: "quiet"
+          text: "<skill_content name=\"quiet\">\n# Skill: quiet\n\nSay nothing.\n\nBase directory for this skill: <root>/home/config/skill/quiet\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"
+        }
+      ]
+    }
+  text: You said: </skill_content>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: @general look {"agents":[{"mention":{"end":8,"start":0,"text":"@general"},"name":"general"}]}
+  text: You said: @general look
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  system: New skills are available in addition to those previously listed:
+      <skill>
+        <id>loud</id>
+        <name>loud</name>
+        <description>How to be loud</description>
+      </skill>
+    The following skills have changed. Each entry replaces the previously listed skill with the same ID:
+      <skill>
+        <id>quiet</id>
+        <name>quiet</name>
+        <description>How to whisper</description>
+      </skill>
+    The following skill IDs are no longer available and must not be used: greeting. {
+      description: "Instructions updated: core/skill-guidance"
+      metadata: {"instructionDelta":{"core/skill-guidance":"sha256#1"},"instructionSources":["core/skill-guidance"],"notice":"instructions"}
+    }
+  user: go on
+  text: You said: go on
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO skill {"id":"loud"}
+  skill {"id":"loud"}
+    completed: <skill_content name="loud">
+    # Skill: loud
+
+    Shout.
+
+    Base directory for this skill: <root>/home/config/skill/loud
+    Relative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.
+    Note: file list is sampled.
+
+    <skill_files>
+    </skill_files>
+    </skill_content> {"metadata":{"directory":"<root>/home/config/skill/loud","name":"loud","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: <skill_content name="loud">
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO skill {"id":"nope"}
+  skill {"id":"nope"}
+    error: {"message":"Unable to load skill nope","type":"tool.execution"}
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"Unable to load skill nope"},"content":[]}
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

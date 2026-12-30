@@ -210,7 +210,7 @@ export default [
     await t.step("too deep", async () => {
       await t.say(id, `DO subagent ${JSON.stringify({ agent: "general", description: "deep", prompt: code(harness(`prompt_session({ sessionID: "${other}", text: "from below" })`)) })}`)
       const child = await t.server.until("the subagent", async () => (await t.quiet("GET", `/api/session?parentID=${id}`))[0])
-      await t.idle(child.id); await t.idle(id); await t.history(child.id)
+      await t.reported(id, "depth limit"); await t.history(child.id)
     })
     await t.step("what a session may not do, the one it makes may not do", async () => {
       const bound = await t.session("bound", { permissions: [{ action: "shell", resource: "*", effect: "deny" }] })

@@ -1,0 +1,138 @@
+note: agents [
+      ["build","The default agent. Executes tools based on configured permissions."]
+      [
+        "general"
+        "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ]
+      [
+        "explore"
+        "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ]
+      ["compaction",null]
+      ["title",null]
+      ["summary",null]
+      ["plan","Read-only agent for exploring the codebase and planning work before implementation."]
+    ]
+note: commands [["init","guided AGENTS.md setup"],["review","review changes [commit|branch|pr], defaults to uncommitted"]]
+note: skills [
+      [
+        "thinkite"
+        "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ]
+    ]
+
+# an agent file
+note: announced agent.updated
+note: agents [
+      ["build","The default agent. Executes tools based on configured permissions."]
+      [
+        "general"
+        "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ]
+      [
+        "explore"
+        "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ]
+      ["compaction",null]
+      ["title",null]
+      ["summary",null]
+      ["plan","Read-only agent for exploring the codebase and planning work before implementation."]
+      ["one","one"]
+    ]
+
+# a changed agent file
+note: announced agent.updated
+note: agents [
+      ["build","The default agent. Executes tools based on configured permissions."]
+      [
+        "general"
+        "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ]
+      [
+        "explore"
+        "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ]
+      ["compaction",null]
+      ["title",null]
+      ["summary",null]
+      ["plan","Read-only agent for exploring the codebase and planning work before implementation."]
+      ["one","another"]
+    ]
+
+# an agent in the settings
+note: announced agent.updated
+note: agents [
+      ["build","The default agent. Executes tools based on configured permissions."]
+      [
+        "general"
+        "General-purpose agent for researching complex questions and executing multi-step tasks. Use this agent to execute multiple units of work in parallel."
+      ]
+      [
+        "explore"
+        "Read-only search agent for broad searches, when an answer means looking across many files, directories, or naming conventions and you only need the conclusion, not the file contents. It works from excerpts rather than whole files, so it finds code but doesn't review or audit it."
+      ]
+      ["compaction",null]
+      ["title",null]
+      ["summary",null]
+      ["plan","Read-only agent for exploring the codebase and planning work before implementation."]
+      ["helper","helps"]
+      ["one","another"]
+    ]
+
+# a command file
+note: announced command.updated
+note: commands [["init","guided AGENTS.md setup"],["review","review changes [commit|branch|pr], defaults to uncommitted"],["two","two"]]
+
+# no command file
+note: announced command.updated
+note: commands [["init","guided AGENTS.md setup"],["review","review changes [commit|branch|pr], defaults to uncommitted"]]
+
+# a skill
+note: announced skill.updated
+note: skills [
+      [
+        "thinkite"
+        "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ]
+      ["three","third"]
+    ]
+
+# a skill in the folder of another program
+note: announced skill.updated
+note: skills [
+      [
+        "thinkite"
+        "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ]
+      ["four","fourth"]
+      ["three","third"]
+    ]
+
+# no skills
+note: announced skill.updated
+note: skills [
+      [
+        "thinkite"
+        "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ]
+      ["four","fourth"]
+    ]
+
+# a skill again
+note: announced skill.updated
+note: skills [
+      [
+        "thinkite"
+        "How Thinkite itself is set up: its settings files, MCP servers, skills, commands, agents, permissions and instructions. Use this skill before you answer a question about Thinkite or change its settings."
+      ]
+      ["four","fourth"]
+      ["five","fifth"]
+    ]
+
+# a model
+note: announced model.updated
+note: models [["fake",null],["other",null]]
+
+# a provider
+note: announced provider.updated
+note: providers [["fake",null]]

@@ -1,0 +1,160 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"web"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"web"}
+
+# reads
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await fetch(\\\"http://<host>/show?x=1#part\\\"); return [r.status, r.ok, r.url, r.redirected, r.statusText, r.type, r.headers.get(\\\"X-One\\\"), r.bodyUsed, await r.json(), r.bodyUsed]\"}"
+    } 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"const r = await fetch(\"http://<host>/show?x=1#part\"); return [r.status, r.ok, r.url, r.redirected, r.statusText, r.type, r.headers.get(\"X-One\"), r.bodyUsed, await r.json(), r.bodyUsed]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await fetch(\"http://<host>/show?x=1#part\"); return [r.status, r.ok, r.url, r.redirected, r.statusText, r.type, r.headers.get(\"X-One\"), r.bodyUsed, await r.json(), r.bodyUsed]"}
+  tool: [200,true,"http://<host>/show?x=1",false,"OK","default","1",false,{"method":"GET","path":"/show?x=1","a":null,"auth":null,"type":null,"body":""},true]
+
+# sends
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const body of [\\\"text\\\", new URLSearchParams({ a: \\\"1 2\\\" }), new Uint8Array([104, 105]), new TextEncoder().encode(\\\"buf\\\").buffer]) out.push(await (await fetch(\\\"http://<host>/show\\\", { method: \\\"POST\\\", headers: { A: \\\"b\\\" }, body })).json()); return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [200,true,"http://<host>/show?x=1",false,"OK","default","1",false,{"method":"GET","path":"/show?x=1","a":null,"auth":null,"type":null,"body":""},true]
+  user: DO execute {"code":"const out = []; for (const body of [\"text\", new URLSearchParams({ a: \"1 2\" }), new Uint8Array([104, 105]), new TextEncoder().encode(\"buf\").buffer]) out.push(await (await fetch(\"http://<host>/show\", { method: \"POST\", headers: { A: \"b\" }, body })).json()); return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const body of [\"text\", new URLSearchParams({ a: \"1 2\" }), new Uint8Array([104, 105]), new TextEncoder().encode(\"buf\").buffer]) out.push(await (await fetch(\"http://<host>/show\", { method: \"POST\", headers: { A: \"b\" }, body })).json()); return out"}
+  tool: [{"method":"POST","path":"/show","a":"b","auth":null,"type":null,"body":"text"},{"method":"POST","path":"/show","a":"b","auth":null,"type":"application/x-www-form-urlencoded;charset=UTF-8","body":"a=1+2"},{"method":"POST","path":"/show","a":"b","auth":null,"type":null,"body":"hi"},{"method":"POST","path":"/show","a":"b","auth":null,"type":null,"body":"buf"}]
+
+# sends headers of every kind
+say to ses#1 {
+      text: "DO execute {\"code\":\"const get = async (headers) => (await (await fetch(new URL(\\\"http://<host>/show\\\"), { headers })).json()).a; return [await get({ a: \\\"1\\\" }), await get([[\\\"a\\\", \\\"2\\\"]]), await get(new Headers({ a: \\\"3\\\" }))]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [{"method":"POST","path":"/show","a":"b","auth":null,"type":null,"body":"text"},{"method":"POST","path":"/show","a":"b","auth":null,"type":"application/x-www-form-urlencoded;charset=UTF-8","body":"a=1+2"},{"method":"POST","path":"/show","a":"b","auth":null,"type":null,"body":"hi"},{"method":"POST","path":"/show","a":"b","auth":null,"type":null,"body":"buf"}]
+  user: DO execute {"code":"const get = async (headers) => (await (await fetch(new URL(\"http://<host>/show\"), { headers })).json()).a; return [await get({ a: \"1\" }), await get([[\"a\", \"2\"]]), await get(new Headers({ a: \"3\" }))]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const get = async (headers) => (await (await fetch(new URL(\"http://<host>/show\"), { headers })).json()).a; return [await get({ a: \"1\" }), await get([[\"a\", \"2\"]]), await get(new Headers({ a: \"3\" }))]"}
+  tool: ["1","2","3"]
+
+# sends what cannot be sent
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const body of [{ a: 1 }, 5, [1]]) try { out.push((await (await fetch(\\\"http://<host>/show\\\", { method: \\\"POST\\\", body })).json()).body) } catch (e) { out.push([e.name, e.message]) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ["1","2","3"]
+  user: DO execute {"code":"const out = []; for (const body of [{ a: 1 }, 5, [1]]) try { out.push((await (await fetch(\"http://<host>/show\", { method: \"POST\", body })).json()).body) } catch (e) { out.push([e.name, e.message]) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const body of [{ a: 1 }, 5, [1]]) try { out.push((await (await fetch(\"http://<host>/show\", { method: \"POST\", body })).json()).body) } catch (e) { out.push([e.name, e.message]) } return out"}
+  tool: [["TypeError","A fetch body must be a string, a Uint8Array, an ArrayBuffer, URLSearchParams, or a file from Bun.file()."],"5",["TypeError","A fetch body must be a string, a Uint8Array, an ArrayBuffer, URLSearchParams, or a file from Bun.file()."]]
+
+# follows
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const [path, init] of [[\\\"moved\\\", { method: \\\"POST\\\", body: \\\"x\\\", headers: { authorization: \\\"me\\\", \\\"content-type\\\": \\\"a/b\\\" } }], [\\\"see\\\", { method: \\\"PUT\\\", body: \\\"x\\\" }], [\\\"kept\\\", { method: \\\"POST\\\", body: \\\"x\\\" }]]) { const r = await fetch(\\\"http://<host>/\\\" + path, init); out.push([r.redirected, r.url, await r.json()]) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [["TypeError","A fetch body must be a string, a Uint8Array,
+  user: DO execute {"code":"const out = []; for (const [path, init] of [[\"moved\", { method: \"POST\", body: \"x\", headers: { authorization: \"me\", \"content-type\": \"a/b\" } }], [\"see\", { method: \"PUT\", body: \"x\" }], [\"kept\", { method: \"POST\", body: \"x\" }]]) { const r = await fetch(\"http://<host>/\" + path, init); out.push([r.redirected, r.url, await r.json()]) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const [path, init] of [[\"moved\", { method: \"POST\", body: \"x\", headers: { authorization: \"me\", \"content-type\": \"a/b\" } }], [\"see\", { method: \"PUT\", body: \"x\" }], [\"kept\", { method: \"POST\", body: \"x\" }]]) { const r = await fetch(\"http://<host>/\" + path, init); out.push([r.redirected, r.url, await r.json()]) } return out"}
+  tool: [[true,"http://<host>/show?moved",{"method":"GET","path":"/show?moved","a":null,"auth":"me","type":null,"body":""}],[true,"http://<host>/show?see",{"method":"GET","path":"/show?see","a":null,"auth":null,"type":null,"body":""}],[true,"http://<host>/show?kept",{"method":"POST","path":"/show?kept","a":null,"auth":null,"type":null,"body":"x"}]]
+
+# does not follow
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await fetch(\\\"http://<host>/moved\\\", { redirect: \\\"manual\\\" }); const out = [r.status, r.headers.get(\\\"location\\\")]; for (const [path, redirect] of [[\\\"moved\\\", \\\"error\\\"], [\\\"around\\\"], [\\\"secret\\\"]]) try { out.push((await fetch(\\\"http://<host>/\\\" + path, { redirect })).status) } catch (e) { out.push([e.name, e.message]) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [[true,"http://<host>/show?moved",{"method":"GET","path":"/show?moved","a":null,"auth":"me","type":null,"body":""}],[true,"http://<host>/show?see",{"method":"GET","path":"/show?see","a":null,"auth":null,"type":null,"body":""}],[true,"http://<host>/show?kept",{"method":"POST","path":"/show?kept","a":null,"auth":null,"type":null,"body":"x"}]]
+  user: DO execute {"code":"const r = await fetch(\"http://<host>/moved\", { redirect: \"manual\" }); const out = [r.status, r.headers.get(\"location\")]; for (const [path, redirect] of [[\"moved\", \"error\"], [\"around\"], [\"secret\"]]) try { out.push((await fetch(\"http://<host>/\" + path, { redirect })).status) } catch (e) { out.push([e.name, e.message]) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await fetch(\"http://<host>/moved\", { redirect: \"manual\" }); const out = [r.status, r.headers.get(\"location\")]; for (const [path, redirect] of [[\"moved\", \"error\"], [\"around\"], [\"secret\"]]) try { out.push((await fetch(\"http://<host>/\" + path, { redirect })).status) } catch (e) { out.push([e.name, e.message]) } return out"}
+  tool: [302,"/show?moved",["TypeError","fetch got a redirect from http://<host>/moved with redirect: \"error\"."],["Error","Too many redirects (more than 20)"],["Error","Permission denied: webfetch"]]
+
+# other answers
+say to ses#1 {
+      text: "DO execute {\"code\":\"const none = await fetch(\\\"http://<host>/none\\\"), bad = await fetch(\\\"http://<host>/bad\\\"); return [none.status, none.body, await none.text(), bad.ok, bad.status, bad.statusText, await bad.text()]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [302,"/show?moved",["TypeError","fetch got a redirect from http://<host>/moved with redirect: \"error\"."],["Error","Too
+  user: DO execute {"code":"const none = await fetch(\"http://<host>/none\"), bad = await fetch(\"http://<host>/bad\"); return [none.status, none.body, await none.text(), bad.ok, bad.status, bad.statusText, await bad.text()]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const none = await fetch(\"http://<host>/none\"), bad = await fetch(\"http://<host>/bad\"); return [none.status, none.body, await none.text(), bad.ok, bad.status, bad.statusText, await bad.text()]"}
+  tool: [204,null,"",false,500,"Internal Server Error","no"]
+
+# in pieces
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await fetch(\\\"http://<host>/lines\\\"); let text = \\\"\\\"; for await (const piece of r.body) text += new TextDecoder().decode(piece); const again = await fetch(\\\"http://<host>/lines\\\"); const copy = again.clone(); return [text, await again.text(), (await copy.bytes()).length]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [204,null,"",false,500,"Internal Server Error","no"]
+  user: DO execute {"code":"const r = await fetch(\"http://<host>/lines\"); let text = \"\"; for await (const piece of r.body) text += new TextDecoder().decode(piece); const again = await fetch(\"http://<host>/lines\"); const copy = again.clone(); return [text, await again.text(), (await copy.bytes()).length]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await fetch(\"http://<host>/lines\"); let text = \"\"; for await (const piece of r.body) text += new TextDecoder().decode(piece); const again = await fetch(\"http://<host>/lines\"); const copy = again.clone(); return [text, await again.text(), (await copy.bytes()).length]"}
+  tool: ["one\ntwo\n","one\ntwo\n",8]
+
+# places it may not reach
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const url of [\\\"file:///etc/passwd\\\", \\\"http://a:b@127.0.0.1/\\\", \\\"http://<host>/forbidden\\\", \\\"nonsense\\\", \\\"ftp://a.test/\\\"]) try { out.push((await fetch(url)).status) } catch (e) { out.push([e.name, e.message]) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ["one\ntwo\n","one\ntwo\n",8]
+  user: DO execute {"code":"const out = []; for (const url of [\"file:///etc/passwd\", \"http://a:b@127.0.0.1/\", \"http://<host>/forbidden\", \"nonsense\", \"ftp://a.test/\"]) try { out.push((await fetch(url)).status) } catch (e) { out.push([e.name, e.message]) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const url of [\"file:///etc/passwd\", \"http://a:b@127.0.0.1/\", \"http://<host>/forbidden\", \"nonsense\", \"ftp://a.test/\"]) try { out.push((await fetch(url)).status) } catch (e) { out.push([e.name, e.message]) } return out"}
+  tool: [["Error","fetch cannot be used for filesystem access."],["TypeError","fetch cannot be used with credentials in the URL."],["Error","Permission denied: webfetch"],["TypeError","fetch() URL is invalid"],["TypeError","protocol must be http:, https: or s3:"]]
+
+# nobody there
+say to ses#1 {"text":"DO execute {\"code\":\"try { await fetch(\\\"http://127.0.0.1:9/\\\") } catch (e) { return [e.name, typeof e.message] }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [["Error","fetch cannot be used for filesystem access."],["TypeError","fetch cannot be
+  user: DO execute {"code":"try { await fetch(\"http://127.0.0.1:9/\") } catch (e) { return [e.name, typeof e.message] }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { await fetch(\"http://127.0.0.1:9/\") } catch (e) { return [e.name, typeof e.message] }"}
+  tool: ["TypeError","string"]
+
+# a failure nobody catches
+say to ses#1 {"text":"DO execute {\"code\":\"await fetch(\\\"http://<host>/forbidden\\\")\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ["TypeError","string"]
+  user: DO execute {"code":"await fetch(\"http://<host>/forbidden\")"}
+model for ses#1 turn
+  assistant calls execute {"code":"await fetch(\"http://<host>/forbidden\")"}
+  tool: Error: Permission denied: webfetch
+        at <program>:1:7
+
+# asks
+say to ses#1 {"text":"DO execute {\"code\":\"const r = await fetch(\\\"http://<host>/ask\\\", { method: \\\"put\\\" }); return r.status\"}"} 200
+note: the question {
+      action: "webfetch"
+      id: "per#1"
+      metadata: {"method":"PUT","url":"http://<host>/ask"}
+      resources: ["http://<host>/ask"]
+      save: ["http://<host>","http://<host>/*"]
+      sessionID: "ses#1"
+      source: {"id":"call_t22n0","type":"tool"}
+    }
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: Tool said: Error: Permission denied: webfetch
+  user: DO execute {"code":"const r = await fetch(\"http://<host>/ask\", { method: \"put\" }); return r.status"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await fetch(\"http://<host>/ask\", { method: \"put\" }); return r.status"}
+  tool: 200
+
+# refused with a reason
+say to ses#1 {"text":"DO execute {\"code\":\"try { await fetch(\\\"http://<host>/ask\\\") } catch (e) { return [e.name, e.message] }\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"reject","message":"not there"} 204
+model for ses#1 turn
+  assistant: Tool said: 200
+  user: DO execute {"code":"try { await fetch(\"http://<host>/ask\") } catch (e) { return [e.name, e.message] }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { await fetch(\"http://<host>/ask\") } catch (e) { return [e.name, e.message] }"}
+  tool: ["Error","The user rejected fetching http://<host>/ask: not there"]
+
+# refused without a reason
+say to ses#1 {"text":"DO execute {\"code\":\"try { await fetch(\\\"http://<host>/ask\\\") } catch (e) { return [e.name, e.message] }\"}"} 200
+POST /api/session/ses#1/permission/per#3/reply {"decision":"reject"} 204
+model for ses#1 turn
+  assistant: Tool said: ["Error","The user rejected fetching http://<host>/ask: not there"]
+  user: DO execute {"code":"try { await fetch(\"http://<host>/ask\") } catch (e) { return [e.name, e.message] }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { await fetch(\"http://<host>/ask\") } catch (e) { return [e.name, e.message] }"}
+  tool: ["Error",""]

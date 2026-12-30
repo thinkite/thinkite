@@ -1,0 +1,211 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"rich"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"rich"}
+
+# listed
+GET /api/mcp?location[directory]=<root>/project 200 [{"name":"gear","status":{"status":"connected"},"title":"The Gear"}]
+GET /api/mcp/resource?location[directory]=<root>/project 200 {
+      resources: [
+        {"description":"The first","mimeType":"text/plain","name":"one","server":"gear","uri":"note://one"}
+        {"name":"page","server":"gear","uri":"ui://page"}
+        {"name":"two","server":"gear","uri":"note://two"}
+      ]
+      templates: [{"name":"any","server":"gear","uriTemplate":"note://{name}"}]
+    }
+
+# a tool the model sees
+say to ses#1 {"text":"DO gear_echo {\"text\":\"hi\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit gear_ask gear_die gear_echo gear_fail gear_grow gear_media gear_visit gear_zoom glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO gear_echo {"text":"hi"}
+model for ses#1 turn
+  assistant calls gear_echo {"text":"hi"}
+  tool: {"text":"hi"}
+
+# arguments in the wrong form
+say to ses#1 {"text":"DO gear_echo {\"text\":\"hi\",\"times\":\"2\",\"loud\":\"true\",\"words\":\"a\",\"extra\":1,\"note\":null}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"text":"hi"}
+  user: DO gear_echo {"text":"hi","times":"2","loud":"true","words":"a","extra":1,"note":null}
+model for ses#1 turn
+  assistant calls gear_echo {"text":"hi","times":"2","loud":"true","words":"a","extra":1,"note":null}
+  tool: {"text":"hi","times":2,"loud":true,"words":["a"]}
+
+# a picture and a file
+say to ses#1 {"text":"DO gear_media {}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"text":"hi","times":2,"loud":true,"words":["a"]}
+  user: DO gear_media {}
+model for ses#1 turn
+  assistant calls gear_media {}
+  tool: look
+    inside
+    [Resource file://a.csv (text/csv)]
+    a,b
+    note://one
+  user: [
+      {
+        image_url: {"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        type: "image_url"
+      }
+    ]
+
+# a structured error
+say to ses#1 {"text":"DO gear_fail {}"} 200
+model for ses#1 turn
+  assistant: You said: 
+  user: DO gear_fail {}
+model for ses#1 turn
+  assistant calls gear_fail {}
+  tool: {"error":{"type":"tool.execution","message":"{\"code\":7}"},"content":[]}
+
+# a tool that is not allowed
+say to ses#1 {"text":"DO gear_secret {}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"{\"code\":7}"},"content":[]}
+  user: DO gear_secret {}
+model for ses#1 turn
+  assistant calls gear_secret {}
+  tool: {"error":{"type":"tool.execution","message":"No tool named \"gear_secret\" is currently available. Please use a tool from the available tool list."},"content":[]}
+
+# a question to the user
+say to ses#1 {"text":"DO gear_ask {}"} 200
+GET /api/form?location[directory]=<root>/project 200 [
+      {
+        fields: [
+          {"description":"As on the door","key":"name","minLength":2,"required":true,"title":"Your name","type":"string"}
+          {"custom":false,"key":"size","options":[{"label":"Small","value":"s"},{"label":"Large","value":"l"}],"title":"size","type":"string"}
+          {"default":1,"key":"count","maximum":5,"minimum":1,"title":"How many","type":"integer"}
+          {"key":"sure","title":"sure","type":"boolean"}
+          {"custom":false,"key":"tags","maxItems":2,"options":[{"label":"x","value":"x"},{"label":"y","value":"y"}],"title":"tags","type":"multiselect"}
+        ]
+        id: "frm#1"
+        metadata: {"kind":"mcp-elicitation","message":"Who are you?","server":"gear"}
+        sessionID: "global"
+        title: "gear is requesting input"
+      }
+    ]
+POST /api/session/global/form/frm#1/reply?location[directory]=<root>/project {"answer":{"count":2,"name":"Ada","size":"l","tags":["x"]}} 204
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"No tool named \"gear_secret\" is currently available. Please use
+  user: DO gear_ask {}
+model for ses#1 turn
+  assistant calls gear_ask {}
+  tool: {"action":"accept","content":{"name":"Ada","size":"l","count":2,"tags":["x"]}}
+
+# a question nobody answers
+say to ses#1 {"text":"DO gear_ask {}"} 200
+DELETE /api/session/global/form/frm#2?location[directory]=<root>/project 204
+model for ses#1 turn
+  assistant: Tool said: {"action":"accept","content":{"name":"Ada","size":"l","count":2,"tags":["x"]}}
+  user: DO gear_ask {}
+model for ses#1 turn
+  assistant calls gear_ask {}
+  tool: {"action":"cancel"}
+
+# a page to visit
+say to ses#1 {"text":"DO gear_visit {}"} 200
+GET /api/form?location[directory]=<root>/project 200 [
+      {
+        fields: [{"key":"elicitation","type":"external","url":"https://example.test/login"}]
+        id: "frm#3"
+        metadata: {"elicitationID":"e-1","kind":"mcp-elicitation","message":"Please log in","server":"gear"}
+        sessionID: "global"
+        title: "gear is requesting input"
+      }
+    ]
+model for ses#1 turn
+  assistant: Tool said: {"action":"cancel"}
+  user: DO gear_visit {}
+model for ses#1 turn
+  assistant calls gear_visit {}
+  tool: {"action":"accept"}
+
+# the lists of the servers
+say to ses#1 {"text":"DO harness_list_mcp_resources {}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"action":"accept"}
+  user: DO harness_list_mcp_resources {}
+model for ses#1 turn
+  assistant calls harness_list_mcp_resources {}
+  tool: <tool-repair>
+    harness_list_mcp_resources is a Code Mode tool, so this ran inside execute as tools.harness.list_mcp_resources(input). Call it there next time.
+    </tool-repair>
+    {"resources":[{"server":"gear","name":"one","uri":"note://one","description":"The first","mimeType":"text/plain"},{"server":"gear","name":"two","uri":"note://two"}],"templates":[{"server":"gear","name":"any","uriTemplate":"note://{name}"}]}
+
+# something the server has
+say to ses#1 {"text":"DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://one\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: <tool-repair>
+  user: DO harness_read_mcp_resource {"server":"gear","uri":"note://one"}
+model for ses#1 turn
+  assistant calls harness_read_mcp_resource {"server":"gear","uri":"note://one"}
+  tool: <tool-repair>
+    harness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.
+    </tool-repair>
+    {"server":"gear","uri":"note://one","contents":[{"type":"text","uri":"note://one","text":"the note","mimeType":"text/plain"}]}
+
+# something it does not have
+say to ses#1 {"text":"DO harness_read_mcp_resource {\"server\":\"gear\",\"uri\":\"note://none\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: <tool-repair>
+  user: DO harness_read_mcp_resource {"server":"gear","uri":"note://none"}
+model for ses#1 turn
+  assistant calls harness_read_mcp_resource {"server":"gear","uri":"note://none"}
+  tool: {"error":{"type":"unknown","message":"<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran inside execute as tools.harness.read_mcp_resource(input). Call it there next time.\n</tool-repair>\n\nno such thing"},"content":[]}
+
+# prompts are commands
+note: commands [{"description":"Greets","name":"gear:greet"}]
+POST /api/session/ses#1/command {"name":"gear:greet","text":""} 500 {"_tag":"CommandExecutionError","command":"gear:greet","message":"/gear:greet needs who. Usage: /gear:greet <who> [how]"}
+POST /api/session/ses#1/command {"name":"gear:greet","text":"'Ada L' warmly"} 204
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"<tool-repair>\nharness_read_mcp_resource is a Code Mode tool, so this ran
+  user: Hello {"who":"Ada L","how":"warmly"}
+
+# a new tool
+say to ses#1 {"text":"DO gear_grow {}"} 200
+say to ses#1 {"text":"DO gear_new_tool {}"} 200
+model for ses#1 turn
+  assistant: You said: Hello {"who":"Ada L","how":"warmly"}
+  user: DO gear_grow {}
+model for ses#1 turn
+    tools edit gear_ask gear_die gear_echo gear_fail gear_grow gear_media gear_new_tool gear_visit gear_zoom glob grep question read server shell skill subagent webfetch websearch write execute
+  assistant calls gear_grow {}
+  tool: grown
+model for ses#1 turn
+  assistant: Tool said: grown
+  user: DO gear_new_tool {}
+model for ses#1 turn
+  assistant calls gear_new_tool {}
+  tool: new_tool ran
+
+# the server ends in the middle
+say to ses#1 {"text":"DO gear_die {}"} 200
+model for ses#1 turn
+  assistant: Tool said: new_tool ran
+  user: DO gear_die {}
+model for ses#1 turn
+  assistant calls gear_die {}
+  tool: {"error":{"type":"tool.execution","message":"MCP tool \"die\" on server \"gear\" failed: Connection closed: MCP server process exited with code 3: out of ideas"},"content":[]}
+
+# and comes back when it is needed
+say to ses#1 {"text":"DO gear_echo {\"text\":\"again\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"MCP tool \"die\" on server \"gear\" failed: Connection closed:
+  user: DO gear_echo {"text":"again"}
+model for ses#1 turn
+    tools edit gear_ask gear_die gear_echo gear_fail gear_grow gear_media gear_visit gear_zoom glob grep question read server shell skill subagent webfetch websearch write execute
+  assistant calls gear_echo {"text":"again"}
+  tool: {"text":"again"}
+
+# the wrong name for the shell
+say to ses#1 {"text":"DO bash {\"command\":\"echo ok\",\"cwd\":\".\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"text":"again"}
+  user: DO bash {"command":"echo ok","cwd":"."}
+model for ses#1 turn
+  assistant calls bash {"command":"echo ok","cwd":"."}
+  tool: <tool-repair>
+    There is no "bash" tool, so this ran as "shell". Call "shell" next time.
+    </tool-repair>
+    ok

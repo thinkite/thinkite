@@ -1,0 +1,32 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"one"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"one"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"two"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"two"}
+
+# none
+GET /api/permission/request?location[directory]=<root>/project 200 []
+
+# of two sessions
+say to ses#1 {"text":"DO shell {\"command\":\"echo 1\"}"} 200
+say to ses#2 {"text":"DO shell {\"command\":\"echo 2\"}"} 200
+GET /api/permission/request?location[directory]=<root>/project 200 [
+      {"action":"shell","id":"per#1","resources":["echo 1"],"save":["echo *"],"sessionID":"ses#1","source":{"id":"call_t0n0","type":"tool"}}
+      {"action":"shell","id":"per#2","resources":["echo 2"],"save":["echo *"],"sessionID":"ses#2","source":{"id":"call_t0n0","type":"tool"}}
+    ]
+GET /api/permission/request?location[directory]=<root> 200 []
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+GET /api/permission/request?location[directory]=<root>/project 200 [{"action":"shell","id":"per#2","resources":["echo 2"],"save":["echo *"],"sessionID":"ses#2","source":{"id":"call_t0n0","type":"tool"}}]
+POST /api/session/ses#2/permission/per#2/reply {"decision":"reject"} 204
+GET /api/permission/request?location[directory]=<root>/project 200 []
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo 1"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo 1"}
+  tool: 1
+
+model for ses#2 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo 2"}

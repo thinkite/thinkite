@@ -21,7 +21,7 @@ const PATH = (() => {
 let ports = 0
 // Ports are handed out by the system, but two scenarios must not be given the same one before their servers bind it.
 const taken = new Set<number>()
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   for (;;) {
     const probe = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() })
     const port = probe.port!

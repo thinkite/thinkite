@@ -1,0 +1,193 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"servers"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"servers"}
+
+# nothing yet
+GET /api/experimental/server 200 []
+
+# started
+say to ses#1 {"text":"DO server {\"name\":\"web\",\"port\":<port 1>,\"command\":\"exec python3 -m http.server <port 1> --bind 127.0.0.1\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+GET /api/experimental/server 200 [
+      {
+        command: "exec python3 -m http.server <port 1> --bind 127.0.0.1"
+        directory: "<root>/project"
+        id: "srv#1"
+        name: "web"
+        port: "<port 1>"
+        sessionID: "ses#1"
+        status: "running"
+      }
+    ]
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO server {"name":"web","port":<port 1>,"command":"exec python3 -m http.server <port 1> --bind 127.0.0.1"}
+model for ses#1 turn
+  assistant calls server {"name":"web","port":<port 1>,"command":"exec python3 -m http.server <port 1> --bind 127.0.0.1"}
+  tool: The user can open web at http://localhost:<port 1>/, also from Thinkite on their phone.
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+
+# the same again
+say to ses#1 {"text":"DO server {\"name\":\"web\",\"port\":<port 1>,\"command\":\"exec python3 -m http.server <port 1> --bind 127.0.0.1\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: Tool said: The user can open web at http://localhost:<port 1>/, also from
+  user: DO server {"name":"web","port":<port 1>,"command":"exec python3 -m http.server <port 1> --bind 127.0.0.1"}
+model for ses#1 turn
+  assistant calls server {"name":"web","port":<port 1>,"command":"exec python3 -m http.server <port 1> --bind 127.0.0.1"}
+  tool: The user can open web at http://localhost:<port 1>/, also from Thinkite on their phone.
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+
+# a port that is taken
+say to ses#1 {"text":"DO server {\"name\":\"api\",\"port\":<port 1>,\"command\":\"exec python3 -m http.server <port 1> --bind 127.0.0.1\"}"} 200
+POST /api/session/ses#1/permission/per#3/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: Tool said: The user can open web at http://localhost:<port 1>/, also from
+  user: DO server {"name":"api","port":<port 1>,"command":"exec python3 -m http.server <port 1> --bind 127.0.0.1"}
+model for ses#1 turn
+  assistant calls server {"name":"api","port":<port 1>,"command":"exec python3 -m http.server <port 1> --bind 127.0.0.1"}
+  tool: {"error":{"type":"tool.execution","message":"Port <port 1> is taken, so api was not started. If api runs there already, call server without a command. Otherwise choose another port."},"content":[]}
+
+# one that runs already, under its own name
+say to ses#1 {"text":"DO server {\"name\":\"docs\",\"port\":<port 1>}"} 200
+GET /api/experimental/server 200 [
+      {
+        command: "exec python3 -m http.server <port 1> --bind 127.0.0.1"
+        directory: "<root>/project"
+        id: "srv#1"
+        name: "web"
+        port: "<port 1>"
+        sessionID: "ses#1"
+        status: "running"
+      }
+      {"directory":"<root>/project","id":"srv#2","name":"docs","port":"<port 1>","sessionID":"ses#1","status":"running"}
+    ]
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Port <port 1> is taken, so api was not started.
+  user: DO server {"name":"docs","port":<port 1>}
+model for ses#1 turn
+  assistant calls server {"name":"docs","port":<port 1>}
+  tool: The user can open docs at http://localhost:<port 1>/, also from Thinkite on their phone.
+
+# nobody there
+say to ses#1 {"text":"DO server {\"name\":\"docs\",\"port\":<port 3>}"} 200
+model for ses#1 turn
+  assistant: Tool said: The user can open docs at http://localhost:<port 1>/, also from
+  user: DO server {"name":"docs","port":<port 3>}
+model for ses#1 turn
+  assistant calls server {"name":"docs","port":<port 3>}
+  tool: {"error":{"type":"tool.execution","message":"Nothing answers on port <port 3>. Pass a command to start docs."},"content":[]}
+
+# ends right away
+say to ses#1 {"text":"DO server {\"name\":\"broken\",\"port\":<port 2>,\"command\":\"echo no such module; exit 3\"}"} 200
+POST /api/session/ses#1/permission/per#4/reply {"decision":"once"} 204
+GET /api/experimental/server 200 [
+      {
+        command: "exec python3 -m http.server <port 1> --bind 127.0.0.1"
+        directory: "<root>/project"
+        id: "srv#1"
+        name: "web"
+        port: "<port 1>"
+        sessionID: "ses#1"
+        status: "running"
+      }
+      {"directory":"<root>/project","id":"srv#2","name":"docs","port":"<port 1>","sessionID":"ses#1","status":"running"}
+      {
+        command: "echo no such module; exit 3"
+        directory: "<root>/project"
+        exit: 3
+        id: "srv#3"
+        name: "broken"
+        port: "<port 2>"
+        sessionID: "ses#1"
+        status: "exited"
+      }
+    ]
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Nothing answers on port <port 3>. Pass a command to
+  user: DO server {"name":"broken","port":<port 2>,"command":"echo no such module; exit 3"}
+model for ses#1 turn
+  assistant calls server {"name":"broken","port":<port 2>,"command":"echo no such module; exit 3"}
+  tool: {"error":{"type":"tool.execution","message":"broken ended right away.\n\nno such module\n\n\nExit code: 3"},"content":[]}
+
+# a folder that is not there
+say to ses#1 {"text":"DO server {\"name\":\"lost\",\"port\":<port 2>,\"command\":\"exec python3 -m http.server <port 2> --bind 127.0.0.1\",\"workdir\":\"nowhere\"}"} 200
+POST /api/session/ses#1/permission/per#5/reply {"decision":"once"} 204
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"broken ended right away.\n\nno such module\n\n\nExit code: 3"},"content":[]}
+  user: DO server {"name":"lost","port":<port 2>,"command":"exec python3 -m http.server <port 2> --bind 127.0.0.1","workdir":"nowhere"}
+model for ses#1 turn
+  assistant calls server {"name":"lost","port":<port 2>,"command":"exec python3 -m http.server <port 2> --bind 127.0.0.1","workdir":"nowhere"}
+  tool: {"error":{"type":"unknown","message":"Working directory does not exist: <root>/project/nowhere"},"content":[]}
+
+# another command takes its place
+say to ses#1 {"text":"DO server {\"name\":\"web\",\"port\":<port 4>,\"command\":\"exec python3 -m http.server <port 4> --bind 127.0.0.1\"}"} 200
+POST /api/session/ses#1/permission/per#6/reply {"decision":"once"} 204
+GET /api/experimental/server 200 [
+      {"directory":"<root>/project","id":"srv#2","name":"docs","port":"<port 1>","sessionID":"ses#1","status":"exited"}
+      {
+        command: "echo no such module; exit 3"
+        directory: "<root>/project"
+        exit: 3
+        id: "srv#3"
+        name: "broken"
+        port: "<port 2>"
+        sessionID: "ses#1"
+        status: "exited"
+      }
+      {
+        command: "exec python3 -m http.server <port 4> --bind 127.0.0.1"
+        directory: "<root>/project"
+        id: "srv#4"
+        name: "web"
+        port: "<port 4>"
+        sessionID: "ses#1"
+        status: "running"
+      }
+    ]
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"Working directory does not exist: <root>/project/nowhere"},"content":[]}
+  user: DO server {"name":"web","port":<port 4>,"command":"exec python3 -m http.server <port 4> --bind 127.0.0.1"}
+model for ses#1 turn
+  assistant calls server {"name":"web","port":<port 4>,"command":"exec python3 -m http.server <port 4> --bind 127.0.0.1"}
+  tool: The user can open web at http://localhost:<port 4>/, also from Thinkite on their phone.
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#2.out
+
+# what the user does not want
+DELETE /api/experimental/server/srv#2 204
+DELETE /api/experimental/server/srv#3 204
+DELETE /api/experimental/server/srv#4 204
+GET /api/experimental/server 200 [
+      {
+        command: "exec python3 -m http.server <port 4> --bind 127.0.0.1"
+        directory: "<root>/project"
+        id: "srv#4"
+        name: "web"
+        port: "<port 4>"
+        sessionID: "ses#1"
+        status: "killed"
+      }
+    ]
+DELETE /api/experimental/server/srv#4 204
+GET /api/experimental/server 200 []
+
+# no arguments
+say to ses#1 {"text":"DO server {\"name\":\"web\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: The user can open web at http://localhost:<port 4>/, also from
+  user: DO server {"name":"web"}
+model for ses#1 turn
+  assistant calls server {"name":"web"}
+  tool: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"server\":\n- port: Missing key\n\nArguments provided:\n{\n  \"name\": \"web\"\n}\n\nUpdate the arguments and call the tool again."},"content":[]}
+
+# a port that does not exist
+say to ses#1 {"text":"DO server {\"name\":\"web\",\"port\":99999}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"server\":\n- port: Missing key\n\nArguments provided:\n{\n
+  user: DO server {"name":"web","port":99999}
+model for ses#1 turn
+  assistant calls server {"name":"web","port":99999}
+  tool: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"server\":\n- port: Expected u16\n\nArguments provided:\n{\n  \"name\": \"web\",\n  \"port\": 99999\n}\n\nUpdate the arguments and call the tool again."},"content":[]}

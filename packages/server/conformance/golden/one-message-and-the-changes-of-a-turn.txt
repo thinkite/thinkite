@@ -1,0 +1,152 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"diff"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"diff"}
+
+# nothing yet
+GET /api/session/ses#1/diff 200 []
+GET /api/session/ses#1/diff?from=msg#1 404 {"_tag":"MessageNotFoundError","message":"Message not found: msg#1","sessionID":"ses#1"}
+
+# three turns
+say to ses#1 {"text":"DO write {\"path\":\"w.txt\",\"content\":\"new file\\n\"}"} 200
+say to ses#1 {"text":"DO edit {\"path\":\"a.txt\",\"oldString\":\"two\",\"newString\":\"three\"}"} 200
+say to ses#1 {"text":"only words"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO write {"path":"w.txt","content":"new file\n"}
+model for ses#1 turn
+  assistant calls write {"path":"w.txt","content":"new file\n"}
+  tool: Created file successfully: w.txt
+model for ses#1 turn
+  assistant: Tool said: Created file successfully: w.txt
+  user: DO edit {"path":"a.txt","oldString":"two","newString":"three"}
+model for ses#1 turn
+  assistant calls edit {"path":"a.txt","oldString":"two","newString":"three"}
+  tool: Edited a.txt (1 replacement)
+model for ses#1 turn
+  assistant: Tool said: Edited a.txt (1 replacement)
+  user: only words
+
+# a message
+GET /api/session/ses#1/message/msg#2 200 {"text":"DO write {\"path\":\"w.txt\",\"content\":\"new file\\n\"}","type":"user"}
+GET /api/session/ses#1/message/msg#3 200 {
+      agent: "build"
+      content: [
+        {
+          id: "call_t0n0"
+          name: "write"
+          state: {
+            content: [{"text":"Created file successfully: w.txt","type":"text"}]
+            input: {"content":"new file\n","path":"w.txt"}
+            metadata: {"truncated":false}
+            status: "completed"
+          }
+          type: "tool"
+        }
+      ]
+      finish: "tool-calls"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      type: "assistant"
+    }
+GET /api/session/ses#1/message/msg#1 404 {"_tag":"MessageNotFoundError","message":"Message not found: msg#1","sessionID":"ses#1"}
+GET /api/session/ses#2/message/msg#1 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"other"} 200 {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"other"}
+GET /api/session/ses#3/message/msg#2 404 {"_tag":"MessageNotFoundError","message":"Message not found: msg#2","sessionID":"ses#3"}
+
+# changes
+GET /api/session/ses#1/diff 200 []
+GET /api/session/ses#1/diff?from=msg#2 200 [
+      {
+        additions: 1
+        deletions: 0
+        file: "w.txt"
+        patch: "diff --git a/w.txt b/w.txt\nnew file mode 100644\nindex 0000000..fa49b07\n--- /dev/null\n+++ b/w.txt\n@@ -0,0 +1 @@\n+new file\n"
+        status: "added"
+      }
+    ]
+GET /api/session/ses#1/diff?from=msg#4 200 [
+      {
+        additions: 1
+        deletions: 1
+        file: "a.txt"
+        patch: "diff --git a/a.txt b/a.txt\nindex 814f4a4..4c7442b 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
+        status: "modified"
+      }
+    ]
+GET /api/session/ses#1/diff?from=msg#4&context=0 200 [
+      {
+        additions: 1
+        deletions: 1
+        file: "a.txt"
+        patch: "diff --git a/a.txt b/a.txt\nindex 814f4a4..4c7442b 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -2 +2 @@ one\n-two\n+three\n"
+        status: "modified"
+      }
+    ]
+GET /api/session/ses#1/diff?from=msg#2&to=msg#4 200 [
+      {
+        additions: 1
+        deletions: 1
+        file: "a.txt"
+        patch: "diff --git a/a.txt b/a.txt\nindex 814f4a4..4c7442b 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
+        status: "modified"
+      }
+      {
+        additions: 1
+        deletions: 0
+        file: "w.txt"
+        patch: "diff --git a/w.txt b/w.txt\nnew file mode 100644\nindex 0000000..fa49b07\n--- /dev/null\n+++ b/w.txt\n@@ -0,0 +1 @@\n+new file\n"
+        status: "added"
+      }
+    ]
+GET /api/session/ses#1/diff?from=msg#2&to=msg#5 200 [
+      {
+        additions: 1
+        deletions: 1
+        file: "a.txt"
+        patch: "diff --git a/a.txt b/a.txt\nindex 814f4a4..4c7442b 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+three\n"
+        status: "modified"
+      }
+      {
+        additions: 1
+        deletions: 0
+        file: "w.txt"
+        patch: "diff --git a/w.txt b/w.txt\nnew file mode 100644\nindex 0000000..fa49b07\n--- /dev/null\n+++ b/w.txt\n@@ -0,0 +1 @@\n+new file\n"
+        status: "added"
+      }
+    ]
+
+# ranges that do not fit
+GET /api/session/ses#1/diff?from=msg#4&to=msg#2 400 {"_tag":"InvalidRequestError","field":"to","message":"Message msg#2 precedes msg#4"}
+GET /api/session/ses#1/diff?to=msg#2 400 {"_tag":"InvalidRequestError","field":"to","message":"Message msg#2 precedes msg#5"}
+GET /api/session/ses#1/diff?from=msg#2&to=msg#1 404 {"_tag":"MessageNotFoundError","message":"Message not found: msg#1","sessionID":"ses#1"}
+GET /api/session/ses#1/diff?context=-1 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected a value greater than or equal to 0\n  at [\"context\"]"}
+GET /api/session/ses#1/diff?from=x 400 {"_tag":"InvalidRequestError","kind":"Query","message":"Expected a string starting with \"msg_\"\n  at [\"from\"]"}
+GET /api/session/ses#2/diff 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+GET /api/session/ses#1/diff?from=msg#3 400 {"_tag":"InvalidRequestError","field":"from","message":"Message msg#3 is not a user message"}
+
+# while the turn runs
+say to ses#1 {"text":"DO shell {\"command\":\"printf more >> w.txt; sleep 1.5\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+GET /api/session/ses#1/diff 200 [
+      {
+        additions: 1
+        deletions: 0
+        file: "w.txt"
+        patch: "diff --git a/w.txt b/w.txt\nindex fa49b07..6edc7cf 100644\n--- a/w.txt\n+++ b/w.txt\n@@ -1 +1,2 @@\n new file\n+more\n\\ No newline at end of file\n"
+        status: "modified"
+      }
+    ]
+GET /api/session/ses#1/diff 200 [
+      {
+        additions: 1
+        deletions: 0
+        file: "w.txt"
+        patch: "diff --git a/w.txt b/w.txt\nindex fa49b07..6edc7cf 100644\n--- a/w.txt\n+++ b/w.txt\n@@ -1 +1,2 @@\n new file\n+more\n\\ No newline at end of file\n"
+        status: "modified"
+      }
+    ]
+model for ses#1 turn
+  assistant: You said: only words
+  user: DO shell {"command":"printf more >> w.txt; sleep 1.5"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf more >> w.txt; sleep 1.5"}
+  tool: (no output, exit code 0)

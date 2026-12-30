@@ -1,0 +1,106 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"question"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"question"}
+
+# answered
+say to ses#1 {
+      text: "DO question {\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}"
+    } 200
+GET /api/session/ses#1/form 200 [
+      {
+        fields: [
+          {
+            custom: true
+            description: "Which one?"
+            key: "q0"
+            options: [{"description":"first","label":"A","value":"A"},{"description":"second","label":"B","value":"B"}]
+            title: "Pick"
+            type: "string"
+          }
+        ]
+        id: "frm#1"
+        metadata: {"kind":"question","tool":{"id":"call_t0n0"}}
+        sessionID: "ses#1"
+        title: "Questions"
+      }
+    ]
+GET /api/session/ses#1/form/frm#1 200 {
+      fields: [
+        {
+          custom: true
+          description: "Which one?"
+          key: "q0"
+          options: [{"description":"first","label":"A","value":"A"},{"description":"second","label":"B","value":"B"}]
+          title: "Pick"
+          type: "string"
+        }
+      ]
+      id: "frm#1"
+      metadata: {"kind":"question","tool":{"id":"call_t0n0"}}
+      sessionID: "ses#1"
+      state: {"status":"pending"}
+      title: "Questions"
+    }
+GET /api/form?location[directory]=<root>/project 200 [
+      {
+        fields: [
+          {
+            custom: true
+            description: "Which one?"
+            key: "q0"
+            options: [{"description":"first","label":"A","value":"A"},{"description":"second","label":"B","value":"B"}]
+            title: "Pick"
+            type: "string"
+          }
+        ]
+        id: "frm#1"
+        metadata: {"kind":"question","tool":{"id":"call_t0n0"}}
+        sessionID: "ses#1"
+        title: "Questions"
+      }
+    ]
+POST /api/session/ses#1/form/frm#1/reply {"answer":{"q0":"A"}} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+model for ses#1 turn
+  assistant calls question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+  tool: User has answered your questions: "Which one?"="A". You can now continue with the user's answers in mind.
+
+# dismissed
+say to ses#1 {
+      text: "DO question {\"questions\":[{\"question\":\"Which one?\",\"header\":\"Pick\",\"options\":[{\"label\":\"A\",\"description\":\"first\"},{\"label\":\"B\",\"description\":\"second\"}]}]}"
+    } 200
+DELETE /api/session/ses#1/form/frm#2 204
+model for ses#1 turn
+  assistant: Tool said: User has answered your questions: "Which one?"="A". You can
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+
+# a form made by the app
+POST /api/session/ses#1/form {"fields":[{"key":"name","required":true,"title":"Name","type":"string"}],"title":"Name it"} 200 {"fields":[{"key":"name","required":true,"title":"Name","type":"string"}],"id":"frm#3","sessionID":"ses#1","title":"Name it"}
+POST /api/session/ses#1/form/frm#3/reply {"answer":{}} 400 {"_tag":"FormInvalidAnswerError","id":"frm#3","message":"Missing required form field: name"}
+POST /api/session/ses#1/form/frm#3/reply {"answer":{"name":"Ada"}} 204
+GET /api/session/ses#1/form/frm#3 200 {
+      fields: [{"key":"name","required":true,"title":"Name","type":"string"}]
+      id: "frm#3"
+      sessionID: "ses#1"
+      state: {"answer":{"name":"Ada"},"status":"answered"}
+      title: "Name it"
+    }
+POST /api/session/ses#1/form/frm#3/reply {"answer":{"name":"Bob"}} 409 {"_tag":"FormAlreadySettledError","id":"frm#3","message":"Form already settled: frm#3"}
+DELETE /api/session/ses#1/form/frm#3 409 {"_tag":"FormAlreadySettledError","id":"frm#3","message":"Form already settled: frm#3"}
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+  question {"questions":[{"header":"Pick","options":[{"description":"first","label":"A"},{"description":"second","label":"B"}],"question":"Which one?"}]}
+    completed: User has answered your questions: "Which one?"="A". You can now continue with the user's answers in mind. {"metadata":{"answers":[["A"]],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: User has answered your questions: "Which one?"="A". You can
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO question {"questions":[{"question":"Which one?","header":"Pick","options":[{"label":"A","description":"first"},{"label":"B","description":"second"}]}]}
+  question {"questions":[{"header":"Pick","options":[{"description":"first","label":"A"},{"description":"second","label":"B"}],"question":"Which one?"}]}
+    error: {"message":"The user dismissed this question","type":"aborted"}
+  (error, build, fake) {"message":"Step interrupted","type":"aborted"}
+  idle: {"outcome":"interrupted"}

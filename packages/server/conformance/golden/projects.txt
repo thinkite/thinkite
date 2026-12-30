@@ -1,0 +1,33 @@
+# a folder inside the project
+POST /api/session {"title":"inside"} 200 {"id":"ses#1","subpath":"deep/er","title":"inside"}
+
+# a folder without git
+POST /api/session {"title":"loose"} 200 {"id":"ses#2","title":"loose"}
+POST /api/session {"title":"loose again"} 200 {"id":"ses#3","title":"loose again"}
+
+# an empty repository
+POST /api/session {"title":"empty"} 200 {"id":"ses#4","title":"empty"}
+
+# a repository with an address
+POST /api/session {"title":"r1"} 200 {"id":"ses#5","title":"r1"}
+POST /api/session {"title":"r2"} 200 {"id":"ses#6","title":"r2"}
+POST /api/session {"title":"r3"} 200 {"id":"ses#7","title":"r3"}
+
+# a second working copy
+POST /api/session {"title":"copy"} 200 {"id":"ses#8","title":"copy"}
+
+# through a link
+POST /api/session {"title":"link"} 200 {"id":"ses#9","subpath":"../link","title":"link"}
+
+# a folder that is not there
+POST /api/session {"title":"gone"} 200 {"id":"ses#10","title":"gone"}
+
+# a parent whose folder is gone
+POST /api/session {"title":"parent"} 200 {"id":"ses#11","title":"parent"}
+POST /api/session {"parentID":"ses#11"} 400 {
+      _tag: "InvalidRequestError"
+      message: "Session folder <root>/soon-gone no longer exists. Move this session to an existing folder with session.move or recreate it, then retry."
+    }
+
+# settings of a folder that is not there
+GET /api/config?location[directory]=/no/such/directory 404 {"_tag":"LocationNotFoundError","message":"Location not found: /no/such/directory"}

@@ -1,0 +1,61 @@
+POST /api/session {"model":{"id":"blind","providerID":"fake"},"title":"blind"} 200 {"id":"ses#1","model":{"id":"blind","providerID":"fake","variant":"default"},"title":"blind"}
+
+# only text
+say to ses#1 {
+      files: [
+        {"name":"a.png","uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        {"name":"page.pdf","uri":"file://<root>/project/page.pdf"}
+      ]
+      text: "look"
+    } 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"blind","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: lookERROR: Cannot read "a.png" (this model does not support image input). Inform the user.Attached file: <root>/project/page.pdfERROR: Cannot read "page.pdf" (this model does not support pdf input). Inform the user.
+
+# only pictures
+POST /api/session/ses#1/model {"model":{"id":"eyes","providerID":"fake"}} 204
+say to ses#1 {
+      files: [
+        {"name":"a.png","uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        {"name":"page.pdf","uri":"file://<root>/project/page.pdf"}
+      ]
+      text: "look"
+    } 200
+model for ses#1 turn {"takenBack":2}
+  system: <system>
+  user: [
+      {"text":"look","type":"text"}
+      {
+        image_url: {"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        type: "image_url"
+      }
+      {"text":"Attached file: <root>/project/page.pdf","type":"text"}
+      {"text":"ERROR: Cannot read \"page.pdf\" (this model does not support pdf input). Inform the user.","type":"text"}
+    ]
+  assistant: You said: lookERROR: Cannot read "a.png" (this model does not support image input). Inform
+  user: [
+      {"text":"look","type":"text"}
+      {
+        image_url: {"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        type: "image_url"
+      }
+      {"text":"Attached file: <root>/project/page.pdf","type":"text"}
+      {"text":"ERROR: Cannot read \"page.pdf\" (this model does not support pdf input). Inform the user.","type":"text"}
+    ]
+
+# a tool returns a picture
+POST /api/session/ses#1/model {"model":{"id":"blind","providerID":"fake"}} 204
+say to ses#1 {"text":"DO read {\"path\":\"dot.png\"}"} 200
+model for ses#1 turn {"takenBack":4}
+  system: <system>
+  user: lookERROR: Cannot read "a.png" (this model does not support image input). Inform the user.Attached file: <root>/project/page.pdfERROR: Cannot read "page.pdf" (this model does not support pdf input). Inform the user.
+  assistant: You said: lookERROR: Cannot read "a.png" (this model does not support image input). Inform
+  user: lookERROR: Cannot read "a.png" (this model does not support image input). Inform the user.Attached file: <root>/project/page.pdfERROR: Cannot read "page.pdf" (this model does not support pdf input). Inform the user.
+  assistant: You said: ERROR: Cannot read "page.pdf" (this model does not support pdf input). Inform th
+  user: DO read {"path":"dot.png"}
+model for ses#1 turn
+  assistant calls read {"path":"dot.png"}
+  tool: Image read successfully: dot.png [image/png]
+    ERROR: Cannot read "dot.png" (this model does not support image input). Inform the user.

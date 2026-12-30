@@ -1,0 +1,162 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"test"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"test"}
+
+# a page
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/page#top\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO webfetch {"url":"http://<host>/page#top"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/page#top"}
+  tool: # Big
+
+    Some **bold** [link](/x)
+
+    - one
+
+# as text
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/page\",\"format\":\"text\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: # Big
+  user: DO webfetch {"url":"http://<host>/page","format":"text"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/page","format":"text"}
+  tool: TBigSome bold linkone
+
+# as it is
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/page\",\"format\":\"html\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: TBigSome bold linkone
+  user: DO webfetch {"url":"http://<host>/page","format":"html"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/page","format":"html"}
+  tool: <html><head><title>T</title><style>a{}</style></head><body><h1>Big</h1><p>Some <b>bold</b> <a href="/x">link</a></p><script>no()</script><ul><li>one</li></ul></body></html>
+
+# json
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/json\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: <html><head><title>T</title><style>a{}</style></head><body><h1>Big</h1><p>Some <b>bold</b> <a href="/x">link</a></p><script>no()</script><ul><li>one</li></ul></body></html>
+  user: DO webfetch {"url":"http://<host>/json"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/json"}
+  tool: {"a":1}
+
+# an image
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/image\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"a":1}
+  user: DO webfetch {"url":"http://<host>/image"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/image"}
+  tool: {"error":{"type":"unknown","message":"Unsupported fetched image content type: image/png"},"content":[]}
+
+# not there
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/nothing\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"Unsupported fetched image content type: image/png"},"content":[]}
+  user: DO webfetch {"url":"http://<host>/nothing"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/nothing"}
+  tool: {"error":{"type":"unknown","message":"StatusCode: non 2xx status code (404 GET http://<host>/nothing)"},"content":[]}
+
+# moved
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/moved\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"StatusCode: non 2xx status code (404 GET http://<host>/nothing)"},"content":[]}
+  user: DO webfetch {"url":"http://<host>/moved"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/moved"}
+  tool: asked for text/markdown;q=1.0, text/x-markdown;q=0.9, text/plain;q=0.8, text/html;q=0.7, */*;q=0.1
+
+
+# around and around
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/around\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: asked for text/markdown;q=1.0, text/x-markdown;q=0.9, text/plain;q=0.8, text/html;q=0.7, */*;q=0.1
+  user: DO webfetch {"url":"http://<host>/around"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/around"}
+  tool: {"error":{"type":"unknown","message":"Too many redirects (more than 10)"},"content":[]}
+
+# to a forbidden page
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/secret\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"Too many redirects (more than 10)"},"content":[]}
+  user: DO webfetch {"url":"http://<host>/secret"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/secret"}
+  tool: {"error":{"type":"permission.rejected","message":"Permission denied: webfetch"},"content":[]}
+
+# forbidden
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/forbidden/x\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"Permission denied: webfetch"},"content":[]}
+  user: DO webfetch {"url":"http://<host>/forbidden/x"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/forbidden/x"}
+  tool: {"error":{"type":"permission.rejected","message":"Permission denied: webfetch"},"content":[]}
+
+# too slow
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/slow\",\"timeout\":0.5}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"permission.rejected","message":"Permission denied: webfetch"},"content":[]}
+  user: DO webfetch {"url":"http://<host>/slow","timeout":0.5}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/slow","timeout":0.5}
+  tool: {"error":{"type":"unknown","message":"Request timed out"},"content":[]}
+
+# no address
+say to ses#1 {"text":"DO webfetch {\"url\":\"hello\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"Request timed out"},"content":[]}
+  user: DO webfetch {"url":"hello"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"hello"}
+  tool: {"error":{"type":"unknown","message":"Invalid URL"},"content":[]}
+
+# another kind
+say to ses#1 {"text":"DO webfetch {\"url\":\"file:///etc/passwd\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"Invalid URL"},"content":[]}
+  user: DO webfetch {"url":"file:///etc/passwd"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"file:///etc/passwd"}
+  tool: {"error":{"type":"unknown","message":"URL must use http:// or https://"},"content":[]}
+
+# with a password
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://a:b@127.0.0.1/\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"URL must use http:// or https://"},"content":[]}
+  user: DO webfetch {"url":"http://a:b@127.0.0.1/"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://a:b@127.0.0.1/"}
+  tool: {"error":{"type":"unknown","message":"URL must not include credentials"},"content":[]}
+
+# a long timeout
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/page\",\"timeout\":500}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"unknown","message":"URL must not include credentials"},"content":[]}
+  user: DO webfetch {"url":"http://<host>/page","timeout":500}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/page","timeout":500}
+  tool: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"webfetch\":\n- timeout: Expected a value less than or equal to 120\n\nArguments provided:\n{\n  \"url\": \"http://<host>/page\",\n  \"timeout\": 500\n}\n\nUpdate the arguments and call the tool again."},"content":[]}
+
+# asks
+say to ses#1 {"text":"DO webfetch {\"url\":\"http://<host>/plain\",\"format\":\"text\"}"} 200
+note: the question {
+      action: "webfetch"
+      id: "per#1"
+      metadata: {"format":"text","url":"http://<host>/plain"}
+      resources: ["http://<host>/plain"]
+      save: ["http://<host>","http://<host>/*"]
+      sessionID: "ses#1"
+      source: {"id":"call_t30n0","type":"tool"}
+    }
+POST /api/session/ses#1/permission/per#1/reply {"decision":"always"} 204
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Invalid arguments for tool \"webfetch\":\n- timeout: Expected a value
+  user: DO webfetch {"url":"http://<host>/plain","format":"text"}
+model for ses#1 turn
+  assistant calls webfetch {"url":"http://<host>/plain","format":"text"}
+  tool: asked for text/plain;q=1.0, text/markdown;q=0.9, text/html;q=0.8, */*;q=0.1

@@ -1,0 +1,672 @@
+# settings of providers and models
+note: models of anthropic [
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":1,"write":12.5},"input":10,"output":50}]
+        enabled: true
+        family: "claude-fable"
+        headers: {"X-Own":"1"}
+        id: "claude-fable-5"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-fable-5"
+        name: "Claude Fable 5"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.25,"write":12.5},"input":10,"output":50}]
+        enabled: true
+        experimental: {"defaultVariant":"high"}
+        family: "claude-fable"
+        headers: {"X-Own":"1"}
+        id: "claude-fable-5-1"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-fable-5-1"
+        name: "Claude Fable 5.1"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.2,"write":10},"input":8,"output":40}]
+        enabled: true
+        experimental: {"defaultVariant":"high"}
+        family: "claude-fable"
+        headers: {"X-Own":"1"}
+        id: "claude-fable-5-2"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-fable-5-2"
+        name: "Claude Fable 5.2"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        body: {"speed":"fast"}
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.4,"write":20},"input":16,"output":80}]
+        enabled: true
+        experimental: {"defaultVariant":"high"}
+        family: "claude-fable"
+        headers: {"X-Own":"1"}
+        id: "claude-fable-5-2-fast"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-fable-5-2"
+        name: "Claude Fable 5.2 Fast"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":true,"tools":true}
+        cost: [{"cache":{"read":0.1,"write":1.25},"input":1,"output":5}]
+        enabled: true
+        family: "claude-haiku"
+        headers: {"X-Own":"1"}
+        id: "claude-haiku-4-5"
+        limit: {"context":200000,"output":64000}
+        modelID: "claude-haiku-4-5"
+        name: "Claude Haiku 4.5 (latest)"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"high","settings":{"thinking":{"budgetTokens":16000,"type":"enabled"}}}
+          {"id":"max","settings":{"thinking":{"budgetTokens":31999,"type":"enabled"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":true,"tools":true}
+        cost: [{"cache":{"read":0.1,"write":1.25},"input":1,"output":5}]
+        enabled: true
+        family: "claude-haiku"
+        headers: {"X-Own":"1"}
+        id: "claude-haiku-4-5-20251001"
+        limit: {"context":200000,"output":64000}
+        modelID: "claude-haiku-4-5-20251001"
+        name: "Claude Haiku 4.5"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"high","settings":{"thinking":{"budgetTokens":16000,"type":"enabled"}}}
+          {"id":"max","settings":{"thinking":{"budgetTokens":31999,"type":"enabled"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":true,"tools":true}
+        cost: [{"cache":{"read":0.5,"write":6.25},"input":5,"output":25}]
+        enabled: true
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-4-6"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-4-6"
+        name: "Claude Opus 4.6"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        cost: [{"cache":{"read":0.5,"write":6.25},"input":5,"output":25}]
+        enabled: true
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-4-7"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-4-7"
+        name: "Claude Opus 4.7"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.5,"write":6.25},"input":5,"output":25}]
+        enabled: true
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-4-8"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-4-8"
+        name: "Claude Opus 4.8"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.5,"write":6.25},"input":5,"output":25}]
+        enabled: true
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-5"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-5"
+        name: "Claude Opus 5"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.2,"write":5},"input":4,"output":20}]
+        enabled: true
+        experimental: {"defaultVariant":"medium"}
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-5-5"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-5-5"
+        name: "Claude Opus 5.5"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        body: {"speed":"fast"}
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.4,"write":10},"input":8,"output":40}]
+        enabled: true
+        experimental: {"defaultVariant":"medium"}
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-5-5-fast"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-5-5"
+        name: "Claude Opus 5.5 Fast"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0,"write":0},"input":1,"output":2}]
+        enabled: true
+        experimental: {"defaultVariant":"medium"}
+        family: "claude-opus"
+        headers: {"X-Own":"1"}
+        id: "claude-opus-5-6"
+        limit: {"context":432000,"output":4096}
+        modelID: "claude-opus-5-6"
+        name: "My Opus"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"b":2,"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"body":{"a":1},"id":"own"}
+        ]
+      }
+      {
+        body: {"speed":"fast"}
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":1,"write":12.5},"input":10,"output":50}]
+        enabled: true
+        family: "claude-opus"
+        headers: {"X-Own":"1","anthropic-beta":"fast-mode-<time>"}
+        id: "claude-opus-5-fast"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-opus-5"
+        name: "Claude Opus 5 Fast"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":true,"tools":true}
+        cost: [{"cache":{"read":0.3,"write":3.75},"input":3,"output":15}]
+        enabled: true
+        family: "claude-sonnet"
+        headers: {"X-Own":"1"}
+        id: "claude-sonnet-4-6"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-sonnet-4-6"
+        name: "Claude Sonnet 4.6"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.2,"write":2.5},"input":2,"output":10}]
+        enabled: true
+        family: "claude-sonnet"
+        headers: {"X-Own":"1"}
+        id: "claude-sonnet-5"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-sonnet-5"
+        name: "Claude Sonnet 5"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"none","settings":{"thinking":{"type":"disabled"}}}
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.1,"write":2.5},"input":2,"output":10}]
+        enabled: true
+        experimental: {"defaultVariant":"high"}
+        family: "claude-sonnet"
+        headers: {"X-Own":"1"}
+        id: "claude-sonnet-5-5"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-sonnet-5-5"
+        name: "Claude Sonnet 5.5"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.1,"write":2.5},"input":2,"output":10}]
+        enabled: true
+        experimental: {"defaultVariant":"medium"}
+        family: "claude-sonnet"
+        headers: {"X-Own":"1"}
+        id: "claude-sonnet-5-6"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-sonnet-5-6"
+        name: "Claude Sonnet 5.6"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+      {
+        capabilities: {"input":["text","image","pdf"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.1,"write":2.5},"input":2,"output":10}]
+        enabled: true
+        experimental: {"defaultVariant":"medium"}
+        family: "claude-sonnet"
+        headers: {"X-Own":"1"}
+        id: "copy"
+        limit: {"context":432000,"output":128000}
+        modelID: "claude-sonnet-5-6"
+        name: "Copy"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "anthropic"
+        settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"effort":"low","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"medium","settings":{"effort":"medium","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"high","settings":{"effort":"high","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"xhigh","settings":{"effort":"xhigh","thinking":{"display":"summarized","type":"adaptive"}}}
+          {"id":"max","settings":{"effort":"max","thinking":{"display":"summarized","type":"adaptive"}}}
+        ]
+      }
+    ]
+note: models of my-openai [
+      {
+        canonical: "openai"
+        capabilities: {"freeform":["text","lark","regex"],"input":["text","image","pdf","audio"],"output":["text"],"temperature":false,"tools":true}
+        compatibility: {"supportsEffortUpdates":true,"supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.4,"write":10},"input":8,"output":40},{"cache":{"read":0.8,"write":20},"input":16,"output":60,"tier":{"size":272000,"type":"context"}}]
+        enabled: true
+        family: "gpt-astra"
+        id: "gpt-6.3-astra"
+        limit: {"context":400000,"input":272000,"output":128000}
+        modelID: "gpt-6.3-astra"
+        name: "GPT-6.3 Astra"
+        package: "@opencode/ai/providers/openai/responses"
+        providerID: "my-openai"
+        settings: {"apiKey":"y","baseURL":"http://127.0.0.1:1/v1"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"id":"low","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"low","reasoningSummary":"auto"}}
+          {"id":"medium","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"medium","reasoningSummary":"auto"}}
+          {"id":"high","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"high","reasoningSummary":"auto"}}
+          {"id":"xhigh","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"xhigh","reasoningSummary":"auto"}}
+          {"id":"max","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"max","reasoningSummary":"auto"}}
+          {"id":"persistent","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"disabled","reasoningSummary":"auto"}}
+        ]
+      }
+      {
+        canonical: "openai"
+        capabilities: {"input":["text","image"],"output":["text"],"tools":true}
+        cost: []
+        enabled: true
+        id: "local-one"
+        limit: {"context":200000,"output":32000}
+        modelID: "local-one"
+        name: "local-one"
+        package: "@opencode/ai/providers/openai/responses"
+        providerID: "my-openai"
+        settings: {"apiKey":"y","baseURL":"http://127.0.0.1:1/v1"}
+        status: "active"
+        variants: [
+          {"id":"low","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"low","reasoningSummary":"auto"}}
+          {"id":"max","settings":{"include":["reasoning.encrypted_content"],"reasoningEffort":"max","reasoningSummary":"auto"}}
+        ]
+      }
+    ]
+note: models of plain [
+      {
+        capabilities: {"input":["text","image"],"output":["text"],"tools":true}
+        cost: []
+        enabled: true
+        headers: {"X-A":"b"}
+        id: "a"
+        limit: {"context":200000,"output":32000}
+        modelID: "a"
+        name: "a"
+        package: "@opencode/ai/providers/openai-compatible"
+        providerID: "plain"
+        settings: {"baseURL":"https://plain.example/${PLAIN}/v1","provider":"plain"}
+        status: "active"
+        variants: [{"id":"low","settings":{"reasoningEffort":"low"}},{"id":"medium","settings":{"reasoningEffort":"medium"}},{"id":"high","settings":{"reasoningEffort":"high"}}]
+      }
+      {
+        capabilities: {"input":["text","image"],"output":["text"],"tools":false}
+        cost: [{"cache":{"read":0.1,"write":0},"input":1,"output":2},{"cache":{"read":0,"write":0},"input":3,"output":4,"tier":{"size":500,"type":"context"}}]
+        enabled: true
+        headers: {"X-A":"b"}
+        id: "b"
+        limit: {"context":1000,"output":100}
+        modelID: "b"
+        name: "b"
+        package: "@opencode/ai/providers/openai-compatible"
+        providerID: "plain"
+        settings: {"baseURL":"https://plain.example/${PLAIN}/v1","provider":"plain"}
+        status: "active"
+        variants: [{"id":"low","settings":{"reasoningEffort":"low"}},{"id":"medium","settings":{"reasoningEffort":"medium"}},{"id":"high","settings":{"reasoningEffort":"high"}}]
+      }
+      {
+        capabilities: {"input":["text","image"],"output":["text"],"tools":true}
+        cost: []
+        enabled: true
+        headers: {"X-A":"b"}
+        id: "c"
+        limit: {"context":200000,"output":32000}
+        modelID: "c"
+        name: "c"
+        package: "@opencode/ai/providers/anthropic"
+        providerID: "plain"
+        settings: {"baseURL":"https://plain.example/${PLAIN}/v1","provider":"plain"}
+        status: "active"
+        variants: []
+      }
+    ]
+note: models of deepseek [
+      {
+        capabilities: {"input":["text","image"],"output":["text"],"temperature":true,"tools":true}
+        compatibility: {"maxTokensField":"max_tokens","reasoningField":"reasoning_content","supportsSystemUpdates":true}
+        cost: [{"cache":{"read":0.003,"write":0},"input":0.15,"output":0.6}]
+        enabled: true
+        experimental: {"defaultVariant":"high"}
+        family: "deepseek-flash"
+        id: "deepseek-flash"
+        limit: {"context":1048576,"output":393216}
+        modelID: "deepseek-flash"
+        name: "DeepSeek V4.1 Flash 1214"
+        package: "@opencode/ai/providers/deepseek"
+        providerID: "deepseek"
+        settings: {"baseURL":"https://api.deepseek.com"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"body":{"thinking":{"type":"disabled"}},"id":"none"}
+          {"body":{"thinking":{"type":"enabled"}},"id":"low","settings":{"reasoningEffort":"low"}}
+          {"body":{"thinking":{"type":"enabled"}},"id":"high","settings":{"reasoningEffort":"high"}}
+          {"body":{"thinking":{"type":"enabled"}},"id":"max","settings":{"reasoningEffort":"max"}}
+        ]
+      }
+      {
+        capabilities: {"input":["text"],"output":["text"],"temperature":true,"tools":true}
+        compatibility: {"maxTokensField":"max_tokens","reasoningField":"reasoning_content"}
+        cost: [{"cache":{"read":0.022,"write":0},"input":0.66,"output":1.98}]
+        enabled: true
+        experimental: {"defaultVariant":"high"}
+        family: "deepseek-pro"
+        id: "deepseek-v4-pro"
+        limit: {"context":1048576,"output":393216}
+        modelID: "deepseek-v4-pro"
+        name: "DeepSeek V4 Pro"
+        package: "@opencode/ai/providers/deepseek"
+        providerID: "deepseek"
+        settings: {"baseURL":"https://api.deepseek.com"}
+        status: "active"
+        type: "chat"
+        variants: [
+          {"body":{"thinking":{"type":"disabled"}},"id":"none"}
+          {"body":{"thinking":{"type":"enabled"}},"id":"low","settings":{"reasoningEffort":"low"}}
+          {"body":{"thinking":{"type":"enabled"}},"id":"high","settings":{"reasoningEffort":"high"}}
+          {"body":{"thinking":{"type":"enabled"}},"id":"max","settings":{"reasoningEffort":"max"}}
+        ]
+      }
+      {
+        body: {"x":1}
+        capabilities: {"input":["text","image"],"output":["text"],"tools":true}
+        cost: []
+        enabled: true
+        id: "deepseek-v4.1-flash"
+        limit: {"context":200000,"output":32000}
+        modelID: "deepseek-v4.1-flash"
+        name: "deepseek-v4.1-flash"
+        package: "@opencode/ai/providers/deepseek"
+        providerID: "deepseek"
+        settings: {"baseURL":"https://api.deepseek.com"}
+        status: "active"
+        variants: [
+          {"body":{"thinking":{"type":"enabled"}},"id":"low","settings":{"reasoningEffort":"low"}}
+          {"body":{"thinking":{"type":"enabled"}},"id":"high","settings":{"reasoningEffort":"high"}}
+          {"body":{"thinking":{"type":"enabled"}},"id":"max","settings":{"reasoningEffort":"max"}}
+        ]
+      }
+    ]
+GET /api/provider/anthropic?location[directory]=<root>/project 200 {
+      activation: "enabled"
+      headers: {"X-Own":"1"}
+      id: "anthropic"
+      integrationID: "anthropic"
+      name: "Anthropic"
+      package: "@opencode/ai/providers/anthropic"
+      settings: {"apiKey":"x","baseURL":"https://api.anthropic.com/v1","timeout":5000}
+    }
+GET /api/integration/anthropic?location[directory]=<root>/project 200 {"connections":[],"id":"anthropic","methods":[{"type":"key"},{"names":["ANTHROPIC_API_KEY"],"type":"env"}],"name":"Anthropic"}
+GET /api/provider/my-openai?location[directory]=<root>/project 200 {
+      activation: "enabled"
+      canonical: "openai"
+      id: "my-openai"
+      name: "Mine"
+      package: "@opencode/ai/providers/openai/responses"
+      settings: {"apiKey":"y","baseURL":"http://127.0.0.1:1/v1"}
+    }
+GET /api/integration/my-openai?location[directory]=<root>/project 200 {"connections":[],"id":"my-openai","methods":[{"label":"Manually enter API Key","type":"key"}],"name":"Mine"}
+GET /api/provider/plain?location[directory]=<root>/project 200 {
+      activation: "enabled"
+      headers: {"X-A":"b"}
+      id: "plain"
+      name: "plain"
+      package: "@opencode/ai/providers/openai-compatible"
+      settings: {"baseURL":"https://plain.example/${PLAIN}/v1","provider":"plain"}
+    }
+GET /api/integration/plain?location[directory]=<root>/project 200 {"connections":[],"id":"plain","methods":[{"label":"Manually enter API Key","type":"key"}],"name":"plain"}
+GET /api/provider/deepseek?location[directory]=<root>/project 200 {
+      activation: "enabled"
+      id: "deepseek"
+      integrationID: "deepseek"
+      name: "DeepSeek"
+      package: "@opencode/ai/providers/deepseek"
+      settings: {"baseURL":"https://api.deepseek.com"}
+    }
+GET /api/integration/deepseek?location[directory]=<root>/project 200 {"connections":[],"id":"deepseek","methods":[{"type":"key"},{"names":["MY_DEEPSEEK"],"type":"env"}],"name":"DeepSeek"}
+GET /api/provider/openai?location[directory]=<root>/project 200 {
+      activation: "auto"
+      id: "openai"
+      integrationID: "openai"
+      name: "OpenAI"
+      package: "@opencode/ai/providers/openai/responses"
+      settings: {"baseURL":"https://api.openai.com/v1"}
+    }

@@ -4,7 +4,9 @@
 export class Names {
   private readonly known = new Map<string, string>()
   private readonly count = new Map<string, number>()
+  private readonly ports = new Map<number, string>()
   constructor(private readonly swaps: [string | RegExp, string][]) {}
+  port = (port: number) => void this.ports.set(port, `<port ${this.ports.size + 1}>`)
   name(kind: string, value: string) {
     const key = `${kind}:${value}`
     if (!this.known.has(key)) {
@@ -16,6 +18,7 @@ export class Names {
   }
   text(value: string): string {
     for (const [from, to] of this.swaps) value = value.replaceAll(from as string, to)
+    for (const [port, name] of this.ports) value = value.replace(new RegExp(`\\b${port}\\b`, "g"), name)
     return value
       // The order of what stands in a login address does not matter.
       .replace(/(\/authorize\?)(\S+)/g, (_, start, query) => start + query.split("&").sort().join("&"))
@@ -40,6 +43,7 @@ export class Names {
     if (typeof value === "string") return /^(previous|next)$/.test(key) && value.length > 20 && !value.includes(" ") ? "<cursor>" : key === "slug" ? "<slug>" : key === "version" ? "<version>" : this.text(value)
     if (typeof value === "number") {
       if (value > 1.6e12 && value < 3e12) return "<time>"
+      if (key === "port") return this.ports.get(value) ?? value
       if (key === "progressToken") return "<token>"
       return /^(pid|duration|elapsed|latency|wallTimeSeconds|completed|ran|started|ended|firstToken)$/i.test(key) ? `<${key}>` : value
     }

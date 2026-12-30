@@ -1,0 +1,78 @@
+# files
+note: agents ["build","careful","compaction","explore","general","older","plan","summary","team/reader","title"]
+note: team/reader {
+      color: "#112233"
+      description: "Only reads"
+      hidden: false
+      id: "team/reader"
+      mode: "subagent"
+      model: {"id":"other","providerID":"fake","variant":"high"}
+      name: "team/reader"
+      permissions: [
+        {"action":"*","effect":"allow","resource":"*"}
+        {"action":"read","effect":"ask","resource":"*.env"}
+        {"action":"read","effect":"ask","resource":"*.env.*"}
+        {"action":"read","effect":"allow","resource":"*.env.example"}
+        {"action":"shell","effect":"ask","resource":"*"}
+        {"action":"edit","effect":"deny","resource":"<root>/home/x"}
+      ]
+      request: {"body":{},"headers":{},"settings":{}}
+      system: "You read."
+    }
+note: older {
+      hidden: false
+      id: "older"
+      mode: "primary"
+      name: "older"
+      permissions: [
+        {"action":"*","effect":"allow","resource":"*"}
+        {"action":"read","effect":"ask","resource":"*.env"}
+        {"action":"read","effect":"ask","resource":"*.env.*"}
+        {"action":"read","effect":"allow","resource":"*.env.example"}
+        {"action":"shell","effect":"ask","resource":"*"}
+        {"action":"edit","effect":"deny","resource":"*"}
+        {"action":"webfetch","effect":"allow","resource":"*"}
+        {"action":"shell","effect":"ask","resource":"*"}
+        {"action":"shell","effect":"allow","resource":"git status"}
+        {"action":"subagent","effect":"deny","resource":"*"}
+      ]
+      request: {"body":{"temperature":0.2},"headers":{},"settings":{}}
+      steps: 4
+      system: "Old one."
+    }
+note: careful {
+      hidden: false
+      id: "careful"
+      mode: "primary"
+      name: "careful"
+      permissions: [
+        {"action":"*","effect":"allow","resource":"*"}
+        {"action":"read","effect":"ask","resource":"*.env"}
+        {"action":"read","effect":"ask","resource":"*.env.*"}
+        {"action":"read","effect":"allow","resource":"*.env.example"}
+        {"action":"shell","effect":"ask","resource":"*"}
+      ]
+      request: {"body":{},"headers":{},"settings":{}}
+      system: "Take care."
+    }
+note: build {
+      description: "My build"
+      hidden: false
+      id: "build"
+      mode: "primary"
+      name: "Build"
+      permissions: [
+        {"action":"*","effect":"allow","resource":"*"}
+        {"action":"read","effect":"ask","resource":"*.env"}
+        {"action":"read","effect":"ask","resource":"*.env.*"}
+        {"action":"read","effect":"allow","resource":"*.env.example"}
+        {"action":"question","effect":"allow","resource":"*"}
+        {"action":"shell","effect":"ask","resource":"*"}
+      ]
+      request: {"body":{},"headers":{},"settings":{}}
+      system: "Build well."
+    }
+note: skills [
+      {"autoinvoke":false,"content":"Hush.\n","id":"quiet","name":"Quiet","path":"<root>/project/.thinkite/skills/quiet/SKILL.md"}
+      {"content":"Tidy up.\n","description":"Tidies","id":"tidy","name":"Tidy","path":"<root>/project/.thinkite/skills/tidy/SKILL.md"}
+    ]

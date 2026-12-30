@@ -1,0 +1,66 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"local"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"local"}
+
+# listed
+GET /api/mcp?location[directory]=<root>/project 200 [{"name":"local","status":{"status":"connected"}},{"name":"off","status":{"status":"disabled"}}]
+
+# called
+say to ses#1 {"text":"DO local_add {\"a\":2,\"b\":3}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO local_add {"a":2,"b":3}
+model for ses#1 turn
+  assistant calls local_add {"a":2,"b":3}
+  tool: <tool-repair>
+    local_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.
+    </tool-repair>
+    {"sum":5}
+
+# fails
+say to ses#1 {"text":"DO local_broken {}"} 200
+model for ses#1 turn
+  assistant: Tool said: <tool-repair>
+  user: DO local_broken {}
+model for ses#1 turn
+  assistant calls local_broken {}
+  tool: {"error":{"type":"tool.execution","message":"<tool-repair>\nlocal_broken is a Code Mode tool, so this ran inside execute as tools.local.broken(input). Call it there next time.\n</tool-repair>\n\nit broke"},"content":[]}
+
+# called from a script
+say to ses#1 {"text":"DO execute {\"code\":\"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"<tool-repair>\nlocal_broken is a Code Mode tool, so this ran
+  user: DO execute {"code":"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"}
+  tool: 18
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO local_add {"a":2,"b":3}
+  local_add {"a":2,"b":3}
+    completed: <tool-repair>
+    local_add is a Code Mode tool, so this ran inside execute as tools.local.add(input). Call it there next time.
+    </tool-repair>
+    {"sum":5} {"metadata":{"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: <tool-repair>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO local_broken {}
+  local_broken {}
+    error: {
+      message: "<tool-repair>\nlocal_broken is a Code Mode tool, so this ran inside execute as tools.local.broken(input). Call it there next time.\n</tool-repair>\n\nit broke"
+      type: "tool.execution"
+    }
+  (tool-calls, build, fake)
+  text: Tool said: {"error":{"type":"tool.execution","message":"<tool-repair>\nlocal_broken is a Code Mode tool, so this ran
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: DO execute {"code":"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"}
+  execute {"code":"const r = await tools.local.add({ a: 4, b: 5 }); return r.sum * 2"}
+    completed: 18 {"metadata":{"toolCalls":[{"input":{"a":4,"b":5},"status":"completed","tool":"local.add"}],"truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: 18
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

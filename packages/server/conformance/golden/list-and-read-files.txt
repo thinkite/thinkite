@@ -1,0 +1,678 @@
+# list
+GET /api/fs/list?location[directory]=<root>/project 200 [
+      {"path":".git/","type":"directory"}
+      {"path":"skipped/","type":"directory"}
+      {"path":"src/","type":"directory"}
+      {"path":".gitignore","type":"file"}
+      {"path":"100%.txt","type":"file"}
+      {"path":"a.txt","type":"file"}
+      {"path":"café 1.txt","type":"file"}
+      {"path":"dot.png","type":"file"}
+      {"path":"empty","type":"file"}
+      {"path":"page.html","type":"file"}
+      {"path":"Zed.md","type":"file"}
+    ]
+GET /api/fs/list?path=&location[directory]=<root>/project 200 [
+      {"path":".git/","type":"directory"}
+      {"path":"skipped/","type":"directory"}
+      {"path":"src/","type":"directory"}
+      {"path":".gitignore","type":"file"}
+      {"path":"100%.txt","type":"file"}
+      {"path":"a.txt","type":"file"}
+      {"path":"café 1.txt","type":"file"}
+      {"path":"dot.png","type":"file"}
+      {"path":"empty","type":"file"}
+      {"path":"page.html","type":"file"}
+      {"path":"Zed.md","type":"file"}
+    ]
+GET /api/fs/list?path=src&location[directory]=<root>/project 200 [{"path":"src/deep/","type":"directory"},{"path":"src/a.ts","type":"file"},{"path":"src/B.ts","type":"file"}]
+GET /api/fs/list?path=src/&location[directory]=<root>/project 200 [{"path":"src/deep/","type":"directory"},{"path":"src/a.ts","type":"file"},{"path":"src/B.ts","type":"file"}]
+GET /api/fs/list?path=./src/deep&location[directory]=<root>/project 200 [{"path":"src/deep/c.ts","type":"file"}]
+GET /api/fs/list?path=<root>/project/src&location[directory]=<root>/project 200 [{"path":"src/deep/","type":"directory"},{"path":"src/a.ts","type":"file"},{"path":"src/B.ts","type":"file"}]
+GET /api/fs/list?path=..&location[directory]=<root>/project 200 [
+      {"path":"../home/","type":"directory"}
+      {"path":"../tmp/","type":"directory"}
+      {"path":"./","type":"directory"}
+      {"path":"../outside.txt","type":"file"}
+      {"path":"../server.db","type":"file"}
+      {"path":"../server.db-shm","type":"file"}
+      {"path":"../server.db-wal","type":"file"}
+      {"path":"../server.db.run.lock","type":"file"}
+      {"path":"../server.db.server.lock","type":"file"}
+      {"path":"../server.log","type":"file"}
+    ]
+GET /api/fs/list?path=linked&location[directory]=<root>/project 200 [{"path":"linked/deep/","type":"directory"},{"path":"linked/a.ts","type":"file"},{"path":"linked/B.ts","type":"file"}]
+GET /api/fs/list?path=a.txt&location[directory]=<root>/project 404 {"_tag":"FileNotFoundError","message":"Directory not found: a.txt","path":"a.txt"}
+GET /api/fs/list?path=gone&location[directory]=<root>/project 404 {"_tag":"FileNotFoundError","message":"Directory not found: gone","path":"gone"}
+
+# read
+note: GET a.txt {} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET src/a.ts {} {
+      body: "a\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.ts\"; filename*=UTF-8''a.ts"
+        content-length: "2"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "video/mp2t"
+        etag: "W/\"2-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET caf%C3%A9%201.txt {} {
+      body: "accent\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"caf_ 1.txt\"; filename*=UTF-8''caf%C3%A9%201.txt"
+        content-length: "7"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"7-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET page.html {} {
+      body: "<p>hi</p>"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"page.html\"; filename*=UTF-8''page.html"
+        content-length: "9"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain; charset=utf-8"
+        etag: "W/\"9-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET empty {} {
+      body: ""
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"empty\"; filename*=UTF-8''empty"
+        content-length: "0"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "application/octet-stream"
+        etag: "W/\"0-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET dot.png {} {
+      body: "�PNG\r\n\u001a\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"dot.png\"; filename*=UTF-8''dot.png"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "image/png"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET 100%25.txt {} {
+      body: "percent\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"100_.txt\"; filename*=UTF-8''100%25.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET link.txt {} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"link.txt\"; filename*=UTF-8''link.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET linked/a.ts {} {
+      body: "a\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.ts\"; filename*=UTF-8''a.ts"
+        content-length: "2"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "video/mp2t"
+        etag: "W/\"2-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+
+# not there or not allowed
+note: GET gone.txt {} {
+      body: {"_tag":"FileNotFoundError","message":"File not found: gone.txt","path":"gone.txt"}
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: "83"
+        content-range: null
+        content-security-policy: null
+        content-type: "application/json"
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+note: GET src {} {
+      body: {"_tag":"FileNotFoundError","message":"File not found: src","path":"src"}
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: "73"
+        content-range: null
+        content-security-policy: null
+        content-type: "application/json"
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+note: GET leak.txt {} {
+      body: {"_tag":"FileNotFoundError","message":"File not found: leak.txt","path":"leak.txt"}
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: "83"
+        content-range: null
+        content-security-policy: null
+        content-type: "application/json"
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+note: GET %2E%2E%2Foutside.txt {} {
+      body: {"_tag":"FileNotFoundError","message":"File not found: ../outside.txt","path":"../outside.txt"}
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: "95"
+        content-range: null
+        content-security-policy: null
+        content-type: "application/json"
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+note: GET 100%.txt {} {
+      body: ""
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: null
+        content-range: null
+        content-security-policy: null
+        content-type: null
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+note: GET  {} {
+      body: {"_tag":"FileNotFoundError","message":"File not found: ","path":""}
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: "67"
+        content-range: null
+        content-security-policy: null
+        content-type: "application/json"
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+note: GET <root>%2Fproject%2Fa.txt {} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt%00 {} {
+      body: {"_tag":"FileNotFoundError","message":"File not found: a.txt\u0000","path":"a.txt\u0000"}
+      headers: {
+        accept-ranges: null
+        cache-control: null
+        content-disposition: null
+        content-length: "89"
+        content-range: null
+        content-security-policy: null
+        content-type: "application/json"
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 404
+    }
+
+# a part of it
+note: GET a.txt {"range":"bytes=0-2"} {
+      body: "one"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "3"
+        content-range: "bytes 0-2/8"
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 206
+    }
+note: GET a.txt {"range":"bytes=4-"} {
+      body: "two\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "4"
+        content-range: "bytes 4-7/8"
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 206
+    }
+note: GET a.txt {"range":"bytes=-3"} {
+      body: "wo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "3"
+        content-range: "bytes 5-7/8"
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 206
+    }
+note: GET a.txt {"range":"bytes=2-999"} {
+      body: "e\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "6"
+        content-range: "bytes 2-7/8"
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 206
+    }
+note: GET a.txt {"range":"bytes=8-9"} {
+      body: ""
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-store"
+        content-disposition: null
+        content-length: null
+        content-range: "bytes */8"
+        content-security-policy: null
+        content-type: null
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 416
+    }
+note: GET a.txt {"range":"bytes=5-2"} {
+      body: ""
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-store"
+        content-disposition: null
+        content-length: null
+        content-range: "bytes */8"
+        content-security-policy: null
+        content-type: null
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 416
+    }
+note: GET a.txt {"range":"bytes=0-1,3-4"} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"range":"lines=1-2"} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"range":"bytes=-0"} {
+      body: ""
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-store"
+        content-disposition: null
+        content-length: null
+        content-range: "bytes */8"
+        content-security-policy: null
+        content-type: null
+        etag: null
+        last-modified: null
+        x-content-type-options: null
+      }
+      status: 416
+    }
+
+# only if it changed
+note: GET a.txt {} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"if-none-match":"W/\"8-19b76daa800\""} {
+      body: ""
+      headers: {
+        accept-ranges: null
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: null
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 304
+    }
+note: GET a.txt {"if-none-match":"\"x\", W/\"8-19b76daa800\""} {
+      body: ""
+      headers: {
+        accept-ranges: null
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: null
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 304
+    }
+note: GET a.txt {"if-none-match":"*"} {
+      body: ""
+      headers: {
+        accept-ranges: null
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: null
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 304
+    }
+note: GET a.txt {"if-none-match":"\"x\""} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"if-modified-since":"Thu, 01 Jan 2026 00:00:00 GMT"} {
+      body: ""
+      headers: {
+        accept-ranges: null
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: null
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 304
+    }
+note: GET a.txt {"if-modified-since":"Wed, 31 Dec 2025 00:00:00 GMT"} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"if-none-match":"\"x\"","if-modified-since":"Thu, 01 Jan 2026 00:00:00 GMT"} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"range":"bytes=0-2","if-range":"W/\"8-19b76daa800\""} {
+      body: "one"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "3"
+        content-range: "bytes 0-2/8"
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 206
+    }
+note: GET a.txt {"range":"bytes=0-2","if-range":"\"x\""} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: GET a.txt {"range":"bytes=0-2","if-range":"Thu, 01 Jan 2026 00:00:00 GMT"} {
+      body: "one"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "3"
+        content-range: "bytes 0-2/8"
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 206
+    }
+note: GET a.txt {"range":"bytes=0-2","if-range":"Wed, 31 Dec 2025 00:00:00 GMT"} {
+      body: "one\ntwo\n"
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }
+note: HEAD a.txt {} {
+      body: ""
+      headers: {
+        accept-ranges: "bytes"
+        cache-control: "private, no-cache, no-transform"
+        content-disposition: "attachment; filename=\"a.txt\"; filename*=UTF-8''a.txt"
+        content-length: "8"
+        content-range: null
+        content-security-policy: "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+        content-type: "text/plain"
+        etag: "W/\"8-19b76daa800\""
+        last-modified: "Thu, 01 Jan 2026 00:00:00 GMT"
+        x-content-type-options: "nosniff"
+      }
+      status: 200
+    }

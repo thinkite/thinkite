@@ -1,0 +1,66 @@
+# start one
+POST /api/shell?location[directory]=<root>/project {"command":"echo from-app; sleep 300"} 200 {
+      command: "echo from-app; sleep 300"
+      cwd: "<root>/project"
+      file: "<root>/home/data/<app>/shell/sha#1/sh#1.out"
+      id: "sh#1"
+      metadata: {}
+      pid: "<pid>"
+      shell: "/bin/sh"
+      status: "running"
+    }
+
+# look at it
+GET /api/shell?location[directory]=<root>/project 200 [
+      {
+        command: "echo from-app; sleep 300"
+        cwd: "<root>/project"
+        file: "<root>/home/data/<app>/shell/sha#1/sh#1.out"
+        id: "sh#1"
+        metadata: {}
+        pid: "<pid>"
+        shell: "/bin/sh"
+        status: "running"
+      }
+    ]
+GET /api/shell/sh#1?location[directory]=<root>/project 200 {
+      command: "echo from-app; sleep 300"
+      cwd: "<root>/project"
+      file: "<root>/home/data/<app>/shell/sha#1/sh#1.out"
+      id: "sh#1"
+      metadata: {}
+      pid: "<pid>"
+      shell: "/bin/sh"
+      status: "running"
+    }
+GET /api/shell/sh#1/output?location[directory]=<root>/project 200 {"output":"from-app\n","size":9,"truncated":false}
+GET /api/shell/sh#1/output?cursor=0&location[directory]=<root>/project 200 {"output":"from-app\n","size":9,"truncated":false}
+
+# remove it
+DELETE /api/shell/sh#1?location[directory]=<root>/project 204
+GET /api/shell/sh#1?location[directory]=<root>/project 404 {"_tag":"ShellNotFoundError","id":"sh#1","message":"Shell command not found: sh#1"}
+GET /api/shell?location[directory]=<root>/project 200 []
+
+# one that ends by itself
+POST /api/shell?location[directory]=<root>/project {"command":"exit 7"} 200 {
+      command: "exit 7"
+      cwd: "<root>/project"
+      file: "<root>/home/data/<app>/shell/sha#1/sh#2.out"
+      id: "sh#2"
+      metadata: {}
+      pid: "<pid>"
+      shell: "/bin/sh"
+      status: "running"
+    }
+GET /api/shell/sh#2?location[directory]=<root>/project 200 {
+      command: "exit 7"
+      cwd: "<root>/project"
+      exit: 7
+      file: "<root>/home/data/<app>/shell/sha#1/sh#2.out"
+      id: "sh#2"
+      metadata: {}
+      pid: "<pid>"
+      shell: "/bin/sh"
+      status: "exited"
+    }
+GET /api/shell?location[directory]=<root>/project 200 []

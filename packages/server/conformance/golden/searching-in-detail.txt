@@ -1,0 +1,83 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"search"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"search"}
+
+# search
+note: glob {"pattern":"src/one.ts"} {"content":[{"text":"<root>/project/src/one.ts","type":"text"}],"metadata":{"count":1,"truncated":false},"status":"completed"}
+note: glob {"pattern":"src/*.{ts,js}"} {"content":[{"text":"<root>/project/src/one.ts\n<root>/project/src/two.js","type":"text"}],"metadata":{"count":2,"truncated":false},"status":"completed"}
+note: glob {"pattern":"*.nothing"} {"content":[{"text":"No files found","type":"text"}],"metadata":{"count":0,"truncated":false},"status":"completed"}
+note: glob {"pattern":"one.ts","path":"src"} {"content":[{"text":"<root>/project/src/one.ts","type":"text"}],"metadata":{"count":1,"truncated":false},"status":"completed"}
+note: glob {"pattern":"one.ts","hidden":true} {"content":[{"text":"<root>/project/src/one.ts","type":"text"}],"metadata":{"count":1,"truncated":false},"status":"completed"}
+note: glob {"pattern":"four.ts"} {"content":[{"text":"No files found","type":"text"}],"metadata":{"count":0,"truncated":false},"status":"completed"}
+note: glob {"pattern":"four.ts","hidden":true} {"content":[{"text":"<root>/project/.secret/four.ts","type":"text"}],"metadata":{"count":1,"truncated":false},"status":"completed"}
+note: glob {"pattern":"*","path":"a.txt"} {"error":{"message":"Search path is not a directory: a.txt","type":"tool.execution"},"status":"error"}
+note: glob {"pattern":"*","path":"gone"} {"error":{"message":"Search path does not exist: gone","type":"tool.execution"},"status":"error"}
+note: glob {"pattern":"[a"} {"error":{"message":"Invalid glob in pattern '[a': unclosed character class; missing ']'","type":"tool.execution"},"status":"error"}
+note: grep {"pattern":"needle two"} {
+      content: [{"text":"Found 1 matches\n<root>/project/src/one.ts:\n  Line 2: needle two\n","type":"text"}]
+      error: null
+      metadata: {"matches":1,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"needle one","caseSensitive":false} {
+      content: [{"text":"Found 1 matches\n<root>/project/src/one.ts:\n  Line 1: Needle one\n","type":"text"}]
+      error: null
+      metadata: {"matches":1,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"a.b","path":"src/deep"} {
+      content: [{"text":"Found 2 matches\n<root>/project/src/deep/three.ts:\n  Line 1: a.b\n\n  Line 2: axb\n","type":"text"}]
+      error: null
+      metadata: {"matches":2,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"a.b","literal":true} {
+      content: [{"text":"Found 1 matches\n<root>/project/src/deep/three.ts:\n  Line 1: a.b\n","type":"text"}]
+      error: null
+      metadata: {"matches":1,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"needle","include":"*.js"} {
+      content: [{"text":"Found 1 matches\n<root>/project/src/two.js:\n  Line 1: needle needle\n","type":"text"}]
+      error: null
+      metadata: {"matches":1,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"needle","path":"src/two.js"} {
+      content: [{"text":"Found 1 matches\n<root>/project/src/two.js:\n  Line 1: needle needle\n","type":"text"}]
+      error: null
+      metadata: {"matches":1,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"needle","path":"src/long.txt"} {
+      content: [
+        {
+          text: "Found 1 matches\n<root>/project/src/long.txt:\n  Line 1 (2 matches, showing the first): ...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n… 2092 characters, ffb1b5ef …\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb..."
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"matches":1,"truncated":false}
+      status: "completed"
+    }
+note: grep {"pattern":"nowhere"} {"content":[{"text":"No matches found","type":"text"}],"metadata":{"matches":0,"truncated":false},"status":"completed"}
+note: grep {"pattern":""} {
+      content: null
+      error: {
+        message: "Invalid arguments for tool \"grep\":\n- pattern: Pattern must not be empty\n\nArguments provided:\n{\n  \"pattern\": \"\"\n}\n\nUpdate the arguments and call the tool again."
+        type: "tool.execution"
+      }
+      metadata: null
+      status: "error"
+    }
+note: grep {"pattern":"x","path":"gone"} {"error":{"message":"Search path does not exist: gone","type":"tool.execution"},"status":"error"}
+note: grep {"pattern":"l","path":"src/deep/three.ts","limit":1} {"content":[{"text":"No matches found","type":"text"}],"metadata":{"matches":0,"truncated":false},"status":"completed"}
+note: grep {"pattern":"x|b","path":"src/deep","limit":1} {
+      content: [
+        {
+          text: "Found 1 matches\n<root>/project/src/deep/three.ts:\n  Line 1: a.b\n\n\n(Results are truncated: showing first 1 results. Consider using a more specific path or pattern.)"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"matches":1,"truncated":true}
+      status: "completed"
+    }

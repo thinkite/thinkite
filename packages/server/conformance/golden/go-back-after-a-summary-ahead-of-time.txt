@@ -1,0 +1,44 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"ahead"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"ahead"}
+say to ses#1 {"text":"one"} 200
+say to ses#1 {"text":"two"} 200
+say to ses#1 {"text":"three"} 200
+
+# what it covered is gone
+POST /api/session/ses#1/revert/stage {} 200 {"files":[]}
+say to ses#1 {"text":"another way"} 200
+POST /api/session/ses#1/compact {} 200 {"delivery":"steer","payload":{},"sessionID":"ses#1","type":"compaction"}
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: another way
+  text: You said: another way
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  compaction: {
+      metadata: {}
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      reason: "manual"
+      status: "completed"
+      summary: "## Objective\n- Test the server\n\n## Work State\n### Completed\n- Said hello"
+    }
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: another way
+model for ses#1 turn
+  assistant: You said: another way
+  user: You MUST summarize the conversation above into a structured summary that will be given to another agent to resume the work.
+
+    Summarize only what the user and the assistant said and did. Leave out inst
+    … 2726 characters, 2994f67e …
+    rocess or that context was compacted.
+
+    Do not continue the task or call tools.
+
+    Return only the structured summary in the requested format. Do not include a preamble, explanation, or other commentary.

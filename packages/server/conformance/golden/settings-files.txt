@@ -1,0 +1,270 @@
+# only the user's
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+    ]
+
+# the project's own, with comments
+note: announced config.updated
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+      {"info":{"shell":"/bin/bash","username":"me"},"path":"<root>/project/thinkite.jsonc","type":"document"}
+    ]
+
+# a hidden folder, and values from elsewhere
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+      {"info":{"shell":"/bin/bash","username":"me"},"path":"<root>/project/thinkite.jsonc","type":"document"}
+      {
+        info: {"default_agent":"","instructions":[""],"timezone":"en_US.UTF-8","username":"from a \"file\""}
+        path: "<root>/project/.thinkite/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/project/.thinkite","type":"directory"}
+    ]
+
+# a file that is broken is left out
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+      {
+        info: {"default_agent":"","instructions":[""],"timezone":"en_US.UTF-8","username":"from a \"file\""}
+        path: "<root>/project/.thinkite/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/project/.thinkite","type":"directory"}
+    ]
+
+# a field that does not fit is left out
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+      {"info":{"snapshots":false},"path":"<root>/project/thinkite.jsonc","type":"document"}
+      {
+        info: {"default_agent":"","instructions":[""],"timezone":"en_US.UTF-8","username":"from a \"file\""}
+        path: "<root>/project/.thinkite/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/project/.thinkite","type":"directory"}
+    ]
+
+# seen from a folder below
+GET /api/config?location[directory]=<root>/project/a/b 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+      {"info":{"snapshots":false},"path":"<root>/project/thinkite.jsonc","type":"document"}
+      {
+        info: {"default_agent":"","instructions":[""],"timezone":"en_US.UTF-8","username":"from a \"file\""}
+        path: "<root>/project/.thinkite/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/project/.thinkite","type":"directory"}
+    ]
+
+# without a place
+GET /api/config 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+      {"info":{"snapshots":false},"path":"<root>/project/thinkite.jsonc","type":"document"}
+      {
+        info: {"default_agent":"","instructions":[""],"timezone":"en_US.UTF-8","username":"from a \"file\""}
+        path: "<root>/project/.thinkite/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/project/.thinkite","type":"directory"}
+    ]
+
+# change the user's file
+PATCH /api/experimental/config {"shell":"/bin/sh"} 204
+note: file {
+      // keep me
+      "username": "you",
+      "shell": "/bin/sh"
+    }
+
+PATCH /api/experimental/config {"agents":{"build":{"model":"fake/other#high"}}} 204
+note: file {
+      // keep me
+      "username": "you",
+      "shell": "/bin/sh",
+      "agents": {
+        "build": {
+          "model": "fake/other#high"
+        }
+      }
+    }
+
+PATCH /api/experimental/config {"agents":{"build":{"model":null}}} 204
+note: file {
+      // keep me
+      "username": "you",
+      "shell": "/bin/sh"
+    }
+
+PATCH /api/experimental/config {"experimental":{"mcp_apps":true}} 204
+note: file {
+      // keep me
+      "username": "you",
+      "shell": "/bin/sh",
+      "experimental": {
+        "mcp_apps": true
+      }
+    }
+
+PATCH /api/experimental/config {"experimental":{"mcp_apps":null},"shell":null} 204
+note: file {
+      // keep me
+      "username": "you",
+      "experimental": {}
+    }
+
+PATCH /api/experimental/config {} 204
+note: file {
+      // keep me
+      "username": "you",
+      "experimental": {}
+    }
+
+PATCH /api/experimental/config {"shell":5} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string | null\n  at [\"shell\"]"}
+PATCH /api/experimental/config {"agents":{"build":{"model":"nomodel"}}} 400 {
+      _tag: "InvalidRequestError"
+      kind: "Payload"
+      message: "Expected a string matching the RegExp ^[^/#]+\\/[^#]+(?:#[^#]+)?$\n  at [\"agents\"][\"build\"][\"model\"]"
+    }
+PATCH /api/experimental/config {"agents":[]} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected object\n  at [\"agents\"]"}
+PATCH /api/experimental/config {"experimental":{"mcp_apps":"x"}} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected boolean | null\n  at [\"experimental\"][\"mcp_apps\"]"}

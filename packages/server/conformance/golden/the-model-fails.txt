@@ -1,0 +1,64 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"failing"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"failing"}
+
+# a request the model refuses
+say to ses#1 {"text":"DO fail 400"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO fail 400
+
+# a key the model refuses
+say to ses#1 {"text":"DO fail 401"} 200
+model for ses#1 turn
+  user: DO fail 401
+
+# the next message still works
+say to ses#1 {"text":"hello again"} 200
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO fail 400
+  (error, build, fake) {
+      message: "failed on purpose with 400"
+      response: {"body":"{\"error\":{\"message\":\"failed on purpose with 400\",\"type\":\"test\"}}"}
+      status: 400
+      type: "provider.invalid-request"
+    }
+  idle: {
+      error: {
+        message: "failed on purpose with 400"
+        response: {"body":"{\"error\":{\"message\":\"failed on purpose with 400\",\"type\":\"test\"}}"}
+        status: 400
+        type: "provider.invalid-request"
+      }
+      outcome: "failed"
+    }
+  user: DO fail 401
+  (error, build, fake) {
+      message: "failed on purpose with 401"
+      response: {"body":"{\"error\":{\"message\":\"failed on purpose with 401\",\"type\":\"test\"}}"}
+      status: 401
+      type: "provider.auth"
+    }
+  idle: {
+      error: {
+        message: "failed on purpose with 401"
+        response: {"body":"{\"error\":{\"message\":\"failed on purpose with 401\",\"type\":\"test\"}}"}
+        status: 401
+        type: "provider.auth"
+      }
+      outcome: "failed"
+    }
+  user: hello again
+  text: You said: hello again
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+  user: hello again
+
+# a server error is tried again until stopped
+say to ses#1 {"text":"DO fail 500"} 200
+POST /api/session/ses#1/interrupt 200 {"interrupted":true}
+model for ses#1 turn
+  assistant: You said: hello again
+  user: DO fail 500
+model for ses#1 turn

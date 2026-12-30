@@ -1,0 +1,17 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"streaming"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"streaming"}
+say to ses#1 {"text":"DO slow"} 200
+
+# what is left
+note: kinds [
+      {
+        error: {"message":"Step interrupted","type":"aborted"}
+        fields: ["agent","content","error","finish","id","model","snapshot","time","type"]
+        finish: "error"
+        type: "assistant"
+      }
+      {"fields":["id","outcome","time","type"],"type":"idle"}
+    ]
+note: text starts with word0
+note: client and history agree true
+note: the request was cut off true
+note: events after the last word ["session.text.ended","session.step.streamed","session.step.failed","session.execution.interrupted"]

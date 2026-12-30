@@ -1,0 +1,33 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"parent"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"parent"}
+
+# run
+POST /api/session/ses#1/command {"name":"helper","text":"find it"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Helps">
+    You said: Help: find it
+    </background-result>
+model for ses#2 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    Help: find it
+
+# its session
+GET /api/session/ses#2 200 {"agent":"general","id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","parentID":"ses#1","title":"Helps"}
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: You are a subagent spawned by another session.
+    Help: find it
+  text: You said: Help: find it
+  (stop, general, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  synthetic: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Helps">
+    You said: Help: find it
+    </background-result> {"description":"Helps","metadata":{"agent":"general","childID":"ses#2","source":"subagent","state":"completed"}}
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

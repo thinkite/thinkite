@@ -1,0 +1,53 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"attachments"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"attachments"}
+
+# an image
+say to ses#1 {
+      files: [{"name":"a.png","uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}]
+      text: "look at this"
+    } 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: [
+      {"text":"look at this","type":"text"}
+      {
+        image_url: {"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}
+        type: "image_url"
+      }
+    ]
+
+# a project file
+say to ses#1 {"files":[{"name":"a.txt","uri":"file://<root>/project/a.txt"}],"text":"and this"} 200
+model for ses#1 turn
+  assistant: You said: 
+  user: and this
+
+    Attached file: a.txt
+
+    one
+    two
+
+
+# a file that is missing
+say to ses#1 {"files":[{"name":"nope.txt","uri":"file://<root>/project/nope.txt"}],"text":"and that"} 400 {"_tag":"InvalidRequestError","field":"files","message":"Unable to read attachment: file://<root>/project/nope.txt"}
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: look at this {
+      files: [
+        {
+          data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+          mime: "image/png"
+          name: "a.png"
+          source: {"type":"inline"}
+        }
+      ]
+    }
+  text: You said: 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: and this {"files":[{"data":"b25lCnR3bwo=","mime":"text/plain","name":"a.txt","source":{"type":"uri","uri":"file://<root>/project/a.txt"}}]}
+  text: You said: 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

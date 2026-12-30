@@ -1,0 +1,162 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"read"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"read"}
+
+# read
+note: read {"path":"many.txt"} {
+      content: [
+        {
+          text: "Read file many.txt, lines 1-2000\n1: line 1\n2: line 2\n3: line 3\n4: line 4\n5: line 5\n6: line 6\n7: line 7\n8: line 8\n9: line 9\n10: line 10\n11: line 11\n12: line 12\n13: line 13\n14: line 14\n15: line 15\n16: l\n… 29873 characters, 61e9a29d …\n1\n1992: line 1992\n1993: line 1993\n1994: line 1994\n1995: line 1995\n1996: line 1996\n1997: line 1997\n1998: line 1998\n1999: line 1999\n2000: line 2000\n[Output truncated. Continue reading with offset: 2001]"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"many.txt","offset":2499} {
+      content: [{"text":"Read file many.txt, lines 2499-2500\n2499: line 2499\n2500: line 2500","type":"text"}]
+      error: null
+      metadata: {"truncated":false}
+      status: "completed"
+    }
+note: read {"path":"many.txt","offset":10,"limit":2} {
+      content: [{"text":"Read file many.txt, lines 10-11\n10: line 10\n11: line 11\n[Output truncated. Continue reading with offset: 12]","type":"text"}]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"many.txt","offset":-2} {
+      content: [{"text":"Read file many.txt, lines 2499-2500\n2499: line 2499\n2500: line 2500","type":"text"}]
+      error: null
+      metadata: {"truncated":false}
+      status: "completed"
+    }
+note: read {"path":"many.txt","offset":9000,"limit":3} {
+      content: [
+        {
+          text: "Read file many.txt, lines 2498-2500 (offset 9000 is past the end; the file has 2500 lines)\n2498: line 2498\n2499: line 2499\n2500: line 2500"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"truncated":false}
+      status: "completed"
+    }
+note: read {"path":"wide.txt"} {
+      content: [{"text":"Read file wide.txt, lines 1-1\n1: short\n[Output truncated. Continue reading with offset: 2]","type":"text"}]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"wide.txt","offset":2} {
+      content: [
+        {
+          text: "Read file wide.txt, line 2\n2: [line 2 is 59 KB; only its first 2,000 characters are shown below]\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n… 2149 characters, f72ef5fb …\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n[Output truncated. Continue reading with offset: 3]"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"wide.txt","offset":3} {"content":[{"text":"Read file wide.txt, lines 3-3\n3: end","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"fat.txt"} {
+      content: [
+        {
+          text: "Read file fat.txt, lines 1-488\n1: 0 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n2: 1 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n… 53546 characters, e4243e78 …\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n488: 487 yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\n[Output truncated. Continue reading with offset: 489]"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"crlf.txt"} {"content":[{"text":"Read file crlf.txt, lines 1-2\n1: one\r\n2: two\r","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"crlf.txt","offset":2} {"content":[{"text":"Read file crlf.txt, lines 2-2\n2: two","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"empty.txt"} {"content":[{"text":"Read file empty.txt, 0 lines","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"empty.txt","offset":5} {
+      content: [{"text":"Read file empty.txt, 0 lines (offset 5 is past the end; the file has 0 lines)","type":"text"}]
+      error: null
+      metadata: {"truncated":false}
+      status: "completed"
+    }
+note: read {"path":"binary.bin"} {"error":{"message":"Cannot read binary file: binary.bin","type":"unknown"},"status":"error"}
+note: read {"path":"dot.png"} {
+      content: [
+        {"text":"Image read successfully: dot.png [image/png]","type":"text"}
+        {
+          mime: "image/png"
+          name: "dot.png"
+          type: "file"
+          uri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        }
+      ]
+      error: null
+      metadata: {"truncated":false}
+      status: "completed"
+    }
+note: read {"path":"."} {
+      content: [
+        {
+          text: "Read directory ., entries 1-12\n.git/\nsrc/\n.hidden\na.txt\nbinary.bin\ncrlf.txt\ndot.png\nempty.txt\nfat.txt\nit’s here.txt\nmany.txt\nwide.txt"
+          type: "text"
+        }
+      ]
+      error: null
+      metadata: {"truncated":false}
+      status: "completed"
+    }
+note: read {"path":"src","limit":1} {
+      content: [{"text":"Read directory src, entries 1-1\nb/\n[Output truncated. Continue reading with offset: 2]","type":"text"}]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"src","offset":3} {"content":[{"text":"Read directory src, entries 3-3\nMain.ts","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"src","offset":-1} {"error":{"message":"A negative offset only works for files, and src is a directory","type":"unknown"},"status":"error"}
+note: read {"path":"many.txt","limit":0} {
+      content: null
+      error: {
+        message: "Invalid arguments for tool \"read\":\n- limit: Expected a value greater than 0\n\nArguments provided:\n{\n  \"path\": \"many.txt\",\n  \"limit\": 0\n}\n\nUpdate the arguments and call the tool again."
+        type: "tool.execution"
+      }
+      metadata: null
+      status: "error"
+    }
+note: read {"path":"many.txt","offset":0,"limit":1} {
+      content: [{"text":"Read file many.txt, lines 1-1\n1: line 1\n[Output truncated. Continue reading with offset: 2]","type":"text"}]
+      error: null
+      metadata: {"truncated":true}
+      status: "completed"
+    }
+note: read {"path":"src/helpr.ts"} {"error":{"message":"File not found: src/helpr.ts\n\nDid you mean one of these?\nsrc/helper.ts","type":"tool.execution"},"status":"error"}
+note: read {"path":"src/helper.js"} {"error":{"message":"File not found: src/helper.js\n\nDid you mean one of these?\nsrc/helper.ts","type":"tool.execution"},"status":"error"}
+note: read {"path":"it's here.txt"} {"content":[{"text":"Read file it’s here.txt, lines 1-1\n1: curly","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"scr/deep/helper.ts"} {
+      content: null
+      error: {
+        message: "File not found: scr/deep/helper.ts\n\nThe folder <root>/project/scr does not exist. The nearest folder that does is <root>/project."
+        type: "tool.execution"
+      }
+      metadata: null
+      status: "error"
+    }
+note: read {"path":"a.txt/x"} {"error":{"message":"File not found: a.txt/x","type":"tool.execution"},"status":"error"}
+note: read {"path":"src/../a.txt"} {"content":[{"text":"Read file src/../a.txt, lines 1-2\n1: one\n2: two","type":"text"}],"metadata":{"truncated":false},"status":"completed"}
+note: read {"path":"many.txt","offset":"x"} {
+      content: null
+      error: {
+        message: "Invalid arguments for tool \"read\":\n- offset: Expected number\n\nArguments provided:\n{\n  \"path\": \"many.txt\",\n  \"offset\": \"x\"\n}\n\nUpdate the arguments and call the tool again."
+        type: "tool.execution"
+      }
+      metadata: null
+      status: "error"
+    }
+note: read {} {
+      content: null
+      error: {
+        message: "Invalid arguments for tool \"read\":\n- path: Missing key\n\nArguments provided:\n{}\n\nUpdate the arguments and call the tool again."
+        type: "tool.execution"
+      }
+      metadata: null
+      status: "error"
+    }

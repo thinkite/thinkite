@@ -26,14 +26,13 @@ export default [
     file("binary.bin", new Uint8Array([1, 2, 0, 4]))
     file("dot.png", Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"))
     file("src/Main.ts", "main\n"); file("src/helper.ts", "help\n"); file("src/b/x.txt", "x\n"); file("it\u2019s here.txt", "curly\n"); file(".hidden", "h\n")
-    t.begin()
+    t.begin("read")
     for (const args of [
       { path: "many.txt" }, { path: "many.txt", offset: 2499 }, { path: "many.txt", offset: 10, limit: 2 }, { path: "many.txt", offset: -2 }, { path: "many.txt", offset: 9000, limit: 3 },
       { path: "wide.txt" }, { path: "wide.txt", offset: 2 }, { path: "wide.txt", offset: 3 }, { path: "fat.txt" }, { path: "crlf.txt" }, { path: "crlf.txt", offset: 2 }, { path: "empty.txt" }, { path: "empty.txt", offset: 5 },
       { path: "binary.bin" }, { path: "dot.png" }, { path: "." }, { path: "src", limit: 1 }, { path: "src", offset: 3 }, { path: "src", offset: -1 }, { path: "many.txt", limit: 0 }, { path: "many.txt", offset: 0, limit: 1 },
       { path: "src/helpr.ts" }, { path: "src/helper.js" }, { path: "it's here.txt" }, { path: "scr/deep/helper.ts" }, { path: "a.txt/x" }, { path: "src/../a.txt" }, { path: "many.txt", offset: "x" }, {},
     ]) await tell(t, id, "read", args)
-    t.end("read", false)
   }, allow),
 
   scenario("editing in detail", async (t) => {
@@ -56,7 +55,7 @@ export default [
       ["far apart", Array.from({ length: 30 }, (_, i) => `l${i}`).join("\n") + "\n", { oldString: "l2\n", newString: "L2\nnew\n" }],
       ["accent", "caf\u00e9 \u00e9t\u00e9\n", { oldString: "\u00e9t\u00e9", newString: "hiver" }],
     ]
-    t.begin()
+    t.begin("edit")
     for (const [name, content, args] of steps) {
       fs.writeFileSync(t.file("f.txt"), content)
       await tell(t, id, "edit", { path: "f.txt", ...args })
@@ -69,7 +68,6 @@ export default [
     await tell(t, id, "write", { path: "new/deep/file.txt", content: "x\n" })
     await tell(t, id, "write", { path: "new/deep/file.txt", content: "y\n" })
     await tell(t, id, "write", { path: "new", content: "y\n" })
-    t.end("edit", false)
   }, allow),
 
   scenario("searching in detail", async (t) => {
@@ -77,30 +75,28 @@ export default [
     const file = (name: string, content: string) => { fs.mkdirSync(path.dirname(t.file(name)), { recursive: true }); fs.writeFileSync(t.file(name), content) }
     file(".gitignore", "skipped/\n"); file("skipped/one.ts", "needle\n"); file("src/one.ts", "Needle one\nneedle two\n"); file("src/two.js", "needle needle\n"); file("src/deep/three.ts", "a.b\naxb\n"); file(".secret/four.ts", "needle\n")
     file("src/long.txt", `${"a".repeat(3000)}needle${"b".repeat(3000)}needle\n`)
-    t.begin()
+    t.begin("search")
     for (const args of [
       { pattern: "src/one.ts" }, { pattern: "src/*.{ts,js}" }, { pattern: "*.nothing" }, { pattern: "one.ts", path: "src" }, { pattern: "one.ts", hidden: true }, { pattern: "four.ts" }, { pattern: "four.ts", hidden: true }, { pattern: "*", path: "a.txt" }, { pattern: "*", path: "gone" }, { pattern: "[a" },
     ]) await tell(t, id, "glob", args)
     for (const args of [
       { pattern: "needle two" }, { pattern: "needle one", caseSensitive: false }, { pattern: "a.b", path: "src/deep" }, { pattern: "a.b", literal: true }, { pattern: "needle", include: "*.js" }, { pattern: "needle", path: "src/two.js" }, { pattern: "needle", path: "src/long.txt" }, { pattern: "nowhere" }, { pattern: "" }, { pattern: "x", path: "gone" }, { pattern: "l", path: "src/deep/three.ts", limit: 1 }, { pattern: "x|b", path: "src/deep", limit: 1 },
     ]) await tell(t, id, "grep", args)
-    t.end("search", false)
   }, allow),
 
   scenario("commands in detail", async (t) => {
     const id = await t.session("commands")
     fs.mkdirSync(t.file("sub"), { recursive: true })
-    t.begin()
+    t.begin("shell")
     for (const args of [
       { command: "true" }, { command: "exit 3" }, { command: "echo out; echo err >&2; exit 4" }, { command: "pwd", workdir: "sub" }, { command: "pwd", workdir: "gone" }, { command: "pwd", workdir: "a.txt" }, { command: "kill -TERM $$" },
       { command: "seq 1 5000" }, { command: "i=0; while [ $i -lt 3000 ]; do printf 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; i=$((i+1)); done" }, { command: "echo $AGENT $THINKITE $AI_AGENT" }, { command: "cat" }, { command: "printf 'no newline'" },
     ]) await tell(t, id, "shell", args)
-    t.end("shell", false)
   }, allow),
 
   scenario("what a command asks for", async (t) => {
     const id = await t.session("ask")
-    t.begin()
+    t.begin("requests")
     for (const command of ["git status && git push origin main", "cd /usr && ls -la", "eval 'echo hi'", "cd sub", "npm run build -- --watch; FOO=1 make test", "cat a.txt | grep one > out.txt", "for f in *.txt; do wc -l $f; done", "echo $(date)"]) {
       await t.quiet("POST", `/api/session/${id}/prompt`, { text: `DO shell ${JSON.stringify({ command })}` })
       const asked: unknown[] = []
@@ -117,7 +113,6 @@ export default [
       }
       t.note(command, asked)
     }
-    t.end("requests", false)
   }),
 
   scenario("messages in detail", async (t) => {

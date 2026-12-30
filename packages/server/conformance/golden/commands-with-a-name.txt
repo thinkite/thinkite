@@ -1,0 +1,172 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"commands"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"commands"}
+
+# which there are
+GET /api/command?location[directory]=<root>/project 200 [
+      {"description":"guided AGENTS.md setup","name":"init"}
+      {"description":"review changes [commit|branch|pr], defaults to uncommitted","name":"review"}
+      {"description":"Switches","name":"model"}
+      {"description":"All kinds","name":"args"}
+      {"name":"deep/inner"}
+      {"name":"plain"}
+      {"name":"planned"}
+      {"description":"Runs something","name":"shell"}
+    ]
+
+# arguments
+POST /api/session/ses#1/command {"name":"args","text":"one \"two words\" three four"} 204
+POST /api/session/ses#1/command {"name":"plain","text":"and more"} 204
+POST /api/session/ses#1/command {"name":"plain","text":""} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: First one, second two words, rest three four. All: one "two words" three four
+model for ses#1 turn
+  assistant: You said: First one, second two words, rest three four. All: one "two words" three four
+  user: Do something
+
+    and more
+model for ses#1 turn
+  assistant: You said: and more
+  user: Do something
+
+# output of a command
+POST /api/session/ses#1/command {"name":"shell","text":""} 204
+model for ses#1 turn
+  assistant: You said: Do something
+  user: See onetwo and three.
+
+# another model
+POST /api/session/ses#1/command {"name":"model","text":""} 204
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"other","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"commands"}
+model for ses#1 turn {"takenBack":8}
+  system: <system>
+  user: First one, second two words, rest three four. All: one "two words" three four
+  assistant: You said: First one, second two words, rest three four. All: one "two words" three four
+  user: Do something
+
+    and more
+  assistant: You said: and more
+  user: Do something
+  assistant: You said: Do something
+  user: See onetwo and three.
+  assistant: You said: See onetwo and three.
+  user: With another model
+
+# another agent
+POST /api/session/ses#1/command {"name":"planned","text":""} 204
+GET /api/session/ses#1 200 {"agent":"plan","id":"ses#1","model":{"id":"other","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"commands"}
+model for ses#1 turn
+  assistant: You said: With another model
+  user: <system-update>
+    You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:
+    <root>/home/.thinkite/plan
+
+    Do not modify any other files or ask a subagent to do so.
+
+    You remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.
+    </system-update>
+  user: Plan it
+
+# with a file
+POST /api/session/ses#1/command {"delivery":"queue","files":[{"name":"a.txt","uri":"file://<root>/project/a.txt"}],"name":"plain","text":"see"} 204
+model for ses#1 turn
+  assistant: You said: Plan it
+  user: Do something
+
+    see
+
+    Attached file: a.txt
+
+    one
+    two
+
+
+# one that does not exist
+POST /api/session/ses#1/command {"name":"nope","text":""} 404 {"_tag":"CommandNotFoundError","command":"nope","message":"Command not found: nope"}
+
+# one that comes with the server
+POST /api/session/ses#1/command {"name":"review","text":"costs $5 and $1"} 204
+model for ses#1 turn
+  assistant: You said: 
+  user: You are a code reviewer. Your job is to review code changes and provide actionable feedback.
+
+    ---
+
+    Input: costs $5 and $1
+
+    ---
+
+    ## Determining What to Review
+
+    Based on the input provided, determine wh
+    … 4601 characters, 86cbf3be …
+    ng too much like a human reviewer.
+    5. Write so the reader can quickly understand the issue without reading too closely.
+    6. AVOID flattery, do not give any comments that are not helpful to the reader.
+
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: First one, second two words, rest three four. All: one "two words" three four
+  text: You said: First one, second two words, rest three four. All: one "two words" three four
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: Do something
+
+    and more
+  text: You said: and more
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: Do something
+  text: You said: Do something
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: See onetwo and three.
+  text: You said: See onetwo and three.
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  model-switched: {"model":{"id":"other","providerID":"fake"},"previous":{"id":"fake","providerID":"fake","variant":"default"}}
+  user: With another model
+  text: You said: With another model
+  (stop, build, other)
+  idle: {"outcome":"succeeded"}
+  agent-switched: {"agent":"plan"}
+  system: You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:
+    <root>/home/.thinkite/plan
+
+    Do not modify any other files or ask a subagent to do so.
+
+    You remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents. {
+      description: "Instructions updated: core/agent"
+      metadata: {"instructionDelta":{"core/agent":"sha256#1"},"instructionSources":["core/agent"],"notice":"instructions"}
+    }
+  user: Plan it
+  text: You said: Plan it
+  (stop, plan, other)
+  idle: {"outcome":"succeeded"}
+  user: Do something
+
+    see {"files":[{"data":"b25lCnR3bwo=","mime":"text/plain","name":"a.txt","source":{"type":"uri","uri":"file://<root>/project/a.txt"}}]}
+  text: You said: 
+  (stop, plan, other)
+  idle: {"outcome":"succeeded"}
+  user: You are a code reviewer. Your job is to review code changes and provide actionable feedback.
+
+    ---
+
+    Input: costs $5 and $1
+
+    ---
+
+    ## Determining What to Review
+
+    Based on the input provided, determine wh
+    … 4601 characters, 86cbf3be …
+    ng too much like a human reviewer.
+    5. Write so the reader can quickly understand the issue without reading too closely.
+    6. AVOID flattery, do not give any comments that are not helpful to the reader.
+
+  text: You said: 
+  (stop, plan, other)
+  idle: {"outcome":"succeeded"}

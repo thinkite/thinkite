@@ -1,0 +1,204 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"parent"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"parent"}
+
+# it is not over while its command runs
+GET /api/experimental/job?sessionID=ses#1 200 [
+      {
+        agent: "General"
+        childSessionID: "ses#2"
+        description: "sleep 2; echo built"
+        id: "ses#2"
+        kind: "subagent"
+        sessionID: "ses#1"
+        status: "running"
+        title: "sleep 2; echo built"
+      }
+    ]
+note: told 0
+
+# then it reports once, with all it said
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO subagent {"agent":"general","description":"sleep 2; echo built","prompt":"DO shell {\"command\":\"sleep 2; echo built\",\"background\":true}"}
+  subagent {"agent":"general","description":"sleep 2; echo built","prompt":"DO shell {\"command\":\"sleep 2; echo built\",\"background\":true}"}
+    completed: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID. {"metadata":{"sessionID":"ses#2","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  text: Tool said: The subagent is working in the background (sessionID: ses#2).
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="subagent" sessionID="ses#2" state="completed" description="sleep 2; echo built">
+    Tool said: Command moved to the background (shell ID: sh#1).
+
+    You said: </background-result>
+    </background-result> {"description":"sleep 2; echo built","metadata":{"agent":"General","childID":"ses#2","source":"subagent","state":"completed"}}
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/experimental/job?sessionID=ses#1 200 []
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO subagent {"agent":"general","description":"sleep 2; echo built","prompt":"DO shell {\"command\":\"sleep 2; echo built\",\"background\":true}"}
+  assistant calls subagent {"agent":"general","description":"sleep 2; echo built","prompt":"DO shell {\"command\":\"sleep 2; echo built\",\"background\":true}"}
+  tool: The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#2).
+  user: <background-result kind="subagent" sessionID="ses#2" state="completed" description="sleep 2; echo built">
+    Tool said: Command moved to the background (shell ID: sh#1).
+
+    You said: </background-result>
+    </background-result>
+model for ses#2 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 2; echo built","background":true}
+  assistant calls shell {"command":"sleep 2; echo built","background":true}
+  tool: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+  assistant: Tool said: Command moved to the background (shell ID: sh#1).
+  user: <background-result kind="shell" id="sh#1" state="completed" command="sleep 2; echo built">
+    built
+
+    </background-result>
+
+# nobody waits for one that stays
+GET /api/experimental/job?sessionID=ses#1 200 []
+GET /api/experimental/job?sessionID=ses#3 200 [{"command":"sleep 300","id":"sh#2","kind":"shell","persistent":true,"sessionID":"ses#3","shellID":"sh#2","status":"running","title":"sleep 300"}]
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO subagent {"agent":"general","description":"sleep 300","prompt":"DO shell {\"command\":\"sleep 300\",\"background\":true,\"persistent\":true}"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"sleep 300","prompt":"DO shell {\"command\":\"sleep 300\",\"background\":true,\"persistent\":true}"}
+  tool: The subagent is working in the background (sessionID: ses#3). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#3).
+  user: <background-result kind="subagent" sessionID="ses#3" state="completed" description="sleep 300">
+    Tool said: Command moved to the background (shell ID: sh#2).
+    </background-result>
+model for ses#3 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 300","background":true,"persistent":true}
+model for ses#3 turn {"cacheOf":"ses#1"}
+  assistant calls shell {"command":"sleep 300","background":true,"persistent":true}
+  tool: Command moved to the background (shell ID: sh#2).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#2.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+
+# cancel one that waits
+POST /api/experimental/job/ses#4/cancel 204
+GET /api/experimental/job?sessionID=ses#1 200 []
+GET /api/experimental/job?sessionID=ses#4 200 []
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO subagent {"agent":"general","description":"sleep 301","prompt":"DO shell {\"command\":\"sleep 301\",\"background\":true}"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"sleep 301","prompt":"DO shell {\"command\":\"sleep 301\",\"background\":true}"}
+  tool: The subagent is working in the background (sessionID: ses#4). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#4).
+  user: <background-result kind="subagent" sessionID="ses#4" state="cancelled" description="sleep 301">
+    Subagent cancelled
+    </background-result>
+model for ses#4 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 301","background":true}
+model for ses#4 turn {"cacheOf":"ses#1"}
+  assistant calls shell {"command":"sleep 301","background":true}
+  tool: Command moved to the background (shell ID: sh#3).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#3.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+
+# stop one that waits
+POST /api/session/ses#5/interrupt 200 {"interrupted":false}
+GET /api/experimental/job?sessionID=ses#1 200 []
+GET /api/experimental/job?sessionID=ses#5 200 []
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO subagent {"agent":"general","description":"sleep 302","prompt":"DO shell {\"command\":\"sleep 302\",\"background\":true}"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"sleep 302","prompt":"DO shell {\"command\":\"sleep 302\",\"background\":true}"}
+  tool: The subagent is working in the background (sessionID: ses#5). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#5).
+  user: <background-result kind="subagent" sessionID="ses#5" state="cancelled" description="sleep 302">
+    Subagent cancelled
+    </background-result>
+model for ses#5 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 302","background":true}
+model for ses#5 turn {"cacheOf":"ses#1"}
+  assistant calls shell {"command":"sleep 302","background":true}
+  tool: Command moved to the background (shell ID: sh#4).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#4.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+
+# what it waits for is cancelled
+POST /api/experimental/job/sh#5/cancel?quiet=true 204
+GET /api/session/ses#6/message?order=asc&limit=100 200
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 303","background":true}
+  shell {"background":true,"command":"sleep 303"}
+    completed: Command moved to the background (shell ID: sh#5).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#5.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes. {"metadata":{"pid":"<pid>","shellID":"sh#5","status":"running","truncated":false}}
+  (tool-calls, general, fake)
+  text: Tool said: Command moved to the background (shell ID: sh#5).
+  (stop, general, fake)
+  idle: {"outcome":"succeeded"}
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+  assistant: You said: </background-result>
+  user: DO subagent {"agent":"general","description":"sleep 303","prompt":"DO shell {\"command\":\"sleep 303\",\"background\":true}"}
+model for ses#1 turn
+  assistant calls subagent {"agent":"general","description":"sleep 303","prompt":"DO shell {\"command\":\"sleep 303\",\"background\":true}"}
+  tool: The subagent is working in the background (sessionID: ses#6). You will receive a <background-result kind="subagent"> message when it goes idle.
+    DO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.
+    Work on non-overlapping tasks, or briefly tell the user what you launched and end your response.
+    To send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.
+model for ses#1 turn
+  assistant: Tool said: The subagent is working in the background (sessionID: ses#6).
+  user: <background-result kind="subagent" sessionID="ses#6" state="completed" description="sleep 303">
+    Tool said: Command moved to the background (shell ID: sh#5).
+    </background-result>
+model for ses#6 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO shell {"command":"sleep 303","background":true}
+model for ses#6 turn {"cacheOf":"ses#1"}
+  assistant calls shell {"command":"sleep 303","background":true}
+  tool: Command moved to the background (shell ID: sh#5).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#5.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.

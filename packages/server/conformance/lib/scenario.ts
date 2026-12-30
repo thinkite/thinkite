@@ -1,10 +1,10 @@
-// A scenario drives one fresh server through named steps. Each step records the HTTP replies and what the model was asked,
-// and some scenarios the events of the sessions.
+// A scenario drives one fresh server through named steps. Each step records the HTTP replies and what the model was asked.
 import os from "node:os"
 import fs from "node:fs"
 import path from "node:path"
 import { Names } from "./normalize"
-import { Server, sleep, type Event, type Reply, type Target } from "./server"
+import { Short } from "./short"
+import { freePort, Server, sleep, type Event, type Reply, type Target } from "./server"
 
 export type Scenario = { name: string; config?: (server: Server) => Record<string, unknown>; run: (t: Context) => Promise<void>; bare?: boolean }
 export const scenario = (name: string, run: Scenario["run"], config?: Scenario["config"]): Scenario => ({ name, run, config })
@@ -12,26 +12,20 @@ export const scenario = (name: string, run: Scenario["run"], config?: Scenario["
 /** A scenario that needs no model, tools or accounts, so that a server which has none of them yet can already be compared. */
 export const bare = (name: string, run: Scenario["run"], config?: Scenario["config"]): Scenario => ({ name, run, config, bare: true })
 
-/** The scenarios whose events are compared. In others, when something in the background ends is chance, and with it the order. */
-const WITH_EVENTS = new Set(["text reply", "file tools", "permission", "questions", "stop", "compact", "rewind"])
-
-type Call = { do: string; send?: unknown; status: number; got: unknown }
-type Step = { step: string; calls: Call[]; events?: Record<string, unknown[]>; model?: unknown[] }
-
 export class Context {
-  readonly steps: Step[] = []
   readonly names: Names
-  private calls: Call[] = []
+  readonly short: Short
   private from = 0
   private asked = 0
-  /** Endpoints called without recording the whole reply. */
+  /** The endpoints that were called. */
   readonly used = new Set<string>()
   private readonly sent = new Map<string, string[]>()
   private readonly tools = new Map<string, string>()
-  constructor(readonly server: Server, private readonly hasEvents = false) {
+  constructor(readonly server: Server) {
     // The recordings are a Mac's.
     const mac: [string, string][] = process.platform === "darwin" ? [] : [[`Platform: ${process.platform}`, "Platform: darwin"], ["Commands run on Linux", "Commands run on macOS"]]
     this.names = new Names([...mac, [process.env.PATH!, "<path>"], [os.hostname(), "<computer>"], [/\/tmp\/(opencode|thinkite)\b/g, "/tmp/<app>"], [/\/home\/(data|cache|state)\/(opencode|thinkite)\b/g, "/home/$1/<app>"], [server.root, "<root>"], [encodeURIComponent(server.root), "<root>"], [server.root.replace(/^\/private/, ""), "<root>"], [process.execPath, "<bun>"], [/"[^"]*\/thinkite" mcp/g, '"<program>" mcp']])
+    this.short = new Short(this.names)
   }
   get project() {
     return this.server.project
@@ -42,6 +36,13 @@ export class Context {
   file = (name: string) => path.join(this.project, name)
   read = (name: string) => (fs.existsSync(this.file(name)) ? fs.readFileSync(this.file(name), "utf8") : undefined)
 
+  /** A port that nobody uses. */
+  async port() {
+    const port = await freePort()
+    this.names.port(port)
+    return port
+  }
+
   /** Adds the project (or another directory) to a URL that is answered per directory. */
   at(url: string, directory = this.project) {
     return `${url}${url.includes("?") ? "&" : "?"}location[directory]=${encodeURIComponent(directory)}`
@@ -49,7 +50,8 @@ export class Context {
   /** A request that is recorded. */
   async call(method: string, url: string, send?: unknown): Promise<Reply> {
     const reply = await this.server.fetch(method, url, send)
-    this.calls.push({ do: `${method} ${decodeURIComponent(url)}`, ...(send === undefined ? {} : { send }), status: reply.status, got: reply.body })
+    this.used.add(`${method} ${url}`)
+    this.short.reply(`${method} ${decodeURIComponent(url)}`, send, reply.status, reply.body)
     return reply
   }
   /** A request with its own headers and raw body; records the reply's headers of interest as well. */
@@ -70,7 +72,7 @@ export class Context {
   }
   /** Records a fact the replies do not show, such as a file's content. */
   note(what: string, value: unknown) {
-    this.calls.push({ do: `note: ${what}`, status: 0, got: value ?? null })
+    this.short.reply(`note: ${what}`, undefined, 0, value ?? null)
   }
   /** Requires a "read this list again" event after an action. */
   async notice(type: string, action: () => Promise<unknown>) {
@@ -82,68 +84,25 @@ export class Context {
   async step(name: string, run: () => Promise<unknown>) {
     // Events travel on their own connection and may arrive just after the reply that ended the step before.
     await this.quietEvents()
-    this.begin()
+    this.begin(name)
     try {
       await run()
       await this.quietEvents()
     } catch (error) {
       throw new Error(`step "${name}": ${error instanceof Error ? error.message : error}`)
     }
-    this.end(name)
+    this.end()
   }
-  begin() {
+  begin(name: string) {
     this.from = this.server.events.length
     this.asked = this.model.asked.length
-    this.calls = []
+    this.short.step(name)
   }
-  /** Closes a step; `whole` adds what the model was asked. */
-  end(step: string, whole = true) {
-    const calls = this.calls.map((c) => ({ do: this.names.text(c.do), ...(c.send === undefined ? {} : { send: this.names.value(c.send) }), status: c.status, got: this.names.value(c.got) }))
-    this.steps.push({ step, calls, ...(whole && this.hasEvents ? { events: this.eventsSince(this.from) } : {}), ...(whole ? { model: this.askedSince(this.asked) } : {}) })
-  }
-  /** Waits until no event has arrived for a while. */
-  async quietEvents(ms = 200) {
-    for (let last = -1, since = Date.now(); Date.now() - since < ms; await sleep(20))
-      if (this.server.events.length !== last) [last, since] = [this.server.events.length, Date.now()]
-  }
-  private eventsSince(from: number) {
-    const bySession = new Map<string, Event[]>()
-    for (const event of this.server.events.slice(from)) {
-      const d = event.data ?? {}, owner = d.sessionID ?? d.form?.sessionID ?? d.info?.sessionID
-      if (!owner) continue
-      if (!bySession.has(owner)) bySession.set(owner, [])
-      bySession.get(owner)!.push(event)
-    }
-    // Session IDs count down, so the oldest session sorts last.
-    const owners = [...bySession.keys()].sort().reverse()
-    const out: Record<string, unknown[]> = {}
-    for (const owner of owners) {
-      // How often a tool reports progress depends on its speed; one scenario checks that it does.
-      const list = bySession.get(owner)!.filter((e) => !e.type.endsWith(".progress")).map(({ id, ...event }) => event)
-      const merged: Event[] = []
-      for (const event of list) {
-        const last = merged.at(-1)
-        // How a reply is cut into pieces is up to the network; the joined text is not.
-        const part = typeof event.data?.delta === "string" ? "delta" : "text"
-        if (last?.type === event.type && /\.delta$/.test(event.type)) {
-          last.data = { ...last.data, [part]: last.data[part] + event.data[part] }
-        }
-        else merged.push(event)
-      }
-      // How many pieces of a slow reply arrive before it is stopped is a matter of time: only the first one counts.
-      const pieces = new Set<string>()
-      const named = merged.map((e) => this.names.value(e)).filter((e) => {
-        const text = JSON.stringify(e)
-        return !text.includes('"delta":"<words>"') || (!pieces.has(text) && pieces.add(text))
-      })
-      out[this.names.text(owner)] = named
-    }
-    return out
-  }
-  private askedSince(from: number) {
+  /** Adds what the model was asked since the step began. */
+  end() {
     const bySession = new Map<string, unknown[]>()
-    for (const { session, kin, body, aborted } of this.model.asked.slice(from)) {
-      const { messages, tools, ...rest } = body
+    for (const { session, kin, body, aborted } of this.model.asked.slice(this.asked)) {
+      const { messages, tools, ...settings } = body
       const kind = `${session} ${tools?.length ? "turn" : "aside"}`
       const now = messages.map((m) => JSON.stringify(m)), before = this.sent.get(kind) ?? []
       let same = 0
@@ -154,15 +113,34 @@ export class Context {
       this.tools.set(kind, offered.join())
       if (!bySession.has(kind)) bySession.set(kind, [])
       bySession.get(kind)!.push({
-        ...(before.length ? { sameAsBefore: same, droppedFromBefore: before.length - same } : { settings: rest }),
-        ...(kin ? { cacheOf: kin } : {}),
+        ...(before.length > same ? { takenBack: before.length - same } : {}),
+        ...(before.length ? {} : { settings }),
+        ...(kin ? { cacheOf: this.names.text(kin) } : {}),
         ...(changed ? { tools: offered } : {}),
-        // The system prompt and the tool texts are recorded once, by the "model request" scenario.
-        messages: messages.slice(same).map((m) => (m.role === "system" ? { role: m.role, characters: "<system>" } : m)),
         ...(aborted ? { aborted } : {}),
+        // The system prompt and the tool texts are recorded once, by the "model request" scenario.
+        messages: messages.slice(same).map((m) => (m.role === "system" ? { role: m.role, content: "<system>" } : m)),
       })
     }
-    return [...bySession.keys()].sort().reverse().map((kind) => ({ from: this.names.text(kind), requests: this.names.value(bySession.get(kind)) }))
+    // Session IDs count down, so the oldest session sorts last.
+    for (const kind of [...bySession.keys()].sort().reverse()) for (const request of bySession.get(kind)!) this.short.asked(kind, request)
+  }
+  /** Records the events of a session since the step began. */
+  async heard(id: string) {
+    await this.quietEvents()
+    const pieces: Event[] = []
+    // How often a tool reports progress depends on its speed, and how a reply is cut into pieces on the network.
+    for (const event of this.server.events.slice(this.from).filter((e) => e.data?.sessionID === id && !e.type.endsWith(".progress"))) {
+      const last = pieces.at(-1), part = typeof event.data.delta === "string" ? "delta" : "text"
+      if (last?.type === event.type && event.type.endsWith(".delta")) last.data = { ...last.data, [part]: last.data[part] + event.data[part] }
+      else pieces.push({ ...event })
+    }
+    pieces.forEach(this.short.event)
+  }
+  /** Waits until no event has arrived for a while. */
+  async quietEvents(ms = 200) {
+    for (let last = -1, since = Date.now(); Date.now() - since < ms; await sleep(20))
+      if (this.server.events.length !== last) [last, since] = [this.server.events.length, Date.now()]
   }
   // ---- short names for what most scenarios do ----
   async session(title = "test", extra: object = {}): Promise<string> {
@@ -170,7 +148,13 @@ export class Context {
     await this.server.until("the event of the new session", () => this.server.events.some((e) => e.type === "session.created" && e.data?.sessionID === id))
     return id
   }
-  say = async (id: string, text: string, extra: object = {}) => (await this.call("POST", `/api/session/${id}/prompt`, { text, ...extra })).body?.data
+  /** Sends a message. The reply only repeats it. */
+  async say(id: string, text: string, extra: object = {}) {
+    const url = `/api/session/${id}/prompt`, reply = await this.server.fetch("POST", url, { text, ...extra })
+    this.used.add(`POST ${url}`)
+    this.short.reply(`say to ${id}`, { text, ...extra }, reply.status, reply.status < 400 ? undefined : reply.body)
+    return reply.body?.data
+  }
   history = (id: string) => this.call("GET", `/api/session/${id}/message?order=asc&limit=100`)
   messages = (id: string): Promise<any[]> => this.quiet("GET", `/api/session/${id}/message?order=asc&limit=100`)
   active = async (id: string) => id in (await this.quiet("GET", "/api/session/active"))
@@ -211,16 +195,15 @@ export async function runScenario(s: Scenario, target: Target, options: { keep: 
   const server = new Server(target)
   server.bare = s.bare ?? false
   if (s.config) Object.assign(server.config, s.config(server))
-  const t = new Context(server, WITH_EVENTS.has(s.name))
+  const t = new Context(server)
   let ok = false
   try {
     await server.start()
     await s.run(t)
     await server.kill("SIGTERM")
-    const result = { steps: t.steps }
     for (const u of t.used) options.used.add(u)
     ok = true
-    return result
+    return t.short.lines.join("\n").trim() + "\n"
   } catch (error) {
     const last = server.log().split("\n").filter((l) => /error|fail/i.test(l)).slice(-5).join("\n")
     throw new Error(`${error instanceof Error ? error.message : error}\n  kept: ${server.root}${last ? `\n  server log: ${last}` : ""}`)

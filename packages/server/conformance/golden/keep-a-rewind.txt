@@ -1,0 +1,75 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"keep"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"keep"}
+
+# nothing to keep
+POST /api/session/ses#1/revert/commit 204
+POST /api/session/ses#2/revert/commit 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+
+# two changes
+say to ses#1 {"text":"hello"} 200
+say to ses#1 {"text":"DO write {\"path\":\"w.txt\",\"content\":\"new file\"}"} 200
+say to ses#1 {"text":"DO edit {\"path\":\"a.txt\",\"oldString\":\"two\",\"newString\":\"three\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello
+model for ses#1 turn
+  assistant: You said: hello
+  user: DO write {"path":"w.txt","content":"new file"}
+model for ses#1 turn
+  assistant calls write {"path":"w.txt","content":"new file"}
+  tool: Created file successfully: w.txt
+model for ses#1 turn
+  assistant: Tool said: Created file successfully: w.txt
+  user: DO edit {"path":"a.txt","oldString":"two","newString":"three"}
+model for ses#1 turn
+  assistant calls edit {"path":"a.txt","oldString":"two","newString":"three"}
+  tool: Edited a.txt (1 replacement)
+
+# go back and keep it
+POST /api/session/ses#1/revert/stage {} 200 {
+      files: [
+        {
+          additions: 1
+          deletions: 1
+          file: "a.txt"
+          patch: "diff --git a/a.txt b/a.txt\nindex 4c7442b..814f4a4 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n one\n-three\n+two\n"
+          status: "modified"
+        }
+        {
+          additions: 0
+          deletions: 1
+          file: "w.txt"
+          patch: "diff --git a/w.txt b/w.txt\ndeleted file mode 100644\nindex 1271944..0000000\n--- a/w.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-new file\n\\ No newline at end of file\n"
+          status: "deleted"
+        }
+      ]
+    }
+POST /api/session/ses#1/revert/commit 204
+note: files {"a.txt":"one\ntwo\n","w.txt":null}
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"keep"}
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: hello
+  text: You said: hello
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# it cannot be undone
+DELETE /api/session/ses#1/revert 204
+note: files {"a.txt":"one\ntwo\n","w.txt":null}
+
+# go on
+say to ses#1 {"text":"again"} 200
+model for ses#1 turn {"takenBack":7}
+  user: again
+
+# not while busy
+POST /api/session/ses#1/revert/stage {} 200 {"files":[]}
+say to ses#1 {"text":"DO shell {\"command\":\"printf x\"}"} 200
+POST /api/session/ses#1/revert/commit 409 {"_tag":"SessionBusyError","message":"Session is busy: ses#1","sessionID":"ses#1"}
+POST /api/session/ses#1/permission/per#1/reply {"decision":"once"} 204
+model for ses#1 turn {"takenBack":3}
+  user: DO shell {"command":"printf x"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf x"}
+  tool: x

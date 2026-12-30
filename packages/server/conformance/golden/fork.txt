@@ -1,0 +1,59 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"original"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"original"}
+say to ses#1 {"text":"one"} 200
+say to ses#1 {"text":"two"} 200
+
+# a copy of everything
+POST /api/session/ses#1/fork {} 200 {
+      fork: {"boundary":{"type":"through"},"sessionID":"ses#1"}
+      id: "ses#2"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      title: "original (fork #1)"
+    }
+GET /api/session/ses#2/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: two
+  text: You said: two
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+
+# a copy up to a message
+POST /api/session/ses#1/fork {} 200 {
+      fork: {"boundary":{"type":"before"},"sessionID":"ses#1"}
+      id: "ses#3"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      title: "original (fork #1)"
+    }
+GET /api/session/ses#3/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+say to ses#3 {"text":"another way"} 200
+model for ses#3 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: <fork-notice>
+    This conversation is a fork of another conversation, copied up to the previous message. The original conversation keeps going on its own and may be active right now, as may other forks of it.
+    - Work started before the fork belongs to the original: background subagents, background shells, schedules, and follow-ups promised there. Their results and notifications go to the original, never here, and you can't continue those subagents. Don't wait for them, redo them, or report their results as yours; if it matters, check what already happened (files, git, PRs, CI).
+    - Files, repositories, branches and external services are shared with the original. Before changing something the original was working on (its uncommitted changes, branches, worktrees, PRs, deploys, messages), check its current state, and put work that diverges from it on a new branch or worktree.
+    - Otherwise work normally: new tasks need no extra checks, branches or questions.
+    - If it's unclear whether this fork or the original should do something, ask.
+    </fork-notice>
+  user: another way
+
+# the original is unchanged
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  user: two
+  text: You said: two
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

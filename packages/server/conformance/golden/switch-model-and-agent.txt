@@ -1,0 +1,82 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"switch"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"switch"}
+say to ses#1 {"text":"one"} 200
+
+# another model
+POST /api/session/ses#1/model {"model":{"id":"other","providerID":"fake"}} 204
+say to ses#1 {"text":"two"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"other","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: one
+  assistant: You said: one
+  user: two
+
+# the plan agent
+POST /api/session/ses#1/agent {"agent":"plan"} 204
+say to ses#1 {"text":"DO write {\"path\":\"plan.txt\",\"content\":\"x\"}"} 200
+note: plan.txt null
+model for ses#1 turn
+  assistant: You said: two
+  user: <system-update>
+    You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:
+    <root>/home/.thinkite/plan
+
+    Do not modify any other files or ask a subagent to do so.
+
+    You remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents.
+    </system-update>
+  user: DO write {"path":"plan.txt","content":"x"}
+model for ses#1 turn
+  assistant calls write {"path":"plan.txt","content":"x"}
+  tool: {"error":{"type":"tool.execution","message":"Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan"},"content":[]}
+
+# back to build
+POST /api/session/ses#1/agent {"agent":"build"} 204
+say to ses#1 {"text":"three"} 200
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: one
+  text: You said: one
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  model-switched: {"model":{"id":"other","providerID":"fake"},"previous":{"id":"fake","providerID":"fake","variant":"default"}}
+  user: two
+  text: You said: two
+  (stop, build, other)
+  idle: {"outcome":"succeeded"}
+  agent-switched: {"agent":"plan"}
+  system: You are in Plan mode. Discuss the plan with the user directly in the conversation. Do not create or update plan files unless the user explicitly asks you to; when they do, write them only in:
+    <root>/home/.thinkite/plan
+
+    Do not modify any other files or ask a subagent to do so.
+
+    You remain in Plan mode until the user switches agents. If the user asks you to implement changes, do not do so. Tell them they need to switch agents. {
+      description: "Instructions updated: core/agent"
+      metadata: {"instructionDelta":{"core/agent":"sha256#1"},"instructionSources":["core/agent"],"notice":"instructions"}
+    }
+  user: DO write {"path":"plan.txt","content":"x"}
+  write {"content":"x","path":"plan.txt"}
+    error: {"message":"Cannot use write to modify files outside the Plan directory: <root>/home/.thinkite/plan","type":"tool.execution"}
+  (tool-calls, plan, other)
+  text: Tool said: {"error":{"type":"tool.execution","message":"Cannot use write to modify files outside the Plan
+  (stop, plan, other)
+  idle: {"outcome":"succeeded"}
+  agent-switched: {"agent":"build","previous":"plan"}
+  system: You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active. {
+      description: "Instructions updated: core/agent"
+      metadata: {"instructionDelta":{"core/agent":"removed"},"instructionSources":["core/agent"],"notice":"instructions"}
+    }
+  user: three
+  text: You said: three
+  (stop, build, other)
+  idle: {"outcome":"succeeded"}
+model for ses#1 turn
+  assistant: Tool said: {"error":{"type":"tool.execution","message":"Cannot use write to modify files outside the Plan
+  user: <system-update>
+    You are no longer the Plan agent, so you are NO LONGER in Plan mode. The previous Plan restrictions no longer apply. Any Plan mode instructions from earlier in this conversation are no longer active.
+    </system-update>
+  user: three
+
+# a model that does not exist
+POST /api/session/ses#1/model {"model":{"id":"nothing","providerID":"fake"}} 204
+say to ses#1 {"text":"four"} 200

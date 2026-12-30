@@ -1,0 +1,166 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"unfinished"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"unfinished"}
+say to ses#1 {"text":"DO half"} 200
+
+# half a text
+note: text half0 half1 half2 
+GET /api/session/ses#1/message?limit=1 200
+  text: half0 half1 half2 
+  (undefined, build, fake)
+GET /api/session/ses#1/message/msg#1 200 {"agent":"build","content":[{"text":"half0 half1 half2 ","type":"text"}],"model":{"id":"fake","providerID":"fake","variant":"default"},"type":"assistant"}
+GET /api/session/ses#1/context 200 [
+      {"text":"DO half","type":"user"}
+      {"agent":"build","content":[{"text":"","type":"text"}],"model":{"id":"fake","providerID":"fake","variant":"default"},"type":"assistant"}
+    ]
+
+# the text after the stop
+note: text half0 half1 half2 
+GET /api/session/ses#1/message?limit=1 200
+  idle: {"outcome":"interrupted"}
+GET /api/session/ses#1/message/msg#1 200 {
+      agent: "build"
+      content: [{"text":"half0 half1 half2 ","type":"text"}]
+      error: {"message":"Step interrupted","type":"aborted"}
+      finish: "error"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      type: "assistant"
+    }
+GET /api/session/ses#1/context 200 [
+      {"text":"DO half","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"half0 half1 half2 ","type":"text"}]
+        error: {"message":"Step interrupted","type":"aborted"}
+        finish: "error"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"interrupted","type":"idle"}
+    ]
+say to ses#1 {"text":"DO shell {\"command\":\"sleep 300\"}"} 200
+
+# a command that runs
+note: tool [{"id":"call_t1n0","name":"shell","state":{"input":{"command":"sleep 300"},"metadata":{"shellID":"sh#1"},"status":"running"},"type":"tool"}]
+GET /api/session/ses#1/message?limit=1 200
+  shell {"command":"sleep 300"}
+    running:  {"metadata":{"shellID":"sh#1"}}
+  (undefined, build, fake)
+GET /api/session/ses#1/message/msg#2 200 {
+      agent: "build"
+      content: [{"id":"call_t1n0","name":"shell","state":{"input":{"command":"sleep 300"},"metadata":{"shellID":"sh#1"},"status":"running"},"type":"tool"}]
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      type: "assistant"
+    }
+GET /api/session/ses#1/context 200 [
+      {"text":"DO half","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"half0 half1 half2 ","type":"text"}]
+        error: {"message":"Step interrupted","type":"aborted"}
+        finish: "error"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"interrupted","type":"idle"}
+      {"text":"DO shell {\"command\":\"sleep 300\"}","type":"user"}
+      {
+        agent: "build"
+        content: [{"id":"call_t1n0","name":"shell","state":{"input":{"command":"sleep 300"},"metadata":{},"status":"running"},"type":"tool"}]
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+    ]
+
+# the command after the stop
+note: tool [
+      {
+        id: "call_t1n0"
+        name: "shell"
+        state: {
+          error: {
+            message: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+            type: "tool.execution"
+          }
+          input: {"command":"sleep 300"}
+          metadata: {
+            interrupted: true
+            notice: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+            shellID: "sh#1"
+            truncated: false
+          }
+          status: "error"
+        }
+        type: "tool"
+      }
+    ]
+GET /api/session/ses#1/message?limit=1 200
+  idle: {"outcome":"interrupted"}
+GET /api/session/ses#1/message/msg#2 200 {
+      agent: "build"
+      content: [
+        {
+          id: "call_t1n0"
+          name: "shell"
+          state: {
+            error: {
+              message: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+              type: "tool.execution"
+            }
+            input: {"command":"sleep 300"}
+            metadata: {
+              interrupted: true
+              notice: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+              shellID: "sh#1"
+              truncated: false
+            }
+            status: "error"
+          }
+          type: "tool"
+        }
+      ]
+      error: {"message":"Step interrupted","type":"aborted"}
+      finish: "error"
+      model: {"id":"fake","providerID":"fake","variant":"default"}
+      type: "assistant"
+    }
+GET /api/session/ses#1/context 200 [
+      {"text":"DO half","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"half0 half1 half2 ","type":"text"}]
+        error: {"message":"Step interrupted","type":"aborted"}
+        finish: "error"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"interrupted","type":"idle"}
+      {"text":"DO shell {\"command\":\"sleep 300\"}","type":"user"}
+      {
+        agent: "build"
+        content: [
+          {
+            id: "call_t1n0"
+            name: "shell"
+            state: {
+              error: {
+                message: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+                type: "tool.execution"
+              }
+              input: {"command":"sleep 300"}
+              metadata: {
+                interrupted: true
+                notice: "[no output; output file: <root>/home/data/<app>/shell/sha#1/sh#1.out]\n\nCommand interrupted by the user (shell ID: sh#1)."
+                shellID: "sh#1"
+                truncated: false
+              }
+              status: "error"
+            }
+            type: "tool"
+          }
+        ]
+        error: {"message":"Step interrupted","type":"aborted"}
+        finish: "error"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"interrupted","type":"idle"}
+    ]

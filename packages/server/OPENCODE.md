@@ -21,8 +21,8 @@ Taken over from opencode 2.7.0:
 
 These tests look for differences. They do not prove that there are none, so please report what you find.
 
-100 scenarios have to give the same replies, events, model input and database rows as in a recording. It was made when all the server did
-was compared with a trimmed copy of the original one. 73 more were recorded with the released opencode 2.6.7, for what the copy says nothing
+Some 100 scenarios have to show the user and the model the same as in a recording. It goes back to when all the server did was compared
+with a trimmed copy of the original one. 73 more were recorded with the released opencode 2.6.7, for what the copy says nothing
 about: single models, settings, and what goes wrong. Other tests click at random and at the same moment, and stop the server in between.
 How to run them is in [`conformance/`](conformance).
 

@@ -1,0 +1,112 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"asks"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"asks"}
+
+# refused without a word
+say to ses#1 {"text":"DO execute {\"code\":\"try { await tools.shell({ command: \\\"touch never.txt\\\" }) } catch (e) { return [\\\"caught\\\", e.name, e.message] }\"}"} 200
+POST /api/session/ses#1/permission/per#1/reply {"decision":"reject"} 204
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"try { await tools.shell({ command: \"touch never.txt\" }) } catch (e) { return [\"caught\", e.name, e.message] }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { await tools.shell({ command: \"touch never.txt\" }) } catch (e) { return [\"caught\", e.name, e.message] }"}
+  tool: ["caught","Error","Permission.DeclinedError"]
+
+# refused, and nobody catches it
+say to ses#1 {"text":"DO execute {\"code\":\"await tools.shell({ command: \\\"touch never.txt\\\" })\"}"} 200
+POST /api/session/ses#1/permission/per#2/reply {"decision":"reject"} 204
+model for ses#1 turn
+  assistant: Tool said: ["caught","Error","Permission.DeclinedError"]
+  user: DO execute {"code":"await tools.shell({ command: \"touch never.txt\" })"}
+model for ses#1 turn
+  assistant calls execute {"code":"await tools.shell({ command: \"touch never.txt\" })"}
+  tool: Error: Permission.DeclinedError
+        at <program>:1:7
+
+# two at once, both refused
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await Promise.allSettled([tools.shell({ command: \\\"touch one\\\" }), tools.shell({ command: \\\"touch two\\\" })]); return r.map((x) => x.reason?.message)\"}"
+    } 200
+POST /api/session/ses#1/permission/per#3/reply {"decision":"reject","message":"neither"} 204
+model for ses#1 turn
+  assistant: Tool said: Error: Permission.DeclinedError
+  user: DO execute {"code":"const r = await Promise.allSettled([tools.shell({ command: \"touch one\" }), tools.shell({ command: \"touch two\" })]); return r.map((x) => x.reason?.message)"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await Promise.allSettled([tools.shell({ command: \"touch one\" }), tools.shell({ command: \"touch two\" })]); return r.map((x) => x.reason?.message)"}
+  tool: ["neither","neither"]
+
+# always
+say to ses#1 {
+      text: "DO execute {\"code\":\"const a = await tools.shell({ command: \\\"printf 1\\\" }); const b = await tools.shell({ command: \\\"printf 2\\\" }); return a.output + b.output\"}"
+    } 200
+POST /api/session/ses#1/permission/per#4/reply {"decision":"always"} 204
+model for ses#1 turn
+  assistant: Tool said: ["neither","neither"]
+  user: DO execute {"code":"const a = await tools.shell({ command: \"printf 1\" }); const b = await tools.shell({ command: \"printf 2\" }); return a.output + b.output"}
+model for ses#1 turn
+  assistant calls execute {"code":"const a = await tools.shell({ command: \"printf 1\" }); const b = await tools.shell({ command: \"printf 2\" }); return a.output + b.output"}
+  tool: 12
+
+# a question
+say to ses#1 {
+      text: "DO execute {\"code\":\"return await tools.question({ questions: [{ question: \\\"Which?\\\", header: \\\"Pick\\\", options: [{ label: \\\"A\\\", description: \\\"first\\\" }] }] })\"}"
+    } 200
+note: the form {
+      fields: [{"custom":true,"description":"Which?","key":"q0","options":[{"description":"first","label":"A","value":"A"}],"title":"Pick","type":"string"}]
+      id: "frm#1"
+      metadata: {"kind":"question","tool":{"id":"call_t8n0"}}
+      sessionID: "ses#1"
+      title: "Questions"
+    }
+POST /api/session/ses#1/form/frm#1/reply {"answer":{"q0":"A"}} 204
+model for ses#1 turn
+  assistant: Tool said: 12
+  user: DO execute {"code":"return await tools.question({ questions: [{ question: \"Which?\", header: \"Pick\", options: [{ label: \"A\", description: \"first\" }] }] })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.question({ questions: [{ question: \"Which?\", header: \"Pick\", options: [{ label: \"A\", description: \"first\" }] }] })"}
+  tool: {"answers":[["A"]]}
+
+# a question that is dismissed
+say to ses#1 {
+      text: "DO execute {\"code\":\"try { return await tools.question({ questions: [{ question: \\\"Which?\\\", header: \\\"Pick\\\", options: [{ label: \\\"A\\\", description: \\\"first\\\" }] }] }) } catch (e) { return [\\\"caught\\\", e.message] }\"}"
+    } 200
+DELETE /api/session/ses#1/form/frm#2 204
+model for ses#1 turn
+  assistant: Tool said: {"answers":[["A"]]}
+  user: DO execute {"code":"try { return await tools.question({ questions: [{ question: \"Which?\", header: \"Pick\", options: [{ label: \"A\", description: \"first\" }] }] }) } catch (e) { return [\"caught\", e.message] }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.question({ questions: [{ question: \"Which?\", header: \"Pick\", options: [{ label: \"A\", description: \"first\" }] }] }) } catch (e) { return [\"caught\", e.message] }"}
+  tool: ["caught","The user dismissed this question"]
+
+# a tool that is forbidden
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const f of [() => tools.edit({ path: \\\"a.txt\\\", oldString: \\\"one\\\", newString: \\\"2\\\" }), () => tools.glob({ pattern: \\\"*\\\" })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ["caught","The user dismissed this question"]
+  user: DO execute {"code":"const out = []; for (const f of [() => tools.edit({ path: \"a.txt\", oldString: \"one\", newString: \"2\" }), () => tools.glob({ pattern: \"*\" })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const f of [() => tools.edit({ path: \"a.txt\", oldString: \"one\", newString: \"2\" }), () => tools.glob({ pattern: \"*\" })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out"}
+  tool: ["Permission denied: edit","Unknown tool 'glob'."]
+
+# another agent
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await tools.subagent({ agent: \\\"general\\\", description: \\\"Say hello\\\", prompt: \\\"DO later hello\\\" }); return [r.status, typeof r.sessionID, r.output.length]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ["Permission denied: edit","Unknown tool 'glob'."]
+  user: DO execute {"code":"const r = await tools.subagent({ agent: \"general\", description: \"Say hello\", prompt: \"DO later hello\" }); return [r.status, typeof r.sessionID, r.output.length]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.subagent({ agent: \"general\", description: \"Say hello\", prompt: \"DO later hello\" }); return [r.status, typeof r.sessionID, r.output.length]"}
+  tool: ["running","string",460]
+model for ses#1 turn
+  assistant: Tool said: ["running","string",460]
+  user: <background-result kind="subagent" sessionID="ses#2" state="completed" description="Say hello">
+    hello
+    </background-result>
+model for ses#2 turn {"cacheOf":"ses#1"}
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit grep read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: You are a subagent spawned by another session.
+    DO later hello

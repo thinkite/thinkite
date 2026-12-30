@@ -1,0 +1,16 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"parent"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"parent"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"parentID":"ses#1","title":"child"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"parentID":"ses#1","title":"child"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"parentID":"ses#2","title":"grandchild"} 200 {"id":"ses#3","model":{"id":"fake","providerID":"fake","variant":"default"},"parentID":"ses#2","title":"grandchild"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"other"} 200 {"id":"ses#4","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"other"}
+
+# a session goes with its children
+DELETE /api/session/ses#1 204
+GET /api/session/ses#2 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+note: left ["other"]
+
+# twice
+DELETE /api/session/ses#1 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#1","sessionID":"ses#1"}
+
+# the ID may be used again
+POST /api/session {"id":"ses#1","title":"again"} 200 {"id":"ses#1","title":"again"}
+GET /api/session/ses#4 200 {"id":"ses#4","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"other"}

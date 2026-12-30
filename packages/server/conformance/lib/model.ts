@@ -18,6 +18,8 @@ export class Model {
   gate: Promise<void> | undefined
   /** Tokens to report for a request. */
   size: (body: Body) => number = () => 10
+  /** More about the tokens of an answer. */
+  usage: object = {}
   /** How long a summary takes, in milliseconds. */
   summary = 0
   /** Every answer is a tool call that ends in the middle. */
@@ -54,7 +56,7 @@ export class Model {
       encoder.encode(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created: 1, model: "fake", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`)
     const end = (reason: string) => [
       chunk({}, reason),
-      encoder.encode(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created: 1, model: "fake", choices: [], usage: { prompt_tokens: this.size(body), completion_tokens: 5, total_tokens: this.size(body) + 5 } })}\n\ndata: [DONE]\n\n`),
+      encoder.encode(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created: 1, model: "fake", choices: [], usage: { prompt_tokens: this.size(body), completion_tokens: 5, total_tokens: this.size(body) + 5, ...this.usage } })}\n\ndata: [DONE]\n\n`),
     ]
     const stream = (parts: Uint8Array[]) => {
       asked.done = true

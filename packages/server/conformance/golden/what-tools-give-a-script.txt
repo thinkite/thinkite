@@ -1,0 +1,155 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"results"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"results"}
+
+# a file
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [await tools.read({ path: \\\"a.txt\\\" }), await tools.read({ path: \\\"many/1.md\\\", offset: 2, limit: 1 }), await tools.read({ path: \\\"many/1.md\\\", limit: 1 }), await tools.read({ path: \\\"many/1.md\\\", offset: 9 })]\"}"
+    } 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"return [await tools.read({ path: \"a.txt\" }), await tools.read({ path: \"many/1.md\", offset: 2, limit: 1 }), await tools.read({ path: \"many/1.md\", limit: 1 }), await tools.read({ path: \"many/1.md\", offset: 9 })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [await tools.read({ path: \"a.txt\" }), await tools.read({ path: \"many/1.md\", offset: 2, limit: 1 }), await tools.read({ path: \"many/1.md\", limit: 1 }), await tools.read({ path: \"many/1.md\", offset: 9 })]"}
+  tool: [{"type":"text","offset":1,"content":"one\ntwo\n"},{"type":"text","offset":2,"content":"word word 1"},{"type":"text","offset":1,"next":2,"content":"line one"},{"type":"text","offset":1,"content":"line one\nword word 1"}]
+
+# a folder
+say to ses#1 {"text":"DO execute {\"code\":\"return [await tools.read({ path: \\\"many\\\" }), await tools.read({ path: \\\"many\\\", offset: 2, limit: 2 })]\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [{"type":"text","offset":1,"content":"one\ntwo\n"},{"type":"text","offset":2,"content":"word word 1"},{"type":"text","offset":1,"next":2,"content":"line one"},{"type":"text","offset":1,"content":"line one\nword word 1"}]
+  user: DO execute {"code":"return [await tools.read({ path: \"many\" }), await tools.read({ path: \"many\", offset: 2, limit: 2 })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [await tools.read({ path: \"many\" }), await tools.read({ path: \"many\", offset: 2, limit: 2 })]"}
+  tool: [{"type":"directory","entries":["1.md","2.md","3.md","4.md","5.md"]},{"type":"directory","next":4,"entries":["2.md","3.md"]}]
+
+# a picture
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await tools.read({ path: \\\"dot.png\\\" }); return Object.keys(r).concat(r.mime, r.name, r.uri.replace(/.*project/, \\\"\\\"))\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [{"type":"directory","entries":["1.md","2.md","3.md","4.md","5.md"]},{"type":"directory","next":4,"entries":["2.md","3.md"]}]
+  user: DO execute {"code":"const r = await tools.read({ path: \"dot.png\" }); return Object.keys(r).concat(r.mime, r.name, r.uri.replace(/.*project/, \"\"))"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.read({ path: \"dot.png\" }); return Object.keys(r).concat(r.mime, r.name, r.uri.replace(/.*project/, \"\"))"}
+  tool: ["type","mime","name","uri","image/png","dot.png","/dot.png"]
+
+    [Picture 1 was not shown to you: image/png, 72 bytes, saved to <root>/home/data/<app>/tool-output/tool#1.png]
+
+# a line that is too long
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const offset of [1, 2, 3]) try { out.push(await tools.read({ path: \\\"wide.txt\\\", offset })) } catch (e) { out.push(e.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ["type","mime","name","uri","image/png","dot.png","/dot.png"]
+  user: DO execute {"code":"const out = []; for (const offset of [1, 2, 3]) try { out.push(await tools.read({ path: \"wide.txt\", offset })) } catch (e) { out.push(e.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const offset of [1, 2, 3]) try { out.push(await tools.read({ path: \"wide.txt\", offset })) } catch (e) { out.push(e.message) } return out"}
+  tool: [{"type":"text","offset":1,"next":2,"content":"short"},"Line 2 is 59 KB, more than the 50 KB one read returns, so it isn't shown. Continue reading with offset: 3.",{"type":"text","offset":3,"content":"end"}]
+
+# searches
+say to ses#1 {
+      text: "DO execute {\"code\":\"const byName = (list) => list.sort((a, b) => (a.path ?? a.entry.path) < (b.path ?? b.entry.path) ? -1 : 1); return [byName(await tools.glob({ pattern: \\\"many/*.md\\\" })), await tools.glob({ pattern: \\\"*.nothing\\\" }), (await tools.glob({ pattern: \\\"many/*.md\\\", limit: 2 })).length, byName(await tools.grep({ pattern: \\\"word\\\", path: \\\"many\\\" })), await tools.grep({ pattern: \\\"o\\\", path: \\\"many/1.md\\\", limit: 1 })]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [{"type":"text","offset":1,"next":2,"content":"short"},"Line 2 is 59 KB, more than the 50
+  user: DO execute {"code":"const byName = (list) => list.sort((a, b) => (a.path ?? a.entry.path) < (b.path ?? b.entry.path) ? -1 : 1); return [byName(await tools.glob({ pattern: \"many/*.md\" })), await tools.glob({ pattern: \"*.nothing\" }), (await tools.glob({ pattern: \"many/*.md\", limit: 2 })).length, byName(await tools.grep({ pattern: \"word\", path: \"many\" })), await tools.grep({ pattern: \"o\", path: \"many/1.md\", limit: 1 })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const byName = (list) => list.sort((a, b) => (a.path ?? a.entry.path) < (b.path ?? b.entry.path) ? -1 : 1); return [byName(await tools.glob({ pattern: \"many/*.md\" })), await tools.glob({ pattern: \"*.nothing\" }), (await tools.glob({ pattern: \"many/*.md\", limit: 2 })).length, byName(await tools.grep({ pattern: \"word\", path: \"many\" })), await tools.grep({ pattern: \"o\", path: \"many/1.md\", limit: 1 })]"}
+  tool: [[{"path":"many/1.md","type":"file"},{"path":"many/2.md","type":"file"},{"path":"many/3.md","type":"file"},{"path":"many/4.md","type":"file"},{"path":"many/5.md","type":"file"}],[],2,[{"entry":{"path":"many/1.md","type":"file"},"line":2,"offset":9,"text":"word word 1\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/2.md","type":"file"},"line":2,"offset":9,"text":"word word 2\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/3.md","type":"file"},"line":2,"offset":9,"text":"word word 3\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/4.md","type":"file"},"line":2,"offset":9,"text":"word word 4\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/5.md","type":"file"},"line":2,"offset":9,"text":"word word 5\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]}],[{"entry":{"path":"many/1.md","type":"file"},"line":1,"offset":0,"text":"line one\n","submatches":[{"text":"o","start":5,"end":6}]}]]
+
+# a file that is written
+say to ses#1 {
+      text: "DO execute {\"code\":\"const w = await tools.write({ path: \\\"new.txt\\\", content: \\\"one\\\\ntwo\\\\n\\\" }); const again = await tools.write({ path: \\\"new.txt\\\", content: \\\"three\\\\n\\\" }); const e = await tools.edit({ path: \\\"a.txt\\\", oldString: \\\"one\\\", newString: \\\"1\\\" }); return [w, again, e]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [[{"path":"many/1.md","type":"file"},{"path":"many/2.md","type":"file"},{"path":"many/3.md","type":"file"},{"path":"many/4.md","type":"file"},{"path":"many/5.md","type":"file"}],[],2,[{"entry":{"path":"many/1.md","type":"file"},"line":2,"offset":9,"text":"word word 1\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/2.md","type":"file"},"line":2,"offset":9,"text":"word word 2\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/3.md","type":"file"},"line":2,"offset":9,"text":"word word 3\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/4.md","type":"file"},"line":2,"offset":9,"text":"word word 4\n","submatches":[{"text":"word","start":0,"end":4},{"text":"word","start":5,"end":9}]},{"entry":{"path":"many/5.md","type":"file"},"line":2,"offset":9,"text":"word
+  user: DO execute {"code":"const w = await tools.write({ path: \"new.txt\", content: \"one\\ntwo\\n\" }); const again = await tools.write({ path: \"new.txt\", content: \"three\\n\" }); const e = await tools.edit({ path: \"a.txt\", oldString: \"one\", newString: \"1\" }); return [w, again, e]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const w = await tools.write({ path: \"new.txt\", content: \"one\\ntwo\\n\" }); const again = await tools.write({ path: \"new.txt\", content: \"three\\n\" }); const e = await tools.edit({ path: \"a.txt\", oldString: \"one\", newString: \"1\" }); return [w, again, e]"}
+  tool: ["Created file successfully: new.txt","Wrote file successfully: new.txt","Edited a.txt (1 replacement)"]
+note: new.txt three
+
+
+# a skill
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.skill({ id: \\\"tidy\\\" })\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ["Created file successfully: new.txt","Wrote file successfully: new.txt","Edited a.txt (1
+  user: DO execute {"code":"return await tools.skill({ id: \"tidy\" })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.skill({ id: \"tidy\" })"}
+  tool: {"directory":"<root>/project/.thinkite/skills/tidy","content":"<skill_content name=\"tidy\">\n# Skill: tidy\n\nPut things away.\n\nBase directory for this skill: <root>/project/.thinkite/skills/tidy\nRelative paths in this skill (e.g., scripts/, reference/) are relative to this base directory.\nNote: file list is sampled.\n\n<skill_files>\n</skill_files>\n</skill_content>"}
+
+# a command
+say to ses#1 {"text":"DO execute {\"code\":\"const r = await tools.shell({ command: \\\"echo out; echo err >&2\\\" }); return r\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"directory":"<root>/project/.thinkite/skills/tidy","content":"<skill_content name=\"tidy\">\n# Skill: tidy\n\nPut things away.\n\nBase directory for this
+  user: DO execute {"code":"const r = await tools.shell({ command: \"echo out; echo err >&2\" }); return r"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.shell({ command: \"echo out; echo err >&2\" }); return r"}
+  tool: {"exitCode":0,"truncated":false,"wallTimeSeconds":<seconds>,"output":"out\nerr\n"}
+
+# a command with a signal
+say to ses#1 {"text":"DO execute {\"code\":\"const r = await tools.shell({ command: \\\"kill -9 $$\\\" }); return r\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: {"exitCode":0,"truncated":false,"wallTimeSeconds":<seconds>,"output":"out\nerr\n"}
+  user: DO execute {"code":"const r = await tools.shell({ command: \"kill -9 $$\" }); return r"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.shell({ command: \"kill -9 $$\" }); return r"}
+  tool: {"exitCode":null,"signal":"SIGKILL","truncated":false,"wallTimeSeconds":<seconds>,"output":""}
+
+# a command that prints a lot
+say to ses#1 {
+      text: "DO execute {\"code\":\"const r = await tools.shell({ command: \\\"seq 1 30000\\\" }); return [r.exitCode, r.truncated, r.output.length, r.output.slice(0, 20), r.output.slice(-20), typeof r.fullOutputPath]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: {"exitCode":null,"signal":"SIGKILL","truncated":false,"wallTimeSeconds":<seconds>,"output":""}
+  user: DO execute {"code":"const r = await tools.shell({ command: \"seq 1 30000\" }); return [r.exitCode, r.truncated, r.output.length, r.output.slice(0, 20), r.output.slice(-20), typeof r.fullOutputPath]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const r = await tools.shell({ command: \"seq 1 30000\" }); return [r.exitCode, r.truncated, r.output.length, r.output.slice(0, 20), r.output.slice(-20), typeof r.fullOutputPath]"}
+  tool: [0,false,168894,"1\n2\n3\n4\n5\n6\n7\n8\n9\n10","7\n29998\n29999\n30000\n","undefined"]
+
+# a command in another folder
+say to ses#1 {"text":"DO execute {\"code\":\"return (await tools.shell({ command: \\\"ls | head -2\\\", cwd: \\\"many\\\" })).output\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [0,false,168894,"1\n2\n3\n4\n5\n6\n7\n8\n9\n10","7\n29998\n29999\n30000\n","undefined"]
+  user: DO execute {"code":"return (await tools.shell({ command: \"ls | head -2\", cwd: \"many\" })).output"}
+model for ses#1 turn
+  assistant calls execute {"code":"return (await tools.shell({ command: \"ls | head -2\", cwd: \"many\" })).output"}
+  tool: 1.md
+    2.md
+
+
+# a command that takes too long
+say to ses#1 {"text":"DO execute {\"code\":\"try { return await tools.shell({ command: \\\"echo begun; sleep 5\\\", timeout: 700 }) } catch (e) { return e.message }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: 1.md
+  user: DO execute {"code":"try { return await tools.shell({ command: \"echo begun; sleep 5\", timeout: 700 }) } catch (e) { return e.message }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { return await tools.shell({ command: \"echo begun; sleep 5\", timeout: 700 }) } catch (e) { return e.message }"}
+  tool: `echo begun; sleep 5` was stopped at its 0.7-second timeout. If it needs longer, pass a larger timeout.
+
+    Output so far:
+    begun
+
+# a command that takes too long and says nothing
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.shell({ command: \\\"sleep 5\\\", timeout: 300 })\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: `echo begun; sleep 5` was stopped at its 0.7-second
+  user: DO execute {"code":"return await tools.shell({ command: \"sleep 5\", timeout: 300 })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.shell({ command: \"sleep 5\", timeout: 300 })"}
+  tool: Error: `sleep 5` was stopped at its 0.3-second timeout. If it needs longer, pass a larger timeout.
+
+    It printed nothing.
+        at <program>:1:14
+
+# wrong arguments
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const f of [() => tools.read({}), () => tools.read({ path: 5 }), () => tools.read(\\\"a.txt\\\"), () => tools.read(), () => tools.read({ path: \\\"a.txt\\\" }, 1), () => tools.read({ path: \\\"a.txt\\\", limit: \\\"1\\\", more: true })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Error: `sleep 5` was stopped at its 0.3-second timeout.
+  user: DO execute {"code":"const out = []; for (const f of [() => tools.read({}), () => tools.read({ path: 5 }), () => tools.read(\"a.txt\"), () => tools.read(), () => tools.read({ path: \"a.txt\" }, 1), () => tools.read({ path: \"a.txt\", limit: \"1\", more: true })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const f of [() => tools.read({}), () => tools.read({ path: 5 }), () => tools.read(\"a.txt\"), () => tools.read(), () => tools.read({ path: \"a.txt\" }, 1), () => tools.read({ path: \"a.txt\", limit: \"1\", more: true })]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out"}
+  tool: ["Invalid arguments for tool \"read\":\n- path: Missing key\n\nExpected input: { path: string; offset?: number; limit?: number }\n\nArguments provided:\n{}\n\nUpdate the arguments and call the tool again.","Invalid arguments for tool \"read\":\n- path: Expected string\n\nExpected input: { path: string; offset?: number; limit?: number }\n\nArguments provided:\n{\n  \"path\": 5\n}\n\nUpdate the arguments and call the tool again.","Invalid arguments for tool \"read\":\n- root: Expected object\n\nExpected input: { path: string; offset?: number; limit?: number }\n\nArguments provided:\n\"a.txt\"\n\nUpdate the arguments and call the tool again.","Invalid arguments for tool \"read\":\n- path: Missing key\n\nExpected input: { path: string; offset?: number; limit?: number }\n\nArguments provided:\n{}\n\nUpdate the arguments and call the tool again.","Tool 'read' expects at most one input object.",{"type":"text","offset":1,"next":2,"content":"1"}]

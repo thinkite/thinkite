@@ -1,0 +1,76 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"to background"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"to background"}
+
+# nothing runs
+POST /api/session/ses#1/background 204
+POST /api/session/ses#2/background 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#2","sessionID":"ses#2"}
+
+# a command
+say to ses#1 {"text":"DO shell {\"command\":\"echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late\"}"} 200
+POST /api/session/ses#1/background 204
+GET /api/experimental/job?sessionID=ses#1 200 [
+      {
+        command: "echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"
+        id: "sh#1"
+        kind: "shell"
+        sessionID: "ses#1"
+        shellID: "sh#1"
+        status: "running"
+        title: "echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"
+      }
+    ]
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"}
+  tool: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes.
+  user: User requested that active blocking work be moved to the background.
+
+    Backgrounded work:
+    - shell: echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late
+
+    The backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.
+
+# its result comes later
+model for ses#1 turn
+  assistant: You said: The backgrounded work is still unfinished. Move on to other work if you can. If 
+  user: <background-result kind="shell" id="sh#1" state="completed" command="echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late">
+    begun
+    finished-late
+
+    </background-result>
+
+# history
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: DO shell {"command":"echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"}
+  shell {"command":"echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"}
+    completed: Command moved to the background (shell ID: sh#1).
+    PID <pid>
+    Output is streaming to: <root>/home/data/<app>/shell/sha#1/sh#1.out
+    You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes. {"metadata":{"pid":"<pid>","shellID":"sh#1","status":"running","truncated":false}}
+  (tool-calls, build, fake)
+  synthetic: User requested that active blocking work be moved to the background.
+
+    Backgrounded work:
+    - shell: echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late
+
+    The backgrounded work is still unfinished. Move on to other work if you can. If there is nothing else useful to do, finish your response. Do not wait, sleep, poll, or report the backgrounded work as complete until a later completion notification is added to the conversation.
+  text: You said: The backgrounded work is still unfinished. Move on to other work if you can. If 
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+  synthetic: <background-result kind="shell" id="sh#1" state="completed" command="echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late">
+    begun
+    finished-late
+
+    </background-result> {
+      description: "echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"
+      metadata: {"exit":0,"jobID":"sh#1","outputLength":20,"shellID":"sh#1","source":"shell","state":"completed","truncated":false}
+    }
+  text: You said: </background-result>
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}

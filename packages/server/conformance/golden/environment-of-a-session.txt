@@ -1,0 +1,50 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"environment"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"environment"}
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"other"} 200 {"id":"ses#2","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"other"}
+
+# set
+PUT /api/session/ses#1/environment {"variables":{"MARK":"one","PATH":"<path>"}} 204
+say to ses#1 {"text":"DO shell {\"command\":\"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}\"}"} 200
+say to ses#2 {"text":"DO shell {\"command\":\"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+  tool: one none no home
+
+model for ses#2 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+model for ses#2 turn
+  assistant calls shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+  tool: none none <root>/home
+
+
+# replaced as a whole
+PUT /api/session/ses#1/environment {"variables":{"OTHER":"two","PATH":"<path>"}} 204
+say to ses#1 {"text":"DO shell {\"command\":\"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: one none no home
+  user: DO shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+  tool: none two no home
+
+
+# not possible
+PUT /api/session/ses#1/environment {"variables":{"A":1}} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string\n  at [\"variables\"][\"A\"]"}
+PUT /api/session/ses#1/environment {} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Missing key\n  at [\"variables\"]"}
+PUT /api/session/ses#3/environment {"variables":{}} 404 {"_tag":"SessionNotFoundError","message":"Session not found: ses#3","sessionID":"ses#3"}
+
+# after a restart
+say to ses#1 {"text":"DO shell {\"command\":\"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: none two no home
+  user: DO shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+model for ses#1 turn
+  assistant calls shell {"command":"echo ${MARK:-none} ${OTHER:-none} ${HOME:-no home}"}
+  tool: none none <root>/home

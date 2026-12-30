@@ -1,0 +1,61 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"panel"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"panel"}
+
+# listed
+GET /api/mcp?location[directory]=<root>/project 200 []
+
+# called
+say to ses#1 {"text":"DO panel_open {\"url\":\"http://example.test\"}"} 200
+note: the client was asked [{"_meta":{"ai.opencode/sessionID":"ses#1","progressToken":"<token>"},"arguments":{"url":"http://example.test"},"name":"open"}]
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO panel_open {"url":"http://example.test"}
+model for ses#1 turn
+  assistant calls panel_open {"url":"http://example.test"}
+  tool: <tool-repair>
+    panel_open is a Code Mode tool, so this ran inside execute as tools.panel.open(input). Call it there next time.
+    </tool-repair>
+    page opened
+
+# called from a script
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.panel.open({ url: \\\"http://two.test\\\" })\"}"} 200
+note: the client was asked {"_meta":{"ai.opencode/sessionID":"ses#1","progressToken":"<token>"},"arguments":{"url":"http://two.test"},"name":"open"}
+model for ses#1 turn
+  assistant: Tool said: <tool-repair>
+  user: DO execute {"code":"return await tools.panel.open({ url: \"http://two.test\" })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.panel.open({ url: \"http://two.test\" })"}
+  tool: page opened
+
+# gone after it disconnects
+GET /api/mcp?location[directory]=<root>/project 200 []
+say to ses#1 {"text":"hello"} 200
+model for ses#1 turn
+  assistant: Tool said: page opened
+  user: <system-update>
+    Code Mode catalog updated.
+
+    Namespaces no longer available (do not call): `panel`.
+    </system-update>
+  user: hello
+
+# disconnects during a call
+say to ses#1 {"text":"DO panel_open {}"} 200
+model for ses#1 turn
+  assistant: You said: hello
+  user: <system-update>
+    Code Mode catalog updated.
+
+    Added or updated namespaces (replaces any earlier entry):
+    - panel
+    </system-update>
+  user: DO panel_open {}
+model for ses#1 turn
+  assistant calls panel_open {}
+  tool: {"error":{"type":"tool.execution","message":"<tool-repair>\npanel_open is a Code Mode tool, so this ran inside execute as tools.panel.open(input). Call it there next time.\n</tool-repair>\n\nMCP tool \"open\" on client \"panel\" failed: Connection closed"},"content":[]}
+  user: <system-update>
+    Code Mode catalog updated.
+
+    Namespaces no longer available (do not call): `panel`.
+    </system-update>

@@ -1,0 +1,13 @@
+# locations
+GET /api/location 200 {"directory":"<root>/project","project":{"canonical":"<root>/project","directory":"<root>/project","id":"sha#1"}}
+GET /api/location?location[directory]=<root>/project 200 {"directory":"<root>/project","project":{"canonical":"<root>/project","directory":"<root>/project","id":"sha#1"}}
+GET /api/location?location[directory]=<root>/project/src/deep 200 {"directory":"<root>/project/src/deep","project":{"canonical":"<root>/project","directory":"<root>/project","id":"sha#1"}}
+GET /api/location?location[directory]=<root>/plain/inner 200 {"directory":"<root>/plain/inner","project":{"canonical":"<root>/plain/inner","directory":"<root>/plain/inner","id":"sha#2"}}
+GET /api/location?location[directory]=<root>/gone 404 {"_tag":"LocationNotFoundError","message":"Location not found: <root>/gone"}
+GET /api/location?location[directory]=<root>/project/a.txt 500 {"_tag":"UnknownError","message":"Server failed to handle the request. Check server logs for details.","ref":"err_<random>"}
+
+# projects
+note: projects  [{"canonical":"<root>/plain/inner","id":"sha#2","sandboxes":[]},{"canonical":"<root>/project","id":"sha#1","sandboxes":[],"vcs":"git"}]
+note: projects ?archived=true [{"canonical":"<root>/plain/inner","id":"sha#2","sandboxes":[]},{"canonical":"<root>/project","id":"sha#1","sandboxes":[],"vcs":"git"}]
+note: projects ?archived=false [{"canonical":"<root>/plain/inner","id":"sha#2","sandboxes":[]},{"canonical":"<root>/project","id":"sha#1","sandboxes":[],"vcs":"git"}]
+note: projects ?archived=x {"body":{"_tag":"InvalidRequestError","kind":"Query","message":"Expected \"true\" | \"false\"\n  at [\"archived\"]"},"status":400,"type":"application/json"}

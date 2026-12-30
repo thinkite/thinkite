@@ -1,0 +1,30 @@
+# create a session
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"text"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"text"}
+
+# say hello
+say to ses#1 {"text":"hello there"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: hello there
+
+# read it back
+GET /api/session/ses#1/message?order=asc&limit=100 200
+  user: hello there
+  text: You said: hello there
+  (stop, build, fake)
+  idle: {"outcome":"succeeded"}
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"text"}
+GET /api/session/ses#1/context 200 [
+      {"text":"hello there","type":"user"}
+      {
+        agent: "build"
+        content: [{"text":"You said: hello there","type":"text"}]
+        finish: "stop"
+        model: {"id":"fake","providerID":"fake","variant":"default"}
+        type: "assistant"
+      }
+      {"outcome":"succeeded","type":"idle"}
+    ]
+GET /api/session/active 200 {}

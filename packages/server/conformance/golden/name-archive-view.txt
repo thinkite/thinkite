@@ -1,0 +1,17 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"before"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"before"}
+say to ses#1 {"text":"one"} 200
+
+# rename
+PATCH /api/session/ses#1 {"title":"after"} 204
+
+# archive
+PATCH /api/session/ses#1 {"archived":true} 204
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"after"}
+
+# bring back
+PATCH /api/session/ses#1 {"archived":false} 204
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"after"}
+
+# viewed
+POST /api/session/ses#1/view {"idle":"<time>"} 204
+GET /api/session/ses#1 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"outcome":"succeeded","title":"after"}

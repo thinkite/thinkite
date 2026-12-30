@@ -1,0 +1,243 @@
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"find"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"find"}
+
+# by words
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [\\\"users\\\", \\\"list group\\\", \\\"delete issues\\\", \\\"term\\\", \\\"tracker\\\", \\\"搜索\\\", \\\"\\\"].map((q) => { const r = search(q); return [q, r.items.map((i) => i.path), r.remaining, r.next] })\"}"
+    } 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO execute {"code":"return [\"users\", \"list group\", \"delete issues\", \"term\", \"tracker\", \"搜索\", \"\"].map((q) => { const r = search(q); return [q, r.items.map((i) => i.path), r.remaining, r.next] })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [\"users\", \"list group\", \"delete issues\", \"term\", \"tracker\", \"搜索\", \"\"].map((q) => { const r = search(q); return [q, r.items.map((i) => i.path), r.remaining, r.next] })"}
+  tool: [["users",["tools.my_shapes.list_users","tools.my_shapes.list_user_groups","tools.harness.prompt_session","tools.harness.models","tools.harness.list_sessions","tools.harness.create_session","tools.harness.list_mcp_resources"],0,null],["list group",["tools.my_shapes.list_user_groups","tools.my_shapes.list_users","tools.harness.list_sessions","tools.harness.list_mcp_resources","tools.harness.models"],0,null],["delete issues",["tools.my_shapes[\"delete-issue\"]","tools.my_shapes.createIssue"],0,null],["term",[],0,null],["tracker",["tools.my_shapes.createIssue"],0,null],["搜索",["tools.my_shapes.____"],0,null],["",["tools.harness.create_session","tools.harness.list_mcp_resources","tools.harness.list_sessions","tools.harness.models","tools.harness.prompt_session","tools.harness.read_mcp_resource","tools.my_shapes.____","tools.my_shapes.createIssue","tools.my_shapes[\"delete-issue\"]","tools.my_shapes.echo"],8,{"offset":10}]]
+
+# with their signatures
+say to ses#1 {
+      text: "DO execute {\"code\":\"return search({ query: \\\"createIssue\\\" }).items[0].signature + \\\"\\\\n\\\" + search(\\\"list_users\\\").items[0].signature\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [["users",["tools.my_shapes.list_users","tools.my_shapes.list_user_groups","tools.harness.prompt_session","tools.harness.models","tools.harness.list_sessions","tools.harness.create_session","tools.harness.list_mcp_resources"],0,null],["list group",["tools.my_shapes.list_user_groups","tools.my_shapes.list_users","tools.harness.list_sessions","tools.harness.list_mcp_resources","tools.harness.models"],0,null],["delete issues",["tools.my_shapes[\"delete-issue\"]","tools.my_shapes.createIssue"],0,null],["term",[],0,null],["tracker",["tools.my_shapes.createIssue"],0,null],["搜索",["tools.my_shapes.____"],0,null],["",["tools.harness.create_session","tools.harness.list_mcp_resources","tools.harness.list_sessions","tools.harness.models","tools.harness.prompt_session","tools.harness.read_mcp_resource","tools.my_shapes.____","tools.my_shapes.createIssue","tools.my_shapes[\"delete-issue\"]","tools.my_shapes.echo"],8,{"offset":10}]]
+  user: DO execute {"code":"return search({ query: \"createIssue\" }).items[0].signature + \"\\n\" + search(\"list_users\").items[0].signature"}
+model for ses#1 turn
+  assistant calls execute {"code":"return search({ query: \"createIssue\" }).items[0].signature + \"\\n\" + search(\"list_users\").items[0].signature"}
+  tool: tools.my_shapes.createIssue({
+      /** @minLength 1 @maxLength 80 */
+      title: string,
+      /** @format date */
+      "due-date"?: string | null,
+      kind?: "bug",
+      /** @deprecated */
+      old?: string,
+      owner: {
+        name: string,
+        boss?: unknown,
+      },
+      either?: string | number,
+      both?: {
+          a?: string,
+        } & ({
+          b?: string | null,
+        }),
+      /** Each value: How often. @integer @multipleOf 2 */
+      labels?: {
+        [key: string]: number,
+      },
+      anything?: unknown,
+      /** @minItems 1 @maxItems 3 */
+      many?: Array<unknown>,
+      nothing?: never,
+    }): Promise<unknown>
+    tools.my_shapes.list_users({
+      /** How many. @default 20 @integer @minimum 1 @maximum 100 */
+      limit?: number,
+      order?: "asc" | "desc",
+      /**
+       * @uniqueItems true
+       * Each item: @minLength 2
+       */
+      tags?: Array<string>,
+    }): Promise<{
+      users: Array<{
+          id: string,
+          admin?: boolean,
+        }>,
+    }>
+
+# all signatures
+say to ses#1 {"text":"DO execute {\"code\":\"return search({ limit: 50 }).items.map((i) => i.signature + \\\" // \\\" + i.description).join(\\\"\\\\n\\\")\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: tools.my_shapes.createIssue({
+  user: DO execute {"code":"return search({ limit: 50 }).items.map((i) => i.signature + \" // \" + i.description).join(\"\\n\")"}
+model for ses#1 turn
+  assistant calls execute {"code":"return search({ limit: 50 }).items.map((i) => i.signature + \" // \" + i.description).join(\"\\n\")"}
+  tool: tools.harness.create_session({
+      title?: string,
+      /**
+       * Existing directory for the new session, absolute or relative to this session's. Supports ~. Defaults to this session's.
+       */
+      directory?: 
+    … 6659 characters, e94a4ad1 …
+    ery field.
+    tools.my_shapes.picture(): Promise<unknown> // A picture
+    tools.my_shapes.plain(): Promise<unknown> // Plain text
+    tools.my_shapes.slow({
+      ms?: number,
+    }): Promise<unknown> // Takes a moment
+
+# in parts
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [search({ limit: 3 }), search({ limit: 3, offset: 12 }), search({ namespace: \\\"opencode\\\" }), search({ namespace: \\\"tools.my_shapes\\\", query: \\\"user\\\", limit: 1 }), search({ namespace: \\\"nothing\\\" })].map((r) => [r.items.map((i) => i.path), r.remaining, r.next])\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: tools.harness.create_session({
+  user: DO execute {"code":"return [search({ limit: 3 }), search({ limit: 3, offset: 12 }), search({ namespace: \"opencode\" }), search({ namespace: \"tools.my_shapes\", query: \"user\", limit: 1 }), search({ namespace: \"nothing\" })].map((r) => [r.items.map((i) => i.path), r.remaining, r.next])"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [search({ limit: 3 }), search({ limit: 3, offset: 12 }), search({ namespace: \"opencode\" }), search({ namespace: \"tools.my_shapes\", query: \"user\", limit: 1 }), search({ namespace: \"nothing\" })].map((r) => [r.items.map((i) => i.path), r.remaining, r.next])"}
+  tool: [[["tools.harness.create_session","tools.harness.list_mcp_resources","tools.harness.list_sessions"],15,{"offset":3}],[["tools.my_shapes.json","tools.my_shapes.list_user_groups","tools.my_shapes.list_users"],3,{"offset":15}],[[],0,null],[["tools.my_shapes.list_users"],1,{"offset":1}],[[],0,null]]
+
+# by their name
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [search(\\\"my_shapes.json\\\"), search(\\\"tools.my_shapes.json\\\"), search('tools.my_shapes[\\\"delete-issue\\\"]'), await tools.search(\\\"plain\\\"), await search(\\\"empty\\\")].map((r) => r.items.map((i) => i.path))\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [[["tools.harness.create_session","tools.harness.list_mcp_resources","tools.harness.list_sessions"],15,{"offset":3}],[["tools.my_shapes.json","tools.my_shapes.list_user_groups","tools.my_shapes.list_users"],3,{"offset":15}],[[],0,null],[["tools.my_shapes.list_users"],1,{"offset":1}],[[],0,null]]
+  user: DO execute {"code":"return [search(\"my_shapes.json\"), search(\"tools.my_shapes.json\"), search('tools.my_shapes[\"delete-issue\"]'), await tools.search(\"plain\"), await search(\"empty\")].map((r) => r.items.map((i) => i.path))"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [search(\"my_shapes.json\"), search(\"tools.my_shapes.json\"), search('tools.my_shapes[\"delete-issue\"]'), await tools.search(\"plain\"), await search(\"empty\")].map((r) => r.items.map((i) => i.path))"}
+  tool: [["tools.my_shapes.json"],["tools.my_shapes.json"],["tools.my_shapes[\"delete-issue\"]"],["tools.my_shapes.plain"],["tools.my_shapes.empty"]]
+
+# with wrong words
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const q of [5, { limit: 0 }, { limit: \\\"3\\\" }, { what: 1 }, [], null]) try { out.push(search(q).items.length) } catch (e) { out.push([e.name, e.message]) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [["tools.my_shapes.json"],["tools.my_shapes.json"],["tools.my_shapes[\"delete-issue\"]"],["tools.my_shapes.plain"],["tools.my_shapes.empty"]]
+  user: DO execute {"code":"const out = []; for (const q of [5, { limit: 0 }, { limit: \"3\" }, { what: 1 }, [], null]) try { out.push(search(q).items.length) } catch (e) { out.push([e.name, e.message]) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const q of [5, { limit: 0 }, { limit: \"3\" }, { what: 1 }, [], null]) try { out.push(search(q).items.length) } catch (e) { out.push([e.name, e.message]) } return out"}
+  tool: [["Error","Invalid input for tool 'search': SchemaError(Expected object)"],["Error","Invalid input for tool 'search': SchemaError(Expected a value greater than 0\n  at [\"limit\"])"],["Error","Invalid input for tool 'search': SchemaError(Expected number\n  at [\"limit\"])"],10,["Error","Invalid input for tool 'search': SchemaError(Expected object)"],["Error","Invalid input for tool 'search': SchemaError(Expected object)"]]
+
+# the wrong search
+say to ses#1 {"text":"DO execute {\"code\":\"return search({ limit: -1 })\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [["Error","Invalid input for tool 'search': SchemaError(Expected object)"],["Error","Invalid input for
+  user: DO execute {"code":"return search({ limit: -1 })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return search({ limit: -1 })"}
+  tool: Error: Invalid input for tool 'search': SchemaError(Expected a value greater than 0
+      at ["limit"])
+        at <program>:1:8
+    Pass search a query string or an object, such as search("issues") or search({ namespace: "github" }).
+
+# by their keys
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [Object.keys(tools), Object.keys(tools.my_shapes), Object.keys(tools.opencode), typeof tools.my_shapes, typeof tools.my_shapes.json, typeof tools.nothing.at.all]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Error: Invalid input for tool 'search': SchemaError(Expected a value
+  user: DO execute {"code":"return [Object.keys(tools), Object.keys(tools.my_shapes), Object.keys(tools.opencode), typeof tools.my_shapes, typeof tools.my_shapes.json, typeof tools.nothing.at.all]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [Object.keys(tools), Object.keys(tools.my_shapes), Object.keys(tools.opencode), typeof tools.my_shapes, typeof tools.my_shapes.json, typeof tools.nothing.at.all]"}
+  tool: Error: Unknown tool namespace 'opencode'.
+        at <program>:1:59
+
+# not at all
+say to ses#1 {
+      text: "DO execute {\"code\":\"const out = []; for (const f of [() => tools.nothing({}), () => tools.my_shapes.list_user({}), () => tools.my_shapes_json({}), () => tools.my_shapes({}), () => tools.execute({}), () => tools.reed({ path: \\\"a\\\" }), () => Object.keys(tools.nothing)]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Error: Unknown tool namespace 'opencode'.
+  user: DO execute {"code":"const out = []; for (const f of [() => tools.nothing({}), () => tools.my_shapes.list_user({}), () => tools.my_shapes_json({}), () => tools.my_shapes({}), () => tools.execute({}), () => tools.reed({ path: \"a\" }), () => Object.keys(tools.nothing)]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const out = []; for (const f of [() => tools.nothing({}), () => tools.my_shapes.list_user({}), () => tools.my_shapes_json({}), () => tools.my_shapes({}), () => tools.execute({}), () => tools.reed({ path: \"a\" }), () => Object.keys(tools.nothing)]) try { out.push(await f()) } catch (e) { out.push(e.message) } return out"}
+  tool: ["Unknown tool 'nothing'. Did you mean tools.my_shapes.createIssue?","Unknown tool 'my_shapes.list_user'. Did you mean tools.my_shapes.list_users?","Unknown tool 'my_shapes_json'. Did you mean tools.my_shapes.json?","Tool 'my_shapes' is not callable, it is a namespace. Did you mean tools.my_shapes.____, tools.my_shapes.echo, or tools.my_shapes.empty?","Unknown tool 'execute'.","Unknown tool 'reed'.","Unknown tool namespace 'nothing'."]
+
+# not at all, and nobody catches it
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.my_shapes.list_user({})\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: ["Unknown tool 'nothing'. Did you mean tools.my_shapes.createIssue?","Unknown tool 'my_shapes.list_user'.
+  user: DO execute {"code":"return await tools.my_shapes.list_user({})"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.my_shapes.list_user({})"}
+  tool: Error: Unknown tool 'my_shapes.list_user'. Did you mean tools.my_shapes.list_users?
+        at <program>:1:14
+    Use search to find available tools.
+
+# a group is not a tool
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.my_shapes({})\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: Error: Unknown tool 'my_shapes.list_user'. Did you mean tools.my_shapes.list_users?
+  user: DO execute {"code":"return await tools.my_shapes({})"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.my_shapes({})"}
+  tool: Error: Tool 'my_shapes' is not callable, it is a namespace. Did you mean tools.my_shapes.____, tools.my_shapes.echo, or tools.my_shapes.empty?
+        at <program>:1:14
+    9 more under 'my_shapes'. Use search({ namespace: "my_shapes" }) to list them.
+
+# and calls them
+say to ses#1 {
+      text: "DO execute {\"code\":\"const s = tools.my_shapes; return [await s.list_users({}), await s.json(), await s.plain({}), await s.empty({}), await s.picture({}), await s[\\\"delete-issue\\\"]({ id: \\\"4\\\" }), await tools[\\\"my_shapes.echo\\\"]({ value: { b: 1, a: [null] } })]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: Error: Tool 'my_shapes' is not callable, it is a
+  user: DO execute {"code":"const s = tools.my_shapes; return [await s.list_users({}), await s.json(), await s.plain({}), await s.empty({}), await s.picture({}), await s[\"delete-issue\"]({ id: \"4\" }), await tools[\"my_shapes.echo\"]({ value: { b: 1, a: [null] } })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"const s = tools.my_shapes; return [await s.list_users({}), await s.json(), await s.plain({}), await s.empty({}), await s.picture({}), await s[\"delete-issue\"]({ id: \"4\" }), await tools[\"my_shapes.echo\"]({ value: { b: 1, a: [null] } })]"}
+  tool: [{"users":[{"id":"ada","admin":true},{"id":"bob"}]},{"a":[1,2]},"one\ntwo",null,"look\n[Picture 1: image/png, 72 bytes; image(1) shows it to you]",{"id":4},{"value":{"b":1,"a":[null]}}]
+
+    [Picture 1 was not shown to you: image/png, 72 bytes, saved to <root>/home/data/<app>/tool-output/tool#1.png]
+
+# and they fail
+say to ses#1 {"text":"DO execute {\"code\":\"try { await tools.my_shapes.fails({}) } catch (e) { return [e.name, e.message, String(e), e instanceof Error] }\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [{"users":[{"id":"ada","admin":true},{"id":"bob"}]},{"a":[1,2]},"one\ntwo",null,"look\n[Picture 1: image/png, 72 bytes; image(1) shows it to
+  user: DO execute {"code":"try { await tools.my_shapes.fails({}) } catch (e) { return [e.name, e.message, String(e), e instanceof Error] }"}
+model for ses#1 turn
+  assistant calls execute {"code":"try { await tools.my_shapes.fails({}) } catch (e) { return [e.name, e.message, String(e), e instanceof Error] }"}
+  tool: ["Error","{\"code\":7}","Error: {\"code\":7}",true]
+
+# with values JSON does not have
+say to ses#1 {
+      text: "DO execute {\"code\":\"const e = tools.my_shapes.echo; const out = []; for (const value of [new Date(0), new Set([1, 2]), new Map([[1, 2]]), /x/, NaN, undefined, () => 1, new URL(\\\"http://a.test/b\\\"), new Error(\\\"no\\\"), [undefined, 1], Promise.resolve(3), new Uint8Array(2), new Uint8Array(2).buffer, new Float32Array(2), 10n]) try { out.push(await e({ value })) } catch (x) { out.push(x.message) } return out\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: ["Error","{\"code\":7}","Error: {\"code\":7}",true]
+  user: DO execute {"code":"const e = tools.my_shapes.echo; const out = []; for (const value of [new Date(0), new Set([1, 2]), new Map([[1, 2]]), /x/, NaN, undefined, () => 1, new URL(\"http://a.test/b\"), new Error(\"no\"), [undefined, 1], Promise.resolve(3), new Uint8Array(2), new Uint8Array(2).buffer, new Float32Array(2), 10n]) try { out.push(await e({ value })) } catch (x) { out.push(x.message) } return out"}
+model for ses#1 turn
+  assistant calls execute {"code":"const e = tools.my_shapes.echo; const out = []; for (const value of [new Date(0), new Set([1, 2]), new Map([[1, 2]]), /x/, NaN, undefined, () => 1, new URL(\"http://a.test/b\"), new Error(\"no\"), [undefined, 1], Promise.resolve(3), new Uint8Array(2), new Uint8Array(2).buffer, new Float32Array(2), 10n]) try { out.push(await e({ value })) } catch (x) { out.push(x.message) } return out"}
+  tool: [{"value":"1970-01-01T00:00:00.000Z"},{"value":[1,2]},{"value":{}},{"value":{}},{"value":null},{},{},{"value":"http://a.test/b"},{"value":{"name":"Error","message":"no"}},{"value":[null,1]},{"value":3},"A Uint8Array cannot cross to a tool; pass text instead, e.g. `new TextDecoder().decode(bytes)` or `bytes.toBase64()`.","An ArrayBuffer cannot cross to a tool; pass text instead, e.g. `new TextDecoder().decode(buffer)` or `new Uint8Array(buffer).toBase64()`.","A Float32Array cannot cross to a tool; pass plain values instead, e.g. `Array.from(values)`.","Argument 1 to tools.my_shapes.echo contains a bigint, which cannot be passed to the host."]
+
+# resources
+say to ses#1 {
+      text: "DO execute {\"code\":\"return [await tools.harness.list_mcp_resources({}), await tools.harness.read_mcp_resource({ server: \\\"my shapes\\\", uri: \\\"note://one\\\" })]\"}"
+    } 200
+model for ses#1 turn
+  assistant: Tool said: [{"value":"1970-01-01T00:00:00.000Z"},{"value":[1,2]},{"value":{}},{"value":{}},{"value":null},{},{},{"value":"http://a.test/b"},{"value":{"name":"Error","message":"no"}},{"value":[null,1]},{"value":3},"A Uint8Array cannot cross to a tool; pass text
+  user: DO execute {"code":"return [await tools.harness.list_mcp_resources({}), await tools.harness.read_mcp_resource({ server: \"my shapes\", uri: \"note://one\" })]"}
+model for ses#1 turn
+  assistant calls execute {"code":"return [await tools.harness.list_mcp_resources({}), await tools.harness.read_mcp_resource({ server: \"my shapes\", uri: \"note://one\" })]"}
+  tool: [{"resources":[{"server":"my shapes","name":"one","uri":"note://one","description":"The first","mimeType":"text/plain"}],"templates":[{"server":"my shapes","name":"any","uriTemplate":"note://{name}"}]},{"server":"my shapes","uri":"note://one","contents":[{"type":"text","uri":"note://one","text":"the note","mimeType":"text/plain"}]}]
+
+# a resource that is not there
+say to ses#1 {"text":"DO execute {\"code\":\"return await tools.harness.read_mcp_resource({ server: \\\"nobody\\\", uri: \\\"note://one\\\" })\"}"} 200
+model for ses#1 turn
+  assistant: Tool said: [{"resources":[{"server":"my shapes","name":"one","uri":"note://one","description":"The first","mimeType":"text/plain"}],"templates":[{"server":"my shapes","name":"any","uriTemplate":"note://{name}"}]},{"server":"my shapes","uri":"note://one","contents":[{"type":"text","uri":"note://one","text":"the note","mimeType":"text/plain"}]}]
+  user: DO execute {"code":"return await tools.harness.read_mcp_resource({ server: \"nobody\", uri: \"note://one\" })"}
+model for ses#1 turn
+  assistant calls execute {"code":"return await tools.harness.read_mcp_resource({ server: \"nobody\", uri: \"note://one\" })"}
+  tool: Error: MCP server not found: nobody
+        at <program>:1:14
+
+# a tool for scripts called without one
+say to ses#1 {"text":"DO my_shapes_json {}"} 200
+model for ses#1 turn
+  assistant: Tool said: Error: MCP server not found: nobody
+  user: DO my_shapes_json {}
+model for ses#1 turn
+  assistant calls my_shapes_json {}
+  tool: <tool-repair>
+    my_shapes_json is a Code Mode tool, so this ran inside execute as tools.my_shapes.json(input). Call it there next time.
+    </tool-repair>
+    {"a": [1, 2]}

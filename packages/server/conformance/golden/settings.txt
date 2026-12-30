@@ -1,0 +1,47 @@
+# change one
+PATCH /api/experimental/config?location[directory]=<root>/project {"shell":"/bin/zsh"} 204
+note: file /bin/zsh
+GET /api/config?location[directory]=<root>/project 200 [
+      {
+        info: {
+          agents: {"title":{"model":{"model":"fake","providerID":"fake"}}}
+          model: {"model":"fake","providerID":"fake"}
+          permissions: [{"action":"shell","effect":"ask","resource":"*"}]
+          providers: {
+            fake: {
+              models: {
+                fake: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Fake"}
+                other: {"capabilities":{"tools":true},"limit":{"context":100000,"output":8000},"name":"Other"}
+              }
+              name: "Fake"
+              package: "aisdk:@ai-sdk/openai-compatible"
+              settings: {"apiKey":"x","baseURL":"http://<host>/v1"}
+            }
+          }
+          shell: "/bin/zsh"
+        }
+        path: "<root>/home/config/thinkite.json"
+        type: "document"
+      }
+      {"path":"<root>/home/config","type":"directory"}
+    ]
+
+# clear it
+PATCH /api/experimental/config?location[directory]=<root>/project {"shell":null} 204
+note: file null
+
+# a value that does not fit
+PATCH /api/experimental/config?location[directory]=<root>/project {"shell":5} 400 {"_tag":"InvalidRequestError","kind":"Payload","message":"Expected string | null\n  at [\"shell\"]"}
+note: file null
+
+# changed on disk
+POST /api/session {"model":{"id":"fake","providerID":"fake"},"title":"reload"} 200 {"id":"ses#1","model":{"id":"fake","providerID":"fake","variant":"default"},"title":"reload"}
+say to ses#1 {"text":"DO shell {\"command\":\"printf free\"}"} 200
+model for ses#1 turn
+    settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
+    tools edit glob grep question read server shell skill subagent webfetch websearch write execute
+  system: <system>
+  user: DO shell {"command":"printf free"}
+model for ses#1 turn
+  assistant calls shell {"command":"printf free"}
+  tool: free
