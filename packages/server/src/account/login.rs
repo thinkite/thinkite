@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use axum::extract::{RawQuery, State as Given};
-use axum::http::StatusCode;
+use axum::http::header::USER_AGENT;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::get;
 use serde_json::{Value, json};
@@ -213,7 +214,7 @@ async fn wait(
     attempts.lock().unwrap().remove(&id);
 }
 
-async fn answer(Given(attempt): Given<Arc<Attempt>>, RawQuery(query): RawQuery) -> Response {
+async fn answer(Given(attempt): Given<Arc<Attempt>>, headers: HeaderMap, RawQuery(query): RawQuery) -> Response {
     let query = query.unwrap_or_default();
     let has = |wanted: &str| url::form_urlencoded::parse(query.as_bytes()).any(|(key, _)| key == wanted);
     if !has("state") || !(has("code") || has("error")) {
@@ -223,7 +224,10 @@ async fn answer(Given(attempt): Given<Arc<Attempt>>, RawQuery(query): RawQuery) 
     match attempt.finish(&query).await {
         Some(Ok(())) => {
             let Html(mut shown) = page("You are logged in and can close this window.");
-            if attempt.exchange.is_from_app() {
+            // The app on a phone closes the page itself.
+            let is_phone =
+                headers.get(USER_AGENT).is_some_and(|agent| agent.as_bytes().windows(6).any(|w| w == b"iPhone"));
+            if attempt.exchange.is_from_app() && !is_phone {
                 shown.push_str(BACK);
             }
             Html(shown).into_response()

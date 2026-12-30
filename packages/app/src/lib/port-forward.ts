@@ -54,6 +54,15 @@ function subscribe(listener: () => void): () => void {
 
 /** Set by the PortForwarder while it is online. */
 let ask: (() => Promise<void>) | null = null;
+let listenAgain: (() => Promise<void>) | null = null;
+
+/** One more port than the computer lists: a sign-in comes back to it. */
+let extra: number | null = null;
+
+export async function listenOn(port: number | null): Promise<void> {
+  extra = port;
+  await listenAgain?.();
+}
 
 /** The forwarding state for a link to `port`, as fresh as it has to be.
  *  `known` is false if the computer did not say whether a server is there. */
@@ -111,6 +120,7 @@ export function PortForwarder(): null {
         const target = new Set(
           alive && foreground ? wanted.map((p) => p.port) : [],
         );
+        if (alive && foreground && extra !== null) target.add(extra);
         for (const [port, fw] of open) {
           if (target.has(port)) continue;
           open.delete(port);
@@ -179,6 +189,11 @@ export function PortForwarder(): null {
       await chain;
     };
     ask = askAgain;
+    const relisten = () => {
+      reconcile();
+      return chain;
+    };
+    listenAgain = relisten;
     const unfollow = () => {
       const u = unsubscribe;
       unsubscribe = null;
@@ -200,6 +215,7 @@ export function PortForwarder(): null {
     return () => {
       alive = false;
       if (ask === askAgain) ask = null;
+      if (listenAgain === relisten) listenAgain = null;
       sub.remove();
       unfollow();
       reconcile();

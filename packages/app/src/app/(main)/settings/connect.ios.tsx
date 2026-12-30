@@ -41,12 +41,16 @@ import {
   nameOf,
   NEW_CUSTOM,
   OwnServerError,
+  takesChatGpt,
 } from "@thinkite/client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useCustomProvider, useIntegrations } from "@/hooks/use-integrations";
 import { messageOf, useAccount } from "@/lib/account-instance";
+import { signInToChatGpt } from "@/lib/chatgpt";
 import { getClient, rereadCatalog } from "@/lib/client";
+import { listenOn } from "@/lib/port-forward";
 
 /** In place of an ID: an address of the user's own that is new. */
 const CUSTOM = "custom";
@@ -130,7 +134,8 @@ function ProviderList({ all }: { all: readonly IntegrationInfo[] }) {
   );
 }
 
-/** One save at a time, and what went wrong with the last. */
+/** One save at a time, and what went wrong with the last. `work` says false if
+ *  the user did not go through with it. */
 function useSave(isNew: boolean) {
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -139,11 +144,12 @@ function useSave(isNew: boolean) {
     setSaving(true);
     setError(null);
     try {
-      await work();
-      rereadCatalog();
-      if (isNew && key)
-        router.dismissTo({ pathname: "/settings/computer", params: { key } });
-      else router.back();
+      if ((await work()) !== false) {
+        rereadCatalog();
+        if (isNew && key)
+          router.dismissTo({ pathname: "/settings/computer", params: { key } });
+        else router.back();
+      }
     } catch (err) {
       setError(err);
     }
@@ -182,14 +188,46 @@ function SaveButton({
   );
 }
 
+/** The user signs in on the phone, for the computer. */
+function ChatGptSection({ provider }: { provider: IntegrationInfo }) {
+  const { isSaving, error, save } = useSave(!isConnected(provider));
+  return (
+    <Section
+      footer={
+        error === null ? (
+          <Text>Uses your ChatGPT plan: Go, Plus, Pro or Business.</Text>
+        ) : (
+          <Text modifiers={[foregroundStyle("red")]}>{messageOf(error)}</Text>
+        )
+      }
+    >
+      <Button
+        label={isSaving ? "One moment…" : "Continue with ChatGPT"}
+        modifiers={[disabled(isSaving)]}
+        onPress={() =>
+          void save(() =>
+            signInToChatGpt(getClient(), provider.id, {
+              listen: listenOn,
+              open: (url) => WebBrowser.openAuthSessionAsync(url),
+              close: WebBrowser.dismissAuthSession,
+            }),
+          )
+        }
+      />
+    </Section>
+  );
+}
+
 function KeyForm({ provider }: { provider: IntegrationInfo }) {
   const [key, setKey] = useState("");
+  const hasPlan = takesChatGpt(provider);
   const isNew = !isConnected(provider);
   const { isSaving, error, save } = useSave(isNew);
   const site = keySiteOf(provider);
   const computer = useAccount((s) => s.selected?.name);
   return (
     <Form>
+      {hasPlan && <ChatGptSection provider={provider} />}
       <Section
         title={isNew ? "API key" : "New API key"}
         footer={
@@ -197,7 +235,7 @@ function KeyForm({ provider }: { provider: IntegrationInfo }) {
         }
       >
         <SecureField
-          autoFocus
+          autoFocus={!hasPlan}
           placeholder="Paste it here"
           onTextChange={setKey}
           // Not one of the user's passwords.
