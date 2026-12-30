@@ -331,15 +331,12 @@ pub fn address(file: &Path) -> Result<String> {
     let link = link.ok_or_else(|| anyhow!(NOT_CONNECTED))?;
     ensure!(
         link["allowed"] != false,
-        "The user does not let agents use their browser: they turned it off in Thinkite's settings. Open the page \
-         without `browser`, or ask them."
+        "The user does not let agents use their browser: they turned it off in Thinkite's settings."
     );
     link["address"].as_str().map(str::to_owned).context(NOT_CONNECTED)
 }
 
-pub const NOT_CONNECTED: &str = "The user's browser is not connected. If the task does not need their login, open the \
-    page again without `browser`. Otherwise ask them to open Thinkite, and Chrome or Edge with the Thinkite extension: \
-    https://thinkite.dev/extension";
+pub const NOT_CONNECTED: &str = "The user's browser is not connected.";
 
 #[cfg(test)]
 mod tests {

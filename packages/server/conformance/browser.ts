@@ -102,7 +102,7 @@ const checks: Record<string, (place: Place) => Promise<void>> = {
   },
   async "the user's is not connected"(place) {
     const navigate = caught(`tools.browse.navigate({ url: "${site.url}", browser: "user" })`)
-    same(/not connected.*without `browser`.*extension/s.test(await place.script(`return ${navigate}`)), true, "no app")
+    same(/browser is not connected/.test(await place.script(`return ${navigate}`)), true, "no app")
     fs.mkdirSync(place.state, { recursive: true })
     fs.writeFileSync(path.join(place.state, "browser.json"), JSON.stringify({ allowed: false }))
     same(/turned it off/.test(await place.script(`return ${navigate}`)), true, "turned off")
