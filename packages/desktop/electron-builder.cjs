@@ -75,6 +75,8 @@ module.exports = {
     enableNodeCliInspectArguments: false,
     onlyLoadAppFromAsar: true,
   },
+  // How the browser opens the app once a sign-in there is done (server/index.ts).
+  protocols: { name: "Thinkite", schemes: ["thinkite-desktop"] },
   mac: {
     category: "public.app-category.developer-tools",
     target: [

@@ -22,11 +22,20 @@ const PATIENCE: Duration = Duration::from_secs(10 * 60);
 /// How long one can still ask how it went.
 const KEPT: Duration = Duration::from_secs(60);
 
+/// The browser asks the user whether to open the desktop app. The link is for those who said no.
+const BACK: &str = "<p><a href=\"thinkite-desktop://open\">Open Thinkite</a></p>\
+    <script>location.href = \"thinkite-desktop://open\"</script>";
+
 /// What a login server wants for its tokens.
 #[async_trait]
 pub trait Exchange: Send + Sync {
     /// Gets the tokens for what the browser brought back, and keeps them.
     async fn exchange(&self, fields: &HashMap<String, String>) -> Result<(), String>;
+
+    /// Whether the desktop app started it, and not the command line.
+    fn is_from_app(&self) -> bool {
+        true
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -212,7 +221,13 @@ async fn answer(Given(attempt): Given<Arc<Attempt>>, RawQuery(query): RawQuery) 
         return (StatusCode::BAD_REQUEST, page("This is not an answer of the login server.")).into_response();
     }
     match attempt.finish(&query).await {
-        Some(Ok(())) => page("You are logged in and can close this window.").into_response(),
+        Some(Ok(())) => {
+            let Html(mut shown) = page("You are logged in and can close this window.");
+            if attempt.exchange.is_from_app() {
+                shown.push_str(BACK);
+            }
+            Html(shown).into_response()
+        }
         Some(Err(message)) => (StatusCode::BAD_REQUEST, page(&format!("The login failed: {message}"))).into_response(),
         None => (StatusCode::CONFLICT, page("This login is already done.")).into_response(),
     }
@@ -222,6 +237,6 @@ fn page(text: &str) -> Html<String> {
     let text = text.replace('&', "&amp;").replace('<', "&lt;");
     Html(format!(
         "<!doctype html><meta charset=\"utf-8\"><title>Login</title>\
-         <body style=\"font: 16px system-ui; display: grid; place-items: center; height: 90vh\"><p>{text}</p>"
+         <body style=\"font: 16px system-ui; display: grid; place-content: center; text-align: center; height: 90vh\"><p>{text}</p>"
     ))
 }

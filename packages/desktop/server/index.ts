@@ -543,6 +543,12 @@ app.on("window-all-closed", () => {});
 // Dock click with no windows: recreate the main window.
 app.on("activate", openMain);
 
+// thinkite-desktop://, from the page that ends a sign-in in the browser. An
+// app that this starts opens its window anyway.
+app.on("open-url", () => {
+  if (app.isReady()) openMain();
+});
+
 // One shutdown path for every exit trigger (tray Quit, Cmd+Q, SIGINT/
 // SIGTERM): let go of the browser and the server, then exit HARD. The server
 // goes on without us, unless the user quit by hand and wants it to end

@@ -261,6 +261,10 @@ impl Exchange for Started {
         let stored = self.accounts.create(&self.integration, &self.name, None, secret).await;
         stored.map_err(|error| error.to_string())
     }
+
+    fn is_from_app(&self) -> bool {
+        false
+    }
 }
 
 /// Starts a login. The answer says where the user has to go.
