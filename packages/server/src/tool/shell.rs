@@ -41,6 +41,7 @@ struct Input {
     workdir: Option<String>,
     timeout: Option<u64>,
     background: Option<bool>,
+    persistent: Option<bool>,
 }
 
 pub struct Shell;
@@ -56,7 +57,7 @@ impl Tool for Shell {
     }
 
     async fn run(&self, call: &Call<'_>, input: Value) -> Result<Output, Failure> {
-        let Input { command, workdir, timeout, background } = call.arguments(self.name(), input)?;
+        let Input { command, workdir, timeout, background, persistent } = call.arguments(self.name(), input)?;
         let (turn, engine) = (call.turn, &call.turn.engine);
         let folder = Target::new(turn, workdir.as_deref().unwrap_or("."), turn.here(), Kind::Folder);
         tokio::select! {
@@ -68,15 +69,16 @@ impl Tool for Shell {
         }
         check_folder(&folder)?;
         let session = turn.log.session.to_string();
-        let background = background == Some(true);
-        let limit = timeout.filter(|timeout| *timeout > 0).map(Duration::from_millis);
+        let persistent = persistent == Some(true);
+        let background = background == Some(true) || persistent;
+        let limit = timeout.filter(|timeout| *timeout > 0 && !persistent).map(Duration::from_millis);
         // Of a command that is waited for, only the wait is limited.
         let running =
             launch(call, command.clone(), folder.path, background, limit.filter(|_| background || call.in_script))?;
         let info = running.info();
         call.progress(fields(json!({"shellID": info.id}))).await?;
         let here = &turn.log.location;
-        let job = Job::command(&session, &info);
+        let job = Job::command(&session, &info, persistent);
         if background {
             engine.detach(job, running, here.clone(), Some(here.clone())).await?;
             return Ok(moved(call, &info, None));
@@ -286,7 +288,7 @@ async fn interrupted(call: &Call<'_>, info: Info) -> Failure {
     call.turn
         .engine
         .bus
-        .publish(Job::command(&call.turn.log.session, &info).updated(state).at(call.turn.log.location.clone()));
+        .publish(Job::command(&call.turn.log.session, &info, false).updated(state).at(call.turn.log.location.clone()));
     let message = if shown.is_empty() { notice.clone() } else { format!("{shown}\n\n{notice}") };
     Failure::new(message)
         .with("interrupted", true)

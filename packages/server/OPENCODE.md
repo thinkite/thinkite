@@ -8,11 +8,20 @@ It does not touch the database of opencode, and refuses to work with it. A sessi
 The variables `THINKITE_CONFIG`, `_CONFIG_CONTENT`, `_DISABLE_PROJECT_CONFIG`, `_DISABLE_CLAUDE_CODE`, `_DISABLE_CLAUDE_CODE_PROMPT`,
 `_DISABLE_CLAUDE_CODE_SKILLS` and `_FLAGS` work like those that begin with `OPENCODE_`. Of the flags, only `project_overlay` does something.
 
+Taken over from opencode 2.7.0:
+
+- A subagent whose commands or subagents still run reports once they are over, with all that it said. A command started with
+  `persistent` does not count.
+- After a summary the model is told which subagents there are and what still runs in the background.
+- What the user writes behind the name of a command is never run as a shell command.
+- A permission rule for `read` or `edit` may name a file of the project by its whole path.
+- A stop also ends a summary that is being written ahead of time.
+
 ## How it is compared
 
 These tests look for differences. They do not prove that there are none, so please report what you find.
 
-96 scenarios have to give the same replies, events, model input and database rows as in a recording. It was made when all the server did
+100 scenarios have to give the same replies, events, model input and database rows as in a recording. It was made when all the server did
 was compared with a trimmed copy of the original one. 73 more were recorded with the released opencode 2.6.7, for what the copy says nothing
 about: single models, settings, and what goes wrong. Other tests click at random and at the same moment, and stop the server in between.
 How to run them is in [`conformance/`](conformance).
@@ -39,8 +48,8 @@ How to run them is in [`conformance/`](conformance).
   model of its provider understands.
 - Providers that offer to sum up a conversation themselves are not asked to; the model always writes the summary.
 - A session that is being deleted refuses new messages. In opencode they start a new turn, which the deletion waits for.
-- Logins with a subscription or a browser are not there: ChatGPT, GitHub Copilot, xAI, GitLab, DigitalOcean, Google AI
-  plan, Poe, the OpenCode account. API keys work.
+- Of the logins with a subscription or a browser only ChatGPT is there. GitHub Copilot, xAI, GitLab, DigitalOcean, Google AI plan, Poe
+  and the OpenCode account are not. API keys work.
 - Servers for models on this computer or in a company (Ollama, LM Studio, vLLM, LiteLLM and others) are not found by
   themselves. They can be written into the settings.
 - Tool servers cannot be told who the user is (`identity` in the settings).

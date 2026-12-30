@@ -1,7 +1,8 @@
 # Where the tools come from
 
-What the agent can use, and how each tool relates to [opencode](https://github.com/anomalyco/opencode) 2.6.7. Look here first when a
-new version of opencode is out: a change to a tool of the first two tables may be worth taking over, one to the others is not.
+What the agent can use, and how each tool relates to [opencode](https://github.com/anomalyco/opencode) 2.6.7. The changes up to 2.7.0
+have been looked through. Look here first when a new version of opencode is out: a change to a tool of the first two tables may be worth
+taking over, one to the others is not.
 
 "Ported" means that the tool does the same and says the same to the model, and that its code was written anew in Rust. In opencode the
 tools are in `packages/core/src/tool/plugin/`. The texts here are in `src/tool/definitions.json`, unless the table says otherwise.
@@ -14,11 +15,11 @@ tools are in `packages/core/src/tool/plugin/`. The texts here are in `src/tool/d
 | `write`, `edit` | `write.rs` | `write.ts`, `edit.ts` | |
 | `patch` | `write.rs`, `patch/` | `patch.ts` | |
 | `glob`, `grep` | `search.rs` | `glob.ts`, `grep.ts` | |
-| `shell` | `shell.rs` | `shell.ts` | `THINKITE_SESSION_ID` instead of `OPENCODE_SESSION_ID` |
-| `subagent` | `subagent.rs` | `subagent.ts` | |
+| `shell` | `shell.rs` | `shell.ts` | `THINKITE_SESSION_ID` instead of `OPENCODE_SESSION_ID`; `persistent` as in 2.7.0 |
+| `subagent` | `subagent.rs` | `subagent.ts` | reports once its background work is over, as in 2.7.0 |
 | `question` | `question.rs` | `question.ts` | |
 | `skill` | `skill.rs` | `skill.ts` | |
-| `webfetch` | `web.rs` | `webfetch.ts` | |
+| `webfetch` | `web.rs` | `webfetch.ts` | gone from opencode since 2.7.0, see below |
 | `websearch` | `web.rs`, `../websearch.rs` | `websearch.ts` | |
 
 ## Ported, with changes
@@ -61,6 +62,14 @@ A script reaches those with a dot in their name as `tools.<name>`. The permissio
 | `agent()`, `llm()` in scripts | many subagents or model calls from one script | `codemode_agents` |
 | `opencode.artifact_…` | pages to publish | `artifacts` |
 | `machine.…`, `cd` | work on other computers | `machines` |
+
+## Open: `webfetch`
+
+opencode 2.7.0 has no `webfetch` any more: a script calls `fetch` instead. What went with it is that a page comes as Markdown, and that it
+is asked for like a browser would. Without these a script gets raw HTML, and some sites refuse it. So the tool stays here for now.
+
+It could go once scripts have both: a function `markdown(html)` (`src/page.rs` does the work already) and the browser's `User-Agent` in
+`fetch`. The agent `explore` may not run scripts yet and would need `execute` then.
 
 ## When a tool changes
 

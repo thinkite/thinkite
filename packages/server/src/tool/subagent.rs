@@ -101,8 +101,7 @@ impl Tool for Subagent {
         engine.assign(Job::subagent(&parent.id, &child.id, &agent.name, &description), message).await?;
         let text = format!(
             "The subagent is working in the background (sessionID: {}). You will receive a <background-result \
-             kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, \
-             proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or \
+             kind=\"subagent\"> message when it goes idle.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or \
              briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its \
              instructions while it runs, call subagent again with this sessionID.",
             child.id

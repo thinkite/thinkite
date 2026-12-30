@@ -24,7 +24,7 @@ pub enum Kind {
 }
 
 /// Works out `..` and `.` without looking at the disk.
-fn tidy(path: &Path) -> PathBuf {
+pub fn tidy(path: &Path) -> PathBuf {
     let mut tidy = PathBuf::new();
     for part in path.components() {
         match part {

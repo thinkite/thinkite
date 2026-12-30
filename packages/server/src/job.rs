@@ -21,6 +21,9 @@ pub enum Work {
         #[serde(rename = "shellID")]
         shell: String,
         command: String,
+        /// Somebody will use it after the agent is done, so nobody waits for its end.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        persistent: bool,
     },
     Subagent {
         #[serde(rename = "childSessionID")]
@@ -39,6 +42,8 @@ pub struct Job {
     /// The ID of the message that will tell it.
     pub notice: String,
     pub started: i64,
+    /// The number of the last event of a subagent before it got the work. Its report has all that it said since.
+    pub since: i64,
     pub work: Work,
 }
 
@@ -57,8 +62,8 @@ struct Shown<'a> {
 }
 
 impl Job {
-    pub fn command(session: &str, info: &Info) -> Self {
-        let work = Work::Shell { shell: info.id.clone(), command: info.command.clone() };
+    pub fn command(session: &str, info: &Info, persistent: bool) -> Self {
+        let work = Work::Shell { shell: info.id.clone(), command: info.command.clone(), persistent };
         Self::new(info.id.clone(), session, info.time.started, work)
     }
 
@@ -69,7 +74,7 @@ impl Job {
     }
 
     fn new(id: String, session: &str, started: i64, work: Work) -> Self {
-        Self { id, session: session.to_owned(), notice: id::ascending("msg"), started, work }
+        Self { id, session: session.to_owned(), notice: id::ascending("msg"), started, since: 0, work }
     }
 
     pub fn kind(&self) -> &'static str {
@@ -108,6 +113,9 @@ impl Job {
         };
         let mut recovery = serde_json::to_value(&self.work)?;
         recovery[if child.is_some() { "parentSessionID" } else { "sessionID" }] = self.session.as_str().into();
+        if child.is_some() {
+            recovery["afterSeq"] = self.since.into();
+        }
         db.execute(
             "INSERT INTO job (notification_id, id, session_id, child_session_id, kind, title, status, recovery,
                               time_created, time_updated)
@@ -132,12 +140,20 @@ pub fn left_behind(db: &Connection) -> Result<Vec<Job>> {
     let mut found = vec![];
     while let Some(row) = rows.next()? {
         let (id, session, notice, started) = (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?);
-        match serde_json::from_value(row.get(4)?) {
-            Ok(work) => found.push(Job { id, session, notice, started, work }),
+        let recovery: Value = row.get(4)?;
+        let since = recovery["afterSeq"].as_i64().unwrap_or_default();
+        match serde_json::from_value(recovery) {
+            Ok(work) => found.push(Job { id, session, notice, started, since, work }),
             Err(error) => tracing::warn!(%error, "nobody knows what the job {id} was"),
         }
     }
     Ok(found)
+}
+
+/// Whether a session has started something that is not over yet. What will be used after it is done does not count.
+pub fn waits(db: &Connection, session: &str) -> Result<bool> {
+    let query = "SELECT 1 FROM job WHERE session_id = ?1 AND recovery ->> '$.persistent' IS NOT 1";
+    Ok(db.prepare_cached(query)?.exists([session])?)
 }
 
 /// The way results of background work are written for the model.

@@ -461,13 +461,14 @@ fn prompt(previous: Option<&Compaction>) -> String {
              move completed work out of Active, remove resolved blockers and answered questions, and preserve \
              unresolved or pending work.",
             "Return only the updated Markdown sections. Do not reproduce the `<conversation-checkpoint>`, \
-             `<summary>`, or `<recent-context>` wrapper tags from the previous checkpoint.",
+             `<summary>`, `<recent-context>`, `<subagents>`, or `<background-work>` wrapper tags from the previous \
+             checkpoint.",
         ],
     };
     let rest = [
         "Summarize only what the user and the assistant said and did. Leave out instructions and setup the assistant \
          was given rather than told by the user: repository conventions, instruction files such as AGENTS.md, and \
-         environment details like the session ID. The next agent receives current versions of all of these separately.",
+         environment details like this session's ID. The next agent receives current versions of all of these separately.",
         TEMPLATE.trim_end(),
         RULES.trim_end(),
         "Do not continue the task or call tools.",

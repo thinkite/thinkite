@@ -542,7 +542,7 @@ impl Engine {
         self.sessions.get(&id).await?;
         let family = self.sessions.family(&id).await?;
         self.turns.dismiss(&family).await;
-        for job in self.jobs.list().iter().filter(|job| family.contains(&job.session)) {
+        for job in self.jobs.list().iter().filter(|job| family.contains(&job.session) || family.contains(&job.id)) {
             match job.work {
                 Work::Shell { .. } => {
                     let _ = tokio::time::timeout(FAREWELL, self.cancel_job(&job.id, false)).await;
@@ -577,7 +577,7 @@ impl Engine {
     async fn resume(self: &Arc<Self>) -> Result<()> {
         let mut subagents = vec![];
         for job in self.db.read(job::left_behind).await? {
-            if let Work::Shell { shell, command } = &job.work {
+            if let Work::Shell { shell, command, .. } = &job.work {
                 if let Err(error) = self.tell_of_command(&job, shell, command).await {
                     tracing::error!("cannot tell how {} ended: {error:?}", job.id);
                 }

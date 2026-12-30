@@ -1,0 +1,421 @@
+{
+ "steps": [
+  {
+   "step": "it goes on and reports",
+   "calls": [
+    {
+     "do": "GET /api/session/ses#1/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#1",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "DO subagent {\"agent\":\"general\",\"description\":\"Wait\",\"prompt\":\"DO shell {\\\"command\\\":\\\"sleep 300\\\",\\\"background\\\":true}\"}",
+        "type": "user"
+       },
+       {
+        "id": "msg#2",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "subagent",
+          "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
+          "state": {
+           "status": "completed",
+           "input": {
+            "agent": "general",
+            "description": "Wait",
+            "prompt": "DO shell {\"command\":\"sleep 300\",\"background\":true}"
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "The subagent is working in the background (sessionID: ses#2). You will receive a <background-result kind=\"subagent\"> message when it goes idle.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID."
+            }
+           ],
+           "metadata": {
+            "sessionID": "ses#2",
+            "status": "running",
+            "truncated": false
+           }
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#3",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: The subagent is working in the background (sessionID: ses#2)."
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#4",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#5",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Wait\">\nTool said: Command moved to the background (shell ID: sh#1).\n\nYou said: </background-result>\n</background-result>",
+        "description": "Wait",
+        "metadata": {
+         "source": "subagent",
+         "childID": "ses#2",
+         "agent": "General",
+         "state": "completed"
+        },
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#6",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "build",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: </background-result>"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#7",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/session/ses#2/message?order=asc&limit=100",
+     "status": 200,
+     "got": {
+      "data": [
+       {
+        "id": "msg#8",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "You are a subagent spawned by another session.\nDO shell {\"command\":\"sleep 300\",\"background\":true}",
+        "type": "user"
+       },
+       {
+        "id": "msg#9",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "general",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "tool",
+          "id": "call_t0n0",
+          "name": "shell",
+          "executed": false,
+          "time": {
+           "created": "<time>",
+           "ran": "<time>",
+           "completed": "<time>"
+          },
+          "state": {
+           "status": "completed",
+           "input": {
+            "command": "sleep 300",
+            "background": true
+           },
+           "content": [
+            {
+             "type": "text",
+             "text": "Command moved to the background (shell ID: sh#1).\nPID <pid>\nOutput is streaming to: <root>/home/data/<app>/shell/sha#2/sh#1.out"
+            },
+            {
+             "type": "text",
+             "text": "You will be notified automatically when the command finishes. The notification will include the command's output. Unless the user explicitly asks otherwise, DO NOT poll for completion, even if you need the final result to continue. Repeatedly sleeping and reading or searching the output file is polling, not useful work. You may read the current output if it lets you do useful work now, but do not repeatedly check it while waiting for the command to finish. Keep working on anything that does not depend on the result. If you have nothing else to do, end your response; you will be resumed automatically when the command finishes."
+            }
+           ],
+           "metadata": {
+            "status": "running",
+            "truncated": false,
+            "shellID": "sh#1",
+            "pid": "<pid>"
+           }
+          }
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "tool-calls",
+        "rawFinish": "tool_calls",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "general",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "Tool said: Command moved to the background (shell ID: sh#1)."
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#11",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#12",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "The server restarted while you were working. Continue from where you left off without repeating completed work.",
+        "description": "Continuing after restart",
+        "metadata": {
+         "notice": "restart"
+        },
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#13",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "<background-result kind=\"shell\" id=\"sh#1\" state=\"unknown\" command=\"sleep 300\">\nThe server restarted while this command was running, so its result is unknown. It was probably stopped, but it may also have finished or still be running. Check before you run it again.\n</background-result>",
+        "description": "sleep 300",
+        "metadata": {
+         "source": "shell",
+         "shellID": "sh#1",
+         "jobID": "sh#1",
+         "state": "unknown"
+        },
+        "type": "synthetic"
+       },
+       {
+        "id": "msg#14",
+        "time": {
+         "created": "<time>",
+         "firstToken": "<time>",
+         "streamed": "<time>",
+         "completed": "<time>"
+        },
+        "agent": "general",
+        "model": {
+         "id": "fake",
+         "providerID": "fake",
+         "variant": "default"
+        },
+        "content": [
+         {
+          "type": "text",
+          "text": "You said: </background-result>"
+         }
+        ],
+        "snapshot": {
+         "start": "sha#1",
+         "end": "sha#1",
+         "files": []
+        },
+        "finish": "stop",
+        "rawFinish": "stop",
+        "cost": 0,
+        "tokens": {
+         "input": 10,
+         "output": 5,
+         "reasoning": 0,
+         "cache": {
+          "read": 0,
+          "write": 0
+         }
+        },
+        "type": "assistant"
+       },
+       {
+        "id": "msg#15",
+        "time": {
+         "created": "<time>"
+        },
+        "outcome": "succeeded",
+        "type": "idle"
+       }
+      ],
+      "cursor": {
+       "previous": "<cursor>",
+       "next": "<cursor>"
+      }
+     }
+    },
+    {
+     "do": "GET /api/experimental/job?sessionID=ses#1",
+     "status": 200,
+     "got": {
+      "data": []
+     }
+    }
+   ],
+   "model": []
+  }
+ ]
+}

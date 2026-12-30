@@ -59,6 +59,11 @@ impl Ahead {
         self.0.lock().unwrap().remove(session)
     }
 
+    /// Stops writing the summary. One that is finished costs nothing to keep.
+    pub fn stop(&self, session: &str) {
+        self.0.lock().unwrap().retain(|id, held| id != session || held.result.borrow().is_some());
+    }
+
     /// Begins to write a summary if it will be needed soon.
     pub fn prepare(&self, context: &Context<'_>, size: Estimate) {
         let Context { turn, model, history, .. } = *context;

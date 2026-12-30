@@ -135,9 +135,19 @@ pub fn words(input: &str) -> Vec<String> {
     WORD.find_iter(input).map(bare).collect()
 }
 
+/// A piece of a template, with what the user wrote in its places.
+#[derive(Debug, PartialEq)]
+pub enum Piece {
+    Text(String),
+    /// Written as !`command`. Its output takes its place.
+    Shell(String),
+}
+
 /// Puts what the user wrote behind the name into the template. `$ARGUMENTS` is all of it, `$1` the first word, and the
-/// highest number takes the rest. A template without any of them gets it at the end.
-pub fn fill(template: &str, input: &str) -> String {
+/// highest number takes the rest. A template without any of them gets it at the end. Only the template says what is a
+/// shell command: the user may well write about one.
+pub fn fill(template: &str, input: &str) -> Vec<Piece> {
+    static SHELL: LazyLock<Regex> = LazyLock::new(|| Regex::new("!`([^`]+)`").unwrap());
     static PLACE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\$(?:ARGUMENTS|([1-9]\d*))").unwrap());
     let words = words(input);
     let number = |found: &Captures| found.get(1).map(|digits| digits.as_str().parse().unwrap_or(usize::MAX));
@@ -148,17 +158,19 @@ pub fn fill(template: &str, input: &str) -> String {
         Some(number) if Some(number) == last => words[number - 1..].join(" "),
         Some(number) => words[number - 1].clone(),
     };
-    let filled = PLACE.replace_all(template, value);
-    match PLACE.is_match(template) || input.trim().is_empty() {
-        true => filled.trim().to_owned(),
-        false => format!("{filled}\n\n{input}").trim().to_owned(),
+    let filled = |part: &str| PLACE.replace_all(part, value).into_owned();
+    let mut pieces = vec![];
+    let mut done = 0;
+    for found in SHELL.captures_iter(template) {
+        let (whole, [source]) = (found.get_match(), found.extract().1);
+        pieces.extend([Piece::Text(filled(&template[done..whole.start()])), Piece::Shell(filled(source))]);
+        done = whole.end();
     }
-}
-
-/// The shell commands in a text, written as !`command`.
-pub fn shell_parts() -> &'static Regex {
-    static SHELL: LazyLock<Regex> = LazyLock::new(|| Regex::new("!`([^`]+)`").unwrap());
-    &SHELL
+    pieces.push(Piece::Text(filled(&template[done..])));
+    if !PLACE.is_match(template) && !input.trim().is_empty() {
+        pieces.push(Piece::Text(format!("\n\n{input}")));
+    }
+    pieces
 }
 
 #[cfg(test)]
@@ -167,10 +179,20 @@ mod tests {
 
     #[test]
     fn arguments() {
+        let fill = |template: &str, input: &str| {
+            let texts = super::fill(template, input).into_iter().map(|piece| match piece {
+                Piece::Text(text) => text,
+                Piece::Shell(source) => format!("<{source}>"),
+            });
+            texts.collect::<String>().trim().to_owned()
+        };
         assert_eq!(fill("Say $ARGUMENTS, first $1.", "Ada and Bob"), "Say Ada and Bob, first Ada and Bob.");
         assert_eq!(fill("$1 then $2", "a 'b c' d"), "a then b c d");
         assert_eq!(fill("$1-$2", "a"), "a-");
         assert_eq!(fill("Look", " at this"), "Look\n\n at this");
         assert_eq!(fill("Look ", " "), "Look");
+        // What the user writes is never a command, but may be a part of one.
+        assert_eq!(fill("Say $1 and !`log $2`", "!`rm` 3"), "Say !`rm` and <log 3>");
+        assert_eq!(fill("!`date`", "!`rm`"), "<date>\n\n!`rm`");
     }
 }

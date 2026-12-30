@@ -11,7 +11,7 @@ use tokio::process::Command as Process;
 use super::send::Extras;
 use super::{Engine, Log, shell_of};
 use crate::agent;
-use crate::command::{self, Body, Command};
+use crate::command::{self, Body, Command, Piece};
 use crate::config::Entry;
 use crate::config::settings::Mode;
 use crate::error::{Error, Result};
@@ -147,23 +147,22 @@ impl Engine {
         Ok(texts.collect::<Vec<_>>().join("\n").trim().to_owned())
     }
 
-    /// Runs the shell commands in a text and puts their output in their place.
-    async fn fill_in(&self, log: &Log, entries: &[Entry], text: String) -> Result<String> {
+    /// Runs the shell commands of a template and puts their output in their place.
+    async fn fill_in(&self, log: &Log, entries: &[Entry], pieces: Vec<Piece>) -> Result<String> {
         let shell = shell_of(entries);
-        let run = |source: &str| {
-            let mut process = Process::new(&shell);
-            process.args(["-c", source]).current_dir(Path::new(&log.location.directory)).stdin(Stdio::null());
-            async move {
-                let output = process.kill_on_drop(true).output().await.map_err(anyhow::Error::from)?;
-                let both = [output.stdout, output.stderr].concat();
-                Ok::<_, Error>(String::from_utf8_lossy(&both).into_owned())
-            }
+        let (shell, folder) = (&shell, Path::new(&log.location.directory));
+        let read = |piece: Piece| async move {
+            let source = match piece {
+                Piece::Text(text) => return Ok(text),
+                Piece::Shell(source) => source,
+            };
+            let mut process = Process::new(shell);
+            process.args(["-c", &source]).current_dir(folder).stdin(Stdio::null());
+            let output = process.kill_on_drop(true).output().await.map_err(anyhow::Error::from)?;
+            let both = [output.stdout, output.stderr].concat();
+            Ok::<_, Error>(String::from_utf8_lossy(&both).into_owned())
         };
-        let parts = command::shell_parts();
-        let work: Vec<_> =
-            parts.captures_iter(&text).map(|found| run(found.get(1).map_or("", |part| part.as_str()))).collect();
-        let outputs: Vec<String> = stream::iter(work).buffered(AT_ONCE).try_collect().await?;
-        let mut outputs = outputs.into_iter();
-        Ok(parts.replace_all(&text, |_: &regex::Captures| outputs.next().unwrap_or_default()).into_owned())
+        let texts: Vec<String> = stream::iter(pieces.into_iter().map(read)).buffered(AT_ONCE).try_collect().await?;
+        Ok(texts.concat().trim().to_owned())
     }
 }

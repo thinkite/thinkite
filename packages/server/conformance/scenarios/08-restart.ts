@@ -49,4 +49,13 @@ export default [
     await t.permission(kid.id); await t.idle(id); await t.quietEvents(); await t.server.kill("SIGKILL"); await t.server.start(); await calm(t)
     await t.step("both are settled", async () => { await t.history(id); await t.history(kid.id); await t.call("GET", `/api/experimental/job?sessionID=${id}`) })
   }),
+
+  scenario("killed while a subagent waits", async (t) => {
+    const id = await t.session("parent"), prompt = 'DO shell {"command":"sleep 300","background":true}'
+    await t.say(id, `DO subagent ${JSON.stringify({ agent: "general", description: "Wait", prompt })}`)
+    const kid = await t.server.until("the subagent", async () => (await t.quiet("GET", `/api/session?parentID=${id}&order=desc&limit=5`))[0])
+    await t.server.until("its answer", async () => (await t.messages(kid.id)).some((m: any) => m.type === "idle"))
+    await t.idle(id); await t.quietEvents(); await t.server.kill("SIGKILL"); await t.server.start(); await calm(t)
+    await t.step("it goes on and reports", async () => { await t.history(id); await t.history(kid.id); await t.call("GET", `/api/experimental/job?sessionID=${id}`) })
+  }, () => ({ permissions: [{ action: "*", resource: "*", effect: "allow" }] })),
 ]

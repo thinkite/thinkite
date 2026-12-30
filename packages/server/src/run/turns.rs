@@ -277,7 +277,22 @@ impl Engine {
             // Before anything else can ring, or it would be taken for something that was called off as well.
             Ok(engine.turns.stop(&id))
         };
-        Ok(Interrupted { interrupted: self.db.write(stop).await? })
+        let interrupted = self.db.write(stop).await?;
+        self.ahead.stop(session);
+        if !interrupted && !resume && self.jobs.is_running(session) {
+            self.stop_waiting(session).await?;
+        }
+        Ok(Interrupted { interrupted })
+    }
+
+    /// Ends a subagent that is not at work, but is not over either: it waits for what it runs in the background.
+    pub(super) async fn stop_waiting(self: &Arc<Self>, session: &str) -> Result<()> {
+        self.turns.rest(session).await;
+        if self.jobs.cancel(session).is_some() {
+            self.drop_jobs_of(session).await?;
+            self.wake(session);
+        }
+        Ok(())
     }
 
     /// The user has refused what the agent wanted to do, which is as good as a stop. What waits is left alone.
@@ -288,7 +303,9 @@ impl Engine {
             engine.turns.stop(&id);
             Ok(())
         };
-        self.db.write(stop).await
+        self.db.write(stop).await?;
+        self.ahead.stop(session);
+        Ok(())
     }
 
     /// Nobody works on the session for as long as this is kept.

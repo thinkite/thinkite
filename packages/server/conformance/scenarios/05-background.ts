@@ -1,5 +1,6 @@
 import { scenario } from "../lib/scenario"
 
+const allow = () => ({ permissions: [{ action: "*", resource: "*", effect: "allow" }] })
 const report = (word: string) => (messages: any[]) => messages.some((m) => m.type === "synthetic" && JSON.stringify(m).includes(word))
 
 export default [
@@ -61,6 +62,28 @@ export default [
       await t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic")); await t.idle(id); await t.idle(kid.id)
     })
   }),
+
+  scenario("a subagent and its commands", async (t) => {
+    const id = await t.session("parent"), notes = async () => (await t.messages(id)).filter((m) => m.type === "synthetic").length
+    const send = async (command: string, more = {}) => {
+      const known = await notes(), prompt = `DO shell ${JSON.stringify({ command, background: true, ...more })}`
+      await t.quiet("POST", `/api/session/${id}/prompt`, { text: `DO subagent ${JSON.stringify({ agent: "general", description: command, prompt })}` })
+      const kid = await t.server.until("the subagent", async () => (await t.quiet("GET", `/api/session?parentID=${id}&order=desc&limit=5`)).find((s: any) => s.title === command))
+      await t.server.until("its answer", async () => (await t.messages(kid.id)).some((m) => m.type === "idle")); await t.idle(id)
+      return { kid: kid.id, told: () => t.server.until("the report", async () => (await notes()) > known).then(() => t.idle(id)) }
+    }
+    const jobs = (session: string) => t.call("GET", `/api/experimental/job?sessionID=${session}`)
+    const work = await send("sleep 2; echo built")
+    await t.step("it is not over while its command runs", async () => { await jobs(id); t.note("told", await notes()) })
+    await t.step("then it reports once, with all it said", async () => { await work.told(); await t.history(id); await jobs(id) })
+    await t.step("nobody waits for one that stays", async () => { const { kid, told } = await send("sleep 300", { persistent: true }); await told(); await jobs(id); await jobs(kid) })
+    await t.step("cancel one that waits", async () => { const { kid, told } = await send("sleep 301"); await t.call("POST", `/api/experimental/job/${kid}/cancel`); await told(); await jobs(id); await jobs(kid) })
+    await t.step("stop one that waits", async () => { const { kid, told } = await send("sleep 302"); await t.call("POST", `/api/session/${kid}/interrupt`); await told(); await jobs(id); await jobs(kid) })
+    await t.step("what it waits for is cancelled", async () => {
+      const { kid, told } = await send("sleep 303"); const [job] = await t.quiet("GET", `/api/experimental/job?sessionID=${kid}`)
+      await t.call("POST", `/api/experimental/job/${job.id}/cancel?quiet=true`); await told(); await t.history(kid)
+    })
+  }, allow),
 
   scenario("commands of the app", async (t) => {
     let id = ""

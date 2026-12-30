@@ -61,6 +61,22 @@ export default [
     await t.step("and used once it is full", async () => { await talk(t, id, "four", "five"); await t.history(id) })
   }, (server) => small(server, true)),
 
+  scenario("stop a summary ahead of time", async (t) => {
+    const id = await t.session("ahead"), summary = () => t.server.model.asked.find((a) => a.last.includes("<template>"))
+    t.server.model.size = (body) => body.messages.length * 3000; t.server.model.summary = 20_000
+    await talk(t, id, "one", "two", "three"); await t.server.until("the summary to begin", () => !!summary())
+    await t.step("nobody writes it any more", async () => { await t.call("POST", `/api/session/${id}/interrupt`); await t.server.until("its end", () => summary()!.aborted) })
+  }, (server) => small(server, true)),
+
+  scenario("a summary beside other work", async (t) => {
+    const id = await t.session("beside")
+    await talk(t, id, "one", 'DO subagent {"agent":"general","description":"Say hi","prompt":"hi"}')
+    await t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic")); await t.idle(id)
+    await talk(t, id, 'DO shell {"command":"sleep 300","background":true}')
+    await t.step("names what still goes on", async () => { await t.call("POST", `/api/session/${id}/compact`, {}); await t.idle(id); await talk(t, id, "go on"); await t.history(id) })
+    await t.step("and says so to the next summary", async () => { await t.call("POST", `/api/session/${id}/compact`, {}); await t.idle(id) })
+  }, () => ({ permissions: [{ action: "*", resource: "*", effect: "allow" }] })),
+
   scenario("go back after a summary ahead of time", async (t) => {
     const id = await t.session("ahead")
     t.server.model.size = (body) => body.messages.length * 3000

@@ -1,6 +1,7 @@
 //! Decides what a tool may do, and asks the user where the rules leave it open.
 
 use std::collections::VecDeque;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use regex::RegexBuilder;
@@ -16,6 +17,7 @@ use crate::event::{Bus, Event};
 use crate::id;
 use crate::project::Location;
 use crate::session::{self, Effect, Rule};
+use crate::tool::files::tidy;
 
 /// Actions whose resources are paths. Like the file system of macOS, they do not tell upper from lower case.
 pub const PATHS: [&str; 3] = ["external_directory", "read", "edit"];
@@ -33,19 +35,39 @@ fn matches(text: &str, pattern: &str, ignore_case: bool) -> bool {
     expression.is_ok_and(|expression| expression.is_match(&plain(text)))
 }
 
-/// The last rule that fits decides.
-fn last<'r>(rules: &'r [Rule], action: &str, resource: &str) -> Option<&'r Rule> {
+/// The last rule that fits one of the names of a resource decides.
+fn last<'r>(rules: &'r [Rule], action: &str, names: &[String]) -> Option<&'r Rule> {
     let ignore_case = cfg!(target_os = "macos") && PATHS.contains(&action);
-    rules.iter().rfind(|rule| matches(action, &rule.action, false) && matches(resource, &rule.resource, ignore_case))
+    let fits = |rule: &Rule| names.iter().any(|name| matches(name, &rule.resource, ignore_case));
+    rules.iter().rfind(|rule| matches(action, &rule.action, false) && fits(rule))
 }
 
 /// What `rules` say about all the resources together: one that is denied spoils all, and one that needs asking makes
 /// the user decide. What was approved for good only answers questions, it never lifts a ban.
 pub fn judge(rules: &[Rule], approved: &[Rule], action: &str, resources: &[String]) -> Effect {
-    let effects = resources.iter().map(|resource| {
-        let effect = last(rules, action, resource).map_or(Effect::Ask, |rule| rule.effect);
+    judge_names(rules, approved, action, resources.iter().map(|resource| vec![resource.clone()]))
+}
+
+/// The same in a folder: a rule may name a file there by its whole path, too.
+fn judge_in(folder: &str, rules: &[Rule], approved: &[Rule], action: &str, resources: &[String]) -> Effect {
+    let is_file = matches!(action, "read" | "edit");
+    let names = |resource: &String| {
+        let whole = (is_file && Path::new(resource).is_relative()).then(|| tidy(&Path::new(folder).join(resource)));
+        [resource.clone()].into_iter().chain(whole.map(|path| path.to_string_lossy().into_owned())).collect()
+    };
+    judge_names(rules, approved, action, resources.iter().map(names))
+}
+
+fn judge_names(
+    rules: &[Rule],
+    approved: &[Rule],
+    action: &str,
+    resources: impl Iterator<Item = Vec<String>>,
+) -> Effect {
+    let effects = resources.map(|names| {
+        let effect = last(rules, action, &names).map_or(Effect::Ask, |rule| rule.effect);
         match effect {
-            Effect::Ask => last(approved, action, resource).map_or(Effect::Ask, |rule| rule.effect),
+            Effect::Ask => last(approved, action, &names).map_or(Effect::Ask, |rule| rule.effect),
             decided => decided,
         }
     });
@@ -166,7 +188,7 @@ impl Permissions {
     /// Whether the wish is granted without asking.
     pub async fn judge(&self, asker: &Asker, wish: &Wish<'_>) -> Result<Effect> {
         let (rules, approved) = self.rules(asker).await?;
-        Ok(judge(&rules, &approved, wish.action, &wish.resources))
+        Ok(judge_in(&asker.location.directory, &rules, &approved, wish.action, &wish.resources))
     }
 
     /// Whether any rule forbids a part of this action.
@@ -265,7 +287,7 @@ impl Permissions {
             for (asker, Request { id, action, resources, .. }) in others {
                 // One that belongs to a session that is gone is none of ours.
                 let Ok((rules, approved)) = self.rules(&asker).await else { continue };
-                if judge(&rules, &approved, &action, &resources) == Effect::Allow {
+                if judge_in(&asker.location.directory, &rules, &approved, &action, &resources) == Effect::Allow {
                     let now_fine = self.take(|other| other.request.id == id);
                     now_fine.into_iter().for_each(|other| self.answer(other, decision, Ok(())));
                 }
@@ -424,5 +446,19 @@ mod tests {
         assert_eq!(ask(&["ls", "rm -rf /"]), Effect::Deny);
         assert!(has_ban(&rules, "shell") && !never(&rules, "shell") && !has_ban(&rules, "read"));
         assert!(never(&[rule("*", "*", Effect::Deny)], "edit"));
+    }
+
+    #[test]
+    fn a_rule_may_name_the_whole_path() {
+        let rules = [
+            rule("*", "*", Effect::Allow),
+            rule("edit", "/work/app/secret/*", Effect::Deny),
+            rule("read", "/work/shared/*", Effect::Deny),
+        ];
+        let ask = |action: &str, name: &str| judge_in("/work/app", &rules, &[], action, &[name.to_owned()]);
+        assert_eq!(ask("edit", "secret/key"), Effect::Deny);
+        assert_eq!(ask("edit", "src/key"), Effect::Allow);
+        assert_eq!(ask("read", "../shared/a"), Effect::Deny);
+        assert_eq!(ask("shell", "secret/key"), Effect::Allow);
     }
 }

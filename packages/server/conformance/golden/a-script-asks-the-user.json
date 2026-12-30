@@ -668,7 +668,7 @@
         {
          "role": "tool",
          "tool_call_id": "call_t14n0",
-         "content": "[\"running\",\"string\",502]"
+         "content": "[\"running\",\"string\",460]"
         }
        ]
       },
@@ -678,7 +678,7 @@
        "messages": [
         {
          "role": "assistant",
-         "content": "Tool said: [\"running\",\"string\",502]"
+         "content": "Tool said: [\"running\",\"string\",460]"
         },
         {
          "role": "user",

@@ -140,6 +140,30 @@ pub struct Compaction {
     metadata: Option<Value>,
 }
 
+/// What still went on when a summary was written.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Beside {
+    pub subagents: Vec<Subagent>,
+    pub background: Vec<Command>,
+}
+
+#[skip_serializing_none]
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Subagent {
+    pub id: String,
+    pub agent: Option<String>,
+    pub title: Option<String>,
+    pub status: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Command {
+    #[serde(rename = "shellID")]
+    pub shell: String,
+    pub command: String,
+}
+
 impl Compaction {
     pub fn is_completed(&self) -> bool {
         self.status == "completed"
@@ -148,6 +172,10 @@ impl Compaction {
     /// The newest messages from before the summary, word for word.
     pub fn recent(&self) -> &str {
         self.metadata.as_ref().and_then(|metadata| metadata["recent"].as_str()).unwrap_or_default()
+    }
+
+    pub fn beside(&self) -> Beside {
+        self.metadata.as_ref().and_then(|metadata| Beside::deserialize(metadata).ok()).unwrap_or_default()
     }
 }
 

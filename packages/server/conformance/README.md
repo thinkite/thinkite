@@ -56,7 +56,8 @@ What `execute` tells the model, pictures only being shown when a script asks for
 every model are thinkite's own.
 The recordings therefore come from thinkite where the two differ. That is the name in the system prompt and of some tools, the missing
 skills `opencode` and `report`, and what the model hears after a restart. The scenarios `model request`, `what tools give a script`,
-`a script finds its tools` and `what the model hears of a script` differ in more. To record one anew:
+`a script finds its tools` and `what the model hears of a script` differ in more. What was taken over from opencode 2.7.0 (see
+[`OPENCODE.md`](../OPENCODE.md)) differs from 2.6.7 as well. To record one anew:
 
 ```sh
 bun conformance/run.ts --server "…" --prefix THINKITE --only "model request" --record

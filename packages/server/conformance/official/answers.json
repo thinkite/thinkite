@@ -151,7 +151,7 @@
   }
  ],
  "background work after a summary": {
-  "modelKnowsWhatRuns": false,
+  "modelKnowsWhatRuns": true,
   "summaries": 1
  },
  "answer cut off in the middle": [
@@ -332,7 +332,7 @@
     "axsxm",
     "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "9k6rv",
+   "defs": "ppp8y",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -342,7 +342,7 @@
     "fejt0",
     "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "22xtf",
+   "defs": "14gwb",
    "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -352,7 +352,7 @@
     "1ingl",
     "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "9k6rv",
+   "defs": "ppp8y",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -362,7 +362,7 @@
     "38bkf",
     "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "9k6rv",
+   "defs": "ppp8y",
    "names": "edit,glob,grep,question,read,shell,skill,subagent,webfetch,websearch,write,execute",
    "rest": "model,stream,stream_options,max_completion_tokens"
   },
@@ -372,7 +372,7 @@
     "2b9y6",
     "You are an AI agent running in Thinkite, a coding agent harn"
    ],
-   "defs": "22xtf",
+   "defs": "14gwb",
    "names": "glob,grep,patch,question,read,shell,skill,subagent,webfetch,websearch,execute",
    "rest": "model,stream,stream_options,store"
   }

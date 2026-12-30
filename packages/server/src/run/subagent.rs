@@ -6,11 +6,12 @@ use rusqlite::{Connection, params};
 use serde_json::{json, to_value};
 
 use super::background::{Note, note};
+use super::turns::rings;
 use super::{Engine, Log, rewind, ring};
 use crate::db::Write;
 use crate::error::Result;
 use crate::id;
-use crate::job::{Job, Work};
+use crate::job::{self, Job, Work};
 use crate::session::change::Reason;
 use crate::session::inbox::{Delivery, Item};
 use crate::session::message::{Problem, User};
@@ -25,7 +26,7 @@ struct Report {
 
 impl Engine {
     /// Gives work to a subagent. One that is busy already hears of it as soon as it can.
-    pub async fn assign(self: &Arc<Self>, job: Job, message: User) -> Result<()> {
+    pub async fn assign(self: &Arc<Self>, mut job: Job, message: User) -> Result<()> {
         let log = self.log(&job.id).await?;
         let (engine, child) = (self.clone(), job.id.clone());
         let _turn = self.rewinding.lock(child.clone()).await;
@@ -34,6 +35,7 @@ impl Engine {
             rewind::commit(write, &log)?;
             let new = !engine.jobs.is_running(&job.id);
             if new {
+                job.since = write.last_number(&job.id)?;
                 job.save(write)?;
                 write.announce(job.updated("running"));
             }
@@ -59,7 +61,8 @@ impl Engine {
         Ok(())
     }
 
-    /// Writes down that the work on a session is over. If it is a subagent, its parent learns of it in the same breath.
+    /// Writes down that the work on a session is over. If it is a subagent, its parent learns of it in the same breath,
+    /// or once the background work of the subagent is over, too. The end of that wakes the subagent, so it comes here again.
     /// `begun` is the number of the event with which the work began. Work that never began has no end either.
     pub(super) async fn finish(self: &Arc<Self>, log: &Log, end: Change, begun: Option<i64>) -> Result<()> {
         let id = log.session.to_string();
@@ -69,67 +72,51 @@ impl Engine {
             _ => self.sessions.get(&id).await?.parent,
         };
         let Some(parent) = parent else { return log.tell(end).await };
-        let still_running = self.still_running(&id).await?;
-        let finished = self.jobs.finish(&id);
-        let job = finished.as_ref().map(|finished| finished.job.clone());
-        let quiet = self.turns.is_leaving(&parent) || self.turns.is_silent(&id);
-        let (log, told) = (log.clone(), parent.clone());
+        let (engine, log) = (self.clone(), log.clone());
         let write = move |write: &mut Write| {
-            let report = outcome(write, &log.session, &end, begun.unwrap_or_default(), job.is_some())?;
+            let quiet = engine.turns.is_leaving(&parent) || engine.turns.is_silent(&id);
+            let may_wait = matches!(end, Change::Succeeded {}) && !quiet && !engine.jobs.is_cancelled(&id);
+            if may_wait && (job::waits(write, &id)? || rings(write, &id)?) {
+                if !engine.jobs.is_running(&id) {
+                    let job = Job { since: begun.unwrap_or_default(), ..unasked(write, &id, &parent)? };
+                    job.save(write)?;
+                    write.announce(job.updated("running"));
+                    engine.jobs.add(job, None);
+                }
+                if begun.is_some() {
+                    log.record(write, end)?;
+                }
+                return Ok(None);
+            }
+            let finished = engine.jobs.finish(&id);
+            let job = finished.as_ref().map(|finished| &finished.job);
+            let since = job.map(|job| job.since).or(begun).unwrap_or_default();
+            let report = outcome(write, &id, &end, since, job.is_some())?;
             if begun.is_some() {
                 log.record(write, end)?;
             }
-            if let Some(job) = &job {
+            if let Some(job) = job {
                 job.forget(write)?;
             }
-            let Some(report) = report.filter(|_| !quiet) else { return Ok(false) };
+            let Some(report) = report.filter(|_| !quiet) else { return Ok(finished) };
             let Some(job) = job else {
-                let job = unasked(write, &log.session, &told)?;
-                return note(write, &told, tell(&job, report, &still_running), true);
+                let job = unasked(write, &id, &parent)?;
+                note(write, &parent, tell(&job, &report), true)?;
+                return Ok(finished);
             };
             // One that was stopped counts as over before its parent hears of it.
             let (updated, stopped) = (job.updated(report.state), report.state == "cancelled");
             if stopped {
                 write.announce(updated.clone());
             }
-            let added = note(write, &told, tell(&job, report, &still_running), true)?;
+            note(write, &parent, tell(job, &report), true)?;
             if !stopped {
                 write.announce(updated);
             }
-            Ok(added)
+            Ok(finished)
         };
-        self.db.write(write).await?;
-        Ok(())
-    }
-
-    /// What a subagent left running, one line for each.
-    async fn still_running(&self, child: &str) -> Result<Vec<String>> {
-        let family = self.sessions.family(child).await?;
-        let place = |session: &str| if session == child { String::new() } else { format!(", in {session}") };
-        let one_line = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
-        let mut known = vec![];
-        let mut lines = vec![];
-        for job in self.jobs.list().into_iter().filter(|job| family.contains(&job.session)) {
-            lines.push(match &job.work {
-                Work::Shell { shell, command } => {
-                    format!("- shell ({shell}{}): {}", place(&job.session), one_line(command))
-                }
-                Work::Subagent { child, agent, description } => {
-                    format!("- subagent ({agent}, sessionID: {child}): {}", one_line(description))
-                }
-            });
-            known.push(job.id);
-        }
-        // Somebody may also have written to one of them directly.
-        for id in family.iter().filter(|id| *id != child && !known.contains(id)) {
-            if self.turns.is_busy(id) {
-                let session = self.sessions.get(id).await?;
-                let agent = session.agent.map_or_else(|| "subagent".to_owned(), |agent| agent.0);
-                let title = session.title.unwrap_or_else(|| "Subagent".to_owned());
-                lines.push(format!("- subagent ({agent}, sessionID: {id}): {}", one_line(&title)));
-            }
-        }
-        Ok(lines)
+        // Whoever waits for the end of the job goes on once all of this is stored.
+        self.db.write(write).await.map(drop)
     }
 }
 
@@ -141,12 +128,12 @@ fn unasked(db: &Connection, child: &str, parent: &str) -> Result<Job> {
 }
 
 /// Nothing if the subagent had nothing to say and nobody waits for it.
-fn outcome(db: &Connection, child: &str, end: &Change, begun: i64, expected: bool) -> Result<Option<Report>> {
+fn outcome(db: &Connection, child: &str, end: &Change, since: i64, expected: bool) -> Result<Option<Report>> {
     Ok(match end {
         Change::Failed { error: Problem { message, .. } } => Some(Report { state: "error", body: message.clone() }),
         Change::Interrupted { .. } => Some(Report { state: "cancelled", body: "Subagent cancelled".to_owned() }),
         _ => {
-            let said = last_words(db, child, begun)?;
+            let said = last_words(db, child, since)?;
             (said.is_some() || expected).then(|| {
                 let body = said.filter(|said| !said.is_empty());
                 let body = body.unwrap_or_else(|| "Subagent completed without a text response.".to_owned());
@@ -156,35 +143,30 @@ fn outcome(db: &Connection, child: &str, end: &Change, begun: i64, expected: boo
     })
 }
 
-/// The text of the last answer since `begun`, if there was one.
-fn last_words(db: &Connection, session: &str, begun: i64) -> Result<Option<String>> {
-    let last: Option<String> = db
-        .prepare_cached(
-            "SELECT id FROM session_message WHERE session_id = ?1 AND type = 'assistant' AND seq > ?2
-             ORDER BY seq DESC LIMIT 1",
-        )?
-        .query_map(params![session, begun], |row| row.get(0))?
-        .next()
-        .transpose()?;
-    let Some(last) = last else { return Ok(None) };
+/// The text of the last answer of each turn since `since`, if there was one.
+fn last_words(db: &Connection, session: &str, since: i64) -> Result<Option<String>> {
+    let mut statement = db.prepare_cached(
+        "SELECT id FROM (SELECT id, type, data, lead(type) OVER (ORDER BY seq) AS next FROM session_message
+                         WHERE session_id = ?1 AND type IN ('assistant', 'idle') AND seq > ?2 ORDER BY seq)
+         WHERE type = 'assistant' AND next IS NOT 'assistant' AND data ->> '$.error' IS NULL",
+    )?;
+    let answers =
+        statement.query_map(params![session, since], |row| row.get(0))?.collect::<Result<Vec<String>, _>>()?;
     let mut statement = db.prepare_cached(
         "SELECT data ->> '$.text' FROM session_part WHERE message_id = ?1 AND type = 'text' ORDER BY ordinal",
     )?;
-    let texts = statement.query_map([last], |row| row.get(0))?.collect::<Result<Vec<String>, _>>()?;
-    Ok(Some(texts.into_iter().filter(|text| !text.is_empty()).collect::<Vec<_>>().join("\n\n")))
+    let mut texts: Vec<String> = vec![];
+    for answer in &answers {
+        texts.extend(statement.query_map([answer], |row| row.get(0))?.collect::<Result<Vec<_>, _>>()?);
+    }
+    texts.retain(|text| !text.is_empty());
+    Ok((!answers.is_empty()).then(|| texts.join("\n\n")))
 }
 
-fn tell(job: &Job, report: Report, still_running: &[String]) -> Note {
-    let Report { state, mut body } = report;
+fn tell(job: &Job, report: &Report) -> Note {
+    let Report { state, body } = report;
     let (child, title) = (&job.id, job.title());
-    let mut shown = state;
-    if state == "completed" && !still_running.is_empty() {
-        shown = "running";
-    }
-    if !still_running.is_empty() {
-        body = format!("{body}\n\nBackground work still running:\n{}", still_running.join("\n"));
-    }
-    let attributes = format!("kind=\"subagent\" sessionID=\"{child}\" state=\"{shown}\" description=\"{title}\"");
+    let attributes = format!("kind=\"subagent\" sessionID=\"{child}\" state=\"{state}\" description=\"{title}\"");
     let agent = match &job.work {
         Work::Subagent { agent, .. } => agent.as_str(),
         Work::Shell { .. } => "",
@@ -193,6 +175,6 @@ fn tell(job: &Job, report: Report, still_running: &[String]) -> Note {
     Note {
         id: Some(job.notice.clone()),
         description: Some(title.to_owned()),
-        ..Note::new(crate::job::result(&attributes, &body), metadata)
+        ..Note::new(job::result(&attributes, body), metadata)
     }
 }

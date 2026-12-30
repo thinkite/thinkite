@@ -1,18 +1,19 @@
 //! Every change of a session is an event. This is the only place that writes sessions to the database.
 
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json, to_value};
 use serde_with::skip_serializing_none;
 
 use super::inbox::{self, Delivery, Item};
 use super::instruction::{self, Entry, Hashes, State};
-use super::message::{Content, Native, Problem};
+use super::message::{Content, Native, Problem, Subagent};
 use super::{AgentId, Boundary, Metadata, Model, Revert, Rules, Tokens, fork, get, live, transcript};
 use crate::db::Write;
 use crate::error::Result;
 use crate::event::Event;
 use crate::project::Location;
+use crate::script::book::head;
 
 #[skip_serializing_none]
 #[derive(Debug, Clone, Serialize)]
@@ -574,7 +575,7 @@ pub fn record(write: &mut Write, id: &str, location: Option<Location>, change: C
         }
         Change::CompactionEnded { reason, model, account, text, cost, tokens, keep } => {
             let data = json!({
-                "metadata": keep.map(|keep| json!({"keepID": keep})),
+                "metadata": compaction_metadata(write, id, keep)?,
                 "status": "completed",
                 "reason": reason,
                 "model": model,
@@ -628,6 +629,50 @@ fn rest(write: &Write, line: &transcript::Line, outcome: &str, error: Option<Pro
         params![line.session, outcome, line.now],
     )?;
     Ok(())
+}
+
+/// What a summary cannot know: which message it ends with, and what still goes on beside the conversation.
+fn compaction_metadata(db: &Connection, id: &str, keep: Option<String>) -> Result<Option<Value>> {
+    let short = |text: String, limit: usize| {
+        let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        head(&text, limit).map(|start| format!("{start}…")).unwrap_or(text)
+    };
+    // All that work, and the ten that rested last.
+    let mut statement = db.prepare_cached(
+        "WITH child AS (
+             SELECT id, agent, title, time_updated, time_suspended IS NOT NULL
+                    OR EXISTS (SELECT 1 FROM job WHERE child_session_id = session_v2.id) AS works
+             FROM session_v2 WHERE parent_id = ?1 AND time_archived IS NULL),
+         ranked AS (
+             SELECT *, row_number() OVER (PARTITION BY works ORDER BY time_updated DESC, id DESC) AS place FROM child)
+         SELECT id, agent, title, works FROM ranked WHERE works OR place <= 10 ORDER BY works DESC, place LIMIT 20",
+    )?;
+    let subagents = statement.query_map([id], |row| {
+        Ok(Subagent {
+            id: row.get(0)?,
+            agent: row.get(1)?,
+            title: row.get::<_, Option<String>>(2)?.map(|title| short(title, 120)),
+            status: if row.get(3)? { "running" } else { "idle" }.to_owned(),
+        })
+    })?;
+    let subagents = subagents.collect::<Result<Vec<_>, _>>()?;
+    let mut statement = db.prepare_cached(
+        "SELECT id, title FROM job WHERE session_id = ?1 AND kind = 'shell' ORDER BY time_created, id LIMIT 20",
+    )?;
+    let commands = statement.query_map([id], |row| Ok((row.get::<_, String>(0)?, row.get(1)?)))?;
+    let commands = commands.collect::<Result<Vec<_>, _>>()?.into_iter().map(
+        |(shell, command)| json!({"kind": "shell", "sessionID": id, "shellID": shell, "command": short(command, 200)}),
+    );
+    let commands: Vec<_> = commands.collect();
+    let mut metadata = Map::new();
+    metadata.extend(keep.map(|keep| ("keepID".to_owned(), keep.into())));
+    if !subagents.is_empty() {
+        metadata.insert("subagents".to_owned(), serde_json::to_value(subagents)?);
+    }
+    if !commands.is_empty() {
+        metadata.insert("background".to_owned(), commands.into());
+    }
+    Ok((!metadata.is_empty()).then(|| metadata.into()))
 }
 
 /// Deletes the message `to` and everything after it, and whatever was sent since then.

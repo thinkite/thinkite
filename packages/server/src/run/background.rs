@@ -187,8 +187,8 @@ impl Engine {
         let Some((job, over)) = self.jobs.cancel(id) else { return Ok(()) };
         if let Work::Subagent { child, .. } = &job.work {
             self.interrupt(child, false).await?;
-            // If it never got to work, nobody else would say that it is over.
-            self.wake(child);
+            // It may have begun to wait in the same moment.
+            self.stop_waiting(child).await?;
         }
         over.cancelled().await;
         Ok(())
@@ -203,8 +203,28 @@ impl Engine {
             if !self.turns.is_leaving(child) {
                 self.interrupt(child, false).await?;
             }
+            if !self.turns.is_busy(child) {
+                self.drop_jobs_of(child).await?;
+            }
         }
-        self.db.write(move |write| job.forget(write)).await
+        let engine = self.clone();
+        let write = move |write: &mut Write| {
+            job.forget(write)?;
+            // A subagent that waited for it has to look again, unless it is to end as well.
+            if engine.jobs.is_running(&job.session) && !engine.jobs.is_cancelled(&job.session) {
+                ring(write, &job.session)?;
+            }
+            Ok(())
+        };
+        self.db.write(write).await
+    }
+
+    /// Ends what a session runs in the background, without a word to it.
+    pub(super) async fn drop_jobs_of(self: &Arc<Self>, session: &str) -> Result<()> {
+        for job in self.jobs.list().into_iter().filter(|job| job.session == session) {
+            Box::pin(self.drop_job(&job.id)).await?;
+        }
+        Ok(())
     }
 
     /// Runs a command of the user in the conversation, and returns when it is over. The model learns about it with the
