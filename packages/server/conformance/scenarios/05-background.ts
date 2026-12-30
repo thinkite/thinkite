@@ -1,12 +1,11 @@
 import { scenario } from "../lib/scenario"
 
 const allow = () => ({ permissions: [{ action: "*", resource: "*", effect: "allow" }] })
-const report = (word: string) => (messages: any[]) => messages.some((m) => m.type === "synthetic" && JSON.stringify(m).includes(word))
 
 export default [
   scenario("background command", async (t) => {
     const id = await t.session("background")
-    const told = (word: string) => t.server.until("the report", async () => report(word)(await t.messages(id))).then(() => t.idle(id))
+    const told = (word: string) => t.reported(id, word)
     await t.step("too slow, so it moves to the background", async () => {
       await t.run(id, 'DO shell {"command":"sleep 1.5; echo late-one","timeout":500}')
     })
@@ -41,7 +40,7 @@ export default [
   scenario("subagent", async (t) => {
     const id = await t.session("parent")
     const child = () => t.server.until("the subagent", async () => (await t.quiet("GET", `/api/session?parentID=${id}&order=desc&limit=5`))[0])
-    const told = (word: string) => t.server.until("the report", async () => report(word)(await t.messages(id))).then(() => t.idle(id))
+    const told = (word: string) => t.reported(id, word)
     await t.step("does its work and reports back", async () => {
       await t.say(id, 'DO subagent {"agent":"general","description":"Say hi","prompt":"DO later hi from the child"}'); await told("hi from the child")
     })
@@ -59,7 +58,7 @@ export default [
     await t.step("stopping the parent leaves it running", async () => { await t.call("POST", `/api/session/${id}/interrupt`); t.note("still running", await t.active(kid.id)); await t.call("GET", `/api/experimental/job?sessionID=${id}`) })
     await t.step("stopping it tells the parent", async () => {
       await t.call("POST", `/api/session/${kid.id}/interrupt`)
-      await t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic")); await t.idle(id); await t.idle(kid.id)
+      await t.reported(id); await t.idle(kid.id)
     })
   }),
 
@@ -70,7 +69,7 @@ export default [
       await t.quiet("POST", `/api/session/${id}/prompt`, { text: `DO subagent ${JSON.stringify({ agent: "general", description: command, prompt })}` })
       const kid = await t.server.until("the subagent", async () => (await t.quiet("GET", `/api/session?parentID=${id}&order=desc&limit=5`)).find((s: any) => s.title === command))
       await t.server.until("its answer", async () => (await t.messages(kid.id)).some((m) => m.type === "idle")); await t.idle(id)
-      return { kid: kid.id, told: () => t.server.until("the report", async () => (await notes()) > known).then(() => t.idle(id)) }
+      return { kid: kid.id, told: () => t.reported(id, "", known) }
     }
     const jobs = (session: string) => t.call("GET", `/api/experimental/job?sessionID=${session}`)
     const work = await send("sleep 2; echo built")

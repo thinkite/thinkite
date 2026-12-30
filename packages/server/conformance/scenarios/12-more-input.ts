@@ -84,7 +84,7 @@ export default [
     const id = await t.session("parent")
     await t.step("run", async () => {
       await t.call("POST", `/api/session/${id}/command`, { name: "helper", text: "find it" })
-      await t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic")); await t.idle(id)
+      await t.reported(id)
     })
     await t.step("its session", async () => {
       const child = (await t.quiet("GET", `/api/session?parentID=${id}`))[0]

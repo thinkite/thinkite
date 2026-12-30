@@ -92,14 +92,13 @@ export default [
 
   scenario("move a running command to the background", async (t) => {
     const id = await t.session("to background"), url = `/api/session/${id}/background`
-    const told = (word: string) => t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic" && JSON.stringify(m).includes(word))).then(() => t.idle(id))
     await t.step("nothing runs", async () => { await t.call("POST", url); await t.call("POST", `/api/session/${NOBODY}/background`) })
     await t.step("a command", async () => {
       await t.say(id, 'DO shell {"command":"echo begun; while [ ! -f go ]; do sleep 0.05; done; echo finished-late"}')
       await t.server.until("it to run", async () => (await t.quiet("GET", t.at("/api/shell"))).length && (await t.quiet("GET", `/api/experimental/job?sessionID=${id}`)).length !== undefined)
       await t.quietEvents(400); await t.call("POST", url); await t.idle(id); await t.call("GET", `/api/experimental/job?sessionID=${id}`)
     })
-    await t.step("its result comes later", async () => { fs.writeFileSync(t.file("go"), ""); await told("finished-late") })
+    await t.step("its result comes later", async () => { fs.writeFileSync(t.file("go"), ""); await t.reported(id, "finished-late") })
     await t.step("history", () => t.history(id))
   }, allow),
 

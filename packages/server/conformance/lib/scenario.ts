@@ -182,6 +182,14 @@ export class Context {
     // The reply can overtake the events, so wait until the turn's last event is here as well.
     await this.server.until("the event that ends the turn", () => /started$/.test(this.server.events.findLast((e) => e.type.startsWith("session.execution.") && e.data?.sessionID === id)?.type ?? "") === false)
   }
+  /** Waits for the report of work in the background, and for the agent's answer to it. `known`: so many came before. */
+  async reported(id: string, word = "", known = 0) {
+    await this.server.until("the answer to the report", async () => {
+      const messages = await this.messages(id), report = messages.filter((m) => m.type === "synthetic" && JSON.stringify(m).includes(word))[known]
+      return report && messages.slice(messages.indexOf(report)).some((m) => m.type === "idle")
+    })
+    await this.idle(id)
+  }
   permission = (id: string): Promise<any> => this.server.until("a permission request", async () => (await this.quiet("GET", `/api/session/${id}/permission`))[0])
   form = (id: string): Promise<any> => this.server.until("a form", async () => (await this.quiet("GET", `/api/session/${id}/form`))[0])
   answer = (id: string, request: { id: string }, decision: string, message?: string) =>

@@ -94,8 +94,10 @@ jobs:
       - name: The browser tools
         working-directory: packages/server
         run: |
-          ./get-browser.sh linux-x64 target/debug
-          THINKITE_BROWSER=target/debug/blood-browser bun conformance/browser.ts target/debug/thinkite
+          # Not beside the server: the cache would keep it there, and the next
+          # comparison would find tools that are not in the recordings.
+          ./get-browser.sh linux-x64 target/browser
+          THINKITE_BROWSER=target/browser/blood-browser bun conformance/browser.ts target/debug/thinkite
 
       - name: Account tests
         env:

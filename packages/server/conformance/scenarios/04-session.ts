@@ -70,8 +70,8 @@ export default [
 
   scenario("a summary beside other work", async (t) => {
     const id = await t.session("beside")
-    await talk(t, id, "one", 'DO subagent {"agent":"general","description":"Say hi","prompt":"hi"}')
-    await t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic")); await t.idle(id)
+    await talk(t, id, "one", 'DO subagent {"agent":"general","description":"Say hi","prompt":"DO later hi"}')
+    await t.reported(id)
     await talk(t, id, 'DO shell {"command":"sleep 300","background":true}')
     await t.step("names what still goes on", async () => { await t.call("POST", `/api/session/${id}/compact`, {}); await t.idle(id); await talk(t, id, "go on"); await t.history(id) })
     await t.step("and says so to the next summary", async () => { await t.call("POST", `/api/session/${id}/compact`, {}); await t.idle(id) })
@@ -154,7 +154,7 @@ export default [
     const id = await t.session("gone")
     await t.step("with a file, a command and a subagent", async () => {
       await t.run(id, 'DO shell {"command":"printf x"}'); await t.say(id, 'DO subagent {"agent":"general","description":"Say hi","prompt":"DO later hi"}')
-      await t.server.until("the report", async () => (await t.messages(id)).some((m) => m.type === "synthetic")); await t.idle(id)
+      await t.reported(id)
     })
     await t.step("delete", async () => { await t.call("DELETE", `/api/session/${id}`); await t.call("GET", `/api/session/${id}`); await t.call("DELETE", `/api/session/${id}`) })
     const busy = await t.session("busy")

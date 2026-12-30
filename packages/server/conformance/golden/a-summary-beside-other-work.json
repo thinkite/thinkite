@@ -106,7 +106,7 @@
         "time": {
          "created": "<time>"
         },
-        "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"hi\"}",
+        "text": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi\"}",
         "type": "user"
        },
        {
@@ -139,7 +139,7 @@
            "input": {
             "agent": "general",
             "description": "Say hi",
-            "prompt": "hi"
+            "prompt": "DO later hi"
            },
            "content": [
             {
@@ -218,7 +218,15 @@
         "time": {
          "created": "<time>"
         },
-        "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nYou said: hi\n</background-result>",
+        "outcome": "succeeded",
+        "type": "idle"
+       },
+       {
+        "id": "msg#10",
+        "time": {
+         "created": "<time>"
+        },
+        "text": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nhi\n</background-result>",
         "description": "Say hi",
         "metadata": {
          "source": "subagent",
@@ -229,7 +237,7 @@
         "type": "synthetic"
        },
        {
-        "id": "msg#10",
+        "id": "msg#11",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -268,7 +276,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#11",
+        "id": "msg#12",
         "time": {
          "created": "<time>"
         },
@@ -276,7 +284,7 @@
         "type": "idle"
        },
        {
-        "id": "msg#12",
+        "id": "msg#13",
         "time": {
          "created": "<time>"
         },
@@ -284,7 +292,7 @@
         "type": "user"
        },
        {
-        "id": "msg#13",
+        "id": "msg#14",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -353,7 +361,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#14",
+        "id": "msg#15",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -392,7 +400,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#15",
+        "id": "msg#16",
         "time": {
          "created": "<time>"
         },
@@ -405,7 +413,7 @@
          "created": "<time>"
         },
         "metadata": {
-         "keepID": "msg#12",
+         "keepID": "msg#13",
          "subagents": [
           {
            "id": "ses#2",
@@ -444,7 +452,7 @@
         "type": "compaction"
        },
        {
-        "id": "msg#16",
+        "id": "msg#17",
         "time": {
          "created": "<time>"
         },
@@ -460,7 +468,7 @@
         "type": "user"
        },
        {
-        "id": "msg#17",
+        "id": "msg#18",
         "time": {
          "created": "<time>",
          "firstToken": "<time>",
@@ -499,7 +507,7 @@
         "type": "assistant"
        },
        {
-        "id": "msg#18",
+        "id": "msg#19",
         "time": {
          "created": "<time>"
         },
@@ -557,7 +565,7 @@
         },
         {
          "role": "user",
-         "content": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"hi\"}"
+         "content": "DO subagent {\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi\"}"
         },
         {
          "role": "assistant",
@@ -568,7 +576,7 @@
            "type": "function",
            "function": {
             "name": "subagent",
-            "arguments": "{\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"hi\"}"
+            "arguments": "{\"agent\":\"general\",\"description\":\"Say hi\",\"prompt\":\"DO later hi\"}"
            }
           }
          ]
@@ -584,7 +592,7 @@
         },
         {
          "role": "user",
-         "content": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nYou said: hi\n</background-result>"
+         "content": "<background-result kind=\"subagent\" sessionID=\"ses#2\" state=\"completed\" description=\"Say hi\">\nhi\n</background-result>"
         },
         {
          "role": "assistant",
@@ -650,7 +658,7 @@
      "status": 200,
      "got": {
       "data": {
-       "id": "msg#19",
+       "id": "msg#20",
        "sessionID": "ses#1",
        "time": {
         "created": "<time>"
