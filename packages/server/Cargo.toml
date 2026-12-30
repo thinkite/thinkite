@@ -1,6 +1,6 @@
 [package]
 name = "thinkite"
-version = "0.8.0-alpha.1"
+version = "0.8.0-alpha.2"
 edition = "2024"
 license = "MIT"
 rust-version = "1.100"
