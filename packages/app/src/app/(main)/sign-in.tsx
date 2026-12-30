@@ -4,6 +4,7 @@ import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { CodeForm } from "@/components/code-form";
 import { CtaButton } from "@/components/cta-button";
+import { GoogleButton } from "@/components/google-button";
 import { ThinkiteMark } from "@/components/thinkite-mark";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
 
@@ -109,9 +110,7 @@ export default function SignInRoute() {
                   />
                 </View>
                 <View className="mt-3">
-                  <CtaButton
-                    secondary
-                    label="Continue with Google"
+                  <GoogleButton
                     disabled={busy !== null}
                     busy={busy === "google"}
                     onPress={() => void run("google", account.signInWithGoogle)}
