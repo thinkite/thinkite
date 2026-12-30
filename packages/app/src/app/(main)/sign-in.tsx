@@ -9,32 +9,37 @@ import { account, messageOf, useAccount } from "@/lib/account-instance";
 
 /**
  * `/sign-in`: all there is until someone is signed in (see
- * `(main)/_layout.tsx`). An email address, then the code sent to it; an
- * address the service hasn't seen becomes a new account, so there is no
- * separate sign-up. Signing in flips the route gate, which leaves this
+ * `(main)/_layout.tsx`). An email address, then the code sent to it, or
+ * Google; an address the service hasn't seen becomes a new account, so there
+ * is no separate sign-up. Signing in flips the route gate, which leaves this
  * screen by itself.
  */
 export default function SignInRoute() {
   const signedOut = useAccount((s) => s.notice?.type === "signed_out");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"email" | "google" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const address = email.trim();
 
-  const send = async () => {
-    if (busy || address === "") return;
-    setBusy(true);
+  const run = async (way: typeof busy, work: () => Promise<void>) => {
+    if (busy !== null) return;
+    setBusy(way);
     setError(null);
     try {
-      await account.sendCode(address);
-      setStep("code");
+      await work();
     } catch (err) {
       setError(messageOf(err));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
+  const send = () =>
+    run("email", async () => {
+      if (address === "") return;
+      await account.sendCode(address);
+      setStep("code");
+    });
 
   return (
     <KeyboardAvoidingView
@@ -98,9 +103,18 @@ export default function SignInRoute() {
                 <View className="mt-4">
                   <CtaButton
                     label="Continue"
-                    disabled={address === ""}
-                    busy={busy}
+                    disabled={address === "" || busy !== null}
+                    busy={busy === "email"}
                     onPress={() => void send()}
+                  />
+                </View>
+                <View className="mt-3">
+                  <CtaButton
+                    secondary
+                    label="Continue with Google"
+                    disabled={busy !== null}
+                    busy={busy === "google"}
+                    onPress={() => void run("google", account.signInWithGoogle)}
                   />
                 </View>
               </>

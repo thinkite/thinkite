@@ -1,6 +1,6 @@
 //! The account that this computer is in, once for all programs on it: `thinkite login` and the app use the same server.
 //!
-//! The user signs in with their email address, or on a web page (`command.rs`). The session that they get only serves to put
+//! The user signs in with their email address, with Google (`browser.rs`), or on a web page (`command.rs`). The session that they get only serves to put
 //! this computer into the account. From then on it speaks for itself with its key.
 
 use std::sync::Arc;
@@ -80,6 +80,11 @@ impl Remote {
 
     pub async fn sign_in_by_mail(&self, email: &str, code: &str) -> Result<()> {
         let (session, user) = self.service.check_code(email, code, &computer::name().await).await?;
+        self.sign_in(user, Some(&session)).await
+    }
+
+    pub(super) async fn sign_in_by_browser(&self, code: &str, secret: &str) -> Result<()> {
+        let (session, user) = self.service.check_browser(code, secret, &computer::name().await).await?;
         self.sign_in(user, Some(&session)).await
     }
 

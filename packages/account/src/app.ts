@@ -14,6 +14,7 @@ import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import * as v from "valibot";
 import type { Auth, ReviewAccount } from "./auth.ts";
+import { beginSignIn, SIGN_IN_PATH } from "./browser-sign-in.ts";
 import {
   accountOf,
   deleteAccount,
@@ -149,6 +150,7 @@ export function createApp(deps: AppDeps) {
   app.get("/health", (c) => c.text("ok"));
 
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+  app.get(SIGN_IN_PATH, (c) => beginSignIn(c.req.raw, auth, webUrl));
 
   // ---- a computer that is in no account yet (pairing.ts)
 

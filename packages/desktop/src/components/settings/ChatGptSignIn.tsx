@@ -1,11 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-  CHATGPT,
-  type Client,
-  type IntegrationAttempt,
-  type IntegrationInfo,
-} from "@thinkite/client";
-import { useEffect, useState } from "react";
+import { CHATGPT, type Client, type IntegrationInfo } from "@thinkite/client";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -15,9 +9,9 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useBrowserLogin } from "@/lib/browser-login";
 import { portHere, useComputer } from "@/lib/computers";
 import { invalidateCatalog } from "@/lib/query";
-import { messageOf } from "./parts";
 import { ProviderIcon } from "./ProviderIcon";
 
 // "Continue with ChatGPT": the user signs in with the browser, which then
@@ -48,61 +42,32 @@ export function ChatGptSignIn({
 }) {
   const computer = useComputer();
   const { client } = computer;
-  const [attempt, setAttempt] = useState<
-    (IntegrationAttempt & { needsPaste: boolean }) | null
-  >(null);
   const [address, setAddress] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isStarting, setStarting] = useState(false);
-
-  const id = attempt?.attemptID;
-  const { data: status } = useQuery({
-    queryKey: ["chatgpt-sign-in", computer.id, id],
-    queryFn: () => client.oauthStatus(provider.id, id ?? ""),
-    enabled: id !== undefined,
-    refetchInterval: ({ state }) =>
-      (state.data?.status ?? "pending") === "pending" ? 1000 : false,
-    refetchIntervalInBackground: true,
+  const { attempt, isStarting, isWaiting, error, start } = useBrowserLogin({
+    begin: () => begin(client, computer, provider.id),
+    status: (id) => client.oauthStatus(provider.id, id),
+    cancel: (id) => client.cancelOAuth(provider.id, id),
+    onDone: () => {
+      void invalidateCatalog(computer.id);
+      onDone();
+    },
   });
-  const isWaiting =
-    attempt !== null && (status?.status ?? "pending") === "pending";
-  const problem =
-    error ??
-    (status?.status === "failed"
-      ? status.message
-      : status?.status === "expired"
-        ? "The sign-in took too long. Start again."
-        : null);
-  const isDone = status?.status === "complete";
-  useEffect(() => {
-    if (!isDone) return;
-    void invalidateCatalog(computer.id);
-    onDone();
-  }, [isDone, computer.id, onDone]);
-  // Nobody waits any more once the dialog is closed.
-  useEffect(() => {
-    if (id === undefined) return;
-    return () => void client.cancelOAuth(provider.id, id).catch(() => {});
-  }, [client, provider.id, id]);
-
-  const start = () => {
-    setError(null);
-    setAddress("");
-    setStarting(true);
-    begin(client, computer, provider.id)
-      .then(setAttempt)
-      .catch((err: unknown) => setError(messageOf(err)))
-      .finally(() => setStarting(false));
-  };
   const paste = () =>
     client
-      .completeOAuth(provider.id, id ?? "", address.trim())
+      .completeOAuth(provider.id, attempt?.attemptID ?? "", address.trim())
       // The status tells how it went.
       .catch(() => {});
 
   return (
-    <Field data-invalid={problem !== null}>
-      <Button type="button" disabled={isStarting} onClick={start}>
+    <Field data-invalid={error !== null}>
+      <Button
+        type="button"
+        disabled={isStarting}
+        onClick={() => {
+          setAddress("");
+          start();
+        }}
+      >
         {isStarting || isWaiting ? <Spinner /> : <ProviderIcon id="openai" />}
         Continue with ChatGPT
       </Button>
@@ -111,7 +76,7 @@ export function ChatGptSignIn({
           ? "Finish in your browser."
           : "Uses your ChatGPT plan: Go, Plus, Pro or Business."}
       </FieldDescription>
-      {isWaiting && attempt.needsPaste && (
+      {isWaiting && attempt?.needsPaste && (
         <>
           <FieldLabel htmlFor="chatgpt-address">
             Paste the address of the page that can't be opened
@@ -135,7 +100,7 @@ export function ChatGptSignIn({
           </div>
         </>
       )}
-      {problem !== null && <FieldError>{problem}</FieldError>}
+      {error !== null && <FieldError>{error}</FieldError>}
     </Field>
   );
 }

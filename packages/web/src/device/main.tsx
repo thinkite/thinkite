@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { AddComputer } from "./AddComputer";
+import { readAddress } from "./api";
 import "../styles.css";
 
 const system = matchMedia("(prefers-color-scheme: dark)");
@@ -9,5 +10,5 @@ system.addEventListener("change", applyTheme);
 applyTheme();
 
 createRoot(document.getElementById("root")!).render(
-  <AddComputer code={new URLSearchParams(location.search).get("code") ?? ""} />,
+  <AddComputer {...readAddress()} />,
 );

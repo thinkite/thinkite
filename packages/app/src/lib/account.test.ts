@@ -1,3 +1,4 @@
+import { sha256 } from "@noble/hashes/sha2.js";
 import type { Computer } from "@thinkite/protocol";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { createAccount, type Storage } from "./account";
@@ -44,8 +45,15 @@ function makeService() {
         return body.email.includes("@")
           ? Response.json({ success: true })
           : Response.json({ code: "INVALID_EMAIL" }, { status: 400 });
-      if (path === "/api/auth/sign-in/email-otp") {
-        if (body.otp !== "123456")
+      if (path.startsWith("/api/auth/sign-in/")) {
+        if (path.endsWith("/browser")) {
+          const hash = bytesToBase64Url(
+            sha256(new TextEncoder().encode(body.secret)),
+          );
+          if (body.code !== `code-for-${hash}`)
+            return Response.json({ code: "INVALID_CODE" }, { status: 400 });
+          body.email = "google@x.test";
+        } else if (body.otp !== "123456")
           return Response.json({ code: "INVALID_OTP" }, { status: 400 });
         const next = `token-${service.sessions.size + 1}`;
         service.sessions.add(next);
@@ -109,6 +117,7 @@ function make(
   service = makeService(),
   storage: Storage = makeStorage(),
   now?: () => number,
+  browse: (url: string) => Promise<string | null> = async () => null,
 ) {
   return createAccount({
     serviceUrl: SERVICE,
@@ -117,6 +126,8 @@ function make(
     appId: "dev.thinkite.ios",
     deviceName: "iPhone 18 Pro Max",
     platform: "iOS",
+    appUrl: "thinkite://sign-in",
+    browse,
     fetch: service.fetch,
     now,
   });
@@ -138,6 +149,38 @@ describe("signing in", () => {
     expect(account.state.get().ready).toBe(false);
     await account.load();
     expect(account.state.get()).toMatchObject({ ready: true, user: null });
+  });
+
+  it("signs in with Google, in a browser that comes back", async () => {
+    const service = makeService();
+    service.computers = [MINI];
+    let answer = (asked: URLSearchParams): Record<string, string> => ({
+      code: `code-for-${asked.get("challenge")}`,
+      state: asked.get("state")!,
+    });
+    const account = make(service, makeStorage(), undefined, async (url) => {
+      const asked = new URL(url).searchParams;
+      return `${asked.get("back")}?${new URLSearchParams(answer(asked))}`;
+    });
+    const good = answer;
+    // Somebody else's answer, one that the service does not take, and none.
+    answer = (asked) => ({ ...good(asked), state: "other" });
+    await expect(account.signInWithGoogle()).rejects.toThrow("Google");
+    answer = (asked) => ({ ...good(asked), code: "old" });
+    await expect(account.signInWithGoogle()).rejects.toThrow("Google");
+    answer = (asked) => ({
+      state: asked.get("state")!,
+      error: "access_denied",
+    });
+    await account.signInWithGoogle();
+    expect(account.state.get().user).toBeNull();
+
+    answer = good;
+    await account.signInWithGoogle();
+    expect(account.state.get()).toMatchObject({
+      user: { email: "google@x.test" },
+      computers: [MINI],
+    });
   });
 
   it("names the phone, and sends no cookies", async () => {

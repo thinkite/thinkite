@@ -51,6 +51,14 @@ describe("readConfig", () => {
     ).toThrow("6 digits");
   });
 
+  it("takes Google only whole", () => {
+    const set = { ...base, EMAIL_MODE: "console" };
+    expect(readConfig(set).google).toBeNull();
+    expect(() => readConfig({ ...set, GOOGLE_CLIENT_ID: "id" })).toThrow(
+      "GOOGLE_CLIENT_SECRET is not set",
+    );
+  });
+
   it("applies defaults and parses the optional values", () => {
     const defaults = readConfig({ ...base, EMAIL_MODE: "console" });
     expect(defaults.clientIpHeaders).toEqual(["x-forwarded-for"]);

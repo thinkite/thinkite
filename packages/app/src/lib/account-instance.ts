@@ -2,6 +2,7 @@ import { useSelector } from "@tanstack/react-store";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
+import * as WebBrowser from "expo-web-browser";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
 import { type AccountState, createAccount } from "./account";
@@ -18,6 +19,9 @@ const KEYCHAIN = {
   keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
 };
 
+const scheme = Constants.expoConfig?.scheme;
+const APP_URL = `${Array.isArray(scheme) ? scheme[0] : scheme}://sign-in`;
+
 /** The app's account (see account.ts). */
 export const account = createAccount({
   serviceUrl: SERVICE_URL,
@@ -31,6 +35,11 @@ export const account = createAccount({
   // Apps no longer get the name the user gave the phone (iOS 16).
   deviceName: Device.modelName ?? "Phone",
   platform: Platform.OS === "ios" ? "iOS" : "Android",
+  appUrl: APP_URL,
+  async browse(url) {
+    const end = await WebBrowser.openAuthSessionAsync(url, APP_URL);
+    return end.type === "success" ? end.url : null;
+  },
 });
 
 export function useAccount<T>(select: (state: AccountState) => T): T {

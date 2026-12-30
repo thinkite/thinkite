@@ -13,6 +13,7 @@ let token: string | null = null;
 
 const MESSAGES: Record<string, string> = {
   INVALID_OTP: "That code isn't right. Check it and try again.",
+  INVALID_CODE: "Couldn't sign in with Google. Try again.",
   OTP_EXPIRED: "That code has expired. Send a new one.",
   TOO_MANY_ATTEMPTS: "Too many wrong codes. Send a new one.",
   INVALID_EMAIL: "That doesn't look like an email address.",
@@ -72,9 +73,69 @@ export const sendCode = (email: string) =>
     type: "sign-in",
   });
 
-export async function signIn(email: string, otp: string) {
-  const res = await ask("POST", "/api/auth/sign-in/email-otp", { email, otp });
+async function enter(way: "email-otp" | "browser", body: object) {
+  const res = await ask("POST", `/api/auth/sign-in/${way}`, body);
   token = res.headers.get("set-auth-token");
+}
+
+export const signIn = (email: string, otp: string) =>
+  enter("email-otp", { email, otp });
+
+// "Continue with Google" leaves the page, and comes back to it. What has to
+// be known then waits in this tab. The secret shows the service that the
+// code is for this page.
+
+const WAITING = "sign-in";
+interface Waiting {
+  /** Which computer waits. */
+  computer: string;
+  secret: string;
+  state: string;
+}
+
+const encode = (bytes: Uint8Array<ArrayBuffer>) =>
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "");
+const newSecret = () => encode(crypto.getRandomValues(new Uint8Array(32)));
+
+export async function goToGoogle(computer: string) {
+  const [secret, state] = [newSecret(), newSecret()];
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(secret),
+  );
+  const waiting: Waiting = { computer, secret, state };
+  sessionStorage.setItem(WAITING, JSON.stringify(waiting));
+  const query = new URLSearchParams({
+    back: location.origin + location.pathname,
+    challenge: encode(new Uint8Array(hash)),
+    state,
+  });
+  location.assign(`${SERVICE}/v1/sign-in/google?${query}`);
+}
+
+/** Which computer waits, and the code if the browser is back from Google. */
+export function readAddress(): {
+  computer: string;
+  finish?: () => Promise<void>;
+} {
+  const query = new URLSearchParams(location.search);
+  const kept = sessionStorage.getItem(WAITING);
+  sessionStorage.removeItem(WAITING);
+  const waiting = kept === null ? null : (JSON.parse(kept) as Waiting);
+  if (waiting === null || query.get("state") !== waiting.state)
+    return { computer: query.has("state") ? "" : (query.get("code") ?? "") };
+  const { computer, secret } = waiting;
+  // As it was before, for loading the page again.
+  history.replaceState(null, "", `?${new URLSearchParams({ code: computer })}`);
+  const code = query.get("code");
+  if (code === null) return { computer };
+  return {
+    computer,
+    finish: () => enter("browser", { code, secret }),
+  };
 }
 
 async function signOut() {

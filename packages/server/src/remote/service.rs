@@ -144,9 +144,17 @@ impl Service {
 
     /// The session, and who it is for. The user's other devices are told the name.
     pub async fn check_code(&self, email: &str, code: &str, name: &str) -> Result<(String, User), Trouble> {
-        let body = json!({"email": email, "otp": code});
+        self.session("email-otp", json!({"email": email, "otp": code}), name).await
+    }
+
+    /// The same for what the browser brought back.
+    pub async fn check_browser(&self, code: &str, secret: &str, name: &str) -> Result<(String, User), Trouble> {
+        self.session("browser", json!({"code": code, "secret": secret}), name).await
+    }
+
+    async fn session(&self, way: &str, body: Value, name: &str) -> Result<(String, User), Trouble> {
         let agent = format!("Thinkite/{VERSION} (macOS; {})", utf8_percent_encode(name, NON_ALPHANUMERIC));
-        let request = self.request(Method::POST, "/api/auth/sign-in/email-otp").header("user-agent", agent);
+        let request = self.request(Method::POST, &format!("/api/auth/sign-in/{way}")).header("user-agent", agent);
         let (session, told) = Self::send(request.body(body.to_string())).await?;
         let user = serde_json::from_value(told["user"].clone()).ok();
         session.zip(user).ok_or(Trouble::Other(StatusCode::OK))

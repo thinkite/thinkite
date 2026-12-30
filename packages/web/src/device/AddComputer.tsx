@@ -1,14 +1,25 @@
-import { type ReactNode, useState } from "react";
-import { CodeForm, EmailForm, useRequest } from "@/components/SignInForms";
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  CodeForm,
+  EmailForm,
+  GoogleButton,
+  useRequest,
+} from "@/components/SignInForms";
 import { ThinkiteMark } from "@/components/ThinkiteMark";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
-import { allow, refuse, sendCode, signIn, waitingComputer } from "./api";
+import {
+  allow,
+  goToGoogle,
+  refuse,
+  sendCode,
+  signIn,
+  waitingComputer,
+} from "./api";
 
 // Where the link of `thinkite login` sends people: they sign in, see which
-// computer waits, and allow it or not. More ways to sign in belong below the
-// email address; the computer that waits does not notice.
+// computer waits, and allow it or not. Google brings them back to this page.
 
 /** The layout of shadcn's login-05. */
 function Page({
@@ -80,7 +91,15 @@ type Step =
   | { at: "confirm"; computer: string }
   | { at: "done"; result: "added" | "refused" | "gone" };
 
-export function AddComputer({ code }: { code: string }) {
+export function AddComputer({
+  computer: code,
+  finish,
+}: {
+  /** The code it waits with. */
+  computer: string;
+  /** Signs in, if the browser is back from Google. */
+  finish?: () => Promise<void>;
+}) {
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<Step>(
     code ? { at: "email" } : { at: "done", result: "gone" },
@@ -94,6 +113,13 @@ export function AddComputer({ code }: { code: string }) {
         : { at: "done", result: "gone" },
     );
   };
+
+  const google = useRequest();
+  useEffect(() => {
+    if (finish) void google.run(() => finish().then(look));
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   switch (step.at) {
     case "email":
@@ -109,7 +135,13 @@ export function AddComputer({ code }: { code: string }) {
               await sendCode(address);
               setStep({ at: "otp", address });
             }}
-          />
+          >
+            <GoogleButton
+              isBusy={google.isBusy}
+              error={google.error}
+              onClick={() => void google.run(() => goToGoogle(code))}
+            />
+          </EmailForm>
         </Page>
       );
     case "otp":

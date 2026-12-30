@@ -1,3 +1,4 @@
+import { sha256 } from "@noble/hashes/sha2.js";
 import { type Atom, createAtom } from "@tanstack/react-store";
 import {
   type AccountApiError,
@@ -10,7 +11,7 @@ import {
   type IssuedCredential,
   thinkiteUserAgent,
 } from "@thinkite/protocol";
-import { base64UrlToBytes } from "./base64";
+import { base64UrlToBytes, bytesToBase64Url } from "./base64";
 
 // The Thinkite account on this phone: who is signed in, the computers they
 // can reach, which of them the app is on, and the credentials that let it
@@ -28,6 +29,7 @@ export type AccountErrorCode =
   | "invalid_email"
   | "invalid_code"
   | "code_expired"
+  | "google_failed"
   | "too_many_attempts"
   | "rate_limited"
   | "too_many_mails"
@@ -42,6 +44,7 @@ const MESSAGES: Record<AccountErrorCode, string> = {
   invalid_email: "That doesn't look like an email address.",
   invalid_code: "That code isn't right. Check it and try again.",
   code_expired: "That code has expired. Send a new one.",
+  google_failed: "Couldn't sign in with Google. Try again.",
   too_many_attempts: "Too many wrong codes. Send a new one.",
   rate_limited: "Too many tries. Wait a minute, then try again.",
   too_many_mails: "Too many codes. Try again in an hour.",
@@ -92,6 +95,11 @@ export interface AccountOptions {
   /** What the account's device list calls this phone. */
   deviceName: string;
   platform: "iOS" | "Android";
+  /** Where a browser finds the app again. */
+  appUrl: string;
+  /** Shows a page until it goes to `appUrl`, and tells the whole address.
+   *  Null if the user closed it. */
+  browse: (url: string) => Promise<string | null>;
   fetch?: typeof fetch;
   now?: () => number;
 }
@@ -249,10 +257,13 @@ export function createAccount(options: AccountOptions) {
     return res;
   };
 
-  const verifyCode = async (email: string, code: string): Promise<Session> => {
-    const res = await call("/api/auth/sign-in/email-otp", {
+  const openSession = async (
+    way: "email-otp" | "browser",
+    body: object,
+  ): Promise<Session> => {
+    const res = await call(`/api/auth/sign-in/${way}`, {
       method: "POST",
-      body: { email, otp: code },
+      body,
     });
     if (!res.ok) throw await signInError(res);
     const token = res.headers.get("set-auth-token");
@@ -261,6 +272,23 @@ export function createAccount(options: AccountOptions) {
     };
     if (!token || !user) throw new AccountError("unreachable");
     return { token, userId: user.id, email: user.email };
+  };
+
+  const enter = async (next: Session): Promise<void> => {
+    await storage.set(SESSION_KEY, JSON.stringify(next));
+    session = next;
+    listVersion += 1;
+    credentials.clear();
+    // With the list in hand the app opens on the computer at once. If it
+    // cannot be read now, the computers screen keeps trying.
+    const computers = await readList().catch(() => null);
+    if (session !== next) return; // signed out while reading it
+    patch({
+      ...SIGNED_OUT,
+      user: { id: next.userId, email: next.email },
+      notice: null,
+    });
+    if (computers !== null) await applyList(computers);
   };
 
   /** End a session on the service. The phone is done with it either way. */
@@ -347,21 +375,28 @@ export function createAccount(options: AccountOptions) {
     },
 
     async signIn(email: string, code: string): Promise<void> {
-      const next = await verifyCode(email, code);
-      await storage.set(SESSION_KEY, JSON.stringify(next));
-      session = next;
-      listVersion += 1;
-      credentials.clear();
-      // With the list in hand the app opens on the computer at once. If it
-      // cannot be read now, the computers screen keeps trying.
-      const computers = await readList().catch(() => null);
-      if (session !== next) return; // signed out while reading it
-      patch({
-        ...SIGNED_OUT,
-        user: { id: next.userId, email: next.email },
-        notice: null,
+      await enter(await openSession("email-otp", { email, otp: code }));
+    },
+
+    /** "Continue with Google". The browser comes back with a code, which gets
+     *  a session only together with a secret that stays in the app. */
+    async signInWithGoogle(): Promise<void> {
+      const [secret, state] = [newSecret(), newSecret()];
+      const query = new URLSearchParams({
+        back: options.appUrl,
+        challenge: bytesToBase64Url(sha256(new TextEncoder().encode(secret))),
+        state,
       });
-      if (computers !== null) await applyList(computers);
+      const end = await options.browse(
+        `${origin}/v1/sign-in/google?${query.toString()}`,
+      );
+      const told = new URLSearchParams(end?.split("?")[1] ?? "");
+      // The user changed their mind, here or at Google.
+      if (end === null || told.get("error") === "access_denied") return;
+      const code = told.get("code");
+      if (code === null || told.get("state") !== state)
+        throw new AccountError("google_failed");
+      await enter(await openSession("browser", { code, secret }));
     },
 
     async signOut(): Promise<void> {
@@ -482,6 +517,9 @@ export function createAccount(options: AccountOptions) {
   };
 }
 
+const newSecret = () =>
+  bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+
 function parse<T>(raw: string | null): T | null {
   if (raw === null) return null;
   try {
@@ -516,6 +554,8 @@ async function signInError(res: Response): Promise<AccountError> {
       return new AccountError("invalid_code");
     case "OTP_EXPIRED":
       return new AccountError("code_expired");
+    case "INVALID_CODE":
+      return new AccountError("google_failed");
     case "TOO_MANY_ATTEMPTS":
       return new AccountError("too_many_attempts");
     case "INVALID_EMAIL":

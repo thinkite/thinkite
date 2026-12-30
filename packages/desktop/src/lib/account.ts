@@ -127,6 +127,20 @@ export const sendCode = (email: string) => ask("POST", "/mail", { email });
 export const signIn = (email: string, code: string) =>
   change("PUT", { email, code });
 
+/** "Continue with Google". The browser comes back to the server here. */
+export const google = {
+  async begin() {
+    const attempt = await ask<{ attemptID: string; url: string }>(
+      "POST",
+      "/browser",
+    );
+    window.open(attempt.url, "_blank");
+    return attempt;
+  },
+  status: (id: string) => ask<{ status: string }>("GET", `/browser/${id}`),
+  cancel: (id: string) => ask("DELETE", `/browser/${id}`),
+};
+
 /** Without the account, only this Mac is left to work on. */
 export const signOut = () => change("DELETE").then(() => switchTo(null));
 

@@ -15,6 +15,7 @@ import {
   startComputer,
   type TestComputer,
 } from "./testing/computer.ts";
+import { browseGoogle, stubGoogle } from "./testing/google.ts";
 import {
   makeTestService,
   TEST_DATABASE_URL,
@@ -138,6 +139,49 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     for (let i = 0; i < 3; i++) expect(await enter(wrong)).toBe("invalid_code");
     expect(await enter(code)).toBe("too_many_attempts");
     expect((await view(mac)).accountID).toBeNull();
+  });
+
+  it("signs in with Google, in a browser that comes back", async () => {
+    const mac = await makeMac("Googled");
+    stubGoogle({ email: "google@x.example" });
+    cleanups.push(() => vi.unstubAllGlobals());
+    const begin = async () =>
+      (
+        await mac.ask<{ attemptID: string; url: string }>(
+          "POST",
+          `${REMOTE}/browser`,
+        )
+      ).body;
+    const status = async (id: string) =>
+      (await mac.ask<object>("GET", `${REMOTE}/browser/${id}`)).body;
+
+    const refused = await begin();
+    let { end } = await browseGoogle(service, refused.url, {
+      error: "access_denied",
+    });
+    expect((await fetch(end)).status).toBe(400);
+    expect(await status(refused.attemptID)).toMatchObject({
+      status: "failed",
+      message: "access_denied",
+    });
+    expect((await view(mac)).accountID).toBeNull();
+
+    const attempt = await begin();
+    expect(await status(attempt.attemptID)).toMatchObject({
+      status: "pending",
+    });
+    ({ end } = await browseGoogle(service, attempt.url, { code: "x" }));
+    expect((await fetch(end)).status).toBe(200);
+    expect(await status(attempt.attemptID)).toMatchObject({
+      status: "complete",
+    });
+    expect(await view(mac)).toMatchObject({
+      email: "google@x.example",
+      listening: true,
+    });
+    expect(await listed("google@x.example")).toMatchObject([
+      { publicKey: mac.publicKey, name: "Googled" },
+    ]);
   });
 
   it("lists where the account is signed in, and ends one of them", async () => {

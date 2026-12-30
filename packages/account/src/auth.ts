@@ -2,6 +2,7 @@ import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { bearer, emailOTP } from "better-auth/plugins";
 import type { Pool } from "pg";
+import { browserSignIn } from "./browser-sign-in.ts";
 import type { OtpMailer } from "./email.ts";
 import { mayMail } from "./mailed-code.ts";
 import type { NewSession } from "./sign-in-notice.ts";
@@ -18,6 +19,12 @@ export interface ReviewAccount {
   code: string;
 }
 
+/** Thinkite as Google knows it. */
+export interface GoogleClient {
+  clientId: string;
+  clientSecret: string;
+}
+
 export interface AuthDeps {
   pool: Pool;
   /** Public origin of the service, e.g. `https://account.thinkite.dev`. */
@@ -25,6 +32,10 @@ export interface AuthDeps {
   /** Better Auth's secret: signs session tokens and hashes stored codes. */
   secret: string;
   mailer: OtpMailer;
+  /** Without it, nobody signs in with Google. */
+  google?: GoogleClient | null;
+  /** The web app, one of the places that a browser goes back to. */
+  webUrl: string;
   reviewAccount?: ReviewAccount | null;
   /**
    * Request headers the client IP is read from. Better Auth's per-IP
@@ -46,9 +57,10 @@ export interface AuthDeps {
 }
 
 /**
- * Sign-in is an email address plus a six-digit code sent to it; an
- * unknown address becomes a new account. No passwords. Sessions are
- * bearer tokens, for the desktop and mobile apps.
+ * Sign-in is an email address plus a six-digit code sent to it, or Google,
+ * which vouches for the address (browser-sign-in.ts). Both ways lead to the
+ * same account, and an unknown address becomes a new one. No passwords.
+ * Sessions are bearer tokens, for the desktop and mobile apps.
  */
 export function authOptions(deps: AuthDeps) {
   const log = deps.log ?? console.error;
@@ -63,10 +75,43 @@ export function authOptions(deps: AuthDeps) {
       expiresIn: 60 * 60 * 24 * 90,
       updateAge: 60 * 60 * 24,
     },
+    ...(deps.google
+      ? {
+          socialProviders: {
+            google: {
+              ...deps.google,
+              // Not the name and the picture.
+              disableDefaultScope: true,
+              scope: ["openid", "email"],
+              prompt: "select_account" as const,
+            },
+          },
+        }
+      : {}),
+    account: { updateAccountOnSignIn: false },
     rateLimit: { enabled: true, storage: "database" },
     databaseHooks: {
       session: {
-        create: { after: async (session) => deps.onSignIn?.(session) },
+        create: {
+          // The browser's own is gone in a moment (browser-sign-in.ts).
+          after: async (session, context) =>
+            context?.path === "/callback/:id"
+              ? undefined
+              : deps.onSignIn?.(session),
+        },
+      },
+      account: {
+        create: {
+          // Nothing is asked of Google later.
+          before: async (account) => ({
+            data: {
+              ...account,
+              accessToken: null,
+              refreshToken: null,
+              idToken: null,
+            },
+          }),
+        },
       },
     },
     hooks: {
@@ -102,6 +147,7 @@ export function authOptions(deps: AuthDeps) {
     ],
     plugins: [
       bearer(),
+      browserSignIn(deps.webUrl),
       emailOTP({
         storeOTP: "hashed",
         // `undefined` means a random code, as for everyone else.

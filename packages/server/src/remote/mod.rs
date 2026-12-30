@@ -8,6 +8,7 @@
 //! `dial.rs` is the other direction: this computer comes in at another one, as a device of the same account.
 
 mod account;
+pub mod browser;
 mod calls;
 pub mod command;
 mod credential;
@@ -40,6 +41,7 @@ use self::gate::Gate;
 use self::service::Service;
 pub use self::service::{Device, User};
 use self::tunnels::{Http, Tcp};
+use crate::account::login::Logins;
 use crate::error::Result;
 use crate::event::{Bus, Event};
 use crate::paths::{Paths, setting};
@@ -91,6 +93,7 @@ pub struct Remote {
     /// One conversation with the service at a time.
     turn: Mutex<()>,
     links: Links,
+    pub logins: Logins,
 }
 
 impl Remote {
@@ -107,6 +110,7 @@ impl Remote {
             state: Mutex::default(),
             turn: Mutex::default(),
             links: Links::default(),
+            logins: Logins::default(),
         }
     }
 

@@ -17,6 +17,8 @@ export function createService(
     baseUrl: config.baseUrl,
     secret: config.authSecret,
     mailer: config.mailer,
+    google: config.google,
+    webUrl: config.webUrl,
     reviewAccount: config.reviewAccount,
     clientIpHeaders: config.clientIpHeaders,
     trustedOrigins: [config.webUrl, ...config.trustedOrigins],

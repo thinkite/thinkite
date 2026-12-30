@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::input::{Flag, Item, Json as Input, Query};
 use crate::error::{Error, Result};
-use crate::remote::{Device, User, View};
+use crate::remote::{Device, User, View, browser};
 
 pub async fn view(State(app): super::State) -> Result<Json<View>> {
     Ok(Json(app.remote.view().await?))
@@ -56,6 +56,20 @@ pub async fn sign_in(state: super::State, Input(account): Input<Account>) -> Res
 pub async fn sign_out(state: super::State) -> Result<Json<View>> {
     state.remote.sign_out().await?;
     view(state).await
+}
+
+/// Signs in with Google. The answer says where the user has to go.
+pub async fn begin_browser(State(app): super::State) -> Result<Json<Value>> {
+    Ok(Json(browser::begin(app.remote.clone()).await?))
+}
+
+pub async fn browser_status(State(app): super::State, Item(id): Item) -> Result<Json<Value>> {
+    Ok(Json(app.remote.logins.status(browser::LOGIN, &id)?))
+}
+
+pub async fn cancel_browser(State(app): super::State, Item(id): Item) -> StatusCode {
+    app.remote.logins.cancel(browser::LOGIN, &id);
+    StatusCode::NO_CONTENT
 }
 
 /// Shows the account service that this computer asks to be let into an account.

@@ -27,6 +27,8 @@ const BASE = "http://localhost:8787";
 /** The web app. */
 export const WEB = "http://web.example";
 
+const GOOGLE = { clientId: "google-client", clientSecret: "google-secret" };
+
 export interface TestService {
   app: ReturnType<typeof createApp>;
   pool: pg.Pool;
@@ -99,6 +101,8 @@ export async function makeTestService(
     },
     ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
     clientIpHeaders: ["x-forwarded-for"],
+    google: GOOGLE,
+    webUrl: WEB,
     trustedOrigins: [WEB],
     onSignIn: (session) => void tellOfSignIn(session, { pool, pusher }),
     log: () => {},

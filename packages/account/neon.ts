@@ -21,6 +21,13 @@ export default defineConfig({
         EMAIL_MODE: fromEnv("EMAIL_MODE"),
         EMAIL_FROM: fromEnv("EMAIL_FROM"),
         RESEND_API_KEY: fromEnv("RESEND_API_KEY"),
+        // Left out, nobody can sign in with Google.
+        ...(process.env.GOOGLE_CLIENT_ID
+          ? {
+              GOOGLE_CLIENT_ID: fromEnv("GOOGLE_CLIENT_ID"),
+              GOOGLE_CLIENT_SECRET: fromEnv("GOOGLE_CLIENT_SECRET"),
+            }
+          : {}),
         // Left out, nobody gets notifications.
         ...(process.env.APNS_KEY
           ? {

@@ -192,6 +192,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/experimental/remote", get(remote::view).put(remote::sign_in).delete(remote::sign_out))
         .route("/api/experimental/remote/proof", post(remote::prove))
         .route("/api/experimental/remote/mail", post(remote::mail_code))
+        .route("/api/experimental/remote/browser", post(remote::begin_browser))
+        .route("/api/experimental/remote/browser/{item}", get(remote::browser_status).delete(remote::cancel_browser))
         .route("/api/experimental/remote/device", get(remote::devices))
         .route("/api/experimental/remote/device/{item}", delete(remote::remove))
         .route("/api/experimental/remote/push", put(remote::set_push_address))

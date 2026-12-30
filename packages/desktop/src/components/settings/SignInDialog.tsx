@@ -1,7 +1,7 @@
 import { useSelector } from "@tanstack/react-store";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { CodeForm, EmailForm } from "@/components/SignInForms";
+import { CodeForm, EmailForm, GoogleButton } from "@/components/SignInForms";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,11 +13,14 @@ import {
 import {
   type AccountStatus,
   accountKeys,
+  google,
+  rereadAccount,
   sendCode,
   signIn,
   signInOpen,
   useAccount,
 } from "@/lib/account";
+import { useBrowserLogin } from "@/lib/browser-login";
 import { queryClient } from "@/lib/query";
 
 function Header({
@@ -50,6 +53,22 @@ function Header({
   );
 }
 
+function GoogleSignIn() {
+  const { isStarting, isWaiting, error, start } = useBrowserLogin({
+    ...google,
+    onDone: () => void rereadAccount().then(() => signInOpen.set(false)),
+  });
+  return (
+    <GoogleButton
+      isBusy={isStarting || isWaiting}
+      note={isWaiting ? "Finish in your browser." : undefined}
+      // The page in the browser says more.
+      error={error && "Couldn't sign in with Google. Try again."}
+      onClick={start}
+    />
+  );
+}
+
 /** Gone with the dialog, so it opens on the first step. */
 function Steps() {
   // Still there on the way back from the code.
@@ -68,7 +87,9 @@ function Steps() {
             await sendCode(address);
             setSentTo(address);
           }}
-        />
+        >
+          <GoogleSignIn />
+        </EmailForm>
       </>
     );
   }

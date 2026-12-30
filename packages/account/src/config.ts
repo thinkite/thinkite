@@ -1,4 +1,4 @@
-import type { ReviewAccount } from "./auth.ts";
+import type { GoogleClient, ReviewAccount } from "./auth.ts";
 import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
 import { applePusher, consolePusher, type Pusher } from "./push.ts";
 
@@ -15,6 +15,8 @@ import { applePusher, consolePusher, type Pusher } from "./push.ts";
  *   EMAIL_MODE           `resend` (default) or `console`
  *   RESEND_API_KEY       \ required unless EMAIL_MODE=console
  *   EMAIL_FROM           /
+ *   GOOGLE_CLIENT_ID     \ optional, both or neither: for signing in
+ *   GOOGLE_CLIENT_SECRET / with Google
  *   APNS_KEY             \ optional, all or none: Apple's key for
  *   APNS_KEY_ID          | notifications (the whole .p8 file), its id, and
  *   APNS_TEAM_ID         / the team it belongs to
@@ -31,6 +33,8 @@ export interface AccountConfig {
   authSecret: string;
   signingKey: string;
   mailer: OtpMailer;
+  /** Null if nobody can sign in with Google. */
+  google: GoogleClient | null;
   /** Null if nobody gets notifications. */
   pusher: Pusher | null;
   reviewAccount: ReviewAccount | null;
@@ -74,6 +78,15 @@ function pusherFrom(env: Env): Pusher | null {
   });
 }
 
+function googleFrom(env: Env): GoogleClient | null {
+  if (!env.GOOGLE_CLIENT_ID?.trim() && !env.GOOGLE_CLIENT_SECRET?.trim())
+    return null;
+  return {
+    clientId: required(env, "GOOGLE_CLIENT_ID"),
+    clientSecret: required(env, "GOOGLE_CLIENT_SECRET"),
+  };
+}
+
 function reviewAccountFrom(env: Env): ReviewAccount | null {
   if (!env.REVIEW_EMAIL?.trim() && !env.REVIEW_CODE?.trim()) return null;
   // Better Auth lowercases the address before it asks for a code.
@@ -92,6 +105,7 @@ export function readConfig(env: Env): AccountConfig {
     authSecret: required(env, "BETTER_AUTH_SECRET"),
     signingKey: required(env, "CONNECT_SIGNING_KEY"),
     mailer: mailerFrom(env),
+    google: googleFrom(env),
     pusher: pusherFrom(env),
     reviewAccount: reviewAccountFrom(env),
     clientIpHeaders: [env.CLIENT_IP_HEADER?.trim() || "x-forwarded-for"],
