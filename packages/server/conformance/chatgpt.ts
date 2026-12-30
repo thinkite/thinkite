@@ -116,7 +116,8 @@ try {
   const models = (await ask("GET", "/api/model")).data.filter((one: any) => one.providerID === "openai")
   check("only what the plan has", models.map((one: any) => one.id).sort().join() === "gpt-6.2-sol,gpt-9-new" && models.every((one: any) => one.cost.length === 0), models.map((one: any) => [one.id, one.cost]))
   const one = await chat("hi"); check("an answer", one.said.includes("Hello from the plan"), one.said)
-  const { body, headers } = calls[0]!, never = ["background", "conversation", "max_output_tokens", "max_tool_calls", "metadata", "moderation", "prompt", "prompt_cache_retention", "safety_identifier", "temperature", "top_logprobs", "top_p", "truncation", "user", "previous_response_id"].filter((name) => name in body)
+  // The one for the title may be faster.
+  const { body, headers } = calls.find((one) => one.body.tools)!, never = ["background", "conversation", "max_output_tokens", "max_tool_calls", "metadata", "moderation", "prompt", "prompt_cache_retention", "safety_identifier", "temperature", "top_logprobs", "top_p", "truncation", "user", "previous_response_id"].filter((name) => name in body)
   check("what OpenAI wants to see", body.store === false && body.stream === true && !never.length && !body.input.some((item: any) => item.role === "system") && body.tools.every((tool: any) => ["function", "custom"].includes(tool.type)), { never, store: body.store, stream: body.stream, keys: Object.keys(body) })
   check("the session it belongs to", headers.get("session-id") === one.id, [...headers])
 

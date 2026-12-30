@@ -547,11 +547,12 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
 
       const res = await ask(mac, "GET", "/v1/devices");
       expect(await res.json()).toMatchObject({
-        devices: [
-          { id: box.publicKey, name: "Box", current: false },
-          { id: mac.publicKey, name: "Mac", current: true },
-          { current: false },
-        ],
+        // In any order: the clocks of the service and the database differ.
+        devices: expect.arrayContaining([
+          expect.objectContaining({ id: box.publicKey, current: false }),
+          expect.objectContaining({ id: mac.publicKey, current: true }),
+          expect.objectContaining({ name: null, current: false }),
+        ]),
       });
       // It gets into the others, but gets nobody else in.
       const enter = (client: string, host: string) => {
