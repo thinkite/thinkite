@@ -28,6 +28,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::account::Integration;
+use crate::account::login::Logins;
 use crate::account::store::Store;
 use crate::config::{Config, Entry};
 use crate::db::Database;
@@ -40,7 +41,6 @@ use crate::script::signature::expression;
 use crate::sort;
 use ask::{Handler, List};
 use client::{Client, Trouble};
-use login::Logins;
 use server::Server;
 pub use socket::attend;
 
@@ -257,7 +257,7 @@ impl Servers {
         let config::Kind::Remote(remote) = &server.config.kind else {
             return Err(Error::IntegrationNotFound(integration.to_owned()));
         };
-        self.logins.begin(&server.name, remote, self.hub.accounts.clone()).await
+        login::begin(&self.logins, &server.name, remote, self.hub.accounts.clone()).await
     }
 }
 

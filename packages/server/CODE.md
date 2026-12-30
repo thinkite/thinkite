@@ -34,7 +34,7 @@
 | `job.rs`, `lock.rs` | what runs in the background; locks by name |
 | `pause.rs` | places where tests can hold the server; not in releases |
 | `model/` | the model catalog: `catalog.bin` is what models.dev offered when it was packed, `feed.rs` fetches newer ones, `lists.rs` asks addresses for their models, `custom.rs` adds a provider by its address, `package.rs` opens a provider with the SDK |
-| `account/` | API keys and logins, and which methods a provider has |
+| `account/` | API keys and logins, and which methods a provider has: `login.rs` waits for the browser, `chatgpt.rs` is the sign-in with a ChatGPT plan |
 | `agent/` | agents from the settings and from Markdown files |
 | `vcs.rs`, `find.rs`, `folder.rs` | what git knows about a folder; finds files by parts of their names; lets the user look for a folder |
 | `page.rs`, `websearch.rs` | web pages as Markdown; search services, and which one is used |

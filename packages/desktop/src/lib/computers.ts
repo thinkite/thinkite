@@ -71,10 +71,15 @@ export function switchTo(computer: typeof picked): void {
 export const ComputerContext = createContext(current);
 export const useComputer = () => useContext(ComputerContext);
 
-/** The port of this Mac that leads to a port of the window's computer. */
-export async function portHere(port: number): Promise<number> {
-  if (isHere) return port;
-  const path = `/api/experimental/remote/port/${current.id}/${port}`;
+/** The port of this Mac that leads to a port of another computer, which can
+ *  be told to have the same number. */
+export async function portHere(
+  port: number,
+  { id } = current,
+  isSame = false,
+): Promise<number> {
+  if (id === null) return port;
+  const path = `/api/experimental/remote/port/${id}/${port}?same=${isSame}`;
   const res = await server.ask(SERVER_URL + path, { method: "POST" });
   const told = (await res.json()) as { port: number; message: string };
   if (!res.ok) throw new Error(told.message);

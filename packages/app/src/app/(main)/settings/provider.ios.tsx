@@ -76,13 +76,14 @@ function Connection({ provider }: { provider: IntegrationInfo }) {
   const { data: saved } = useCustomProvider(provider.id, isOwn);
   const env = envDetected(provider);
   const account = accountOf(provider);
+  const isPlan = account?.method === "oauth";
 
   const onDisconnect = () =>
     Alert.alert(
       `Disconnect ${nameOf(provider)}?`,
       isOwn
         ? `Its address and API key are removed from ${computer}.`
-        : `Its API key is removed from ${computer}.${env === null ? "" : ` It stays connected through ${env}.`}`,
+        : `${isPlan ? `${computer} no longer uses your ChatGPT plan.` : `Its API key is removed from ${computer}.`}${env === null ? "" : ` It stays connected through ${env}.`}`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -107,7 +108,7 @@ function Connection({ provider }: { provider: IntegrationInfo }) {
   return (
     <Section>
       <HStack alignment="center" spacing={8}>
-        <Text>{isOwn ? "URL" : "API key"}</Text>
+        <Text>{isOwn ? "URL" : isPlan ? "ChatGPT plan" : "API key"}</Text>
         <Spacer />
         <Text
           modifiers={[
@@ -119,14 +120,16 @@ function Connection({ provider }: { provider: IntegrationInfo }) {
           {isOwn
             ? (saved?.url ?? "")
             : account
-              ? `Stored on ${computer}`
+              ? isPlan
+                ? account.label
+                : `Stored on ${computer}`
               : `From ${env}`}
         </Text>
       </HStack>
       {(isOwn || account) && (
         <>
           <Button
-            label={isOwn ? "Change" : "Replace key"}
+            label={isOwn ? "Change" : isPlan ? "Use an API key" : "Replace key"}
             onPress={() =>
               router.push({
                 pathname: "/settings/connect",

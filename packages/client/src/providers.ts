@@ -59,6 +59,11 @@ export function envDetected(integration: IntegrationInfo): string | null {
 export const accountOf = (integration: IntegrationInfo): Account | undefined =>
   integration.connections.find((c): c is Account => c.type === "credential");
 
+/** One can sign in with a ChatGPT account and use its plan. */
+export const CHATGPT = "chatgpt";
+export const takesChatGpt = (integration: IntegrationInfo): boolean =>
+  integration.methods.some((m) => m.type === "oauth" && m.id === CHATGPT);
+
 /** One added by its address may work without a key. */
 export function isConnected(integration: IntegrationInfo): boolean {
   return integration.connections.length > 0 || isCustom(integration);

@@ -101,15 +101,15 @@ impl Remote {
         Ok(response.map(|body| Body::from_stream(Body::new(body).into_data_stream().inspect(part))))
     }
 
-    /// The port of this computer that leads to one of another.
-    pub async fn port(self: &Arc<Self>, computer: &str, port: u16) -> Result<u16> {
+    /// The port of this computer that leads to one of another. It can have the same number, if that one is free here.
+    pub async fn port(self: &Arc<Self>, computer: &str, port: u16, is_same: bool) -> Result<u16> {
         // Says at once if the computer is out of reach.
         self.link(computer).await?;
         let mut ports = self.links.ports.lock().await;
         if let Some(known) = ports.get(&(computer.to_owned(), port)) {
             return Ok(*known);
         }
-        let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
+        let listener = TcpListener::bind(("127.0.0.1", if is_same { port } else { 0 })).await?;
         let here = listener.local_addr()?.port();
         let (remote, computer) = (self.clone(), computer.to_owned());
         ports.insert((computer.clone(), port), here);

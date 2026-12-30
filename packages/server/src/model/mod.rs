@@ -35,6 +35,8 @@ pub struct Chosen {
     pub reference: Model,
     /// The account that pays, unless the key comes from somewhere else.
     pub account: Option<String>,
+    /// It counts towards a ChatGPT plan.
+    pub is_plan: bool,
     pub name: String,
     /// It changes files with patches instead of single edits.
     pub patches: bool,

@@ -96,6 +96,10 @@ fn finish(request: ai::Request, turn: &Turn, model: &Chosen) -> ai::Request {
     if model.is_opencode() {
         http = http.header("x-opencode-session", kin);
     }
+    // By this one ChatGPT finds what it has read before.
+    if model.is_plan {
+        http = http.header("session-id", kin);
+    }
     for (name, value) in turn.agent.request.headers.iter().flatten() {
         http = http.header(name, value);
     }

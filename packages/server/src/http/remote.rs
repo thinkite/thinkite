@@ -7,7 +7,7 @@ use axum::response::Response;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::input::{Item, Json as Input};
+use super::input::{Flag, Item, Json as Input, Query};
 use crate::error::{Error, Result};
 use crate::remote::{Device, User, View};
 
@@ -88,9 +88,19 @@ pub async fn forward(State(app): super::State, request: Request) -> Result<Respo
     app.remote.forward(&computer, path, request).await
 }
 
+#[derive(Deserialize)]
+pub struct Wish {
+    /// Whether it has to have the same number.
+    same: Option<Flag>,
+}
+
 /// Where a port of another computer can be reached on this one.
-pub async fn port(State(app): super::State, Path((computer, port)): Path<(String, u16)>) -> Result<Json<Value>> {
-    Ok(Json(json!({"port": app.remote.port(&computer, port).await?})))
+pub async fn port(
+    State(app): super::State,
+    Path((computer, port)): Path<(String, u16)>,
+    Query(wish): Query<Wish>,
+) -> Result<Json<Value>> {
+    Ok(Json(json!({"port": app.remote.port(&computer, port, wish.same == Some(Flag::True)).await?})))
 }
 
 /// Where the app on this computer gets notifications. The account service knows what an address looks like.

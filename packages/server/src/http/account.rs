@@ -11,7 +11,7 @@ use super::input::{self, Attempt, Here, Item};
 use super::place::at;
 use crate::account::method::Method;
 use crate::account::store::Secret;
-use crate::account::{Integration, in_order};
+use crate::account::{Integration, chatgpt, in_order};
 use crate::config::{Entry, Patch};
 use crate::error::{Error, Result};
 use crate::model::Catalog;
@@ -149,6 +149,11 @@ pub async fn connect_oauth(
     if !integration.methods.iter().any(|method| matches!(method, Method::OAuth { id, .. } if *id == login.method)) {
         return Err(Error::MethodNotFound { integration: integration.id, method: login.method });
     }
+    if login.method == chatgpt::METHOD {
+        let models = &app.engine.models;
+        let logins = &app.engine.servers.logins;
+        return Ok(at(&location, chatgpt::begin(logins, models.accounts.clone(), models.client.clone()).await?));
+    }
     let place = app.engine.servers.at(&location).await?;
     Ok(at(&location, app.engine.servers.log_in(&place, &integration.id).await?))
 }
@@ -182,7 +187,12 @@ pub async fn complete_oauth(
 }
 
 pub async fn remove(State(app): super::State, Item(id): Item) -> Result<StatusCode> {
-    app.engine.models.accounts.remove(id).await?;
+    let models = &app.engine.models;
+    if let Some(account) = models.accounts.all().iter().find(|account| account.id == id).cloned() {
+        let client = models.client.clone();
+        tokio::spawn(async move { chatgpt::revoke(&client, &account.secret).await });
+    }
+    models.accounts.remove(id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

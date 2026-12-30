@@ -202,6 +202,8 @@ try {
   check("a terminal there", await until("the shell", () => shown_there.includes("42")), shown_there); socket.close()
   const led = await go("POST", `${remote}/port/${host}/${page.port}`), again_led = await go("POST", `${remote}/port/${host}/${page.port}`)
   check("a page there", led.told.port !== page.port && again_led.told.port === led.told.port && (await (await fetch(`http://127.0.0.1:${led.told.port}/`)).text()) === "hello from a page", led)
+  const free = await new Promise<number>((done) => { const one = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() }), at = one.port!; void one.stop(true).then(() => done(at)) })
+  check("the same port, if it is free", (await go("POST", `${remote}/port/${host}/${free}?same=true`)).told.port === free && (await go("POST", `${remote}/port/${host}/${new URL(base).port}?same=true`)).status !== 200)
   check("strangers stay out", (await fetch(`${base}${first}/api/info`)).status === 401 && (await go("GET", "/api/experimental/computer/abc/api/info")).told.kind === "unknown_computer")
 
   // Changes.

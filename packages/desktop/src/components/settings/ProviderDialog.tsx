@@ -14,6 +14,7 @@ import {
   nameOf,
   NEW_CUSTOM,
   OwnServerError,
+  takesChatGpt,
 } from "@thinkite/client";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -33,6 +34,7 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldSeparator,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -48,6 +50,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { type Computer, useComputer } from "@/lib/computers";
 import { integrationsQuery } from "@/lib/models";
 import { catalogKeys, invalidateCatalog } from "@/lib/query";
+import { ChatGptSignIn } from "./ChatGptSignIn";
 import { messageOf, Note, Row, Section } from "./parts";
 import { ProviderIcon } from "./ProviderIcon";
 
@@ -132,6 +135,12 @@ function KeyForm({
       isSaving={isSaving}
       onSubmit={() => save(() => client.connectKey(provider.id, key.trim()))}
     >
+      {takesChatGpt(provider) && (
+        <>
+          <ChatGptSignIn provider={provider} onDone={onDone} />
+          <FieldSeparator>or</FieldSeparator>
+        </>
+      )}
       <Field data-invalid={error !== null}>
         <FieldLabel htmlFor="provider-key">API key</FieldLabel>
         <Input
@@ -327,7 +336,9 @@ function titleOf(step: Exclude<Step, "add">): string {
   if (step === "custom") return CUSTOM_NAME;
   const name = nameOf(step);
   if (!isConnected(step)) return `Connect ${name}`;
-  return isCustom(step) ? `Change ${name}` : `Change the ${name} key`;
+  return isCustom(step) || takesChatGpt(step)
+    ? `Change ${name}`
+    : `Change the ${name} key`;
 }
 
 function Steps({ start, onDone }: { start: Step; onDone: () => void }) {

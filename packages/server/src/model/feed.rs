@@ -14,6 +14,7 @@ use super::Catalog;
 use super::catalog::Picky;
 use super::lists::Lists;
 use super::shelf::Shelf;
+use crate::account::chatgpt;
 use crate::account::store::Store;
 use crate::config::Entry;
 use crate::db::Database;
@@ -58,6 +59,9 @@ impl Models {
             Ok(model.and_then(|model| serde_json::from_value::<Model>(model).ok()))
         };
         let recent = self.db.read(recent).await?;
+        if let Err(error) = chatgpt::renew(&self.accounts, &self.client).await {
+            tracing::warn!(%error, "cannot renew the sign-in with ChatGPT");
+        }
         let shelf = self.shelf.read().unwrap().clone();
         let mut catalog = Catalog::new(entries, shelf, self.accounts.all(), recent);
         catalog.picky = self.picky.clone();

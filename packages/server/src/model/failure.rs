@@ -76,6 +76,12 @@ pub fn may_pass(error: &AiError, begun: bool) -> bool {
     error.is_retryable() || begun && is_cut_off
 }
 
+/// ChatGPT says this with the status of a rate limit, but it lasts for hours.
+fn is_plan_used_up(error: &AiError) -> bool {
+    let is_it = |text: &str| text.contains("subscription_sharing_usage_limit_exceeded");
+    error.code().is_some_and(is_it) || error.body().is_some_and(is_it)
+}
+
 /// Counts how often the same request was tried.
 #[derive(Debug, Default)]
 pub struct Patience {
@@ -94,7 +100,7 @@ impl Patience {
     /// How long to wait until the next try, or nothing if there is no point in it. `begun` says whether a part of the
     /// answer has arrived.
     pub fn wait(&mut self, error: &AiError, begun: bool) -> Option<Duration> {
-        if !may_pass(error, begun) || error.message().contains("certificate") {
+        if !may_pass(error, begun) || error.message().contains("certificate") || is_plan_used_up(error) {
             return None;
         }
         self.tries += 1;

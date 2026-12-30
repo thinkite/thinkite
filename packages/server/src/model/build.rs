@@ -14,6 +14,7 @@ use serde_json::{Map, Value};
 use super::info::{self, Fields, Overlay, Provider};
 use super::package::Package;
 use super::{Chosen, Missing};
+use crate::account::chatgpt;
 use crate::account::store::Secret;
 use crate::session::Model;
 
@@ -110,6 +111,7 @@ pub fn build(
         http,
         reference: wanted.clone().full(),
         account: None,
+        is_plan: secret.as_ref().is_some_and(chatgpt::is_plan),
         name: model.name.clone(),
         patches: patches(wanted, model),
         capabilities: model.capabilities.clone(),

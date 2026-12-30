@@ -1,5 +1,7 @@
 //! Accounts of model providers and tool servers, and how they are connected.
 
+pub mod chatgpt;
+pub mod login;
 pub mod method;
 pub mod store;
 

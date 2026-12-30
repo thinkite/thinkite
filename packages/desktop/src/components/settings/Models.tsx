@@ -88,6 +88,7 @@ function Connection({
   });
   const env = envDetected(provider);
   const account = accountOf(provider);
+  const isPlan = account?.method === "oauth";
   const disconnect = () => {
     setError(null);
     const work = isOwn
@@ -102,13 +103,27 @@ function Connection({
   };
   return (
     <Row
-      title={isOwn ? "URL" : "API key"}
+      title={isOwn ? "URL" : isPlan ? "ChatGPT plan" : "API key"}
       description={
-        isOwn
-          ? saved?.url
-          : account
-            ? "Stored on this computer"
-            : `From the environment variable ${env}`
+        isOwn ? (
+          saved?.url
+        ) : isPlan ? (
+          <>
+            {account.label} ·{" "}
+            <a
+              href="https://chatgpt.com/settings/usage"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4"
+            >
+              Manage usage
+            </a>
+          </>
+        ) : account ? (
+          "Stored on this computer"
+        ) : (
+          `From the environment variable ${env}`
+        )
       }
       footer={error !== null && <ErrorLine message={error} />}
     >
@@ -120,7 +135,7 @@ function Connection({
               title: `Disconnect ${nameOf(provider)}?`,
               description: isOwn
                 ? "Its address and stored API key are removed, and its models are no longer available."
-                : `Its API key is removed. ${
+                : `${isPlan ? "Thinkite no longer uses your ChatGPT plan." : "Its API key is removed."} ${
                     env !== null
                       ? `It stays connected through ${env}.`
                       : "Its models are no longer available."

@@ -107,6 +107,7 @@ export {
 export {
   accountOf,
   addableOf,
+  CHATGPT,
   connectedOf,
   CUSTOM_APIS,
   CUSTOM_NAME,
@@ -117,5 +118,6 @@ export {
   keySiteOf,
   modelIdsOf,
   nameOf,
+  takesChatGpt,
   NEW_CUSTOM,
 } from "./providers.ts";

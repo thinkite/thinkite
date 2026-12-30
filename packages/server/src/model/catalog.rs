@@ -14,7 +14,7 @@ use super::variants::{self, Reasoning};
 use super::{Chosen, Missing, package};
 use crate::account::method::Method;
 use crate::account::store::Secret;
-use crate::account::{Accounts, Connection, Integration};
+use crate::account::{Accounts, Connection, Integration, chatgpt};
 use crate::config::Entry;
 use crate::session::Model;
 
@@ -194,6 +194,9 @@ impl Catalog {
             methods.retain(|method| !matches!(method, Method::Env { .. }));
             methods.push(Method::Env { names });
         }
+        if id == chatgpt::PROVIDER {
+            methods.insert(0, chatgpt::method());
+        }
         let named = self.wanted(id).filter_map(|wanted| wanted.name.clone()).filter(|name| !name.is_empty()).last();
         let name = named.or_else(|| head.map(|head| head.name.clone())).unwrap_or_else(|| id.to_owned());
         Some(Integration { id: id.to_owned(), name, metadata: None, methods })
@@ -202,7 +205,21 @@ impl Catalog {
     /// The addresses that have to be asked for their models.
     pub(super) fn places(&self) -> Vec<Place> {
         let ids: HashSet<_> = self.wanted.iter().map(|(id, _)| id.as_str()).collect();
-        ids.into_iter().filter_map(|id| self.place(id)).collect()
+        ids.into_iter().filter_map(|id| self.place(id)).chain(self.plan()).collect()
+    }
+
+    /// The list of what the user's ChatGPT plan includes.
+    fn plan(&self) -> Option<Place> {
+        let secret = self.connection(chatgpt::PROVIDER)?.secret().filter(chatgpt::is_plan)?;
+        let Secret::OAuth { access, .. } = secret else { return None };
+        let api = Api::Responses;
+        Some(Place {
+            provider: chatgpt::PROVIDER.to_owned(),
+            url: api.list(&chatgpt::base()),
+            api,
+            key: Some(access),
+            headers: IndexMap::new(),
+        })
     }
 
     fn place(&self, id: &str) -> Option<Place> {
@@ -289,6 +306,9 @@ impl Catalog {
         for wanted in self.wanted(id) {
             self.apply(wanted, &mut provider, &mut models);
         }
+        if connection.as_ref().and_then(Connection::secret).is_some_and(|secret| chatgpt::is_plan(&secret)) {
+            self.fit_plan(&mut provider, &mut models);
+        }
         models.retain(|_, model| model.is_chat());
         for model in models.values_mut() {
             inherit(&provider, model);
@@ -296,6 +316,18 @@ impl Catalog {
         // Some packages only exist for the original.
         models.retain(|_, model| model.package.as_deref().is_some_and(|name| package::Package::find(name).is_some()));
         Some(Ready { provider, models, connection })
+    }
+
+    /// Leaves what a ChatGPT plan includes. If nobody knows, OpenAI will say it.
+    fn fit_plan(&self, provider: &mut Provider, models: &mut Models) {
+        provider.overlay.set("baseURL", chatgpt::base());
+        if let Some(listed) = self.listed.get(&provider.id) {
+            models.retain(|id, _| listed.iter().any(|found| found.id == *id));
+            for found in listed.iter() {
+                models.entry(found.id.clone()).or_insert_with(|| self.found(found, provider));
+            }
+        }
+        models.values_mut().for_each(|model| model.cost = vec![]);
     }
 
     /// Changes a provider the way one file wants it.
@@ -505,6 +537,10 @@ impl Catalog {
             overlay.add(&variant.ok_or_else(|| Missing::Variant(wanted.clone()))?.overlay);
         }
         let secret = ready.connection.as_ref().and_then(Connection::secret);
+        if secret.as_ref().is_some_and(chatgpt::has_ended) {
+            let problem = "The sign-in with ChatGPT has ended. Sign in again in the settings.".to_owned();
+            return Err(Missing::Unusable { model: wanted.clone(), problem });
+        }
         let account = match &ready.connection {
             Some(Connection::Account(credential)) => Some(credential.id.clone()),
             _ => None,

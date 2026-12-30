@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 use std::sync::{Arc, RwLock};
 
-use rusqlite::{Row, params};
+use rusqlite::{OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use serde_with::skip_serializing_none;
@@ -12,6 +12,9 @@ use crate::db::{Database, Write};
 use crate::error::Result;
 use crate::event::Event;
 use crate::id;
+
+const HOST: &str = "login.host";
+const REGISTERED: &str = "login.chatgpt";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Credential {
@@ -51,13 +54,53 @@ impl Secret {
 /// The accounts in the database. A copy stays in memory, because every question about models needs them.
 pub struct Store {
     db: Database,
+    /// Held by who gets new tokens for an account that takes the old ones only once.
+    pub renewing: tokio::sync::Mutex<()>,
     known: RwLock<Arc<Vec<Credential>>>,
 }
 
 impl Store {
     pub async fn open(db: Database) -> Result<Self> {
         let known = RwLock::new(Arc::new(db.read(all).await?));
-        Ok(Self { db, known })
+        Ok(Self { db, renewing: Default::default(), known })
+    }
+
+    /// Notices what another process has changed.
+    pub async fn reread(&self) -> Result<()> {
+        let known = self.db.read(all).await?;
+        *self.known.write().unwrap() = Arc::new(known);
+        Ok(())
+    }
+
+    /// What login servers know this computer by.
+    pub async fn host(&self) -> Result<String> {
+        let host = |write: &mut Write| {
+            let query = "INSERT OR IGNORE INTO kv (key, value, time_created, time_updated) VALUES (?1, ?2, ?3, ?3)";
+            write.execute(query, params![HOST, json!(uuid::Uuid::new_v4()), id::now()])?;
+            let host: Value = write.query_row("SELECT value FROM kv WHERE key = ?1", [HOST], |row| row.get(0))?;
+            Ok(host.as_str().unwrap_or_default().to_owned())
+        };
+        self.db.write(host).await
+    }
+
+    /// The name that ChatGPT gave this computer, if the last login was finished. It is gone afterwards.
+    pub async fn take_registered(&self) -> Result<Option<String>> {
+        let take = |write: &mut Write| {
+            let query = "DELETE FROM kv WHERE key = ?1 RETURNING value";
+            let known: Option<Value> = write.query_row(query, [REGISTERED], |row| row.get(0)).optional()?;
+            Ok(known.and_then(|known| Some(known.as_str()?.to_owned())))
+        };
+        self.db.write(take).await
+    }
+
+    pub async fn keep_registered(&self, name: &str) -> Result<()> {
+        let name = json!(name);
+        let keep = move |write: &mut Write| {
+            let query = "REPLACE INTO kv (key, value, time_created, time_updated) VALUES (?1, ?2, ?3, ?3)";
+            write.execute(query, params![REGISTERED, name, id::now()])?;
+            Ok(())
+        };
+        self.db.write(keep).await
     }
 
     pub fn all(&self) -> Arc<Vec<Credential>> {

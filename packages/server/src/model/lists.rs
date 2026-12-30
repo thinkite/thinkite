@@ -105,11 +105,14 @@ pub enum Problem {
 impl Found {
     /// Everybody has other names for the same things. Nothing if one cannot talk to the model.
     fn read(model: &Value) -> Option<Self> {
-        // Google calls the ID a name.
-        let id = model["id"].as_str().or_else(|| model["name"].as_str()?.strip_prefix("models/"))?;
+        // Google calls the ID a name, and OpenAI a slug in the list of a plan.
+        let id = model["id"].as_str().or(model["slug"].as_str());
+        let id = id.or_else(|| model["name"].as_str()?.strip_prefix("models/"))?;
         let ways = model["supportedGenerationMethods"].as_array();
         let writes = ways.is_none_or(|ways| ways.contains(&json!("generateContent")));
-        if !writes || model["type"].as_str().is_some_and(|kind| OTHER_KINDS.contains(&kind)) {
+        let is_hidden =
+            model["visibility"].as_str().is_some_and(|it| it != "list") || model["supported_in_api"] == false;
+        if !writes || is_hidden || model["type"].as_str().is_some_and(|kind| OTHER_KINDS.contains(&kind)) {
             return None;
         }
         let mut names = ["name", "display_name", "displayName"].iter().filter_map(|key| model[key].as_str());
@@ -125,7 +128,9 @@ impl Found {
         if kinds("/architecture/output_modalities").is_some_and(|kinds| !kinds.contains(&"text")) {
             return None;
         }
-        let input = kinds("/architecture/input_modalities").or_else(|| kinds("/modalities/input")).map(|kinds| {
+        let input =
+            ["/architecture/input_modalities", "/modalities/input", "/input_modalities"].into_iter().find_map(kinds);
+        let input = input.map(|kinds| {
             let image = kinds.iter().any(|kind| kind.starts_with("image")).then_some("image");
             let pdf = kinds.iter().any(|kind| ["file", "pdf", "application/pdf"].contains(kind)).then_some("pdf");
             ["text"].into_iter().chain(image).chain(pdf).map(str::to_owned).collect()
@@ -175,8 +180,8 @@ impl Place {
             _ => {}
         }
         let body: Value = answer.json().await.unwrap_or_default();
-        let models = if matches!(self.api, Api::GenerateContent) { &body["models"] } else { &body["data"] };
-        let found: Vec<_> = models.as_array().into_iter().flatten().filter_map(Found::read).collect();
+        let models = ["data", "models"].iter().find_map(|name| body[name].as_array());
+        let found: Vec<_> = models.into_iter().flatten().filter_map(Found::read).collect();
         if found.is_empty() { Err(Problem::Empty) } else { Ok(found) }
     }
 }
@@ -253,7 +258,8 @@ impl Lists {
         let _one = self.asking.lock().await;
         let places = {
             let mut known = self.known.write().unwrap();
-            known.retain(|list| list.used.elapsed() < UNUSED);
+            // One that refuses is asked anew when somebody needs it, maybe with another key by then.
+            known.retain(|list| list.used.elapsed() < UNUSED && list.found != Err(Problem::Refused));
             known.iter().map(|list| list.place.clone()).collect()
         };
         self.ask(places).await

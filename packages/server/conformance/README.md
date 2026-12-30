@@ -115,6 +115,14 @@ bun conformance/remote.ts target/debug/thinkite
 Another device, with the library that the phone uses: who may come in and for how long, requests, ports, folders, and signing out.
 All of it stays on this computer. A second argument names a file next to which the library is installed already.
 
+## Sign in with ChatGPT
+
+```sh
+bun conformance/chatgpt.ts target/debug/thinkite
+```
+
+With an OpenAI that is made up: signing in, what it refuses, renewing, models and requests of a plan, one that is used up, and signing out.
+
 ## Random order
 
 ```sh
