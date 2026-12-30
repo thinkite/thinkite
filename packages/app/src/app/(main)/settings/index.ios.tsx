@@ -23,13 +23,14 @@ import type { Device } from "@thinkite/protocol";
 import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
+import { Alert } from "react-native";
 import { useDevices } from "@/hooks/use-devices";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import {
   useSetThemePreference,
   useThemePreference,
 } from "@/hooks/use-theme-preference";
-import { useAccount } from "@/lib/account-instance";
+import { account, useAccount } from "@/lib/account-instance";
 import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { computerIcon } from "@/lib/computer-icon";
 import { clearLastUsedCwd } from "@/lib/last-used-cwd";
@@ -79,6 +80,17 @@ export default function SettingsIndexScreen() {
   const onClearLastCwd = async () => {
     await clearLastUsedCwd();
     queryClient.invalidateQueries({ queryKey: ["lastUsedCwd"] });
+  };
+
+  const onSignOut = () => {
+    Alert.alert(
+      "Sign out?",
+      "Your computers stay in your account. Sign in again to use them from this phone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Sign out", onPress: () => void account.signOut() },
+      ],
+    );
   };
 
   return (
@@ -174,6 +186,7 @@ export default function SettingsIndexScreen() {
                 <Image systemName="chevron.right" size={14} color="#8E8E93" />
               </HStack>
             </Button>
+            <Button label="Sign out" onPress={onSignOut} />
           </Section>
           {/* Dev-only probe pages, relocated here from the session-list
               sidebar so the sidebar stays product-clean. Whole section is
@@ -226,7 +239,7 @@ function DeviceRow({ device }: { device: Device }) {
       )}
     </HStack>
   );
-  // This phone signs out under Account.
+  // This phone signs out below.
   if (current) return row;
   return (
     <Button
