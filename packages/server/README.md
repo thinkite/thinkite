@@ -9,7 +9,8 @@ The apps for the Mac and the iPhone are its clients. It has no interface of its 
 ## What it does
 
 - **Work that goes on.** Chats belong to the server, not to a window. After a restart it goes on with what was cut off.
-- **Any model** with an API key: Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint.
+- **Any model** with an API key: Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint. OpenAI's
+  models also work on a ChatGPT plan.
 - **Tools** for files, commands, search and the web, and MCP servers. The model can call them from a script, so that only the result
   has to go into the conversation. [`TOOLS.md`](TOOLS.md) lists them all.
 - **Agents that work together.** An agent can start subagents, and one chat can find another and write to it.
@@ -20,7 +21,8 @@ The apps for the Mac and the iPhone are its clients. It has no interface of its 
 
 - This is an experiment, and little used so far. A mistake in it can damage or lose chats. It makes no backup.
 - The agent changes files and runs commands on your computer.
-- Models need an API key. Logins with a subscription, such as ChatGPT or GitHub Copilot, do not work.
+- Models need an API key or a ChatGPT plan. You sign in to ChatGPT from the Mac app or the iPhone, not from the command line. Other
+  subscriptions, such as GitHub Copilot, do not work.
 - There are no plugins.
 - Most of the code was written by Claude. There are [many tests](conformance), but they cannot find everything.
 
@@ -46,7 +48,7 @@ Then add a model provider. In the app that is **Settings › Devices**, also for
 | `thinkite stop` | stops it, however it was started |
 | `thinkite upgrade` | puts the newest release in the place of this program. A running server goes on with it. A trial version such as 0.7.0-alpha.1 also finds newer trials |
 | `thinkite run "What does this project do?"` | gives the agent one task and prints what it does, without a server |
-| `thinkite login` | puts this computer into your Thinkite account, so that your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with your email address and allow it. On Linux with systemd, the server also starts together with the computer |
+| `thinkite login` | puts this computer into your Thinkite account, so that your other devices can reach it. It shows a link to open on any device, where you sign in (or sign up) with Apple, Google or your email address and allow it. On Linux with systemd, the server also starts together with the computer |
 | `thinkite logout` | takes it out again. The app on this computer uses the same sign-in, so it is signed out too |
 | `thinkite devices` | shows the devices that are signed in to your account |
 | `thinkite status` | tells whether the server runs, which account this computer is in, and whether your devices can reach it |

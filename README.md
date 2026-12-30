@@ -8,17 +8,17 @@ https://github.com/user-attachments/assets/84c0fec1-caef-47c7-bbfe-5d95e2d068d8
 
 ## What it does
 
-- **Work from anywhere.** Sign in with the same email on each computer and on your phone. Start a chat on one, follow it on another, and answer the agent from there. When it starts a web server on your computer, the page opens on your phone too.
+- **Work from anywhere.** Sign in to the same account on each computer and on your phone. Start a chat on one, follow it on another, and answer the agent from there. When it starts a web server on your computer, the page opens on your phone too.
 - **In your own browser.** Hand the agent a tab of your Chrome or Edge with one click. It works on the page you see, signed in as you are.
-- **Your own models.** Add an API key from Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint. The key stays on the computer that uses it.
+- **Your own models.** Use your ChatGPT plan, an API key from Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint. The key or the sign-in stays on the computer that uses it.
 
 The Mac app also has terminals, diffs, subagents, skills and MCP servers.
 
 ## Install
 
-**Mac** (Apple Silicon): [download the app](https://thinkite.dev/mac), open it, and add an API key.
+**Mac** (Apple Silicon): [download the app](https://thinkite.dev/mac), open it, and connect your ChatGPT plan or add an API key.
 
-**Linux**: install the program, then put the computer into your account. You can add the API key from your phone.
+**Linux**: install the program, then put the computer into your account. You can connect your models from your phone.
 
 ```bash
 curl -fsSL https://thinkite.dev/install.sh | sh
@@ -28,7 +28,7 @@ curl -fsSL https://thinkite.dev/install.sh | sh
 thinkite login
 ```
 
-**iPhone** (iOS 26): [join the beta](https://thinkite.dev/ios) and sign in with the same email.
+**iPhone** (iOS 26): [join the beta](https://thinkite.dev/ios) and sign in to the same account.
 
 <details>
 <summary><b>Chrome or Edge extension</b>, for working in your browser</summary>
@@ -92,7 +92,7 @@ That is why I don't try to raise a score. I work on what does differ from one ha
 
 - Thinkite is young. A mistake in it can damage or lose chats, and it makes no backup.
 - The agent changes files and runs commands on your computer.
-- Models need an API key. Subscriptions such as ChatGPT or GitHub Copilot don't work, and there are no plugins.
+- Models need a ChatGPT plan or an API key. Other subscriptions, such as GitHub Copilot, don't work, and there are no plugins.
 - There is no app for Windows, Android or Intel Macs. On Linux there is no window: you use it from your phone or your Mac.
 - Claude wrote most of the code. What to build, what to leave out and how to test it was up to me.
 
