@@ -30,18 +30,7 @@ thinkite login
 
 **iPhone** (iOS 26): [join the beta](https://thinkite.dev/ios) and sign in to the same account.
 
-<details>
-<summary><b>Chrome or Edge extension</b>, for working in your browser</summary>
-
-It is not in the Chrome Web Store yet, so you load it by hand:
-
-1. [Download the extension](https://github.com/thinkite/thinkite/releases/latest/download/thinkite-browser-extension.zip) and unzip it.
-2. Open `chrome://extensions`, or `edge://extensions` in Edge, and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the folder. Do this again after you update Thinkite.
-
-Click its button in the toolbar to hand a tab to Thinkite, and click again to take it back. Only the tabs in the Thinkite tab group reach the app. To keep the agent out of them, turn off **Let the agent use your browser** in Settings.
-
-</details>
+**Chrome or Edge**: [add the extension](https://thinkite.dev/extension) to work in your own browser. Click its button in the toolbar to hand a tab to Thinkite, and click again to take it back. Only the tabs in the Thinkite tab group reach the app. To keep the agent out of them, turn off **Let the agent use your browser** in Settings.
 
 ## Why I built it
 

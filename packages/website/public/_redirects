@@ -1,8 +1,8 @@
 # Flat download entry points — kept flat to match shipped app copy
-# (thinkite.dev/mac, thinkite.dev/ios).
+# (thinkite.dev/mac, thinkite.dev/ios, thinkite.dev/extension).
 #
-# /ios is a static redirect to TestFlight, handled here at the assets layer
-# (no Worker invocation).
+# /ios and /extension are static redirects to TestFlight and the Chrome Web
+# Store, handled here at the assets layer (no Worker invocation).
 #
 # /install.sh is what thinkite.dev shows for Linux: the script of the latest
 # release, which GitHub finds by itself.
@@ -13,4 +13,5 @@
 # caught at the assets layer.
 
 /ios   https://testflight.apple.com/join/tFU8m3wU   302
+/extension   https://chromewebstore.google.com/detail/eobmpllgjapfanffbeecanianeflafnb   302
 /install.sh   https://github.com/thinkite/thinkite/releases/latest/download/install.sh   302

@@ -372,27 +372,9 @@ h2 {
   order: -1;
 }
 
-/* How to add the extension, folded away under its film. */
 .more {
   margin-top: 24px;
   font-size: 16px;
-  line-height: 1.55;
-}
-.more summary {
-  width: fit-content;
-  color: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-}
-.more ol {
-  max-width: var(--max-tx);
-  margin: 16px 0 0;
-  padding-left: 20px;
-  list-style: decimal;
-  color: var(--muted);
-}
-.more li + li {
-  margin-top: 8px;
 }
 .more a,
 .steps p a {

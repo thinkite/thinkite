@@ -16,9 +16,8 @@ export const links = {
   download: "/mac",
   // For Linux; public/_redirects sends it on to the latest release's copy.
   install: "curl -fsSL https://thinkite.dev/install.sh | sh",
-  // Always the latest release's copy; not in the Chrome Web Store yet.
-  extension:
-    "https://github.com/thinkite/thinkite/releases/latest/download/thinkite-browser-extension.zip",
+  // The /extension route redirects to the Chrome Web Store (public/_redirects).
+  extension: "/extension",
   contactEmail: "contact@thinkite.dev",
 } as const;
 

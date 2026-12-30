@@ -73,11 +73,9 @@ jobs:
           bunx vp run -F './packages/*' -F '!@thinkite/app' typecheck
           bun run test
 
-      # The browser panel needs packages/browser-extension in the person's
-      # Chrome or Edge, and it is in no store yet, so each release carries it
-      # as a zip to unzip and "Load unpacked". The folder has no build step:
-      # the zip is the folder as it is, manifest.json at its root (which is
-      # also the shape a store upload wants).
+      # People get the extension from the Chrome Web Store. This zip is what is
+      # uploaded there, and what tries a change before the store has it. The
+      # folder has no build step: the zip is the folder as it is.
       - name: Package the browser extension
         working-directory: packages/browser-extension
         run: |
@@ -120,8 +118,6 @@ jobs:
             echo '```'
             echo
             echo "Whoever has it already runs \`thinkite upgrade\`."
-            echo
-            echo "The browser extension belongs to this version: replace an older one with \`thinkite-browser-extension.zip\`."
             echo
             echo "## Commits${before:+ since $before}"
             echo
