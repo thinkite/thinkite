@@ -1,7 +1,12 @@
 import { useSelector } from "@tanstack/react-store";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import { CodeForm, EmailForm, GoogleButton } from "@/components/SignInForms";
+import {
+  CodeForm,
+  EmailForm,
+  type Provider,
+  ProviderButtons,
+} from "@/components/SignInForms";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +18,7 @@ import {
 import {
   type AccountStatus,
   accountKeys,
-  google,
+  browserSignIn,
   rereadAccount,
   sendCode,
   signIn,
@@ -53,18 +58,22 @@ function Header({
   );
 }
 
-function GoogleSignIn() {
+function OtherWays() {
+  const [provider, setProvider] = useState<Provider | null>(null);
   const { isStarting, isWaiting, error, start } = useBrowserLogin({
-    ...google,
+    ...browserSignIn,
     onDone: () => void rereadAccount().then(() => signInOpen.set(false)),
   });
   return (
-    <GoogleButton
-      isBusy={isStarting || isWaiting}
+    <ProviderButtons
+      busy={isStarting || isWaiting ? provider : null}
       note={isWaiting ? "Finish in your browser." : undefined}
       // The page in the browser says more.
-      error={error && "Couldn't sign in with Google. Try again."}
-      onClick={start}
+      error={error && "Couldn't sign in. Try again."}
+      onClick={(next) => {
+        setProvider(next);
+        start(next);
+      }}
     />
   );
 }
@@ -88,7 +97,7 @@ function Steps() {
             setSentTo(address);
           }}
         >
-          <GoogleSignIn />
+          <OtherWays />
         </EmailForm>
       </>
     );

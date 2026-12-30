@@ -4,14 +4,14 @@ import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { CodeForm } from "@/components/code-form";
 import { CtaButton } from "@/components/cta-button";
-import { GoogleButton } from "@/components/google-button";
+import { type Provider, ProviderButton } from "@/components/provider-button";
 import { ThinkiteMark } from "@/components/thinkite-mark";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
 
 /**
  * `/sign-in`: all there is until someone is signed in (see
  * `(main)/_layout.tsx`). An email address, then the code sent to it, or
- * Google; an address the service hasn't seen becomes a new account, so there
+ * Apple or Google; an address the service hasn't seen becomes a new account, so there
  * is no separate sign-up. Signing in flips the route gate, which leaves this
  * screen by itself.
  */
@@ -19,7 +19,7 @@ export default function SignInRoute() {
   const signedOut = useAccount((s) => s.notice?.type === "signed_out");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"email" | "code">("email");
-  const [busy, setBusy] = useState<"email" | "google" | null>(null);
+  const [busy, setBusy] = useState<"email" | Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
   const address = email.trim();
 
@@ -109,13 +109,18 @@ export default function SignInRoute() {
                     onPress={() => void send()}
                   />
                 </View>
-                <View className="mt-3">
-                  <GoogleButton
-                    disabled={busy !== null}
-                    busy={busy === "google"}
-                    onPress={() => void run("google", account.signInWithGoogle)}
-                  />
-                </View>
+                {(["apple", "google"] as const).map((provider) => (
+                  <View key={provider} className="mt-3">
+                    <ProviderButton
+                      provider={provider}
+                      disabled={busy !== null}
+                      busy={busy === provider}
+                      onPress={() =>
+                        void run(provider, () => account.signInWith(provider))
+                      }
+                    />
+                  </View>
+                ))}
               </>
             ) : (
               <CodeForm

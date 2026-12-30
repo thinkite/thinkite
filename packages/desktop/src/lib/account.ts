@@ -127,12 +127,13 @@ export const sendCode = (email: string) => ask("POST", "/mail", { email });
 export const signIn = (email: string, code: string) =>
   change("PUT", { email, code });
 
-/** "Continue with Google". The browser comes back to the server here. */
-export const google = {
-  async begin() {
+/** Signing in with Google or Apple. The browser comes back to the server here. */
+export const browserSignIn = {
+  async begin(provider: "apple" | "google") {
     const attempt = await ask<{ attemptID: string; url: string }>(
       "POST",
       "/browser",
+      { provider },
     );
     window.open(attempt.url, "_blank");
     return attempt;

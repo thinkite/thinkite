@@ -13,6 +13,7 @@ import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
 import * as v from "valibot";
+import { type AppleClient, appleTokens, revokeAtApple } from "./apple.ts";
 import type { Auth, ReviewAccount } from "./auth.ts";
 import { beginSignIn, SIGN_IN_PATH } from "./browser-sign-in.ts";
 import {
@@ -62,6 +63,7 @@ export interface AppDeps {
   /** The web app, whose page `/device` asks from the browser. */
   webUrl: string;
   mailer: OtpMailer;
+  apple?: AppleClient | null;
   reviewAccount?: ReviewAccount | null;
   now?: () => number;
 }
@@ -150,7 +152,9 @@ export function createApp(deps: AppDeps) {
   app.get("/health", (c) => c.text("ok"));
 
   app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
-  app.get(SIGN_IN_PATH, (c) => beginSignIn(c.req.raw, auth, webUrl));
+  app.get(SIGN_IN_PATH, (c) =>
+    beginSignIn(c.req.raw, c.req.param("provider"), auth, webUrl),
+  );
 
   // ---- a computer that is in no account yet (pairing.ts)
 
@@ -340,7 +344,13 @@ export function createApp(deps: AppDeps) {
     const userId = c.get("userId");
     const problem = await checkDeleteCode(pool, userId, code, new Date(now()));
     if (problem) return refuse(problem, 400);
+    const { apple } = deps;
+    const tokens = apple ? await appleTokens(pool, userId) : [];
     await deleteAccount(pool, userId);
+    for (const token of tokens)
+      await revokeAtApple(apple!, token).catch((err: unknown) =>
+        console.error(`[account] a sign-in with Apple goes on: ${err}`),
+      );
     return c.body(null, 204);
   });
 

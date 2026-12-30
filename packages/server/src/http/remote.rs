@@ -58,9 +58,15 @@ pub async fn sign_out(state: super::State) -> Result<Json<View>> {
     view(state).await
 }
 
-/// Signs in with Google. The answer says where the user has to go.
-pub async fn begin_browser(State(app): super::State) -> Result<Json<Value>> {
-    Ok(Json(browser::begin(app.remote.clone()).await?))
+#[derive(Deserialize)]
+#[serde(rename = "object")]
+pub struct Way {
+    provider: browser::Provider,
+}
+
+/// Signs in with Google or Apple. The answer says where the user has to go.
+pub async fn begin_browser(State(app): super::State, Input(way): Input<Way>) -> Result<Json<Value>> {
+    Ok(Json(browser::begin(app.remote.clone(), way.provider).await?))
 }
 
 pub async fn browser_status(State(app): super::State, Item(id): Item) -> Result<Json<Value>> {

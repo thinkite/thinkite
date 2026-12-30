@@ -1,4 +1,4 @@
-//! Signing in with Google. The account service talks to Google. The browser comes back here with a code, which gets a
+//! Signing in with Google or Apple. The account service talks to them. The browser comes back here with a code, which gets a
 //! session only together with a secret that never leaves this computer.
 
 use std::collections::HashMap;
@@ -8,6 +8,7 @@ use anyhow::anyhow;
 use async_trait::async_trait;
 use base64::Engine as _;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
+use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tokio::net::TcpListener;
@@ -18,9 +19,17 @@ use crate::account::login::Exchange;
 use crate::error::{Error, Result};
 
 /// What the logins of this kind are kept under.
-pub const LOGIN: &str = "google";
+pub const LOGIN: &str = "account";
 /// The account service lets the browser go back to this path only.
 const CALLBACK: &str = "/callback";
+
+/// Who vouches for the address.
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Provider {
+    Google,
+    Apple,
+}
 
 struct Started {
     remote: Arc<Remote>,
@@ -36,15 +45,19 @@ impl Exchange for Started {
 }
 
 /// The answer says where the user has to go.
-pub async fn begin(remote: Arc<Remote>) -> Result<Value> {
+pub async fn begin(remote: Arc<Remote>, provider: Provider) -> Result<Value> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).await;
     let listener = listener.map_err(|error| Error::login(format!("Cannot listen for the login: {error}")))?;
     let back = format!("http://127.0.0.1:{}{CALLBACK}", listener.local_addr()?.port());
     let [secret, state] = rand::random::<[[u8; 32]; 2]>().map(|bytes| BASE64_URL_SAFE_NO_PAD.encode(bytes));
     let challenge = BASE64_URL_SAFE_NO_PAD.encode(Sha256::digest(&secret));
     let fields = [("back", &back), ("challenge", &challenge), ("state", &state)];
-    let url = Url::parse_with_params(&format!("{}/v1/sign-in/google", service::url()), fields);
+    let (path, name) = match provider {
+        Provider::Google => ("google", "Google"),
+        Provider::Apple => ("apple", "Apple"),
+    };
+    let url = Url::parse_with_params(&format!("{}/v1/sign-in/{path}", service::url()), fields);
     let url = url.map_err(|error| anyhow!(error))?;
     let started = Started { remote: remote.clone(), secret };
-    Ok(remote.logins.begin("Google", LOGIN.to_owned(), &url, (listener, CALLBACK.to_owned()), Box::new(started)))
+    Ok(remote.logins.begin(name, LOGIN.to_owned(), &url, (listener, CALLBACK.to_owned()), Box::new(started)))
 }

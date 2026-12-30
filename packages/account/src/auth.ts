@@ -2,6 +2,7 @@ import { type BetterAuthOptions, betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { bearer, emailOTP } from "better-auth/plugins";
 import type { Pool } from "pg";
+import { type AppleClient, appleSecret } from "./apple.ts";
 import { browserSignIn } from "./browser-sign-in.ts";
 import type { OtpMailer } from "./email.ts";
 import { mayMail } from "./mailed-code.ts";
@@ -34,6 +35,8 @@ export interface AuthDeps {
   mailer: OtpMailer;
   /** Without it, nobody signs in with Google. */
   google?: GoogleClient | null;
+  /** Without it, nobody signs in with Apple. */
+  apple?: AppleClient | null;
   /** The web app, one of the places that a browser goes back to. */
   webUrl: string;
   reviewAccount?: ReviewAccount | null;
@@ -57,9 +60,10 @@ export interface AuthDeps {
 }
 
 /**
- * Sign-in is an email address plus a six-digit code sent to it, or Google,
- * which vouches for the address (browser-sign-in.ts). Both ways lead to the
- * same account, and an unknown address becomes a new one. No passwords.
+ * Sign-in is an email address plus a six-digit code sent to it, or Google or
+ * Apple, who vouch for the address (browser-sign-in.ts). All ways lead to the
+ * same account, and an unknown address becomes a new one. No passwords. Who
+ * hides their address from us at Apple has one from Apple, so another account.
  * Sessions are bearer tokens, for the desktop and mobile apps.
  */
 export function authOptions(deps: AuthDeps) {
@@ -75,19 +79,25 @@ export function authOptions(deps: AuthDeps) {
       expiresIn: 60 * 60 * 24 * 90,
       updateAge: 60 * 60 * 24,
     },
-    ...(deps.google
-      ? {
-          socialProviders: {
-            google: {
-              ...deps.google,
-              // Not the name and the picture.
-              disableDefaultScope: true,
-              scope: ["openid", "email"],
-              prompt: "select_account" as const,
-            },
-          },
-        }
-      : {}),
+    // Neither is asked for the name or a picture.
+    socialProviders: {
+      ...(deps.google && {
+        google: {
+          ...deps.google,
+          disableDefaultScope: true,
+          scope: ["openid", "email"],
+          prompt: "select_account" as const,
+        },
+      }),
+      ...(deps.apple && {
+        apple: {
+          clientId: deps.apple.clientId,
+          clientSecret: appleSecret(deps.apple),
+          disableDefaultScope: true,
+          scope: ["email"],
+        },
+      }),
+    },
     account: { updateAccountOnSignIn: false },
     rateLimit: { enabled: true, storage: "database" },
     databaseHooks: {
@@ -102,12 +112,14 @@ export function authOptions(deps: AuthDeps) {
       },
       account: {
         create: {
-          // Nothing is asked of Google later.
+          // Nothing is asked of either later, but Apple has to be told when
+          // the account is deleted (apple.ts).
           before: async (account) => ({
             data: {
               ...account,
               accessToken: null,
-              refreshToken: null,
+              refreshToken:
+                account.providerId === "apple" ? account.refreshToken : null,
               idToken: null,
             },
           }),

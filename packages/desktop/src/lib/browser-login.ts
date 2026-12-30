@@ -7,9 +7,9 @@ interface Attempt {
 
 /** A login that the server started, and that ends in the user's browser.
  *  Nobody waits for it any more once the component is gone. */
-export function useBrowserLogin<T extends Attempt>(login: {
+export function useBrowserLogin<T extends Attempt, A extends unknown[]>(login: {
   /** Opens the browser. */
-  begin: () => Promise<T>;
+  begin: (...asked: A) => Promise<T>;
   status: (id: string) => Promise<{ status: string; message?: string }>;
   cancel: (id: string) => Promise<unknown>;
   onDone: () => void;
@@ -52,11 +52,11 @@ export function useBrowserLogin<T extends Attempt>(login: {
         : status === "expired"
           ? "The sign-in took too long. Start again."
           : null),
-    start: () => {
+    start: (...asked: A) => {
       setError(null);
       setStarting(true);
       login
-        .begin()
+        .begin(...asked)
         .then(setAttempt)
         .catch((err: unknown) =>
           setError(err instanceof Error ? err.message : String(err)),

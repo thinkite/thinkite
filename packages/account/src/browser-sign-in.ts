@@ -11,16 +11,16 @@ import * as v from "valibot";
 import type { Auth } from "./auth.ts";
 
 /**
- * "Continue with Google", for the apps and the page alike. Each opens
- * `SIGN_IN_PATH` in a browser. Google sends that back to this service, and
- * the service sends it on to where it came from (`back`) with a code, for
+ * "Continue with Google" and "Continue with Apple", for the apps and the page
+ * alike. Each opens `SIGN_IN_PATH` in a browser. Google or Apple sends that
+ * back to this service, and the service sends it on to where it came from (`back`) with a code, for
  * which the app gets its session.
  *
  * The code is worth something only together with the secret whose hash came
  * along at the start, so nobody who sees the address can use it. The browser
  * itself stays signed in nowhere.
  */
-export const SIGN_IN_PATH = "/v1/sign-in/google";
+export const SIGN_IN_PATH = "/v1/sign-in/:provider{google|apple}";
 const DONE_PATH = "/sign-in/browser/done";
 const CODE_TTL_MS = 2 * 60 * 1000;
 
@@ -46,9 +46,10 @@ const withQuery = (url: string, query: Record<string, string>) =>
 const hash = (text: string) =>
   createHash("sha256").update(text).digest("base64url");
 
-/** Sends the browser to Google. */
+/** Sends the browser to Google or Apple. */
 export async function beginSignIn(
   request: Request,
+  provider: string,
   auth: Auth,
   webUrl: string,
 ): Promise<Response> {
@@ -70,7 +71,7 @@ export async function beginSignIn(
       method: "POST",
       headers,
       body: JSON.stringify({
-        provider: "google",
+        provider,
         callbackURL: done,
         errorCallbackURL: done,
       }),
@@ -94,7 +95,7 @@ export const browserSignIn = (webUrl: string) =>
   ({
     id: "browser-sign-in",
     endpoints: {
-      /** The browser is back from Google, and signed in for a moment, or
+      /** The browser is back, and signed in for a moment, or
        *  there is an error. */
       browserSignInDone: createAuthEndpoint(
         DONE_PATH,

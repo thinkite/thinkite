@@ -1,3 +1,4 @@
+import type { AppleClient } from "./apple.ts";
 import type { GoogleClient, ReviewAccount } from "./auth.ts";
 import { consoleMailer, type OtpMailer, resendMailer } from "./email.ts";
 import { applePusher, consolePusher, type Pusher } from "./push.ts";
@@ -17,6 +18,10 @@ import { applePusher, consolePusher, type Pusher } from "./push.ts";
  *   EMAIL_FROM           /
  *   GOOGLE_CLIENT_ID     \ optional, both or neither: for signing in
  *   GOOGLE_CLIENT_SECRET / with Google
+ *   APPLE_CLIENT_ID      \ optional, all or none, for signing in with
+ *   APPLE_TEAM_ID        | Apple: the Services ID, the team, and the key
+ *   APPLE_KEY_ID         | (the whole .p8 file)
+ *   APPLE_KEY            /
  *   APNS_KEY             \ optional, all or none: Apple's key for
  *   APNS_KEY_ID          | notifications (the whole .p8 file), its id, and
  *   APNS_TEAM_ID         / the team it belongs to
@@ -35,6 +40,8 @@ export interface AccountConfig {
   mailer: OtpMailer;
   /** Null if nobody can sign in with Google. */
   google: GoogleClient | null;
+  /** Null if nobody can sign in with Apple. */
+  apple: AppleClient | null;
   /** Null if nobody gets notifications. */
   pusher: Pusher | null;
   reviewAccount: ReviewAccount | null;
@@ -66,13 +73,16 @@ function mailerFrom(env: Env): OtpMailer {
   throw new Error(`EMAIL_MODE must be "resend" or "console", got "${mode}"`);
 }
 
+/** A .p8 file. Its line breaks may be written as \n. */
+const keyFrom = (env: Env, name: string) =>
+  required(env, name).replaceAll("\\n", "\n");
+
 function pusherFrom(env: Env): Pusher | null {
   const names = ["APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID"];
   if (!names.some((name) => env[name]?.trim()))
     return env.EMAIL_MODE?.trim() === "console" ? consolePusher() : null;
   return applePusher({
-    // Its line breaks may be written as \n.
-    signingKey: required(env, "APNS_KEY").replaceAll("\\n", "\n"),
+    signingKey: keyFrom(env, "APNS_KEY"),
     keyId: required(env, "APNS_KEY_ID"),
     team: required(env, "APNS_TEAM_ID"),
   });
@@ -84,6 +94,17 @@ function googleFrom(env: Env): GoogleClient | null {
   return {
     clientId: required(env, "GOOGLE_CLIENT_ID"),
     clientSecret: required(env, "GOOGLE_CLIENT_SECRET"),
+  };
+}
+
+function appleFrom(env: Env): AppleClient | null {
+  const names = ["CLIENT_ID", "TEAM_ID", "KEY_ID", "KEY"];
+  if (!names.some((name) => env[`APPLE_${name}`]?.trim())) return null;
+  return {
+    clientId: required(env, "APPLE_CLIENT_ID"),
+    team: required(env, "APPLE_TEAM_ID"),
+    keyId: required(env, "APPLE_KEY_ID"),
+    signingKey: keyFrom(env, "APPLE_KEY"),
   };
 }
 
@@ -106,6 +127,7 @@ export function readConfig(env: Env): AccountConfig {
     signingKey: required(env, "CONNECT_SIGNING_KEY"),
     mailer: mailerFrom(env),
     google: googleFrom(env),
+    apple: appleFrom(env),
     pusher: pusherFrom(env),
     reviewAccount: reviewAccountFrom(env),
     clientIpHeaders: [env.CLIENT_IP_HEADER?.trim() || "x-forwarded-for"],

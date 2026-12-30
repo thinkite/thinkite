@@ -2,7 +2,7 @@
 // schema (dropped afterwards), a mailer that keeps the codes instead of
 // sending them, and a sign-in helper. Not used outside tests.
 
-import { randomBytes } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import pg from "pg";
@@ -27,6 +27,14 @@ const BASE = "http://localhost:8787";
 /** The web app. */
 export const WEB = "http://web.example";
 
+const APPLE = {
+  clientId: "apple-client",
+  team: "TEAM",
+  keyId: "KEY",
+  signingKey: generateKeyPairSync("ec", { namedCurve: "P-256" })
+    .privateKey.export({ type: "pkcs8", format: "pem" })
+    .toString(),
+};
 const GOOGLE = { clientId: "google-client", clientSecret: "google-secret" };
 
 export interface TestService {
@@ -102,6 +110,7 @@ export async function makeTestService(
     ...(over.reviewAccount ? { reviewAccount: over.reviewAccount } : {}),
     clientIpHeaders: ["x-forwarded-for"],
     google: GOOGLE,
+    apple: APPLE,
     webUrl: WEB,
     trustedOrigins: [WEB],
     onSignIn: (session) => void tellOfSignIn(session, { pool, pusher }),
@@ -117,6 +126,7 @@ export async function makeTestService(
     signer,
     webUrl: WEB,
     mailer: authDeps.mailer,
+    apple: APPLE,
     reviewAccount: over.reviewAccount ?? null,
     now: () => clock.now ?? Date.now(),
   });

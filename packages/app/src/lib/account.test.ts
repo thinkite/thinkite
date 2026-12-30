@@ -165,18 +165,18 @@ describe("signing in", () => {
     const good = answer;
     // Somebody else's answer, one that the service does not take, and none.
     answer = (asked) => ({ ...good(asked), state: "other" });
-    await expect(account.signInWithGoogle()).rejects.toThrow("Google");
+    await expect(account.signInWith("google")).rejects.toThrow("sign in");
     answer = (asked) => ({ ...good(asked), code: "old" });
-    await expect(account.signInWithGoogle()).rejects.toThrow("Google");
+    await expect(account.signInWith("google")).rejects.toThrow("sign in");
     answer = (asked) => ({
       state: asked.get("state")!,
       error: "access_denied",
     });
-    await account.signInWithGoogle();
+    await account.signInWith("google");
     expect(account.state.get().user).toBeNull();
 
     answer = good;
-    await account.signInWithGoogle();
+    await account.signInWith("google");
     expect(account.state.get()).toMatchObject({
       user: { email: "google@x.test" },
       computers: [MINI],

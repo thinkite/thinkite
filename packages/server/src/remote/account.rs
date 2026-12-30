@@ -1,6 +1,6 @@
 //! The account that this computer is in, once for all programs on it: `thinkite login` and the app use the same server.
 //!
-//! The user signs in with their email address, with Google (`browser.rs`), or on a web page (`command.rs`). The session that they get only serves to put
+//! The user signs in with their email address, with Google or Apple (`browser.rs`), or on a web page (`command.rs`). The session that they get only serves to put
 //! this computer into the account. From then on it speaks for itself with its key.
 
 use std::sync::Arc;

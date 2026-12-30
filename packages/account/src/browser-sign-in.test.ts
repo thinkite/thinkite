@@ -8,7 +8,11 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { browseGoogle, stubGoogle } from "./testing/google.ts";
+import {
+  browseProvider,
+  type Provider,
+  stubProvider,
+} from "./testing/provider.ts";
 import {
   makeTestService,
   TEST_DATABASE_URL,
@@ -19,14 +23,14 @@ import {
 const APP = "http://127.0.0.1:4711/callback";
 
 /** What an app makes up for one sign-in. */
-function makeStart(back = APP) {
+function makeStart(back = APP, provider: Provider = "google") {
   const secret = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(secret).digest("base64url");
   const query = new URLSearchParams({ back, challenge, state: "my-state" });
-  return { secret, path: `/v1/sign-in/google?${query}` };
+  return { secret, path: `/v1/sign-in/${provider}?${query}` };
 }
 
-describe.skipIf(!TEST_DATABASE_URL)("sign-in with Google", () => {
+describe.skipIf(!TEST_DATABASE_URL)("sign-in with Google or Apple", () => {
   let service: TestService;
   beforeAll(async () => {
     service = await makeTestService();
@@ -35,7 +39,7 @@ describe.skipIf(!TEST_DATABASE_URL)("sign-in with Google", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   const browse = (path: string, answer: Record<string, string>) =>
-    browseGoogle(service, path, answer);
+    browseProvider(service, path, answer);
 
   const redeem = (code: string | null, secret: string) =>
     service.request("/api/auth/sign-in/browser", {
@@ -43,13 +47,19 @@ describe.skipIf(!TEST_DATABASE_URL)("sign-in with Google", () => {
       userAgent: "Thinkite/1 (iOS; iPhone)",
     });
 
-  async function signIn(email: string) {
-    stubGoogle({ email });
-    const { secret, path } = makeStart();
-    const { end, cookies } = await browse(path, { code: "from-google" });
+  async function signIn(email: string, provider: Provider = "google") {
+    const revoked = stubProvider(provider, { email });
+    const { secret, path } = makeStart(APP, provider);
+    const { end, cookies } = await browse(path, { code: "from-there" });
     const res = await redeem(end.searchParams.get("code"), secret);
     const { user } = (await res.json()) as { user: { id: string } };
-    return { user, token: res.headers.get("set-auth-token"), end, cookies };
+    return {
+      user,
+      token: res.headers.get("set-auth-token"),
+      end,
+      cookies,
+      revoked,
+    };
   }
 
   it("makes an account, and gives the session to the app alone", async () => {
@@ -101,19 +111,38 @@ describe.skipIf(!TEST_DATABASE_URL)("sign-in with Google", () => {
     ]);
   });
 
+  it("signs in with Apple too, and tells Apple when the account is gone", async () => {
+    const email = "apple@g.example";
+    const google = await signIn(email);
+    const { user, token, revoked } = await signIn(email, "apple");
+    expect(user.id).toBe(google.user.id);
+    await service.request("/v1/account/delete-code", {
+      token: token!,
+      body: {},
+    });
+    const { otp } = service.sent.findLast((mail) => mail.email === email)!;
+    const gone = await service.request("/v1/account", {
+      method: "DELETE",
+      token: token!,
+      body: { code: otp },
+    });
+    expect(gone.status).toBe(204);
+    expect(revoked).toEqual(["refresh"]);
+  });
+
   it("does not take an address that Google has not checked", async () => {
     await service.signIn("victim@g.example");
-    stubGoogle({ email: "victim@g.example", isVerified: false });
-    const { end } = await browse(makeStart().path, { code: "from-google" });
+    stubProvider("google", { email: "victim@g.example", isVerified: false });
+    const { end } = await browse(makeStart().path, { code: "from-there" });
     expect(end.searchParams.get("error")).toBeTruthy();
     expect(end.searchParams.has("code")).toBe(false);
   });
 
   it("takes a code once, and only with the secret", async () => {
-    stubGoogle({ email: "once@g.example" });
+    stubProvider("google", { email: "once@g.example" });
     const open = async () => {
       const { secret, path } = makeStart();
-      const { end } = await browse(path, { code: "from-google" });
+      const { end } = await browse(path, { code: "from-there" });
       return { secret, code: end.searchParams.get("code") };
     };
     const seen = await open();

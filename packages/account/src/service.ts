@@ -18,6 +18,7 @@ export function createService(
     secret: config.authSecret,
     mailer: config.mailer,
     google: config.google,
+    apple: config.apple,
     webUrl: config.webUrl,
     reviewAccount: config.reviewAccount,
     clientIpHeaders: config.clientIpHeaders,
@@ -36,6 +37,7 @@ export function createService(
     signer,
     webUrl: config.webUrl,
     mailer: config.mailer,
+    apple: config.apple,
     reviewAccount: config.reviewAccount,
   });
   return { app, pool, authDeps, signer };

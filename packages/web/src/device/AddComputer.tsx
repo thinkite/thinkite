@@ -2,7 +2,8 @@ import { type ReactNode, useEffect, useState } from "react";
 import {
   CodeForm,
   EmailForm,
-  GoogleButton,
+  type Provider,
+  ProviderButtons,
   useRequest,
 } from "@/components/SignInForms";
 import { ThinkiteMark } from "@/components/ThinkiteMark";
@@ -11,7 +12,8 @@ import { Field, FieldDescription, FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import {
   allow,
-  goToGoogle,
+  type Back,
+  goTo,
   refuse,
   sendCode,
   signIn,
@@ -19,7 +21,7 @@ import {
 } from "./api";
 
 // Where the link of `thinkite login` sends people: they sign in, see which
-// computer waits, and allow it or not. Google brings them back to this page.
+// computer waits, and allow it or not. Google and Apple bring them back to this page.
 
 /** The layout of shadcn's login-05. */
 function Page({
@@ -93,12 +95,11 @@ type Step =
 
 export function AddComputer({
   computer: code,
-  finish,
+  back,
 }: {
   /** The code it waits with. */
   computer: string;
-  /** Signs in, if the browser is back from Google. */
-  finish?: () => Promise<void>;
+  back?: Back;
 }) {
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<Step>(
@@ -114,9 +115,12 @@ export function AddComputer({
     );
   };
 
-  const google = useRequest();
+  const [provider, setProvider] = useState<Provider | null>(
+    back?.provider ?? null,
+  );
+  const other = useRequest();
   useEffect(() => {
-    if (finish) void google.run(() => finish().then(look));
+    if (back) void other.run(() => back.finish().then(look));
     // Once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -136,10 +140,13 @@ export function AddComputer({
               setStep({ at: "otp", address });
             }}
           >
-            <GoogleButton
-              isBusy={google.isBusy}
-              error={google.error}
-              onClick={() => void google.run(() => goToGoogle(code))}
+            <ProviderButtons
+              busy={other.isBusy ? provider : null}
+              error={other.error}
+              onClick={(next) => {
+                setProvider(next);
+                void other.run(() => goTo(next, code));
+              }}
             />
           </EmailForm>
         </Page>

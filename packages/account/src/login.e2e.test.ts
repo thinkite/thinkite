@@ -15,7 +15,7 @@ import {
   startComputer,
   type TestComputer,
 } from "./testing/computer.ts";
-import { browseGoogle, stubGoogle } from "./testing/google.ts";
+import { browseProvider, stubProvider } from "./testing/provider.ts";
 import {
   makeTestService,
   TEST_DATABASE_URL,
@@ -141,22 +141,23 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect((await view(mac)).accountID).toBeNull();
   });
 
-  it("signs in with Google, in a browser that comes back", async () => {
-    const mac = await makeMac("Googled");
-    stubGoogle({ email: "google@x.example" });
+  it("signs in with Apple, in a browser that comes back", async () => {
+    const mac = await makeMac("Appled");
+    stubProvider("apple", { email: "apple@x.example" });
     cleanups.push(() => vi.unstubAllGlobals());
     const begin = async () =>
       (
         await mac.ask<{ attemptID: string; url: string }>(
           "POST",
           `${REMOTE}/browser`,
+          { provider: "apple" },
         )
       ).body;
     const status = async (id: string) =>
       (await mac.ask<object>("GET", `${REMOTE}/browser/${id}`)).body;
 
     const refused = await begin();
-    let { end } = await browseGoogle(service, refused.url, {
+    let { end } = await browseProvider(service, refused.url, {
       error: "access_denied",
     });
     expect((await fetch(end)).status).toBe(400);
@@ -170,17 +171,17 @@ describe.skipIf(!TEST_DATABASE_URL || !SERVER)("the sign-in", () => {
     expect(await status(attempt.attemptID)).toMatchObject({
       status: "pending",
     });
-    ({ end } = await browseGoogle(service, attempt.url, { code: "x" }));
+    ({ end } = await browseProvider(service, attempt.url, { code: "x" }));
     expect((await fetch(end)).status).toBe(200);
     expect(await status(attempt.attemptID)).toMatchObject({
       status: "complete",
     });
     expect(await view(mac)).toMatchObject({
-      email: "google@x.example",
+      email: "apple@x.example",
       listening: true,
     });
-    expect(await listed("google@x.example")).toMatchObject([
-      { publicKey: mac.publicKey, name: "Googled" },
+    expect(await listed("apple@x.example")).toMatchObject([
+      { publicKey: mac.publicKey, name: "Appled" },
     ]);
   });
 

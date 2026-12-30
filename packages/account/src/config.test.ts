@@ -51,11 +51,15 @@ describe("readConfig", () => {
     ).toThrow("6 digits");
   });
 
-  it("takes Google only whole", () => {
+  it("takes Google and Apple only whole", () => {
     const set = { ...base, EMAIL_MODE: "console" };
     expect(readConfig(set).google).toBeNull();
     expect(() => readConfig({ ...set, GOOGLE_CLIENT_ID: "id" })).toThrow(
       "GOOGLE_CLIENT_SECRET is not set",
+    );
+    expect(readConfig(set).apple).toBeNull();
+    expect(() => readConfig({ ...set, APPLE_KEY: "key" })).toThrow(
+      "APPLE_CLIENT_ID is not set",
     );
   });
 

@@ -28,6 +28,15 @@ export default defineConfig({
               GOOGLE_CLIENT_SECRET: fromEnv("GOOGLE_CLIENT_SECRET"),
             }
           : {}),
+        // Left out, nobody can sign in with Apple.
+        ...(process.env.APPLE_KEY
+          ? {
+              APPLE_CLIENT_ID: fromEnv("APPLE_CLIENT_ID"),
+              APPLE_TEAM_ID: fromEnv("APPLE_TEAM_ID"),
+              APPLE_KEY_ID: fromEnv("APPLE_KEY_ID"),
+              APPLE_KEY: fromEnv("APPLE_KEY"),
+            }
+          : {}),
         // Left out, nobody gets notifications.
         ...(process.env.APNS_KEY
           ? {

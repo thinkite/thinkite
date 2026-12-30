@@ -29,7 +29,7 @@ export type AccountErrorCode =
   | "invalid_email"
   | "invalid_code"
   | "code_expired"
-  | "google_failed"
+  | "sign_in_failed"
   | "too_many_attempts"
   | "rate_limited"
   | "too_many_mails"
@@ -44,7 +44,7 @@ const MESSAGES: Record<AccountErrorCode, string> = {
   invalid_email: "That doesn't look like an email address.",
   invalid_code: "That code isn't right. Check it and try again.",
   code_expired: "That code has expired. Send a new one.",
-  google_failed: "Couldn't sign in with Google. Try again.",
+  sign_in_failed: "Couldn't sign in. Try again.",
   too_many_attempts: "Too many wrong codes. Send a new one.",
   rate_limited: "Too many tries. Wait a minute, then try again.",
   too_many_mails: "Too many codes. Try again in an hour.",
@@ -378,9 +378,9 @@ export function createAccount(options: AccountOptions) {
       await enter(await openSession("email-otp", { email, otp: code }));
     },
 
-    /** "Continue with Google". The browser comes back with a code, which gets
-     *  a session only together with a secret that stays in the app. */
-    async signInWithGoogle(): Promise<void> {
+    /** The browser comes back with a code, which gets a session only together
+     *  with a secret that stays in the app. */
+    async signInWith(provider: "apple" | "google"): Promise<void> {
       const [secret, state] = [newSecret(), newSecret()];
       const query = new URLSearchParams({
         back: options.appUrl,
@@ -388,14 +388,14 @@ export function createAccount(options: AccountOptions) {
         state,
       });
       const end = await options.browse(
-        `${origin}/v1/sign-in/google?${query.toString()}`,
+        `${origin}/v1/sign-in/${provider}?${query.toString()}`,
       );
       const told = new URLSearchParams(end?.split("?")[1] ?? "");
-      // The user changed their mind, here or at Google.
-      if (end === null || told.get("error") === "access_denied") return;
+      // The user changed their mind, here or there.
+      if (end === null || CANCELLED.includes(told.get("error") ?? "")) return;
       const code = told.get("code");
       if (code === null || told.get("state") !== state)
-        throw new AccountError("google_failed");
+        throw new AccountError("sign_in_failed");
       await enter(await openSession("browser", { code, secret }));
     },
 
@@ -538,6 +538,9 @@ function lifetimeOf(credential: string): number {
   return (exp - iat) * 1000;
 }
 
+/** What Google and Apple say when the user does not want to. */
+const CANCELLED = ["access_denied", "user_cancelled_authorize"];
+
 /** The service's own refusals that the user can do something about. */
 const KNOWN: Record<string, AccountErrorCode> = {
   unknown_computer: "unknown_computer",
@@ -555,7 +558,7 @@ async function signInError(res: Response): Promise<AccountError> {
     case "OTP_EXPIRED":
       return new AccountError("code_expired");
     case "INVALID_CODE":
-      return new AccountError("google_failed");
+      return new AccountError("sign_in_failed");
     case "TOO_MANY_ATTEMPTS":
       return new AccountError("too_many_attempts");
     case "INVALID_EMAIL":
