@@ -51,7 +51,7 @@ Click its button in the toolbar to hand a tab to Thinkite, and click again to ta
 
 ## What I found
 
-I gave the same model, DeepSeek V4.1 Flash, to three harnesses: 10 coding tasks from Terminal-Bench 4.1 and 10 web tasks from WebArena-Pro, two or three times each. That is a small test, so read it as a hint.
+I gave the same model, DeepSeek V4.1 Flash, to three harnesses: 10 coding tasks from Terminal-Bench 4.1 and 10 web tasks from WebArena-Pro, three times each. That is a small test, so read it as a hint.
 
 **1. Changing the harness did not change the score in a way I could measure.** The differences below are within chance; an earlier build of Thinkite, for example, passed 20 of 20. [A much larger study](https://arxiv.org/abs/2612.05657), with eight models in Claude Code, Codex and pi, also found that the score rarely changes, but that the cost can differ a lot.
 
@@ -59,7 +59,7 @@ I gave the same model, DeepSeek V4.1 Flash, to three harnesses: 10 coding tasks 
 |---|---|---|
 | OpenCode | 28 of 30 | 0.76 |
 | pi | 25 of 30 | 0.64 |
-| Thinkite | 16 of 20 | 0.71 |
+| Thinkite 0.7.0 | 26 of 30 | 0.73 |
 
 **2. Saving tokens is not saving the same amount of money.** On the web tasks pi sent the model 46% less new input than OpenCode, but cost only 28% less, because the bill also has cached input and output in it. On the coding tasks there was no clear difference in either.
 
