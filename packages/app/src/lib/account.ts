@@ -390,7 +390,7 @@ export function createAccount(options: AccountOptions) {
       const end = await options.browse(
         `${origin}/v1/sign-in/${provider}?${query.toString()}`,
       );
-      const told = new URLSearchParams(end?.split("?")[1] ?? "");
+      const told = new URLSearchParams(end?.split(/[?#]/)[1] ?? "");
       // The user changed their mind, here or there.
       if (end === null || CANCELLED.includes(told.get("error") ?? "")) return;
       const code = told.get("code");

@@ -160,7 +160,8 @@ describe("signing in", () => {
     });
     const account = make(service, makeStorage(), undefined, async (url) => {
       const asked = new URL(url).searchParams;
-      return `${asked.get("back")}?${new URLSearchParams(answer(asked))}`;
+      // Google puts the # there, and browsers keep it to the end.
+      return `${asked.get("back")}?${new URLSearchParams(answer(asked))}#`;
     });
     const good = answer;
     // Somebody else's answer, one that the service does not take, and none.
