@@ -11,6 +11,7 @@ export function ThinkiteMark({ size = 64 }: { size?: number }) {
   return (
     <View
       style={{
+        width: size,
         borderRadius: size * 0.225,
         boxShadow: "0 1px 2px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.14)",
       }}
