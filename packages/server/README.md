@@ -1,40 +1,41 @@
 # Thinkite's server
 
-**A small agent server in Rust: the server of [opencode](https://opencode.ai), rewritten, with about a seventh of the memory.**
+**The coding agent behind [Thinkite](https://thinkite.dev), as one small program in Rust.** It keeps the chats of a computer, runs the
+agent, and serves your devices. Ten chats at once take 56 MB of memory.
 
-It has the HTTP interface, tools and behaviour of opencode's server, but settings, accounts and sessions of its own. It has no interface to
-look at: other programs talk to it, and `thinkite run` gives it one task on the command line.
+The apps for the Mac and the iPhone are its clients. It has no interface of its own: other programs talk to it over HTTP, and
+`thinkite run` gives it one task on the command line.
 
-**It is not complete.** Everyday work is there: sessions, tools, permissions, subagents, skills, tool servers (MCP). Plugins, logins with
-a subscription, automations and some more are missing. See [what to know](#what-to-know) and
-[what is different](#different-from-opencode-on-purpose).
+## What it does
 
-| | Thinkite 0.7.0 | opencode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.12.0 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.12.0 |
-|---|---|---|---|---|---|
-| 1 session, short tasks | **46 MB** | 287 MB | 69 MB | 91 MB | 85 MB |
-| 5 sessions, short tasks | **51 MB** | 333 MB | 70 MB | 92 MB | 287 MB |
-| the same, 30 seconds later | **50 MB** | 302 MB | 61 MB | 92 MB | 278 MB |
-| 10 sessions, short tasks | **56 MB** | 382 MB | 71 MB | 94 MB | 536 MB |
-| 5 sessions, long conversations | 77 MB | 398 MB | **76 MB** | 105 MB | 358 MB |
-| the same, 30 seconds later | 77 MB | 340 MB | **76 MB** | 105 MB | 351 MB |
-| Start | **0.01 s** | 0.17 s | **0.01 s** | 0.03 s | 0.27 s |
-
-Memory of the servers, without an interface, on Linux x64 with 2 cores (medians of 3 to 12 runs). pi has no server, so each session is a process. A script played the model, so that all had the same to do: five turns,
-or thirty with files to read. Part of the difference is that [thinkite does less](#different-from-opencode-on-purpose). Try it yourself: [`conformance/memory.py`](conformance).
+- **Work that goes on.** Chats belong to the server, not to a window. After a restart it goes on with what was cut off.
+- **Any model** with an API key: Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint.
+- **Tools** for files, commands, search and the web, and MCP servers. The model can call them from a script, so that only the result
+  has to go into the conversation. [`TOOLS.md`](TOOLS.md) lists them all.
+- **Agents that work together.** An agent can start subagents, and one chat can find another and write to it.
+- **Your other devices.** They connect peer to peer with [iroh](https://www.iroh.computer/), encrypted from end to end.
+- **Your own rules**: permissions, agents, commands, skills and `AGENTS.md`.
 
 ## Before you start
 
-- This is an experiment, and little used so far. A mistake in it can damage or lose sessions. It makes no backup.
-- Models need an API key. Subscription logins, such as ChatGPT or GitHub Copilot, and plugins do not work.
-- As with opencode, the agent changes files and runs commands on your computer.
-- It is not made or supported by the people of opencode.
-- Most of the code was written by Claude. It is [compared with opencode](#how-it-is-compared-with-opencode) in many tests, but they cannot
-  find everything.
+- This is an experiment, and little used so far. A mistake in it can damage or lose chats. It makes no backup.
+- The agent changes files and runs commands on your computer.
+- Models need an API key. Logins with a subscription, such as ChatGPT or GitHub Copilot, do not work.
+- There are no plugins.
+- Most of the code was written by Claude. There are [many tests](conformance), but they cannot find everything.
 
 ## Install
 
-It is part of the Thinkite app for the Mac. To have it alone, on macOS or Linux, build it with Rust: `cargo install --path packages/server --locked` in
-a copy of this repository.
+It is part of the [Mac app](https://thinkite.dev/mac). To have it alone, on Linux (x64, arm64) or a Mac with Apple silicon:
+
+```sh
+curl -fsSL https://thinkite.dev/install.sh | sh
+```
+
+Or build it with Rust, in a copy of this repository: `cargo install --path packages/server --locked`.
+
+Then add a model provider. In the app that is **Settings › Devices**, also for another computer in your account. Without the app,
+`thinkite run` and `thinkite serve` also take a key from the environment, for example `DEEPSEEK_API_KEY`.
 
 ## Use
 
@@ -49,7 +50,7 @@ a copy of this repository.
 | `thinkite logout` | takes it out again. The app on this computer uses the same sign-in, so it is signed out too |
 | `thinkite devices` | shows the devices that are signed in to your account |
 | `thinkite status` | tells whether the server runs, which account this computer is in, and whether your devices can reach it |
-| `thinkite mcp list` | shows the MCP servers of the current folder and whether they work. |
+| `thinkite mcp list` | shows the MCP servers of the current folder and whether they work |
 | `thinkite mcp auth [name]` | signs in to one of them with the browser, and `thinkite mcp logout <name>` forgets it |
 
 There is one server for a database. While it runs, `~/.local/state/thinkite/service.json` says where it listens, which version it is,
@@ -57,29 +58,21 @@ and what its password is; only you can read that file. The user name is `opencod
 printed at the start, unless `THINKITE_SERVER_PASSWORD` is set.
 
 With `thinkite run`, nobody is there to answer, so whatever needs permission is refused. `--auto` allows it instead, except what your
-settings deny. It works beside a server, but not on a session that the server is working on. If one is at work while a server starts,
+settings deny. It works beside a server, but not on a chat that the server is working on. If one is at work while a server starts,
 the server leaves what was cut off to its next start.
 
-Settings are in `~/.config/thinkite/thinkite.json`, in the format of opencode 2, and in the `.thinkite` folders and
-`thinkite.json` files of a project. Files with the names of opencode are not read. The agent knows how to change them
-([`src/skill/thinkite.md`](src/skill/thinkite.md)). Sessions and accounts are in
-`~/.local/share/thinkite/thinkite.db`.
+## Settings
 
-## What to know
-
-- It has been used on macOS with an Apple chip. On Linux (x64) it was installed and did the work of the table above, but nobody
-  has used it there day by day. Builds for other computers have not been tried.
-- It does not touch the database of opencode, and refuses to work with it. A session can be brought over with
-  `/api/experimental/session/import`.
-- Some tools of opencode are missing, among them making pictures and videos, `classify`, automations and worktrees.
-  [`TOOLS.md`](TOOLS.md) lists them all, and says where those that are there come from. The skill for the browser is missing too.
-
-These variables work like those of opencode that begin with `OPENCODE_`: `THINKITE_CONFIG`,
-`_CONFIG_CONTENT`, `_DISABLE_PROJECT_CONFIG`, `_DISABLE_CLAUDE_CODE`, `_DISABLE_CLAUDE_CODE_PROMPT`, `_DISABLE_CLAUDE_CODE_SKILLS`,
-and `_FLAGS`, of which only `project_overlay` does something. The others:
+They are in `~/.config/thinkite/thinkite.json`, and for one project in its `thinkite.json` or `.thinkite` folder. The easiest way is to
+ask the agent to change them: it knows how. [`src/skill/thinkite.md`](src/skill/thinkite.md) is what it reads, and describes them all.
+Chats and accounts are in `~/.local/share/thinkite/thinkite.db`.
 
 | Variable | Meaning |
 |---|---|
+| `THINKITE_CONFIG` | one more settings file |
+| `THINKITE_CONFIG_CONTENT` | settings given directly, as JSON |
+| `THINKITE_DISABLE_PROJECT_CONFIG` | leaves out the settings of projects |
+| `THINKITE_DISABLE_CLAUDE_CODE` | leaves out `CLAUDE.md` and the skills in `.claude`. `…_PROMPT` and `…_SKILLS` at the end leave out only one of them |
 | `THINKITE_CONFIG_DIR` | another folder for the settings |
 | `THINKITE_DB` | another database |
 | `THINKITE_SERVER_PASSWORD` | the password of the server |
@@ -89,69 +82,40 @@ and `_FLAGS`, of which only `project_overlay` does something. The others:
 | `THINKITE_LOG` | what to log, for example `debug` |
 | `THINKITE_DISABLE_MODELS_FETCH` | keeps the model catalog that was built in instead of asking models.dev for a newer one |
 
-## How it is compared with opencode
+## Memory
 
-The aim is that it behaves the same, apart from [what is different on purpose](#different-from-opencode-on-purpose). These tests look
-for differences. They do not prove that there are none, so please report what you find.
+| | Thinkite 0.7.0 | OpenCode 2.6.7 | [jcode](https://github.com/1jehuang/jcode) 1.12.0 | [Crush](https://github.com/charmbracelet/crush) 1.2.1 | [pi](https://github.com/earendil-works/pi) 1.12.0 |
+|---|---|---|---|---|---|
+| 1 session, short tasks | **46 MB** | 287 MB | 69 MB | 91 MB | 85 MB |
+| 5 sessions, short tasks | **51 MB** | 333 MB | 70 MB | 92 MB | 287 MB |
+| the same, 30 seconds later | **50 MB** | 302 MB | 61 MB | 92 MB | 278 MB |
+| 10 sessions, short tasks | **56 MB** | 382 MB | 71 MB | 94 MB | 536 MB |
+| 5 sessions, long conversations | 77 MB | 398 MB | **76 MB** | 105 MB | 358 MB |
+| the same, 30 seconds later | 77 MB | 340 MB | **76 MB** | 105 MB | 351 MB |
+| Start | **0.01 s** | 0.17 s | **0.01 s** | 0.03 s | 0.27 s |
 
-94 scenarios were recorded with a trimmed copy of the original server, and have to give the same replies, events, model input and
-database rows here. 73 more were recorded with the released opencode 2.6.7, for what the copy says nothing about: single
-models, settings, and what goes wrong. Other tests click at random and at the same moment, and stop the server in between. How to run
-them is in [`conformance/`](conformance), and how the program is built in [`CODE.md`](CODE.md).
+Memory of the servers, without an interface, on Linux x64 with 2 cores (medians of 3 to 12 runs). pi has no server, so each session is
+a process. A script played the model, so that all had the same to do: five turns, or thirty with files to read. The programs do not all
+do the same: Thinkite does less than OpenCode, which is part of the difference. Try it yourself: [`conformance/memory.py`](conformance).
 
-## Different from opencode on purpose
+## How it is built
 
-- The model is told that it runs in Thinkite, and so are commands (`THINKITE`, `THINKITE_SESSION_ID`, `THINKITE_TERMINAL`, `AI_AGENT`)
-  and providers that ask which program it is. The tools for models, for other sessions and for the resources of tool servers are
-  called `harness_…`. What the settings are called inside of a file is as in opencode.
-- Instead of the skills about opencode itself (`opencode` and `report`) there is one about the settings here, `thinkite`.
-- Settings in the format of opencode 1 are not read, except `small_model`.
-- Settings managed by a company (system folder, macOS profiles, Windows policies) are not read.
-- Eleven providers are known by name: OpenCode Go, Anthropic, OpenAI, Google, DeepSeek, Moonshot AI and Z.AI (both also with their
-  addresses in China), OpenRouter and Vercel AI Gateway. Any other that speaks like OpenAI, Anthropic or Google can be added by its
-  address. Clouds with logins of their own (Bedrock, Vertex, Azure) cannot be used, nor OpenCode workspaces.
-- `x-opencode-session` is only sent to OpenCode; other providers get `X-Session-Id` and `x-session-affinity`.
-- A provider with `discovery` in its settings gets the models its address lists, read from any of the usual formats, but prices are
-  not taken from the list, and `litellm` is read like `openai`. What the list leaves out comes from models.dev, where more providers
-  are looked at than in opencode.
-- A session's folder given as a relative path is taken as is; opencode fails with status 500.
-- Event feeds are not compressed.
-- Pictures and other attachments always stay in the message; opencode can keep them in files of their own. A conversation that names
-  such a file cannot be imported, nor one with messages in the form of older versions of opencode, or with a summary that only the
-  model of its provider understands.
-- Providers that offer to sum up a conversation themselves are not asked to; the model always writes the summary.
-- A session that is being deleted refuses new messages. In opencode they start a new turn, which the deletion waits for.
-- Logins with a subscription or a browser are not there: ChatGPT, GitHub Copilot, xAI, GitLab, DigitalOcean, Google AI
-  plan, Poe, the OpenCode account. API keys work.
-- Servers for models on this computer or in a company (Ollama, LM Studio, vLLM, LiteLLM and others) are not found by
-  themselves. They can be written into the settings.
-- Tool servers cannot be told who the user is (`identity` in the settings).
-- OpenAI is asked with one HTTP request after another; opencode keeps a WebSocket open.
-- Models that the Rust SDK cannot reach are left out of the list.
-- Skills are not fetched from web addresses, and there are no references to other repositories.
-- Tool servers: one connection for each folder instead of a shared one; no MCP Apps, Skills or Events.
-- After a restart the model hears that the result of a background command is unknown and should be checked. opencode calls the
-  command cancelled, although it may have gone on if the server crashed.
-- Terminals are part of this program instead of `opencode-pty`, and have an interface of their own, described at the top of
-  `src/http/terminal.rs`. Whoever opens one gets a picture of it and then its output; the last one to come can type. They end together
-  with this server.
-- The picture that a tool returned goes to Chat Completions models without its name (version 0.1.1 of the SDK).
-- PDF files that need a password are sent as they are.
-- Code Mode is the one that released versions of opencode have. What is behind its experimental switches is missing:
-  scripts that go on in the background or after a restart, `agent()` and `llm()`, variables that stay between scripts,
-  `path` and `Bun`, and `opencode://` addresses in `fetch`.
-- A regular expression in a script that tries very many ways, such as `^(a+)+$` on a long text that does not fit, cannot be stopped.
-  The session stays busy and a processor core is in use until the server ends. opencode gives up after about a second. This waits for
-  releases of `regress` ([#140](https://github.com/ridiculousfish/regress/issues/140)) and `psychoscript`
-  ([#80](https://github.com/anomalyco/psychoscript/pull/80)).
+[`CODE.md`](CODE.md) describes the program, and [`conformance/`](conformance) its tests. It has been used on macOS with an Apple chip.
+On Linux it was installed and did the work of the commands above, but nobody has used it there day by day.
 
-## What comes along
+**A known problem:** a regular expression in a script that tries very many ways, such as `^(a+)+$` on a long text that does not fit, cannot be stopped. The
+chat stays busy and a processor core is in use until the server ends. This waits for releases of `regress`
+([#140](https://github.com/ridiculousfish/regress/issues/140)) and `psychoscript`
+([#80](https://github.com/anomalyco/psychoscript/pull/80)).
 
-- The prompts, the texts of tools and skills, and the database schema come from [opencode](https://github.com/anomalyco/opencode),
-  whose interface and behaviour this program follows. MIT license, see `LICENSE-opencode`.
-- `src/model/catalog.bin`: the models of models.dev. To pack it again:
-  `CATALOG=<snapshot.txt of opencode> cargo test pack_catalog -- --ignored`
+## Where it comes from
+
+It began as a rewrite of the server of [OpenCode](https://github.com/anomalyco/opencode). The HTTP interface, the database schema, and most
+prompts and texts of tools come from there. [`OPENCODE.md`](OPENCODE.md) says what is different. The people of OpenCode do not make or
+support it.
+
+The list of models comes from [models.dev](https://models.dev).
 
 ## License
 
-MIT, see `LICENSE`. What comes from opencode keeps its own notice, `LICENSE-opencode`.
+MIT, see [`LICENSE`](LICENSE). What comes from OpenCode keeps its own notice, [`LICENSE-opencode`](LICENSE-opencode).
