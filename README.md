@@ -2,72 +2,66 @@
 
 **A coding agent for all your computers.** Run it on your Mac or Linux machine, and pick it up from your phone.
 
-https://github.com/user-attachments/assets/84c0fec1-caef-47c7-bbfe-5d95e2d068d8
+<p>
+  <a href="https://thinkite.dev/mac"><img alt="Download for Mac" src="https://img.shields.io/badge/Download-Mac-000000?style=for-the-badge&logo=apple&logoColor=white" /></a>
+  <a href="#install"><img alt="Install on Linux" src="https://img.shields.io/badge/Install-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=white" /></a>
+  <a href="https://thinkite.dev/ios"><img alt="iPhone beta" src="https://img.shields.io/badge/Beta-iPhone-0D96F6?style=for-the-badge&logo=apple&logoColor=white" /></a>
+  <a href="https://thinkite.dev/extension"><img alt="Extension for Chrome and Edge" src="https://img.shields.io/badge/Extension-Chrome-34A853?style=for-the-badge&logo=googlechrome&logoColor=white" /></a>
+</p>
 
-[Website](https://thinkite.dev) · [Download for Mac](https://thinkite.dev/mac) · [Linux](#install) · [iPhone beta](https://thinkite.dev/ios)
+https://github.com/user-attachments/assets/84c0fec1-caef-47c7-bbfe-5d95e2d068d8
 
 ## What it does
 
-- **Work from anywhere.** Sign in to the same account on each computer and on your phone. Start a chat on one, follow it on another, and answer the agent from there. When it starts a web server on your computer, the page opens on your phone too.
+- **Work from anywhere.** Start a chat on one computer, follow it on another, and answer the agent from your phone. When it starts a web server on your computer, the page opens on your phone too.
 - **In your own browser.** Hand the agent a tab of your Chrome or Edge with one click. It works on the page you see, signed in as you are.
-- **It looks at what it builds.** The agent has a small browser of its own, too. It opens the page it made, clicks through it and sends you a screenshot. That works without Chrome, and on a Linux machine without a screen.
-- **Your own models.** Use your ChatGPT plan, an API key from Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint. The key or the sign-in stays on the computer that uses it.
+- **It looks at what it builds.** With a small browser of its own, the agent opens the page it made and sends you a screenshot, even on a Linux machine without a screen.
+- **Your own models.** Your ChatGPT plan, an API key, or any compatible endpoint. The key stays on the computer that uses it.
 
 The Mac app also has terminals, diffs, subagents, skills and MCP servers.
 
 ## Install
 
-**Mac** (Apple Silicon): [download the app](https://thinkite.dev/mac), open it, and connect your ChatGPT plan or add an API key.
+**Mac** (Apple Silicon): [download the app](https://thinkite.dev/mac) and connect your ChatGPT plan or add an API key.
 
-**Linux**: install the program, then put the computer into your account. You can connect your models from your phone.
+**Linux**: install the program and sign in. You can connect your models from your phone.
 
 ```bash
 curl -fsSL https://thinkite.dev/install.sh | sh
-```
-
-```bash
 thinkite login
 ```
 
 **iPhone** (iOS 26): [join the beta](https://thinkite.dev/ios) and sign in to the same account.
 
-**Chrome or Edge**: [add the extension](https://thinkite.dev/extension) to work in your own browser. Click its button in the toolbar to hand a tab to Thinkite, and click again to take it back. Only the tabs in the Thinkite tab group reach the app. To keep the agent out of them, turn off **Let the agent use your browser** in Settings.
+**Chrome or Edge**: [add the extension](https://thinkite.dev/extension) and click its button to hand over a tab. The app sees only those tabs.
 
 ## Why I built it
 
-- **To learn how a good harness works.** A harness is everything around the model: the tools, the prompts, and what goes into the context. Building one and comparing it taught me more than reading about it.
-- **To find out what it needs at least.** My list: chats that survive a restart, permissions, compaction of long chats, subagents, skills and MCP. No plugins, and no special prompts for each model.
-- **To use DeepSeek every day.** I haven't found a harness for it that works the way I want, so I made one. Other models work in it too.
-
-## What I found
-
-I gave the same model, DeepSeek V4.1 Flash, to three harnesses: 10 coding tasks from Terminal-Bench 4.1 and 10 web tasks from WebArena-Pro, three times each. That is a small test, so read it as a hint.
-
-**1. Changing the harness did not change the score in a way I could measure.** The differences below are within chance; an earlier build of Thinkite, for example, passed 20 of 20. [A much larger study](https://arxiv.org/abs/2612.05657), with eight models in Claude Code, Codex and pi, also found that the score rarely changes, but that the cost can differ a lot.
-
-| | Coding tasks passed | Web tasks, average score |
-|---|---|---|
-| OpenCode | 28 of 30 | 0.76 |
-| pi | 25 of 30 | 0.64 |
-| Thinkite 0.7.0 | 26 of 30 | 0.73 |
-
-**2. Saving tokens is not saving the same amount of money.** On the web tasks pi sent the model 46% less new input than OpenCode, but cost only 28% less, because the bill also has cached input and output in it. On the coding tasks there was no clear difference in either.
-
-**3. Saving tokens has a price.** On the web tasks the model reached the tools through scripts. In pi, 78% of these scripts cut the result down before the model saw it, in OpenCode 17%. That saves tokens, but pi needed 12% more requests, and the model cannot see what was cut.
-
-That is why I don't try to raise a score. I work on what does differ from one harness to the next: how much memory it takes, where it can run, and how it feels to use.
-
-## What I think
+To learn how a good harness works, which is everything around the model, and to find out what it needs at least. And to use DeepSeek every day: I haven't found a harness for it that works the way I want.
 
 The idea in a minute:
 
 https://github.com/user-attachments/assets/a40f98f7-c849-410d-99d6-d544d72236ab
 
-<sub>The scores and the memory in it were measured with Thinkite 0.7.0, OpenCode 2.6.7 and pi 1.12.0.</sub>
+## What I found
 
-**1. A harness should be a server, with the apps as its clients.** The chats of a computer are in one place, so each of your devices shows the same thing, up to the last word. Agents can write to each other too: one chat can start another and send it messages. And the work goes on when you close the app.
+**Changing the harness did not change the score in a way I could measure.** I gave DeepSeek V4.1 Flash to three harnesses, with 10 tasks from Terminal-Bench 4.1 and 10 from WebArena-Pro, three times each. The differences are within chance. It is a small test, but [a much larger study](https://arxiv.org/abs/2612.05657) also found that the score rarely changes.
 
-**2. The server should be light. The interface doesn't have to be.** If the harness hardly changes the score, it should at least not be in the way. A light server can run on any machine and stay there. So the server is written in Rust, and the Mac app uses Electron.
+| | Coding tasks passed | Web tasks, average score |
+|---|---|---|
+| OpenCode 2.6.7 | 28 of 30 | 0.76 |
+| pi 1.12.0 | 25 of 30 | 0.64 |
+| Thinkite 0.7.0 | 26 of 30 | 0.73 |
+
+**Saving tokens has a price.** On the web tasks pi sent the model 46% less new input than OpenCode, but cost only 28% less and needed 12% more requests. On the coding tasks there was no clear difference.
+
+So I don't try to raise a score. I work on what does differ: how much memory a harness takes, where it can run, and how it feels to use.
+
+## What I think
+
+**1. A harness should be a server, with the apps as its clients.** Each of your devices shows the same chat, up to the last word. One chat can start another and send it messages. And the work goes on when you close the app.
+
+**2. The server should be light. The interface doesn't have to be.** A light server can run on any machine and stay there. So the server is written in Rust, and the Mac app uses Electron.
 
 | Memory of the server | 1 chat | 5 chats | 10 chats |
 |---|---|---|---|
@@ -75,22 +69,22 @@ https://github.com/user-attachments/assets/a40f98f7-c849-410d-99d6-d544d72236ab
 | OpenCode 2.6.7 | 287 MB | 333 MB | 382 MB |
 | pi 1.12.0 | 85 MB | 287 MB | 536 MB |
 
-<sub>Without an interface, on Linux with 2 cores, after short tasks (medians). A script played the model, so that all had the same to do. pi has no server, so each chat is a process of its own. Thinkite also does less than OpenCode, which is part of the difference. [More programs and long chats](packages/server/README.md).</sub>
+<sub>On Linux with 2 cores, without an interface, after short tasks with a scripted model (medians). pi has no server, so each chat is a process of its own. Thinkite also does less than OpenCode, which is part of the difference. [More programs and long chats](packages/server/README.md).</sub>
 
-**3. Devices should talk to each other directly.** Most of the time the direct way has less delay than a detour through a server somewhere, so what you type and what the agent answers show up sooner. Devices connect peer to peer with [iroh](https://www.iroh.computer/), and a relay helps only when the network leaves no other way. Either way the connection is encrypted from end to end.
+**3. Devices should talk to each other directly.** That usually has less delay than a detour through a server somewhere. Devices connect with [iroh](https://www.iroh.computer/), and a relay helps only when there is no other way. Either way the connection is encrypted from end to end.
 
 ## What I guess, but have not tested
 
-- **Long tool descriptions may hurt the score less than people say.** In one task with 298 tools, three harnesses (Thinkite was not one of them) put all the descriptions into the prompt, and all three solved it. That was one task, run once. A fair test would run the same tasks with and without hundreds of tools that they don't need.
-- **Long tasks may tell harnesses apart better.** Short ones are good for noticing that something broke. Work that takes hours, where old parts of the chat have to be summed up, asks more of a harness.
+- **Long tool descriptions may hurt the score less than people say.** In one task with 298 tools, three other harnesses put all the descriptions into the prompt, and all three solved it. That was one task, run once.
+- **Long tasks may tell harnesses apart better.** Work that takes hours, where old parts of the chat have to be summed up, asks more of a harness.
 
 ## Before you start
 
 - Thinkite is young. A mistake in it can damage or lose chats, and it makes no backup.
 - The agent changes files and runs commands on your computer.
-- The agent's own browser is young as well and has had no security audit. Don't send it to websites that you don't trust.
-- Models need a ChatGPT plan or an API key. Other subscriptions, such as GitHub Copilot, don't work, and there are no plugins.
-- There is no app for Windows, Android or Intel Macs. On Linux there is no window: you use it from your phone or your Mac.
+- The agent's own browser has had no security audit. Don't send it to websites that you don't trust.
+- There is no app for Windows, Android or Intel Macs, and no window on Linux: you use it from your phone or your Mac.
+- There are no plugins, and of the subscriptions only ChatGPT works.
 - Claude wrote most of the code. What to build, what to leave out and how to test it was up to me.
 
 What leaves your devices, and what doesn't, is described in [Privacy](https://thinkite.dev/privacy).
