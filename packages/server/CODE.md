@@ -41,7 +41,7 @@
 | `remote/` | the account that this computer is in, and the user's other devices that come in over iroh: `account.rs` signs in and out, `browser.rs` signs in with Google or Apple, `service.rs` asks the account service, `credential.rs` checks what devices show, `gate.rs` knows who is in, `calls.rs` talks to them, `tunnels.rs` carries requests and connections to ports; `dial.rs` is the other direction, and reaches the user's other computers; `command.rs` is `thinkite login`, `logout`, `status` and `devices` |
 | `computer.rs` | what other devices call this computer, and what they draw it as |
 | `autostart.rs` | starts the server together with a Linux computer |
-| `upgrade.rs` | `thinkite upgrade`: finds the newest release and lets `install.sh` put it in the place of this program |
+| `upgrade.rs` | `thinkite upgrade`: finds the newest release and lets the `install.sh` of that release put it in the place of this program |
 | `changes.rs` | tells when git may say something new about a folder |
 | `mcp/` | tool servers: `server.rs` keeps one alive, `client.rs` talks to it, `login.rs` is OAuth, `command.rs` is `thinkite mcp`, `socket.rs` takes tools that a client of ours offers |
 | `terminal/` | terminals beside a session; `screen.rs` follows what they show, for whoever comes later |

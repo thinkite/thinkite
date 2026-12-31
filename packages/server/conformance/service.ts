@@ -96,7 +96,9 @@ try {
     Bun.spawnSync(["tar", "-czf", `${out}/${file}`, "-C", `${home}/pack`, "."])
     const sum = (text: string) => fs.writeFileSync(`${out}/${file}.sha256`, `${text}  ${file}\n`)
     let tag = "v0.0.1"
-    const releases = Bun.serve({ port: 0, fetch: () => Response.json([{ tag_name: tag, assets: [{ name: "install.sh" }] }]) })
+    // Its own script, which installs a file that this one knows nothing of.
+    const script = fs.readFileSync(`${import.meta.dir}/../install.sh`, "utf8") + `\ntouch "$THINKITE_INSTALL_DIR/added"\n`
+    const releases = Bun.serve({ port: 0, routes: { "/install.sh": () => new Response(script) }, fetch: ({ url }) => Response.json([{ tag_name: tag, assets: [{ name: "install.sh", browser_download_url: `${url}install.sh` }] }]) })
     const size = () => fs.statSync(`${bin}/thinkite`).size, old = size()
     const upgrade = () => call(["upgrade"], { THINKITE_RELEASES: releases.url.href, THINKITE_DOWNLOAD: `file://${out}` }, `${home}/link`)
     let told = await upgrade()
@@ -105,7 +107,7 @@ try {
     check("a download that is not whole is not installed", told.code === 1 && told.said.includes("checksum") && size() === old, told)
     sum(new Bun.CryptoHasher("sha256").update(fs.readFileSync(`${out}/${file}`)).digest("hex"))
     server = await serve(); told = await upgrade()
-    check("upgrade replaces the program and lets the new one take over the server", told.code === 0 && told.said.includes("goes on with it") && size() < 1000 && fs.readFileSync(log, "utf8") === "--version\n--version\nstart\n", told)
+    check("upgrade replaces the program and lets the new one take over the server", told.code === 0 && told.said.includes("goes on with it") && size() < 1000 && fs.existsSync(`${bin}/added`) && fs.readFileSync(log, "utf8") === "--version\n--version\nstart\n", told)
     await call(["stop"]); await server.exited; releases.stop()
   }
 
