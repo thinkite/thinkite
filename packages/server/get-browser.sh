@@ -5,12 +5,12 @@
 # another one change what stands here, and see that conformance/browser.ts still passes.
 set -eu
 
-VERSION=0.1.13
+VERSION=0.1.14
 
 case "$1" in
-    linux-x64) file=blood-browser-linux-x64 sum=9ea35971e51934b295c6e6e6606f6ca60de7f0338057a55712b70b9045dd4727 ;;
-    linux-arm64) file=blood-browser-linux-arm64 sum=7804af563b09da58992111608d8c2871d61df9f36f351097b1ca785eee4693c9 ;;
-    darwin-arm64) file=blood-browser-macos-arm64 sum=6674566a99cc9cb6281ff1d41730f16f9cdbfd57c659cea3025d3b0fd34c5c8e ;;
+    linux-x64) file=blood-browser-linux-x64 sum=415e7da0b603b87ada0b6d73ee000b3125f3924b2be27360ba12cc6a5bdd13cd ;;
+    linux-arm64) file=blood-browser-linux-arm64 sum=f3b0df5dc4b78b1e15170cfdef8dfdad90ca0632b6ed51c59e82dc6a634d992d ;;
+    darwin-arm64) file=blood-browser-macos-arm64 sum=3b7034b0e16f6c9f7e8e8435f79a1896b282276b3d7fa11f0331a3e1addcfe70 ;;
     *) echo "there is no browser for $1" >&2 && exit 1 ;;
 esac
 notices=2ef435368d05f715096a22e47b72403b9463c4f77eb0a943deffbf5bb77ee3f6
