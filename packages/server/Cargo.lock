@@ -4852,7 +4852,7 @@ dependencies = [
 
 [[package]]
 name = "thinkite"
-version = "0.9.0-alpha.3"
+version = "0.9.0"
 dependencies = [
  "anyhow",
  "async-trait",
