@@ -1,4 +1,4 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Plural, Trans, useLingui } from "@lingui/react/macro";
 import { variantLabel, visibleMessages } from "@thinkite/client";
 import {
   useIsRunning,
@@ -410,7 +410,11 @@ export function Transcript({
             {undone > 0 && (
               <Marker variant="separator">
                 <MarkerContent className="inline-flex items-center gap-2">
-                  {undone === 1 ? "1 message" : `${undone} messages`} undone
+                  <Plural
+                    value={undone}
+                    one="# message undone"
+                    other="# messages undone"
+                  />
                   <Button
                     size="xs"
                     variant="outline"

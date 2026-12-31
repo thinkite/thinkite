@@ -1,6 +1,7 @@
 import { i18n } from "@lingui/core";
 import type { SessionMessageInfo } from "@thinkite/client";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
+import "../../../locales";
 import {
   agentSessionOf,
   duration,
@@ -13,7 +14,7 @@ import {
   toolLine,
 } from "./transcript-rows";
 
-i18n.loadAndActivate({ locale: "en", messages: {} });
+beforeEach(() => i18n.activate("en"));
 
 const user = (id: string, created: number) =>
   ({ id, type: "user", text: id, time: { created } }) as SessionMessageInfo;
@@ -328,6 +329,17 @@ describe("groupLabel", () => {
   it("names other tools, or counts them", () => {
     expect(labelOf([tool("t1", "notion.search")])).toBe("Used notion.search");
     expect(labelOf([tool("t1", "a"), tool("t2", "b")])).toBe("Used 2 tools");
+    const script = tool("t1", "execute");
+    expect(labelOf([script, edit("/src/chart.js")])).toBe(
+      "Edited chart.js · Ran a script",
+    );
+  });
+
+  it("says it in Chinese", () => {
+    i18n.activate("zh");
+    expect(labelOf([tool("t1"), tool("t2", "grep"), tool("t3", "bash")])).toBe(
+      "已运行 1 条命令 · 已读取 1 个文件 · 已搜索 1 次",
+    );
   });
 
   it("says so when it only thought", () => {
@@ -365,6 +377,8 @@ describe("toolLine", () => {
       call("edit", { path: "a.ts", oldString: "a", newString: "b\nc" }),
     ).toEqual({ icon: "edit", title: "Edit a.ts", detail: "+2 −1" });
     expect(call("skill", { id: "pdf" }).title).toBe("Use the pdf skill");
+    expect(call("read", {}).title).toBe("Read");
+    expect(call("list", { path: "/src" }).title).toBe("Search /src");
   });
 });
 

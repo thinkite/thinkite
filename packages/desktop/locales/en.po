@@ -26,6 +26,10 @@ msgstr "{0} says"
 msgid "{0} stopped"
 msgstr "{0} stopped"
 
+#: src/components/chat/transcript-rows.ts
+msgid "{commands, plural, one {Ran # command} other {Ran # commands}}"
+msgstr "{commands, plural, one {Ran # command} other {Ran # commands}}"
+
 #: src/components/panel/InfoPanel.tsx
 msgid "{files, plural, one {# file} other {# files}}"
 msgstr "{files, plural, one {# file} other {# files}}"
@@ -38,9 +42,21 @@ msgstr "{live} running"
 msgid "{loss} {rest}"
 msgstr "{loss} {rest}"
 
+#: src/components/chat/transcript-rows.ts
+msgid "{n, plural, one {# file} other {# files}}"
+msgstr "{n, plural, one {# file} other {# files}}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "{n, plural, one {# match} other {# matches}}"
+msgstr "{n, plural, one {# match} other {# matches}}"
+
 #: src/components/panel/InfoPanel.tsx
 msgid "{percent}% used"
 msgstr "{percent}% used"
+
+#: src/components/chat/transcript-rows.ts
+msgid "{reads, plural, one {Read # file} other {Read # files}}"
+msgstr "{reads, plural, one {Read # file} other {Read # files}}"
 
 #: src/components/settings/About.tsx
 msgid "{ready} didn't install last time; restart to try again"
@@ -50,6 +66,10 @@ msgstr "{ready} didn't install last time; restart to try again"
 msgid "{ready} is ready to install"
 msgstr "{ready} is ready to install"
 
+#: src/components/chat/transcript-rows.ts
+msgid "{searches, plural, one {Searched once} other {Searched # times}}"
+msgstr "{searches, plural, one {Searched once} other {Searched # times}}"
+
 #: src/components/settings/Models.tsx
 msgid "{shown, plural, one {# model} other {# models}}"
 msgstr "{shown, plural, one {# model} other {# models}}"
@@ -58,6 +78,10 @@ msgstr "{shown, plural, one {# model} other {# models}}"
 #: src/components/settings/Models.tsx
 msgid "{shown} of {0} models shown"
 msgstr "{shown} of {0} models shown"
+
+#: src/components/chat/Transcript.tsx
+msgid "{undone, plural, one {# message undone} other {# messages undone}}"
+msgstr "{undone, plural, one {# message undone} other {# messages undone}}"
 
 #. placeholder {0}: shown.length - MAX_SHOWN
 #: src/components/chat/ApprovalCard.tsx
@@ -528,6 +552,14 @@ msgstr "Downloading {0}… {1}%"
 msgid "Downloading update… {0}%"
 msgstr "Downloading update… {0}%"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Edit"
+msgstr "Edit"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Edit {names}"
+msgstr "Edit {names}"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Edit these files?"
 msgstr "Edit these files?"
@@ -539,6 +571,15 @@ msgstr "Edit this file?"
 #: src/components/chat/MessageQueue.tsx
 msgid "Edit: {label}"
 msgstr "Edit: {label}"
+
+#. placeholder {0}: files.length
+#: src/components/chat/transcript-rows.ts
+msgid "Edited {0} files"
+msgstr "Edited {0} files"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Edited {names}"
+msgstr "Edited {names}"
 
 #: src/components/chat/ModelPicker.tsx
 msgid "Effort"
@@ -571,6 +612,10 @@ msgstr "Enter the 6-digit code sent to {sentTo}."
 #: src/components/panel/InfoPanel.tsx
 msgid "Environment"
 msgstr "Environment"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Exit code {exit}"
+msgstr "Exit code {exit}"
 
 #: src/lib/servers.ts
 msgid "Exited"
@@ -894,6 +939,10 @@ msgstr "Only in {0}"
 msgid "Only without a project"
 msgstr "Only without a project"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Open"
+msgstr "Open"
+
 #. placeholder {0}: URL.parse(field.url)?.host ?? "link"
 #: src/components/chat/QuestionCard.tsx
 msgid "Open {0}"
@@ -902,6 +951,10 @@ msgstr "Open {0}"
 #: src/components/chat/FileCard.tsx
 msgid "Open {name}"
 msgstr "Open {name}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Open {what}"
+msgstr "Open {what}"
 
 #. placeholder {0}: current.name
 #: src/components/chat/OpenIn.tsx
@@ -927,6 +980,14 @@ msgstr "Open Thinkite"
 #: src/components/chat/ApprovalCard.tsx
 msgid "Open this page?"
 msgstr "Open this page?"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Opened {what}"
+msgstr "Opened {what}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Opened a page"
+msgstr "Opened a page"
 
 #: src/components/panel/TerminalPanel.tsx
 msgid "Opens in this chat's project folder"
@@ -1000,6 +1061,18 @@ msgstr "Queued messages"
 #: server/index.ts
 msgid "Quit Thinkite"
 msgstr "Quit Thinkite"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Ran a script"
+msgstr "Ran a script"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Read"
+msgstr "Read"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Read {what}"
+msgstr "Read {what}"
 
 #: src/components/chat/ApprovalCard.tsx
 msgid "Read these files?"
@@ -1137,6 +1210,18 @@ msgstr "Retrying"
 msgid "Retrying in {seconds}s"
 msgstr "Retrying in {seconds}s"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Run"
+msgstr "Run"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Run {what}"
+msgstr "Run {what}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Run a script"
+msgstr "Run a script"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Run these commands?"
 msgstr "Run these commands?"
@@ -1166,6 +1251,7 @@ msgstr "Scroll to end"
 msgid "Scroll to start"
 msgstr "Scroll to start"
 
+#: src/components/chat/transcript-rows.ts
 #: src/components/sidebar/AppSidebar.tsx
 #: src/components/sidebar/SearchDialog.tsx
 msgid "Search"
@@ -1175,6 +1261,10 @@ msgstr "Search"
 #: src/components/settings/Models.tsx
 msgid "Search {0} models"
 msgstr "Search {0} models"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Search {pattern}"
+msgstr "Search {pattern}"
 
 #: src/components/sidebar/SearchDialog.tsx
 msgid "Search chats"
@@ -1197,9 +1287,25 @@ msgstr "Search or enter an address"
 msgid "Search projects"
 msgstr "Search projects"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Search the web"
+msgstr "Search the web"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Search the web for {what}"
+msgstr "Search the web for {what}"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Search the web?"
 msgstr "Search the web?"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Searched the web"
+msgstr "Searched the web"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Searched the web for {what}"
+msgstr "Searched the web for {what}"
 
 #: src/components/panel/BrowserPanel.tsx
 msgid "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
@@ -1517,13 +1623,26 @@ msgstr "Updates"
 msgid "Updates work in the installed app only"
 msgstr "Updates work in the installed app only"
 
+#. placeholder {0}: tool.name
+#: src/components/chat/transcript-rows.ts
+msgid "Use {0}"
+msgstr "Use {0}"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Use {action}?"
 msgstr "Use {action}?"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Use a skill"
+msgstr "Use a skill"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Use files outside the project?"
 msgstr "Use files outside the project?"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Use the {skill} skill"
+msgstr "Use the {skill} skill"
 
 #: src/components/settings/SignInDialog.tsx
 msgid "Use the same account on your other devices."
@@ -1545,6 +1664,24 @@ msgstr "Use your browser here"
 msgid "Used"
 msgstr "Used"
 
+#. placeholder {0}: tool.name
+#: src/components/chat/transcript-rows.ts
+msgid "Used {0}"
+msgstr "Used {0}"
+
+#. placeholder {0}: others.length
+#: src/components/chat/transcript-rows.ts
+msgid "Used {0} tools"
+msgstr "Used {0} tools"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Used a skill"
+msgstr "Used a skill"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Used the {skill} skill"
+msgstr "Used the {skill} skill"
+
 #: src/components/settings/ChatGptSignIn.tsx
 msgid "Uses your ChatGPT plan: Go, Plus, Pro or Business."
 msgstr "Uses your ChatGPT plan: Go, Plus, Pro or Business."
@@ -1561,6 +1698,14 @@ msgstr "View on GitHub"
 #: src/components/sidebar/ChatRow.tsx
 msgid "Waiting for you"
 msgstr "Waiting for you"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Waiting for your answer"
+msgstr "Waiting for your answer"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Waiting for your approval"
+msgstr "Waiting for your approval"
 
 #: src/components/settings/Devices.tsx
 msgid "Web browser"
@@ -1582,6 +1727,14 @@ msgstr "What this branch changes shows up here"
 #: src/components/sidebar/ChatRow.tsx
 msgid "Working"
 msgstr "Working"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Write"
+msgstr "Write"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Write {what}"
+msgstr "Write {what}"
 
 #: src/components/chat/QuestionCard.tsx
 msgid "Write your answer"

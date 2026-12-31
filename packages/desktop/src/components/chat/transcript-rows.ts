@@ -1,4 +1,4 @@
-import { t } from "@lingui/core/macro";
+import { plural, t } from "@lingui/core/macro";
 import {
   type ModelRef,
   type SessionMessageInfo,
@@ -115,9 +115,6 @@ export interface ToolLine {
   detail?: string;
 }
 
-const count = (n: number, one: string, many = `${one}s`) =>
-  `${n} ${n === 1 ? one : many}`;
-
 const input = (tool: ToolPart) =>
   (typeof tool.state.input === "object" ? tool.state.input : {}) as Record<
     string,
@@ -151,70 +148,97 @@ const isEdit = (tool: ToolPart) =>
 const editedFiles = (tool: ToolPart) =>
   toolDiffs(tool).map((d) => d.file.split("/").at(-1) ?? d.file);
 
+/** What it searches for: a pattern, or the place it lists. */
+function searched(tool: ToolPart): string {
+  const { pattern } = input(tool);
+  return typeof pattern === "string" ? pattern : toolSummary(tool);
+}
+
+function skillOf(tool: ToolPart): string | undefined {
+  const { id } = input(tool);
+  return typeof id === "string" ? id : undefined;
+}
+
 export function toolLine(tool: ToolPart): ToolLine {
-  const summary = toolSummary(tool);
-  const say = (verb: string) => (summary === "" ? verb : `${verb} ${summary}`);
+  // Nothing while the call streams in: then the line has only the verb.
+  const what = toolSummary(tool);
   const withDetail = (line: ToolLine, detail: string | undefined): ToolLine =>
     detail === undefined ? line : { ...line, detail };
-  if (tool.name === "read") return { icon: "file", title: say("Read") };
+  if (tool.name === "read")
+    return { icon: "file", title: what ? t`Read ${what}` : t`Read` };
   if (isSearch(tool)) {
     const n =
       tool.name === "glob"
         ? metadata(tool, "count")
         : metadata(tool, "matches");
-    const pattern = input(tool).pattern;
+    const pattern = searched(tool);
     return withDetail(
-      {
-        icon: "search",
-        title:
-          typeof pattern === "string" ? `Search ${pattern}` : say("Search"),
-      },
+      { icon: "search", title: pattern ? t`Search ${pattern}` : t`Search` },
       typeof n !== "number"
         ? undefined
         : tool.name === "glob"
-          ? count(n, "file")
-          : count(n, "match", "matches"),
+          ? plural(n, { one: "# file", other: "# files" })
+          : plural(n, { one: "# match", other: "# matches" }),
     );
   }
   if (isShell(tool)) {
     const exit = metadata(tool, "exit");
     return withDetail(
-      { icon: "shell", title: say("Run") },
-      typeof exit === "number" && exit !== 0 ? `Exit code ${exit}` : undefined,
+      { icon: "shell", title: what ? t`Run ${what}` : t`Run` },
+      typeof exit === "number" && exit !== 0 ? t`Exit code ${exit}` : undefined,
     );
   }
-  if (isEdit(tool)) {
-    const files = editedFiles(tool);
+  if (tool.name === "write")
     return withDetail(
-      {
-        icon: "edit",
-        title:
-          tool.name === "patch" && files.length > 0
-            ? `Edit ${files.join(", ")}`
-            : say(tool.name === "write" ? "Write" : "Edit"),
-      },
+      { icon: "edit", title: what ? t`Write ${what}` : t`Write` },
+      added(tool),
+    );
+  if (isEdit(tool)) {
+    const files = tool.name === "patch" ? editedFiles(tool).join(", ") : "";
+    const names = files || what;
+    return withDetail(
+      { icon: "edit", title: names ? t`Edit ${names}` : t`Edit` },
       added(tool),
     );
   }
-  if (tool.name === "webfetch") return { icon: "web", title: say("Open") };
+  if (tool.name === "webfetch")
+    return { icon: "web", title: what ? t`Open ${what}` : t`Open` };
   if (tool.name === "websearch")
-    return { icon: "web", title: say("Search the web for") };
+    return {
+      icon: "web",
+      title: what ? t`Search the web for ${what}` : t`Search the web`,
+    };
   if (tool.name === "skill") {
-    const { id } = input(tool);
+    const skill = skillOf(tool);
     return {
       icon: "skill",
-      title: typeof id === "string" ? `Use the ${id} skill` : "Use a skill",
+      title: skill ? t`Use the ${skill} skill` : t`Use a skill`,
     };
   }
   if (tool.name === "execute")
     return withDetail(
-      { icon: "tool", title: "Run a script" },
+      { icon: "tool", title: t`Run a script` },
       executeSummary(tool) || undefined,
     );
   return withDetail(
-    { icon: "tool", title: `Use ${tool.name}` },
-    summary || undefined,
+    { icon: "tool", title: t`Use ${tool.name}` },
+    what || undefined,
   );
+}
+
+/** What a call did that is neither of files nor a command. */
+function doneLabel(tool: ToolPart): string {
+  const what = toolSummary(tool);
+  if (tool.name === "webfetch")
+    return what ? t`Opened ${what}` : t`Opened a page`;
+  if (tool.name === "websearch")
+    return what ? t`Searched the web for ${what}` : t`Searched the web`;
+  if (tool.name === "skill") {
+    const skill = skillOf(tool);
+    return skill ? t`Used the ${skill} skill` : t`Used a skill`;
+  }
+  if (tool.name === "execute") return t`Ran a script`;
+  return t`Used ${tool.name}`;
 }
 
 /** Whether a call went wrong: it failed, or its command did. */
@@ -241,19 +265,19 @@ export function groupLabel(items: readonly GroupItem[]): string {
     (t) => t.name !== "read" && !isShell(t) && !isSearch(t) && !isEdit(t),
   );
   const [only] = others;
+  const names = files.join(", ");
   return (
     [
       files.length > 3
-        ? `Edited ${files.length} files`
-        : files.length > 0 && `Edited ${files.join(", ")}`,
-      commands > 0 && `Ran ${count(commands, "command")}`,
+        ? t`Edited ${files.length} files`
+        : names && t`Edited ${names}`,
+      commands > 0 &&
+        plural(commands, { one: "Ran # command", other: "Ran # commands" }),
       only !== undefined &&
-        (others.length > 1
-          ? `Used ${others.length} tools`
-          : toolLine(only).title.replace(/^Use /, "Used ")),
-      reads > 0 && `Read ${count(reads, "file")}`,
+        (others.length > 1 ? t`Used ${others.length} tools` : doneLabel(only)),
+      reads > 0 && plural(reads, { one: "Read # file", other: "Read # files" }),
       searches > 0 &&
-        `Searched ${searches === 1 ? "once" : `${searches} times`}`,
+        plural(searches, { one: "Searched once", other: "Searched # times" }),
     ]
       .filter(Boolean)
       .join(" · ") || (tools.length > 0 ? t`Working` : t`Thought`)
@@ -527,8 +551,10 @@ export function liveStatusOf(
   messages: readonly SessionMessageInfo[],
   waiting: "approval" | "answer" | null,
 ): LiveStatus {
-  if (waiting !== null)
-    return { kind: "text", text: `Waiting for your ${waiting}` };
+  if (waiting === "approval")
+    return { kind: "text", text: t`Waiting for your approval` };
+  if (waiting === "answer")
+    return { kind: "text", text: t`Waiting for your answer` };
   const last = messages.at(-1);
   if (last?.type === "compaction" && last.status === "running")
     return { kind: "text", text: t`Compacting context` };

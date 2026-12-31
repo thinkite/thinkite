@@ -26,6 +26,10 @@ msgstr "{0} 显示"
 msgid "{0} stopped"
 msgstr "{0} 已停止"
 
+#: src/components/chat/transcript-rows.ts
+msgid "{commands, plural, one {Ran # command} other {Ran # commands}}"
+msgstr "已运行 {commands} 条命令"
+
 #: src/components/panel/InfoPanel.tsx
 msgid "{files, plural, one {# file} other {# files}}"
 msgstr "{files} 个文件"
@@ -38,9 +42,21 @@ msgstr "{live} 个运行中"
 msgid "{loss} {rest}"
 msgstr "{loss}{rest}"
 
+#: src/components/chat/transcript-rows.ts
+msgid "{n, plural, one {# file} other {# files}}"
+msgstr "{n} 个文件"
+
+#: src/components/chat/transcript-rows.ts
+msgid "{n, plural, one {# match} other {# matches}}"
+msgstr "{n} 处匹配"
+
 #: src/components/panel/InfoPanel.tsx
 msgid "{percent}% used"
 msgstr "已用 {percent}%"
+
+#: src/components/chat/transcript-rows.ts
+msgid "{reads, plural, one {Read # file} other {Read # files}}"
+msgstr "已读取 {reads} 个文件"
 
 #: src/components/settings/About.tsx
 msgid "{ready} didn't install last time; restart to try again"
@@ -50,6 +66,10 @@ msgstr "{ready} 上次没有安装成功，重启再试一次"
 msgid "{ready} is ready to install"
 msgstr "{ready} 已可安装"
 
+#: src/components/chat/transcript-rows.ts
+msgid "{searches, plural, one {Searched once} other {Searched # times}}"
+msgstr "已搜索 {searches} 次"
+
 #: src/components/settings/Models.tsx
 msgid "{shown, plural, one {# model} other {# models}}"
 msgstr "{shown} 个模型"
@@ -58,6 +78,10 @@ msgstr "{shown} 个模型"
 #: src/components/settings/Models.tsx
 msgid "{shown} of {0} models shown"
 msgstr "显示 {shown} 个，共 {0} 个模型"
+
+#: src/components/chat/Transcript.tsx
+msgid "{undone, plural, one {# message undone} other {# messages undone}}"
+msgstr "已撤回 {undone} 条消息"
 
 #. placeholder {0}: shown.length - MAX_SHOWN
 #: src/components/chat/ApprovalCard.tsx
@@ -528,6 +552,14 @@ msgstr "正在下载 {0}… {1}%"
 msgid "Downloading update… {0}%"
 msgstr "正在下载更新… {0}%"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Edit"
+msgstr "编辑"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Edit {names}"
+msgstr "编辑 {names}"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Edit these files?"
 msgstr "编辑这些文件？"
@@ -539,6 +571,15 @@ msgstr "编辑这个文件？"
 #: src/components/chat/MessageQueue.tsx
 msgid "Edit: {label}"
 msgstr "编辑：{label}"
+
+#. placeholder {0}: files.length
+#: src/components/chat/transcript-rows.ts
+msgid "Edited {0} files"
+msgstr "已编辑 {0} 个文件"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Edited {names}"
+msgstr "已编辑 {names}"
 
 #: src/components/chat/ModelPicker.tsx
 msgid "Effort"
@@ -571,6 +612,10 @@ msgstr "输入发送到 {sentTo} 的 6 位验证码。"
 #: src/components/panel/InfoPanel.tsx
 msgid "Environment"
 msgstr "环境"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Exit code {exit}"
+msgstr "退出码 {exit}"
 
 #: src/lib/servers.ts
 msgid "Exited"
@@ -894,6 +939,10 @@ msgstr "仅 {0}"
 msgid "Only without a project"
 msgstr "仅在不使用项目时"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Open"
+msgstr "打开"
+
 #. placeholder {0}: URL.parse(field.url)?.host ?? "link"
 #: src/components/chat/QuestionCard.tsx
 msgid "Open {0}"
@@ -902,6 +951,10 @@ msgstr "打开 {0}"
 #: src/components/chat/FileCard.tsx
 msgid "Open {name}"
 msgstr "打开 {name}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Open {what}"
+msgstr "打开 {what}"
 
 #. placeholder {0}: current.name
 #: src/components/chat/OpenIn.tsx
@@ -927,6 +980,14 @@ msgstr "打开 Thinkite"
 #: src/components/chat/ApprovalCard.tsx
 msgid "Open this page?"
 msgstr "打开这个网页？"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Opened {what}"
+msgstr "已打开 {what}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Opened a page"
+msgstr "已打开网页"
 
 #: src/components/panel/TerminalPanel.tsx
 msgid "Opens in this chat's project folder"
@@ -1000,6 +1061,18 @@ msgstr "排队中的消息"
 #: server/index.ts
 msgid "Quit Thinkite"
 msgstr "退出 Thinkite"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Ran a script"
+msgstr "已运行脚本"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Read"
+msgstr "读取"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Read {what}"
+msgstr "读取 {what}"
 
 #: src/components/chat/ApprovalCard.tsx
 msgid "Read these files?"
@@ -1137,6 +1210,18 @@ msgstr "正在重试"
 msgid "Retrying in {seconds}s"
 msgstr "{seconds} 秒后重试"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Run"
+msgstr "运行"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Run {what}"
+msgstr "运行 {what}"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Run a script"
+msgstr "运行脚本"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Run these commands?"
 msgstr "运行这些命令？"
@@ -1166,6 +1251,7 @@ msgstr "滚动到末尾"
 msgid "Scroll to start"
 msgstr "滚动到开头"
 
+#: src/components/chat/transcript-rows.ts
 #: src/components/sidebar/AppSidebar.tsx
 #: src/components/sidebar/SearchDialog.tsx
 msgid "Search"
@@ -1175,6 +1261,10 @@ msgstr "搜索"
 #: src/components/settings/Models.tsx
 msgid "Search {0} models"
 msgstr "搜索 {0} 个模型"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Search {pattern}"
+msgstr "搜索 {pattern}"
 
 #: src/components/sidebar/SearchDialog.tsx
 msgid "Search chats"
@@ -1197,9 +1287,25 @@ msgstr "搜索或输入网址"
 msgid "Search projects"
 msgstr "搜索项目"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Search the web"
+msgstr "在网上搜索"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Search the web for {what}"
+msgstr "在网上搜索“{what}”"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Search the web?"
 msgstr "搜索网页？"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Searched the web"
+msgstr "已在网上搜索"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Searched the web for {what}"
+msgstr "已在网上搜索“{what}”"
 
 #: src/components/panel/BrowserPanel.tsx
 msgid "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
@@ -1517,13 +1623,26 @@ msgstr "更新"
 msgid "Updates work in the installed app only"
 msgstr "只有安装版 App 支持更新"
 
+#. placeholder {0}: tool.name
+#: src/components/chat/transcript-rows.ts
+msgid "Use {0}"
+msgstr "使用 {0}"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Use {action}?"
 msgstr "使用 {action}？"
 
+#: src/components/chat/transcript-rows.ts
+msgid "Use a skill"
+msgstr "使用 Skill"
+
 #: src/components/chat/ApprovalCard.tsx
 msgid "Use files outside the project?"
 msgstr "使用项目以外的文件？"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Use the {skill} skill"
+msgstr "使用 Skill：{skill}"
 
 #: src/components/settings/SignInDialog.tsx
 msgid "Use the same account on your other devices."
@@ -1545,6 +1664,24 @@ msgstr "在这里使用你的浏览器"
 msgid "Used"
 msgstr "已用"
 
+#. placeholder {0}: tool.name
+#: src/components/chat/transcript-rows.ts
+msgid "Used {0}"
+msgstr "已使用 {0}"
+
+#. placeholder {0}: others.length
+#: src/components/chat/transcript-rows.ts
+msgid "Used {0} tools"
+msgstr "已使用 {0} 个工具"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Used a skill"
+msgstr "已使用 Skill"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Used the {skill} skill"
+msgstr "已使用 Skill：{skill}"
+
 #: src/components/settings/ChatGptSignIn.tsx
 msgid "Uses your ChatGPT plan: Go, Plus, Pro or Business."
 msgstr "使用你的 ChatGPT 套餐：Go、Plus、Pro 或 Business。"
@@ -1561,6 +1698,14 @@ msgstr "在 GitHub 上查看"
 #: src/components/sidebar/ChatRow.tsx
 msgid "Waiting for you"
 msgstr "等你处理"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Waiting for your answer"
+msgstr "等待你回答"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Waiting for your approval"
+msgstr "等待你批准"
 
 #: src/components/settings/Devices.tsx
 msgid "Web browser"
@@ -1582,6 +1727,14 @@ msgstr "这个分支的改动会显示在这里"
 #: src/components/sidebar/ChatRow.tsx
 msgid "Working"
 msgstr "进行中"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Write"
+msgstr "写入"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Write {what}"
+msgstr "写入 {what}"
 
 #: src/components/chat/QuestionCard.tsx
 msgid "Write your answer"

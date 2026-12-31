@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { useLingui as useLanguage } from "@lingui/react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import {
   toolDiffs,
@@ -154,6 +155,8 @@ const StepRow = ({ item }: { item: GroupItem }) =>
 /** A run of tool calls and thinking, summed up in a line that opens to
  *  them. */
 export function StepGroup({ items }: { items: GroupItem[] }) {
+  // Its row stays the same in another language, and it says something else.
+  useLanguage();
   const [only] = items;
   if (items.length === 1 && only?.kind === "reasoning")
     return <ThoughtRow part={only.part} />;
@@ -177,6 +180,7 @@ export function StepGroup({ items }: { items: GroupItem[] }) {
 
 /** What the user was asked, with the answers. */
 export function Answers({ tool }: { tool: ToolPart }) {
+  useLanguage();
   return (
     <dl className="flex flex-col gap-2 text-sm">
       {answersOf(tool).map(({ question, answer }, i) => (
