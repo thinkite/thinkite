@@ -13,6 +13,11 @@ const config = getDefaultConfig(__dirname);
 // Mixing the root into cacheVersion makes every checkout's entries distinct.
 config.cacheVersion = __dirname;
 
+// The catalogs of the texts (lingui.config.ts), compiled as they are bundled.
+config.transformer.babelTransformerPath =
+  require.resolve("@lingui/metro-transformer/expo");
+config.resolver.sourceExts.push("po");
+
 // Pierre's off-thread highlight worker (worker-portable.js) is vendored into
 // assets/ with a `.pwt` extension so Metro serves it as a fetchable ASSET (not a
 // JS module to bundle). The DOM webview fetches its URI → Blob → `new Worker`.

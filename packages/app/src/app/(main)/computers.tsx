@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useEffect, useState } from "react";
 import {
@@ -22,6 +23,7 @@ const POLL_MS = 4000;
  * there is no other. That flips the route gate in `(main)/_layout.tsx`.
  */
 export default function ComputersRoute() {
+  const { t } = useLingui();
   const email = useAccount((s) => s.user?.email ?? "");
   const computers = useAccount((s) => s.computers);
   const offline = useOfflineComputers(computers ?? []);
@@ -58,15 +60,15 @@ export default function ComputersRoute() {
         alwaysBounceVertical={false}
       >
         <Text className="text-3xl font-bold text-black dark:text-white">
-          {empty ? "Add a computer" : "Choose a computer"}
+          {empty ? t`Add a computer` : t`Choose a computer`}
         </Text>
         {notice?.type === "computer_gone" ? (
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
-            {`${notice.name} was signed out of your account. Sign in there to use it again.`}
+            {t`${notice.name} was signed out of your account. Sign in there to use it again.`}
           </Text>
         ) : empty ? (
           <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
-            Do this once on the computer you want to use from here.
+            {t`Do this once on the computer you want to use from here.`}
           </Text>
         ) : null}
 
@@ -76,15 +78,17 @@ export default function ComputersRoute() {
           ) : null
         ) : empty ? (
           <View className="mt-8 gap-6">
-            <Way icon="laptopcomputer" title="On a Mac">
-              Open Thinkite and sign in. Get it at thinkite.dev/mac.
+            <Way icon="laptopcomputer" title={t`On a Mac`}>
+              {t`Open Thinkite and sign in. Get it at thinkite.dev/mac.`}
             </Way>
-            <Way icon="terminal" title="On Linux">
-              Run <Text style={{ fontFamily: "Menlo" }}>thinkite login</Text>{" "}
-              and open the link it shows.
+            <Way icon="terminal" title={t`On Linux`}>
+              <Trans>
+                Run <Text style={{ fontFamily: "Menlo" }}>thinkite login</Text>{" "}
+                and open the link it shows.
+              </Trans>
             </Way>
             <Text className="text-base text-gray-500 dark:text-gray-400">
-              {`Sign in with ${email}. Your computer then shows up here.`}
+              {t`Sign in with ${email}. Your computer then shows up here.`}
             </Text>
           </View>
         ) : (
@@ -123,7 +127,7 @@ export default function ComputersRoute() {
                   </Text>
                   {isOffline ? (
                     <Text className="text-base text-gray-400 dark:text-gray-500">
-                      Offline
+                      {t`Offline`}
                     </Text>
                   ) : (
                     <SymbolView
@@ -148,7 +152,7 @@ export default function ComputersRoute() {
           className="text-sm text-gray-500 dark:text-gray-400"
           numberOfLines={1}
         >
-          {`Signed in as ${email}`}
+          {t`Signed in as ${email}`}
         </Text>
         <Pressable
           className="mt-2"
@@ -156,7 +160,7 @@ export default function ComputersRoute() {
           onPress={() => void account.signOut()}
         >
           <Text className="text-sm text-gray-900 underline dark:text-gray-200">
-            Sign out
+            {t`Sign out`}
           </Text>
         </Pressable>
       </View>

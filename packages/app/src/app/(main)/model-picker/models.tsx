@@ -9,6 +9,7 @@ import {
   Text as SwiftText,
 } from "@expo/ui/swift-ui";
 import { font, foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import { useLingui } from "@lingui/react/macro";
 import {
   type ModelInfo,
   displayName,
@@ -29,6 +30,7 @@ import { modelSections } from "@/lib/model-catalog";
  * can be set. Same params as the first level.
  */
 export default function ModelListScreen() {
+  const { t } = useLingui();
   const params = useLocalSearchParams<{
     session?: string;
     directory?: string;
@@ -50,9 +52,9 @@ export default function ModelListScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ headerTitle: "Choose Model" }} />
+      <Stack.Screen options={{ headerTitle: t`Choose Model` }} />
       <Stack.SearchBar
-        placeholder="Search models"
+        placeholder={t`Search models`}
         hideWhenScrolling={false}
         autoCapitalize="none"
         onChangeText={(e) => setQuery(e.nativeEvent.text)}
@@ -90,6 +92,7 @@ function ModelRow({
   isCurrent: boolean;
   onPress: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <Button onPress={onPress}>
       <HStack alignment="center" spacing={8}>
@@ -104,7 +107,7 @@ function ModelRow({
               foregroundStyle("secondary"),
             ]}
           >
-            Free
+            {t`Free`}
           </SwiftText>
         ) : null}
         {isCurrent ? <Image systemName="checkmark" size={15} /> : null}

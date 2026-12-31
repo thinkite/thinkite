@@ -1,3 +1,5 @@
+import { plural, t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { Galeria } from "@nandorojo/galeria";
 import { ModalBottomSheet } from "@swmansion/react-native-bottom-sheet";
 import { Asset } from "expo-asset";
@@ -25,7 +27,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useWorkingTreeDiff } from "@/hooks/use-working-tree-diff";
 import { ChatMarkdown } from "@/lib/markdown";
 import { Image } from "@/lib/styled";
-import { toolVerb } from "@/lib/tool-verbs";
 import {
   type ImageAttachment,
   imageUri,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/transcript-blocks";
 import workerPortableAsset from "../../../assets/pierre/worker-portable.pwt";
 import PierreView from "./pierre-view";
+import { ToolTitle } from "./tool-title";
 
 // Pierre's off-thread highlight worker (worker-portable.js), vendored as a Metro
 // asset so the DOM webview can fetch it (a Metro URL in dev). Resolved once;
@@ -126,6 +128,8 @@ type Showing =
   | null;
 
 export function ToolCallSheetProvider({ children }: { children: ReactNode }) {
+  // Of the hook, since this stays up while the language changes.
+  const { t } = useLingui();
   const scheme = useColorScheme() === "dark" ? "dark" : "light";
   const { height } = useWindowDimensions();
   // Bottom safe-area inset (home indicator). Fed to PierreView so the multi-file
@@ -248,13 +252,13 @@ export function ToolCallSheetProvider({ children }: { children: ReactNode }) {
     if (toolDesc?.mode === "native") nativeNode = toolDesc.node;
   } else if (showing?.kind === "gitDiff") {
     if (diffQuery.isError) {
-      nativeNode = <DiffNote text="Couldn't load the diff." />;
+      nativeNode = <DiffNote text={t`Couldn't load the diff.`} />;
     } else if (diffData?.isRepo === false) {
-      nativeNode = <DiffNote text="Not a git repository." />;
+      nativeNode = <DiffNote text={t`Not a git repository.`} />;
     } else if (diffData && diffData.diff === "") {
-      nativeNode = <DiffNote text="No changes." />;
+      nativeNode = <DiffNote text={t`No changes.`} />;
     } else if (!diffReady) {
-      nativeNode = <DiffNote text="Loading diff…" spinner />;
+      nativeNode = <DiffNote text={t`Loading diff…`} spinner />;
     }
   }
   // The resident webview is ALWAYS laid out — never display:none. A native body
@@ -301,33 +305,19 @@ export function ToolCallSheetProvider({ children }: { children: ReactNode }) {
         </View>
         <View className="flex-row items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-800">
           {showing?.kind === "tool" ? (
-            // Same `<verb> <summary>` line as the transcript row (ToolBlock),
-            // so the sheet header reads as a continuation of the tapped row.
-            <Text
-              numberOfLines={1}
-              className="flex-1 text-base text-gray-700 dark:text-gray-300"
-            >
-              <Text
-                className={
-                  isToolError(showing.block)
-                    ? "text-red-600 dark:text-red-400"
-                    : "text-gray-500 dark:text-gray-400"
-                }
-              >
-                {toolVerb(showing.block.detail)}
-              </Text>
-              {showing.block.summary ? ` ${showing.block.summary}` : ""}
-            </Text>
+            // The same line as the transcript row (ToolBlock), so the sheet header reads as a continuation of the tapped row.
+            <ToolTitle block={showing.block} className="flex-1" />
           ) : showing?.kind === "gitDiff" ? (
             <Text
               numberOfLines={1}
               className="flex-1 text-base font-medium text-gray-800 dark:text-gray-200"
             >
               {diffData
-                ? `${diffData.fileCount} ${
-                    diffData.fileCount === 1 ? "file" : "files"
-                  } changed`
-                : "Working tree"}
+                ? t`${plural(diffData.fileCount, {
+                    one: "# file changed",
+                    other: "# files changed",
+                  })}`
+                : t`Working tree`}
             </Text>
           ) : (
             <View className="flex-1" />
@@ -452,13 +442,13 @@ function describeDetail(block: ToolRenderBlock): Descriptor {
     case "write": {
       // Failed Edit/Write: the unified diff was computed from input and never
       // applied — show the error, not a diff that implies a successful change.
-      if (isError) return errorNative(error ?? "Tool failed.");
+      if (isError) return errorNative(error ?? t`Tool failed.`);
       return detail.unifiedDiff.length === 0
         ? NATIVE_EMPTY
         : { mode: "webview", kind: "diff", content: detail.unifiedDiff };
     }
     case "read": {
-      if (isError) return errorNative(error ?? "Read failed.");
+      if (isError) return errorNative(error ?? t`Read failed.`);
       return detail.content.length === 0
         ? NATIVE_EMPTY
         : {
@@ -470,7 +460,7 @@ function describeDetail(block: ToolRenderBlock): Descriptor {
     }
     case "grep":
     case "glob":
-      if (isError) return errorNative(error ?? "Tool failed.");
+      if (isError) return errorNative(error ?? t`Tool failed.`);
       return detail.output.length === 0
         ? NATIVE_EMPTY
         : {
@@ -484,28 +474,28 @@ function describeDetail(block: ToolRenderBlock): Descriptor {
     case "web_search":
       // Result list (title + URL per line) — plain native text, no need
       // for the webview's tokenizer or horizontal code scroll.
-      if (isError) return errorNative(error ?? "Search failed.");
+      if (isError) return errorNative(error ?? t`Search failed.`);
       return detail.output.length === 0
         ? NATIVE_EMPTY
         : { mode: "native", node: <FieldText>{detail.output}</FieldText> };
     case "web_fetch":
-      if (isError) return errorNative(error ?? "Fetch failed.");
+      if (isError) return errorNative(error ?? t`Fetch failed.`);
       return { mode: "native", node: <WebFetchDetail detail={detail} /> };
     case "agent":
-      if (isError) return errorNative(error ?? "Agent failed.");
+      if (isError) return errorNative(error ?? t`Agent failed.`);
       return { mode: "native", node: <AgentDetail detail={detail} /> };
     case "question":
-      if (isError) return errorNative(error ?? "Question failed.");
+      if (isError) return errorNative(error ?? t`Question failed.`);
       return { mode: "native", node: <QuestionDetail detail={detail} /> };
     case "skill":
-      if (isError) return errorNative(error ?? "Skill failed to load.");
+      if (isError) return errorNative(error ?? t`Skill failed to load.`);
       return detail.content.length === 0
         ? NATIVE_EMPTY
         : { mode: "native", node: <ChatMarkdown markdown={detail.content} /> };
     case "code": {
       // The script with what it returned under it, highlighted as one file
       // the way a command's card shows the command over its output.
-      if (isError) return errorNative(error ?? "Code failed.");
+      if (isError) return errorNative(error ?? t`Code failed.`);
       const body =
         detail.output.length > 0
           ? `${detail.code}\n\n// Result\n${detail.output}`
@@ -609,6 +599,7 @@ function UnknownDetail({
   isError: boolean;
   error: string | null;
 }) {
+  const { t } = useLingui();
   const inputJson = prettyJson(detail.input);
   const hasOutput = detail.output.length > 0;
   // For unknown tools we don't know whether the diagnostic lives in `output`
@@ -618,10 +609,10 @@ function UnknownDetail({
     <View>
       {showErrorBanner ? (
         <View className="mb-3">
-          <ErrorBanner text={error ?? "Tool failed."} />
+          <ErrorBanner text={error ?? t`Tool failed.`} />
         </View>
       ) : null}
-      <SectionLabel>Input</SectionLabel>
+      <SectionLabel>{t`Input`}</SectionLabel>
       <Text
         selectable
         className="rounded bg-gray-100 p-2 text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100"
@@ -630,7 +621,7 @@ function UnknownDetail({
       </Text>
       {hasOutput ? (
         <View className="mt-3">
-          <SectionLabel error={isError}>Output</SectionLabel>
+          <SectionLabel error={isError}>{t`Output`}</SectionLabel>
           <Text
             selectable
             className="rounded bg-gray-100 p-2 text-xs text-gray-900 dark:bg-gray-900 dark:text-gray-100"
@@ -660,12 +651,13 @@ function WebFetchDetail({
 }: {
   detail: Extract<ToolDetail, { type: "web_fetch" }>;
 }) {
+  const { t } = useLingui();
   return (
     <View>
       <SectionLabel>URL</SectionLabel>
       <FieldText>{detail.url}</FieldText>
       <View className="mt-3">
-        <SectionLabel>Output</SectionLabel>
+        <SectionLabel>{t`Output`}</SectionLabel>
         {detail.output.length > 0 ? (
           <FieldText>{detail.output}</FieldText>
         ) : (
@@ -681,12 +673,13 @@ function AgentDetail({
 }: {
   detail: Extract<ToolDetail, { type: "agent" }>;
 }) {
+  const { t } = useLingui();
   return (
     <View>
-      <SectionLabel>Prompt</SectionLabel>
+      <SectionLabel>{t`Prompt`}</SectionLabel>
       <FieldText>{detail.prompt}</FieldText>
       <View className="mt-3">
-        <SectionLabel>Output</SectionLabel>
+        <SectionLabel>{t`Output`}</SectionLabel>
         {/* The subagent's final text — markdown prose, render like chat.
             Its own tool calls live in the child session. */}
         {detail.output.length > 0 ? (
@@ -705,18 +698,19 @@ function QuestionDetail({
 }: {
   detail: Extract<ToolDetail, { type: "question" }>;
 }) {
+  const { t } = useLingui();
   return (
     <View className="gap-3">
       {detail.questions.map((q, i) => (
         <View key={i}>
-          <SectionLabel>{q.header || `Question ${i + 1}`}</SectionLabel>
+          <SectionLabel>{q.header || t`Question ${i + 1}`}</SectionLabel>
           <FieldText>{q.question}</FieldText>
           <Text className="mt-1 text-base font-medium text-gray-900 dark:text-gray-100">
             {detail.waiting
-              ? "Waiting for your answer"
+              ? t`Waiting for your answer`
               : detail.dismissed
-                ? "Dismissed"
-                : q.answer.join(", ") || "Unanswered"}
+                ? t`Dismissed`
+                : q.answer.join(", ") || t`Unanswered`}
           </Text>
         </View>
       ))}

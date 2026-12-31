@@ -26,11 +26,13 @@ import {
   textInputAutocapitalization,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { i18n } from "@lingui/core";
+import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import {
   accountOf,
   addableOf,
   CUSTOM_APIS,
-  CUSTOM_NAME,
   type CustomProvider,
   customId,
   type IntegrationInfo,
@@ -38,7 +40,6 @@ import {
   isCustom,
   keySiteOf,
   modelIdsOf,
-  nameOf,
   NEW_CUSTOM,
   OwnServerError,
   takesChatGpt,
@@ -51,6 +52,7 @@ import { messageOf, useAccount } from "@/lib/account-instance";
 import { signInToChatGpt } from "@/lib/chatgpt";
 import { getClient, rereadCatalog } from "@/lib/client";
 import { listenOn } from "@/lib/port-forward";
+import { CUSTOM_NAME, nameOf } from "@/lib/provider-names";
 
 /** In place of an ID: an address of the user's own that is new. */
 const CUSTOM = "custom";
@@ -88,8 +90,8 @@ export default function SettingsConnectScreen() {
 }
 
 function titleOf(id?: string, provider?: IntegrationInfo): string {
-  if (id === undefined) return "Add provider";
-  if (id === CUSTOM) return CUSTOM_NAME;
+  if (id === undefined) return t`Add provider`;
+  if (id === CUSTOM) return i18n._(CUSTOM_NAME);
   return provider ? nameOf(provider) : "";
 }
 
@@ -110,7 +112,7 @@ function Waiting({ error }: { error: Error | null }) {
 function ProviderList({ all }: { all: readonly IntegrationInfo[] }) {
   const choices = [
     ...addableOf(all).map((one) => ({ id: one.id, name: nameOf(one) })),
-    { id: CUSTOM, name: CUSTOM_NAME },
+    { id: CUSTOM, name: i18n._(CUSTOM_NAME) },
   ];
   return (
     <Form>
@@ -171,6 +173,7 @@ function SaveButton({
   error: unknown;
   onPress: () => void;
 }) {
+  const { t } = useLingui();
   return (
     <Section
       footer={
@@ -180,7 +183,7 @@ function SaveButton({
       }
     >
       <Button
-        label={isSaving ? "One moment…" : label}
+        label={isSaving ? t`One moment…` : label}
         onPress={onPress}
         modifiers={[disabled(!isReady || isSaving)]}
       />
@@ -190,19 +193,20 @@ function SaveButton({
 
 /** The user signs in on the phone, for the computer. */
 function ChatGptSection({ provider }: { provider: IntegrationInfo }) {
+  const { t } = useLingui();
   const { isSaving, error, save } = useSave(!isConnected(provider));
   return (
     <Section
       footer={
         error === null ? (
-          <Text>Uses your ChatGPT plan: Go, Plus, Pro or Business.</Text>
+          <Text>{t`Uses your ChatGPT plan: Go, Plus, Pro or Business.`}</Text>
         ) : (
           <Text modifiers={[foregroundStyle("red")]}>{messageOf(error)}</Text>
         )
       }
     >
       <Button
-        label={isSaving ? "One moment…" : "Continue with ChatGPT"}
+        label={isSaving ? t`One moment…` : t`Continue with ChatGPT`}
         modifiers={[disabled(isSaving)]}
         onPress={() =>
           void save(() =>
@@ -219,6 +223,7 @@ function ChatGptSection({ provider }: { provider: IntegrationInfo }) {
 }
 
 function KeyForm({ provider }: { provider: IntegrationInfo }) {
+  const { t } = useLingui();
   const [key, setKey] = useState("");
   const hasPlan = takesChatGpt(provider);
   const isNew = !isConnected(provider);
@@ -229,21 +234,25 @@ function KeyForm({ provider }: { provider: IntegrationInfo }) {
     <Form>
       {hasPlan && <ChatGptSection provider={provider} />}
       <Section
-        title={isNew ? "API key" : "New API key"}
+        title={isNew ? t`API key` : t`New API key`}
         footer={
-          <Text>{`${site ? `From ${site}. ` : ""}Stored on ${computer}.`}</Text>
+          <Text>
+            {site
+              ? t`From ${site}. Stored on ${computer}.`
+              : t`Stored on ${computer}.`}
+          </Text>
         }
       >
         <SecureField
           autoFocus={!hasPlan}
-          placeholder="Paste it here"
+          placeholder={t`Paste it here`}
           onTextChange={setKey}
           // Not one of the user's passwords.
           modifiers={[textContentType("oneTimeCode")]}
         />
       </Section>
       <SaveButton
-        label={isNew ? "Connect" : "Save"}
+        label={isNew ? t`Connect` : t`Save`}
         isReady={key.trim() !== ""}
         isSaving={isSaving}
         error={error}
@@ -275,6 +284,7 @@ function CustomForm({
   provider: IntegrationInfo | null;
   saved: Omit<CustomProvider, "key">;
 }) {
+  const { t } = useLingui();
   const [name, setName] = useState(saved.name);
   const [api, setApi] = useState(saved.api);
   const [url, setUrl] = useState(saved.url);
@@ -313,11 +323,11 @@ function CustomForm({
   return (
     <Form>
       <Section>
-        <LabeledContent label="Name">
+        <LabeledContent label={t`Name`}>
           <TextField
             text={nameField}
             onTextChange={setName}
-            placeholder="Required"
+            placeholder={t`Required`}
             modifiers={[multilineTextAlignment("trailing")]}
           />
         </LabeledContent>
@@ -350,26 +360,26 @@ function CustomForm({
           ))}
         </Picker>
       </Section>
-      <Section title="API key (optional)">
+      <Section title={t`API key (optional)`}>
         <SecureField
-          placeholder={hasKey ? "Leave blank to keep the saved key" : ""}
+          placeholder={hasKey ? t`Leave blank to keep the saved key` : ""}
           onTextChange={setKey}
           modifiers={[textContentType("oneTimeCode")]}
         />
       </Section>
       {asksModels && (
-        <Section title="Models">
+        <Section title={t`Models`}>
           <TextField
             axis="vertical"
             text={modelsField}
             onTextChange={setModels}
-            placeholder="One ID per line"
+            placeholder={t`One ID per line`}
             modifiers={PLAIN}
           />
         </Section>
       )}
       <SaveButton
-        label={provider === null ? "Connect" : "Save"}
+        label={provider === null ? t`Connect` : t`Save`}
         isReady={name.trim() !== "" && url.trim() !== ""}
         isSaving={isSaving}
         error={error}

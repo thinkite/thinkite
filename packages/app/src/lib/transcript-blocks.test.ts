@@ -1,6 +1,6 @@
 import type { SessionMessageInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
-import { toolVerb } from "./tool-verbs";
+import { toolTitle } from "./tool-title";
 import { flattenToBlocks, type ToolRenderBlock } from "./transcript-blocks";
 
 // Shapes as opencode 2.1.3 records them (checked against a live service).
@@ -32,6 +32,11 @@ function toolRow(
   return block;
 }
 
+const titleOf = (row: ToolRenderBlock) => {
+  const { before, what, after } = toolTitle(row.detail, row.summary);
+  return before + what + after;
+};
+
 describe("flattenToBlocks tool rows", () => {
   it("reads shell as a command", () => {
     const row = toolRow(
@@ -45,8 +50,7 @@ describe("flattenToBlocks tool rows", () => {
       command: "ls -la\necho done",
       output: "total 0",
     });
-    expect(toolVerb(row.detail)).toBe("Ran");
-    expect(row.summary).toBe("ls -la");
+    expect(titleOf(row)).toBe("Ran ls -la");
   });
 
   it("reads subagent as an agent, without its wrapper", () => {
@@ -62,8 +66,7 @@ describe("flattenToBlocks tool rows", () => {
       prompt: "Count them.",
       output: "21 files.",
     });
-    expect(toolVerb(row.detail)).toBe("Ran agent");
-    expect(row.summary).toBe("Count files");
+    expect(titleOf(row)).toBe("Ran agent Count files");
   });
 
   it("reads skill by its name, with the skill's text", () => {
@@ -78,8 +81,7 @@ describe("flattenToBlocks tool rows", () => {
       name: "OpenCode",
       content: "# Skill: OpenCode\n\nUse this guide.",
     });
-    expect(toolVerb(row.detail)).toBe("Loaded skill");
-    expect(row.summary).toBe("OpenCode");
+    expect(titleOf(row)).toBe("Loaded skill OpenCode");
   });
 
   it("reads execute as code, summed up by the tools it called", () => {
@@ -100,7 +102,42 @@ describe("flattenToBlocks tool rows", () => {
       code: 'return search({ query: "x" });',
       output: '{ "items": [] }',
     });
-    expect(toolVerb(row.detail)).toBe("Ran code");
-    expect(row.summary).toBe("search, browser.screenshot");
+    expect(titleOf(row)).toBe("Ran code search, browser.screenshot");
+  });
+});
+
+describe("toolTitle", () => {
+  const question = (
+    questions: { header: string; answer: string[] }[],
+    state: { waiting?: boolean; dismissed?: boolean } = {},
+  ) => {
+    const { before, what } = toolTitle(
+      {
+        type: "question",
+        questions: questions.map((one) => ({ question: "?", ...one })),
+        waiting: false,
+        dismissed: false,
+        ...state,
+      },
+      "",
+    );
+    return before + what;
+  };
+
+  it("puts what was asked before the answer", () => {
+    const color = { header: "Color", answer: ["Red"] };
+    expect(question([color])).toBe("Color · Red");
+    expect(question([{ ...color, answer: [] }])).toBe("Color · Unanswered");
+    expect(question([color], { dismissed: true })).toBe("Color · Dismissed");
+    expect(question([color, color])).toBe("Answered 2 questions");
+    expect(question([color], { waiting: true })).toBe("Needs your input");
+  });
+
+  it("says a call with nothing to name as well", () => {
+    const { before, what, after } = toolTitle(
+      { type: "web_search", query: "", output: "" },
+      "",
+    );
+    expect([before, what, after]).toEqual(["Searched the web", "", ""]);
   });
 });

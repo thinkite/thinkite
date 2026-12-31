@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import {
   type PromptFile,
   type SessionMessageInfo,
@@ -54,7 +56,7 @@ export interface ToolRenderBlock {
   callId: string;
   /** The tool's name (`bash`, `edit`, `read`, …). */
   name: string;
-  /** Row object label — a path, command or pattern. Rendered after the verb. */
+  /** What the row is about: a path, command or pattern (tool-title.ts). */
   summary: string;
   status: "completed" | "failed" | "running";
   /** Tool error text when `status === "failed"`, null otherwise. */
@@ -70,7 +72,8 @@ export interface ToolRenderBlock {
 export interface NoteRenderBlock {
   kind: "note";
   id: string;
-  text: string;
+  /** The app's own words are said in its language as they are shown. */
+  text: string | MessageDescriptor;
 }
 
 /** The tool sheet's view of a call, per family of built-in tools. */
@@ -237,7 +240,8 @@ function toolCallsOf(tool: ToolItem): string[] {
 function summaryOf(detail: ToolDetail, tool: ToolItem): string {
   switch (detail.type) {
     case "question":
-      return questionSummary(detail);
+      // Its line is made of the answers (tool-title.ts).
+      return "";
     case "skill":
       return detail.name;
     case "code":
@@ -276,17 +280,6 @@ function questionDetail(
     waiting: state.status === "running" || state.status === "streaming",
     dismissed: state.status === "error" && state.error?.type === "aborted",
   };
-}
-
-/** A question's row after opencode's app: "Color · Red", "Pets ·
- *  Dismissed", "Answered 2 questions"; the verb (toolVerb) is the muted
- *  part and this the rest. */
-function questionSummary(detail: ToolDetail): string {
-  if (detail.type !== "question" || detail.waiting) return "";
-  if (detail.dismissed) return "· Dismissed";
-  const [only] = detail.questions;
-  if (detail.questions.length !== 1 || only === undefined) return "";
-  return `· ${only.answer.join(", ") || "Unanswered"}`;
 }
 
 /** A failed call, which its row shows in red. A dismissed question isn't
@@ -337,7 +330,7 @@ export function flattenToBlocks(
   messages: readonly SessionMessageInfo[],
 ): RenderBlock[] {
   const blocks: RenderBlock[] = [];
-  const note = (id: string, value: string) =>
+  const note = (id: string, value: string | MessageDescriptor) =>
     blocks.push({ kind: "note", id, text: value });
   for (const message of messages) {
     switch (message.type) {
@@ -373,12 +366,12 @@ export function flattenToBlocks(
         note(
           message.id,
           message.status === "running"
-            ? "Compacting context…"
-            : "Context compacted",
+            ? msg`Compacting context…`
+            : msg`Context compacted`,
         );
         break;
       case "agent-switched":
-        note(message.id, `Agent: ${message.agent}`);
+        note(message.id, msg`Agent: ${message.agent}`);
         break;
       case "shell":
         note(message.id, `$ ${message.command}`);

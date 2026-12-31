@@ -1,8 +1,9 @@
+import { t } from "@lingui/core/macro";
+
 /**
  * Tiny date helpers for the session list — hand-rolled on native `Date` +
- * `toLocaleDateString`, no date/i18n library. The need is trivial (calendar-day
- * bucketing + two special labels); revisit localization in V0.5+ once there are
- * real users.
+ * `toLocaleDateString`, no date library. The need is trivial (calendar-day
+ * bucketing + two special labels).
  */
 
 /**
@@ -19,15 +20,19 @@ export function dayKey(epochMs: number): string {
  * Section header for grouping a session list by calendar day (Claude Desktop
  * style): "Today" / "Yesterday" / "Jun 1" (same year) / "Jun 1, 2024" (older).
  */
-export function formatDaySection(epochMs: number, now = Date.now()): string {
+export function formatDaySection(
+  epochMs: number,
+  locale: string,
+  now = Date.now(),
+): string {
   const k = dayKey(epochMs);
-  if (k === dayKey(now)) return "Today";
+  if (k === dayKey(now)) return t`Today`;
   const yesterday = new Date(now);
   yesterday.setDate(yesterday.getDate() - 1);
-  if (k === dayKey(yesterday.getTime())) return "Yesterday";
+  if (k === dayKey(yesterday.getTime())) return t`Yesterday`;
   const d = new Date(epochMs);
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     ...(sameYear ? {} : { year: "numeric" }),

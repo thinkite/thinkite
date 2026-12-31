@@ -17,6 +17,7 @@ export interface DaySection<T> {
  */
 export function groupSessionsByDay<T extends { updatedAt: number }>(
   sessions: readonly T[],
+  locale: string,
   now = Date.now(),
 ): DaySection<T>[] {
   const out: DaySection<T>[] = [];
@@ -25,7 +26,7 @@ export function groupSessionsByDay<T extends { updatedAt: number }>(
     const key = dayKey(session.updatedAt);
     if (key !== currentKey) {
       out.push({
-        title: formatDaySection(session.updatedAt, now),
+        title: formatDaySection(session.updatedAt, locale, now),
         data: [],
       });
       currentKey = key;

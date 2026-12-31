@@ -1,4 +1,5 @@
 import { MenuView } from "@expo/ui/community/menu";
+import { useLingui } from "@lingui/react/macro";
 import { connectedOf, type ModelRef, variantLabel } from "@thinkite/client";
 import { useIsRunning } from "@thinkite/client/react";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -149,6 +150,7 @@ export function InputBar({
     model: ModelRef | null,
   ) => void;
 }) {
+  const { t } = useLingui();
   const { connectionStatus } = useComputerClient();
   // Write gate: only an established tunnel (online) accepts sends /
   // interrupts. connecting / offline / error all gate. Disabling the
@@ -333,7 +335,7 @@ export function InputBar({
           value={text}
           onChangeText={setText}
           placeholder={
-            needsProvider ? "Add a provider to start" : "Ask anything"
+            needsProvider ? t`Add a provider to start` : t`Ask anything`
           }
           // placeholderTextColor is a native prop with no className
           // equivalent — keep the colorScheme ternary for this one.
@@ -349,13 +351,13 @@ export function InputBar({
               actions={[
                 {
                   id: "library",
-                  title: "Photos",
+                  title: t`Photos`,
                   image: "photo.on.rectangle",
                   attributes: { disabled: !canAdd },
                 },
                 {
                   id: "camera",
-                  title: "Camera",
+                  title: t`Camera`,
                   image: "camera",
                   attributes: { disabled: !canAdd },
                 },
@@ -383,7 +385,7 @@ export function InputBar({
               onPress={needsProvider ? addProvider : openPicker}
               accessibilityRole="button"
               accessibilityLabel={
-                needsProvider ? "Add provider" : "Choose model"
+                needsProvider ? t`Add provider` : t`Choose model`
               }
             >
               {/* Context meter — fills the chip background left→right
@@ -407,7 +409,7 @@ export function InputBar({
                   />
                 )}
                 <Text className="text-sm text-zinc-700 dark:text-zinc-200">
-                  {needsProvider ? "Add provider" : (info?.name ?? "Model")}
+                  {needsProvider ? t`Add provider` : (info?.name ?? t`Model`)}
                   {variant !== "default" ? ` · ${variantLabel(variant)}` : ""}
                 </Text>
               </View>

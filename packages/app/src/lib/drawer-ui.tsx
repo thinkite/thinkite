@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useSession } from "@thinkite/client/react";
 import { createContext, useContext } from "react";
 import { chatStore } from "@/lib/client";
@@ -52,8 +53,9 @@ export function useDrawerUI(): DrawerUI {
 /** A screen's header title: its own session's (null: the new-session page has
  *  none), or already that of the one the drawer is closing toward. */
 export function useScreenTitle(sessionId: string | null): string {
+  const { t } = useLingui();
   const { transitioningSessionId: next } = useDrawerUI();
   const id = next === undefined ? sessionId : next;
   const session = useSession(chatStore, id);
-  return id === null ? "" : session?.title || "New session";
+  return id === null ? "" : session?.title || t`New session`;
 }

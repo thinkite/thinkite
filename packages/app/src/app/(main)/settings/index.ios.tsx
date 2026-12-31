@@ -18,6 +18,9 @@ import {
   resizable,
   truncationMode,
 } from "@expo/ui/swift-ui/modifiers";
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Device } from "@thinkite/protocol";
 import { Asset } from "expo-asset";
@@ -33,6 +36,7 @@ import {
 import { account, useAccount } from "@/lib/account-instance";
 import { statusColor, useComputerClient } from "@/lib/computer-client-context";
 import { computerIcon } from "@/lib/computer-icon";
+import { setLanguage, useLanguage } from "@/lib/language";
 import { clearLastUsedCwd } from "@/lib/last-used-cwd";
 import type { ThemePref } from "@/lib/theme-preference";
 
@@ -59,6 +63,7 @@ import type { ThemePref } from "@/lib/theme-preference";
  * up `/settings` (it scans bare-extension files only, no platform suffix).
  */
 export default function SettingsIndexScreen() {
+  const { t } = useLingui();
   const { computer: current, connectionStatus } = useComputerClient();
   const computers = useAccount((s) => s.computers) ?? [];
   const offline = useOfflineComputers(
@@ -84,33 +89,34 @@ export default function SettingsIndexScreen() {
 
   const onSignOut = () => {
     Alert.alert(
-      "Sign out?",
-      "Your computers stay in your account. Sign in again to use them from this phone.",
+      t`Sign out?`,
+      t`Your computers stay in your account. Sign in again to use them from this phone.`,
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Sign out", onPress: () => void account.signOut() },
+        { text: t`Cancel`, style: "cancel" },
+        { text: t`Sign out`, onPress: () => void account.signOut() },
       ],
     );
   };
 
   return (
     <>
-      <Stack.Screen options={{ title: "Settings" }} />
+      <Stack.Screen options={{ title: t`Settings` }} />
       {/* Top-left Cancel — iOS HIG: dismiss/back actions on the leading
           edge, as in cwd-picker. */}
       <Stack.Toolbar placement="left">
         <Stack.Toolbar.Button
           icon="xmark"
-          accessibilityLabel="Close"
+          accessibilityLabel={t`Close`}
           onPress={() => router.back()}
         />
       </Stack.Toolbar>
       <Host style={{ flex: 1 }}>
         <Form>
-          <Section title="General">
+          <Section title={t`General`}>
             <AppearanceMenu />
+            <LanguageMenu />
           </Section>
-          <Section title="Devices">
+          <Section title={t`Devices`}>
             {computers.map((computer) => (
               <Button
                 key={computer.publicKey}
@@ -145,7 +151,7 @@ export default function SettingsIndexScreen() {
                     />
                   ) : offline.includes(computer.publicKey) ? (
                     <Text modifiers={[foregroundStyle("#8E8E93")]}>
-                      Offline
+                      {t`Offline`}
                     </Text>
                   ) : null}
                   <Image systemName="chevron.right" size={14} color="#8E8E93" />
@@ -157,7 +163,7 @@ export default function SettingsIndexScreen() {
             ))}
           </Section>
           <Section
-            title="Account"
+            title={t`Account`}
             footer={
               <Text
                 modifiers={[
@@ -167,7 +173,7 @@ export default function SettingsIndexScreen() {
                   frame({ maxWidth: Infinity }),
                 ]}
               >
-                Version {version}
+                {t`Version ${version}`}
               </Text>
             }
           >
@@ -186,7 +192,7 @@ export default function SettingsIndexScreen() {
                 <Image systemName="chevron.right" size={14} color="#8E8E93" />
               </HStack>
             </Button>
-            <Button label="Sign out" onPress={onSignOut} />
+            <Button label={t`Sign out`} onPress={onSignOut} />
           </Section>
           {/* Dev-only probe pages, relocated here from the session-list
               sidebar so the sidebar stays product-clean. Whole section is
@@ -215,6 +221,7 @@ const GRAY = "#8E8E93";
 
 /** A phone, or a computer with an older Thinkite. */
 function DeviceRow({ device }: { device: Device }) {
+  const { t } = useLingui();
   const { id, name, platform, current } = device;
   const row = (
     <HStack alignment="center" spacing={8}>
@@ -229,11 +236,11 @@ function DeviceRow({ device }: { device: Device }) {
         modifiers={[frame({ width: 26, height: 26 })]}
       />
       <Text modifiers={[foregroundStyle("primary"), lineLimit(1)]}>
-        {name ?? "Web browser"}
+        {name ?? t`Web browser`}
       </Text>
       <Spacer />
       {current ? (
-        <Text modifiers={[foregroundStyle(GRAY)]}>This phone</Text>
+        <Text modifiers={[foregroundStyle(GRAY)]}>{t`This phone`}</Text>
       ) : (
         <Image systemName="chevron.right" size={14} color={GRAY} />
       )}
@@ -278,35 +285,73 @@ function DisclosureRow({
   );
 }
 
-const APPEARANCE_OPTIONS: { value: ThemePref; label: string }[] = [
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-  { value: "system", label: "System" },
+const APPEARANCES: { value: ThemePref; label: MessageDescriptor }[] = [
+  { value: "light", label: msg`Light` },
+  { value: "dark", label: msg`Dark` },
+  { value: "system", label: msg`System` },
 ];
 
-/**
- * Appearance row: a static "Appearance" label on the left; on the right, a
- * `Menu` whose trigger is ONLY the current value + up/down glyph (just that
- * trailing chunk is tappable, not the whole row). The menu lists the three
- * options with a leading checkmark on the selected one (iOS's native
- * menu-selection affordance). Picking applies + persists via
- * `useSetThemePreference` (one `Uniwind.setTheme` flips the whole app).
- */
+/** Picking applies and persists (one `Uniwind.setTheme` flips the whole app). */
 function AppearanceMenu() {
+  const { t } = useLingui();
   const { data: pref = "system" } = useThemePreference();
-  const setPref = useSetThemePreference();
-  const current = APPEARANCE_OPTIONS.find((o) => o.value === pref);
+  return (
+    <ChoiceRow
+      label={t`Appearance`}
+      value={pref}
+      options={APPEARANCES.map(({ value, label }) => ({
+        value,
+        label: t(label),
+      }))}
+      onPick={useSetThemePreference()}
+    />
+  );
+}
 
+function LanguageMenu() {
+  const { t } = useLingui();
+  return (
+    <ChoiceRow
+      label={t`Language`}
+      value={useLanguage()}
+      options={[
+        { value: "system", label: t`System` },
+        // Each in itself, for who can't read the other.
+        { value: "en", label: "English" },
+        { value: "zh", label: "中文" },
+      ]}
+      onPick={setLanguage}
+    />
+  );
+}
+
+/**
+ * A setting with a few choices: its name on the left; on the right a `Menu`
+ * whose trigger is ONLY the current value + up/down glyph (just that trailing
+ * chunk is tappable, not the whole row). The menu has a leading checkmark on
+ * the selected one (iOS's native menu-selection affordance).
+ */
+function ChoiceRow<T extends string>({
+  label,
+  value,
+  options,
+  onPick,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onPick: (value: T) => void;
+}) {
   return (
     <HStack alignment="center" spacing={8}>
-      <Text modifiers={[foregroundStyle("primary")]}>Appearance</Text>
+      <Text modifiers={[foregroundStyle("primary")]}>{label}</Text>
       <Spacer />
       <Menu
         label={
           <HStack alignment="center" spacing={4}>
             {/* iOS 26 SwiftUI Menu clips a dynamic-width label for ~1 frame
                 on mount (expo/expo#44579 — an OS Menu bug, not Expo). Reserve
-                width for the longest option ("System") and trailing-align so
+                width for the longest option and trailing-align so
                 the value sits flush against the chevron and never clips.
                 ~60pt covers it at body size. */}
             <Text
@@ -315,7 +360,7 @@ function AppearanceMenu() {
                 frame({ minWidth: 60, alignment: "trailing" }),
               ]}
             >
-              {current?.label ?? "System"}
+              {options.find((o) => o.value === value)?.label}
             </Text>
             <Image
               systemName="chevron.up.chevron.down"
@@ -325,12 +370,12 @@ function AppearanceMenu() {
           </HStack>
         }
       >
-        {APPEARANCE_OPTIONS.map((o) => (
+        {options.map((o) => (
           <Button
             key={o.value}
             label={o.label}
-            systemImage={o.value === pref ? "checkmark" : undefined}
-            onPress={() => setPref(o.value)}
+            systemImage={o.value === value ? "checkmark" : undefined}
+            onPress={() => onPick(o.value)}
           />
         ))}
       </Menu>

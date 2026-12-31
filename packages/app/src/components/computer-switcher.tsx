@@ -18,6 +18,7 @@ import {
   menuOrder,
   resizable,
 } from "@expo/ui/swift-ui/modifiers";
+import { useLingui } from "@lingui/react/macro";
 import type { Computer } from "@thinkite/protocol";
 import { Asset } from "expo-asset";
 import { router } from "expo-router";
@@ -41,6 +42,7 @@ export const SIDEBAR_BUTTON_HEIGHT = 44;
  * Adding and removing them is in Settings.
  */
 export function ComputerSwitcher() {
+  const { t } = useLingui();
   const { computer, connectionStatus } = useComputerClient();
   const computers = useAccount((s) => s.computers) ?? [];
   const offline = useOfflineComputers(
@@ -64,7 +66,7 @@ export function ComputerSwitcher() {
           // The list's own order: near the bottom edge it would be reversed.
           menuOrder("fixed"),
           accessibilityLabel(
-            `Computer: ${computer.name}, ${statusLabel(connectionStatus)}`,
+            t`Computer: ${computer.name}, ${t(statusLabel(connectionStatus))}`,
           ),
         ]}
         label={
@@ -102,7 +104,7 @@ export function ComputerSwitcher() {
           </ZStack>
         }
       >
-        <Section title="Computers">
+        <Section title={t`Computers`}>
           {computers.map((c) => {
             const isOffline = offline.includes(c.publicKey);
             const icon = isOffline ? offlineComputerIcon(c) : computerIcon(c);

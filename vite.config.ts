@@ -15,10 +15,11 @@ const generated = [
 const server = "packages/server/**";
 
 export default defineConfig({
-  // For the tests of the desktop app's code.
+  // For the tests of the apps' code.
   plugins: [lingui({ macroTransform: true, cwd: "packages/desktop" })],
 
   test: {
+    setupFiles: ["./packages/app/locales/for-tests.ts"],
     include: [
       "packages/*/src/**/*.{test,spec}.ts",
       // Electron-main code that needs no Electron.

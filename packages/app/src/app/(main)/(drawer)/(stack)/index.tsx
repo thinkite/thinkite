@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type { ModelRef } from "@thinkite/client";
 import { router, Stack } from "expo-router";
 import { useCallback, useLayoutEffect } from "react";
@@ -48,6 +49,7 @@ import { type ImageAttachment, toPromptFiles } from "@/lib/transcript-blocks";
  *      store already holds the session and its optimistic first prompt.
  */
 export default function NewSessionScreen() {
+  const { t } = useLingui();
   const { toggleDrawer, onArrive } = useDrawerUI();
   useLayoutEffect(() => onArrive(null), [onArrive]);
   const title = useScreenTitle(null);
@@ -98,13 +100,13 @@ export default function NewSessionScreen() {
           });
         } catch (err) {
           Alert.alert(
-            "Couldn't create session",
+            t`Couldn't create session`,
             err instanceof Error ? err.message : String(err),
           );
         }
       })();
     },
-    [cwd, setLastUsedCwd],
+    [cwd, setLastUsedCwd, t],
   );
 
   const openCwdPicker = useCallback(() => {
@@ -147,7 +149,7 @@ export default function NewSessionScreen() {
             className="flex-1 items-center justify-center px-6"
           >
             <Text className="text-2xl font-semibold text-black dark:text-white">
-              New session
+              {t`New session`}
             </Text>
           </Pressable>
 

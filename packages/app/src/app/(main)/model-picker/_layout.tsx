@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Stack } from "expo-router";
 
 /**
@@ -8,12 +9,13 @@ import { Stack } from "expo-router";
  * screen whose header visibility changes.
  */
 export default function ModelPickerLayout() {
+  const { t } = useLingui();
   return (
     <Stack
       screenOptions={{
         headerShown: true,
         headerTransparent: true,
-        headerTitle: "Model",
+        headerTitle: t`Model`,
         // The model list's back button is a bare chevron.
         headerBackButtonDisplayMode: "minimal",
       }}

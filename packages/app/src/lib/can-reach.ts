@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   CredentialRefusedError,
   helloHandshake,
@@ -8,7 +9,6 @@ import {
 /** Shorter than a real connection gets: nobody waits on this one, and a
  *  computer that is up answers in well under a second. */
 const TIMEOUT_MS = 5_000;
-const TIMEOUT_MESSAGE = "the computer did not answer in time";
 
 export interface ReachOptions {
   /** A connect credential for the computer. */
@@ -31,10 +31,11 @@ export interface ReachOptions {
 export async function canReach(options: ReachOptions): Promise<boolean> {
   const credential = await options.credential();
   const deadlineAt = Date.now() + TIMEOUT_MS;
+  const late = t`the computer did not answer in time`;
   let wire: WireTransport | null = null;
   try {
-    wire = await options.dial(deadlineAt, TIMEOUT_MESSAGE);
-    await helloHandshake(wire, credential, deadlineAt, TIMEOUT_MESSAGE);
+    wire = await options.dial(deadlineAt, late);
+    await helloHandshake(wire, credential, deadlineAt, late);
     return true;
   } catch (err) {
     // It is there; going to it shows which side to update.

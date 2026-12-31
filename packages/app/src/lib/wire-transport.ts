@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   type CredentialRejectReason,
   isProtocolCompatible,
@@ -86,10 +87,10 @@ export class IncompatibleProtocolError extends Error {
         : outdatedSide(computerProtocolVersion);
     super(
       side === "remote"
-        ? "Thinkite on your computer is out of date. Update it there, then try again."
+        ? t`Thinkite on your computer is out of date. Update it there, then try again.`
         : side === "local"
-          ? "This app is out of date. Update Thinkite from the App Store, then try again."
-          : "Thinkite is out of date. Update it on this phone and on your computer, then try again.",
+          ? t`This app is out of date. Update Thinkite from the App Store, then try again.`
+          : t`Thinkite is out of date. Update it on this phone and on your computer, then try again.`,
     );
     this.name = "IncompatibleProtocolError";
     this.computerProtocolVersion = computerProtocolVersion;
@@ -104,7 +105,7 @@ export class IncompatibleProtocolError extends Error {
 export class CredentialRefusedError extends Error {
   readonly reason: CredentialRejectReason | null;
   constructor(reason: CredentialRejectReason | null) {
-    super(`credential refused: ${reason ?? "no reason given"}`);
+    super(t`credential refused: ${reason ?? "no reason given"}`);
     this.name = "CredentialRefusedError";
     this.reason = reason;
   }

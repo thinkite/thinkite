@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { type Atom, createAtom } from "@tanstack/react-store";
 import {
@@ -40,23 +42,23 @@ export type AccountErrorCode =
   /** The service did not answer, or answered with a fault of its own. */
   | "unreachable";
 
-const MESSAGES: Record<AccountErrorCode, string> = {
-  invalid_email: "That doesn't look like an email address.",
-  invalid_code: "That code isn't right. Check it and try again.",
-  code_expired: "That code has expired. Send a new one.",
-  sign_in_failed: "Couldn't sign in. Try again.",
-  too_many_attempts: "Too many wrong codes. Send a new one.",
-  rate_limited: "Too many tries. Wait a minute, then try again.",
-  too_many_mails: "Too many codes. Try again in an hour.",
-  unknown_computer: "This computer is no longer in your account.",
-  signed_out: "You've been signed out. Sign in again.",
-  unreachable: "Couldn't reach Thinkite. Check your connection and try again.",
+const MESSAGES: Record<AccountErrorCode, MessageDescriptor> = {
+  invalid_email: msg`That doesn't look like an email address.`,
+  invalid_code: msg`That code isn't right. Check it and try again.`,
+  code_expired: msg`That code has expired. Send a new one.`,
+  sign_in_failed: msg`Couldn't sign in. Try again.`,
+  too_many_attempts: msg`Too many wrong codes. Send a new one.`,
+  rate_limited: msg`Too many tries. Wait a minute, then try again.`,
+  too_many_mails: msg`Too many codes. Try again in an hour.`,
+  unknown_computer: msg`This computer is no longer in your account.`,
+  signed_out: msg`You've been signed out. Sign in again.`,
+  unreachable: msg`Couldn't reach Thinkite. Check your connection and try again.`,
 };
 
 export class AccountError extends Error {
   readonly code: AccountErrorCode;
   constructor(code: AccountErrorCode) {
-    super(MESSAGES[code]);
+    super(i18n._(MESSAGES[code]));
     this.name = "AccountError";
     this.code = code;
   }

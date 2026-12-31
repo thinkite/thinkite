@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "Allow Thinkite to attach photos from your library to messages.",
+    "NSCameraUsageDescription": "Allow Thinkite to take photos to attach to messages."
+  }
+}

@@ -1,4 +1,5 @@
 import { Host, Icon } from "@expo/ui";
+import { useLingui } from "@lingui/react/macro";
 import { Linking, PlatformColor, Pressable, Text, View } from "react-native";
 import { CtaButton } from "@/components/cta-button";
 import { account } from "@/lib/account-instance";
@@ -32,6 +33,7 @@ const IOS_UPDATE_URL = "https://thinkite.dev/ios";
  * RN owns layout/text/theming; only the buttons are `@expo/ui`.
  */
 export default function UpdateRequiredRoute() {
+  const { t } = useLingui();
   const { protocolError, computer, isLoading, reset } = useComputerClient();
 
   // Guard-unmount race: the route can render one frame after a successful
@@ -51,7 +53,7 @@ export default function UpdateRequiredRoute() {
           />
         </Host>
         <Text className="mt-4 text-3xl font-bold text-black dark:text-white">
-          Update Required
+          {t`Update Required`}
         </Text>
         <Text className="mt-2 text-base text-gray-500 dark:text-gray-400">
           {protocolError.message}
@@ -64,26 +66,25 @@ export default function UpdateRequiredRoute() {
         {/* Diagnostics footnote — protocol (wire) versions, not marketing
             versions. Useful in a bug report screenshot. */}
         <Text className="mt-3 text-xs text-gray-400 dark:text-gray-500">
-          App protocol {protocolError.appProtocolVersion} · Computer protocol{" "}
-          {protocolError.computerProtocolVersion ?? "unknown"}
+          {t`App protocol ${protocolError.appProtocolVersion} · Computer protocol ${protocolError.computerProtocolVersion ?? t`unknown`}`}
         </Text>
       </View>
 
       {side === "computer" ? (
         <Text className="mb-3 text-sm text-gray-500 dark:text-gray-400 text-center">
-          On a Mac: Thinkite menu → Check for updates.
+          {t`On a Mac: Thinkite in the menu bar → About Thinkite → Check for updates.`}
         </Text>
       ) : null}
 
       <View className="gap-2">
         {side === "app" ? (
           <CtaButton
-            label="Get the Update"
+            label={t`Get the Update`}
             onPress={() => void Linking.openURL(IOS_UPDATE_URL)}
           />
         ) : null}
         <CtaButton
-          label="Try Again"
+          label={t`Try Again`}
           secondary={side === "app"}
           busy={isLoading}
           onPress={reset}
@@ -97,7 +98,7 @@ export default function UpdateRequiredRoute() {
         className="mt-4 self-center"
       >
         <Text className="text-sm text-gray-500 dark:text-gray-400">
-          Use another computer
+          {t`Use another computer`}
         </Text>
       </Pressable>
     </View>

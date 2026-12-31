@@ -1,4 +1,5 @@
 import { MenuView } from "@expo/ui/community/menu";
+import { useLingui } from "@lingui/react/macro";
 import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -64,9 +65,10 @@ const ROW_HEIGHT = 44;
  * `ellipsis`; idle/other → a gray dot.
  */
 export function SessionRow({ session, onPress }: SessionRowProps) {
+  const { t } = useLingui();
   // The session on screen gets a Claude-Desktop style rounded highlight.
   const isActive = useDrawerUI().currentSessionId === session.id;
-  const title = session.title || "New session";
+  const title = session.title || t`New session`;
   const isRunning = session.running;
 
   // The menu lifts the row as it is drawn: with no fill only its text would
@@ -94,7 +96,7 @@ export function SessionRow({ session, onPress }: SessionRowProps) {
       actions={[
         {
           id: "delete",
-          title: "Delete session",
+          title: t`Delete session`,
           image: "trash",
           attributes: { destructive: true },
         },

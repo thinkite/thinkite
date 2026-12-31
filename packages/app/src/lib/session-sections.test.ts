@@ -6,7 +6,7 @@ const at = (y: number, m: number, d: number, h = 12) =>
 
 describe("groupSessionsByDay", () => {
   it("returns no sections for an empty list", () => {
-    expect(groupSessionsByDay([], at(2026, 5, 10))).toEqual([]);
+    expect(groupSessionsByDay([], "en", at(2026, 5, 10))).toEqual([]);
   });
 
   it("buckets a recency-sorted list into Today / Yesterday / dated sections", () => {
@@ -18,7 +18,7 @@ describe("groupSessionsByDay", () => {
       { id: "old", updatedAt: at(2026, 5, 1) },
     ];
 
-    const sections = groupSessionsByDay(rows, now);
+    const sections = groupSessionsByDay(rows, "en", now);
 
     expect(sections.map((s) => s.title)).toEqual([
       "Today",
@@ -38,7 +38,7 @@ describe("groupSessionsByDay", () => {
       { updatedAt: at(2026, 5, 10, 23) },
     ];
 
-    const sections = groupSessionsByDay(rows, now);
+    const sections = groupSessionsByDay(rows, "en", now);
 
     expect(sections.map((s) => s.title)).toEqual(["Today", "Jun 8", "Today"]);
     expect(sections.map((s) => s.data.length)).toEqual([1, 1, 1]);

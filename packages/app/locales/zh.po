@@ -1,0 +1,1041 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-31 11:54-0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh\n"
+
+#. placeholder {0}: server.name
+#: src/lib/mac-link.ts
+msgid "\"{0}\" isn't connected yet"
+msgstr "“{0}”还没连上"
+
+#. placeholder {0}: server.name
+#: src/lib/mac-link.ts
+msgid "\"{0}\" serves this page on your computer, but something on the phone already listens on port {port}, so it can't be brought over. ({failure})"
+msgstr "电脑上的“{0}”提供这个网页，但手机的端口 {port} 已被占用，无法打开。（{failure}）"
+
+#. placeholder {0}: diffData.fileCount
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "{0, plural, one {# file changed} other {# files changed}}"
+msgstr "改动了 {0} 个文件"
+
+#. placeholder {0}: detail.questions.length
+#: src/lib/tool-title.ts
+msgid "{0, plural, one {Answered # question} other {Answered # questions}}"
+msgstr "已回答 {0} 个问题"
+
+#. placeholder {0}: diag.wireMs + diag.helloMs
+#. placeholder {1}: diag.wireMs
+#. placeholder {2}: diag.helloMs
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "{0} ms (wire {1} + hello {2})"
+msgstr "{0} ms（建立连接 {1} + 握手 {2}）"
+
+#. placeholder {0}: notice.name
+#: src/app/(main)/computers.tsx
+msgid "{0} was signed out of your account. Sign in there to use it again."
+msgstr "{0} 已退出你的账户。要继续使用，请在那台电脑上重新登录。"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "{computer} no longer uses your ChatGPT plan."
+msgstr "{computer} 将不再使用你的 ChatGPT 套餐。"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "{computer} no longer uses your ChatGPT plan. It stays connected through {env}."
+msgstr "{computer} 将不再使用你的 ChatGPT 套餐。它仍会通过 {env} 保持连接。"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr "{count} 个模型"
+
+#. placeholder {0}: request.resources.length - shown.length
+#: src/components/transcript/prompt-card.tsx
+msgid "+{0} more"
+msgstr "还有 {0} 个"
+
+#: src/app/(main)/settings/account.ios.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Account"
+msgstr "账户"
+
+#: src/app/(main)/computers.tsx
+msgid "Add a computer"
+msgstr "添加电脑"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Add a provider to start"
+msgstr "先添加模型服务商"
+
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/components/transcript/input-bar.tsx
+msgid "Add provider"
+msgstr "添加模型服务商"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Agent failed."
+msgstr "Agent 运行失败。"
+
+#. placeholder {0}: message.agent
+#: src/lib/transcript-blocks.ts
+msgid "Agent: {0}"
+msgstr "Agent：{0}"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Allow Once"
+msgstr "允许一次"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Always Allow"
+msgstr "始终允许"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Answer in your own words"
+msgstr "自己写答案"
+
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "API key"
+msgstr "API 密钥"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "API key (optional)"
+msgstr "API 密钥（可选）"
+
+#. placeholder {0}: protocolError.appProtocolVersion
+#. placeholder {1}: protocolError.computerProtocolVersion ?? t`unknown`
+#: src/app/(main)/update-required.tsx
+msgid "App protocol {0} · Computer protocol {1}"
+msgstr "App 协议 {0} · 电脑协议 {1}"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Appearance"
+msgstr "外观"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Ask anything"
+msgstr "输入消息"
+
+#: src/app/(main)/cwd-picker/index.tsx
+#: src/app/(main)/sign-in.tsx
+msgid "Back"
+msgstr "返回"
+
+#: src/app/(main)/(drawer)/(stack)/session/[sessionID].tsx
+msgid "Back to home"
+msgstr "返回首页"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Camera"
+msgstr "相机"
+
+#: src/app/(main)/settings/index.ios.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+#: src/lib/confirm-removal.ts
+msgid "Cancel"
+msgstr "取消"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Change"
+msgstr "更改"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "ChatGPT plan"
+msgstr "ChatGPT 套餐"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Check your email"
+msgstr "查看你的邮箱"
+
+#: src/app/(main)/computers.tsx
+msgid "Choose a computer"
+msgstr "选择电脑"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Choose model"
+msgstr "选择模型"
+
+#: src/app/(main)/model-picker/models.tsx
+msgid "Choose Model"
+msgstr "选择模型"
+
+#: src/app/(main)/cwd-picker/index.tsx
+#: src/app/(main)/model-picker/index.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Close"
+msgstr "关闭"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Code failed."
+msgstr "脚本运行失败。"
+
+#: src/components/code-form.tsx
+msgid "Code sent to {email}"
+msgstr "发送到 {email} 的验证码"
+
+#: src/lib/transcript-blocks.ts
+msgid "Compacting context…"
+msgstr "正在压缩上下文…"
+
+#: src/lib/provider-names.ts
+msgid "Compatible endpoint"
+msgstr "兼容接口"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Computer"
+msgstr "电脑"
+
+#. placeholder {0}: computer.name
+#. placeholder {1}: t(statusLabel(connectionStatus))
+#: src/components/computer-switcher.tsx
+msgid "Computer: {0}, {1}"
+msgstr "电脑：{0}，{1}"
+
+#: src/components/computer-switcher.tsx
+msgid "Computers"
+msgstr "电脑"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Connect"
+msgstr "连接"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Connected in"
+msgstr "连接耗时"
+
+#: src/app/_layout.tsx
+msgid "Connecting to your computer…"
+msgstr "正在连接你的电脑…"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Connection"
+msgstr "连接"
+
+#: src/app/(main)/model-picker/index.tsx
+msgid "Context"
+msgstr "上下文"
+
+#: src/lib/transcript-blocks.ts
+msgid "Context compacted"
+msgstr "上下文已压缩"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Continue"
+msgstr "继续"
+
+#. placeholder {0}: provider === "apple" ? "Apple" : "Google"
+#: src/components/provider-button.tsx
+msgid "Continue with {0}"
+msgstr "通过 {0} 继续"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Continue with ChatGPT"
+msgstr "通过 ChatGPT 继续"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Control the coding agent on your computer from your phone."
+msgstr "用手机操控电脑上的编程 Agent。"
+
+#: src/app/_layout.tsx
+msgid "Couldn't connect"
+msgstr "无法连接"
+
+#: src/app/(main)/(drawer)/(stack)/index.tsx
+msgid "Couldn't create session"
+msgstr "无法新建对话"
+
+#: src/components/session-list-sidebar.tsx
+msgid "Couldn't load sessions"
+msgstr "无法加载对话"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Couldn't load the diff."
+msgstr "无法加载改动。"
+
+#: src/lib/account.ts
+msgid "Couldn't reach Thinkite. Check your connection and try again."
+msgstr "无法连接 Thinkite，请检查网络后重试。"
+
+#: src/lib/account.ts
+msgid "Couldn't sign in. Try again."
+msgstr "登录失败，请重试。"
+
+#: src/lib/tool-title.ts
+msgid "Created {WHAT}"
+msgstr "已创建 {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Created a file"
+msgstr "已创建文件"
+
+#. placeholder {0}: reason ?? "no reason given"
+#: src/lib/wire-transport.ts
+msgid "credential refused: {0}"
+msgstr "电脑拒绝了连接：{0}"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Dark"
+msgstr "深色"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "Delete account"
+msgstr "删除账户"
+
+#: src/app/(main)/settings/account.ios.tsx
+msgid "Delete account…"
+msgstr "删除账户…"
+
+#: src/components/session-row.tsx
+msgid "Delete session"
+msgstr "删除对话"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Deny"
+msgstr "拒绝"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Desktop"
+msgstr "桌面"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Devices"
+msgstr "设备"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Disconnect"
+msgstr "断开连接"
+
+#. placeholder {0}: nameOf(provider)
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Disconnect {0}?"
+msgstr "断开 {0}？"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Dismiss"
+msgstr "忽略"
+
+#: src/components/transcript/tool-call-sheet.tsx
+#: src/lib/tool-title.ts
+msgid "Dismissed"
+msgstr "已忽略"
+
+#: src/app/(main)/computers.tsx
+msgid "Do this once on the computer you want to use from here."
+msgstr "在你想用手机操控的电脑上做一次即可。"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Documents"
+msgstr "文稿"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Edit"
+msgstr "编辑"
+
+#: src/lib/tool-title.ts
+msgid "Edited {WHAT}"
+msgstr "已编辑 {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Edited a file"
+msgstr "已编辑文件"
+
+#: src/app/(main)/model-picker/index.tsx
+msgid "Effort"
+msgstr "推理强度"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Email"
+msgstr "邮箱"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "Email me a code"
+msgstr "发送验证码到邮箱"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Enter the 6-digit code sent to {address}."
+msgstr "输入发送到 {address} 的 6 位验证码。"
+
+#: src/lib/computer-client-context.tsx
+msgid "Error"
+msgstr "出错"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Fetch failed."
+msgstr "打开失败。"
+
+#: src/lib/tool-title.ts
+msgid "Fetched {WHAT}"
+msgstr "已打开 {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Fetched a page"
+msgstr "已打开网页"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Folders"
+msgstr "文件夹"
+
+#: src/app/(main)/model-picker/models.tsx
+msgid "Free"
+msgstr "免费"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "From {env}"
+msgstr "来自 {env}"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "From {site}. Stored on {computer}."
+msgstr "从 {site} 获取，保存在 {computer} 上。"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "General"
+msgstr "通用"
+
+#: src/app/(main)/update-required.tsx
+msgid "Get the Update"
+msgstr "前往更新"
+
+#: src/lib/provider-names.ts
+msgid "GLM (Zhipu AI, China)"
+msgstr "GLM（智谱，中国）"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Home"
+msgstr "个人"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Input"
+msgstr "输入"
+
+#: src/lib/mac-link.ts
+msgid "It serves this page on your computer at port {port}. The phone connects to it while Thinkite is open and online; try again in a moment."
+msgstr "它在电脑的端口 {port} 上提供这个网页。Thinkite 打开并在线时，手机会自动连接，请稍后再试。"
+
+#: src/app/(main)/(drawer)/(stack)/session/[sessionID].tsx
+msgid "It was deleted, perhaps from another app."
+msgstr "它已被删除，可能是在别的 App 里删的。"
+
+#: src/lib/confirm-removal.ts
+msgid "It will be signed out of your account. To use it again, sign in there."
+msgstr "它会退出你的账户。要继续使用，需要在那台设备上重新登录。"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Its address and API key are removed from {computer}."
+msgstr "它的地址和 API 密钥会从 {computer} 上移除。"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Its API key is removed from {computer}."
+msgstr "它的 API 密钥会从 {computer} 上移除。"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Its API key is removed from {computer}. It stays connected through {env}."
+msgstr "它的 API 密钥会从 {computer} 上移除。它仍会通过 {env} 保持连接。"
+
+#: src/lib/provider-names.ts
+msgid "Kimi (China)"
+msgstr "Kimi（中国）"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Language"
+msgstr "语言"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Leave blank to keep the saved key"
+msgstr "留空则继续使用已保存的密钥"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Light"
+msgstr "浅色"
+
+#: src/lib/tool-title.ts
+msgid "Loaded a skill"
+msgstr "已使用 Skill"
+
+#: src/lib/tool-title.ts
+msgid "Loaded skill {WHAT}"
+msgstr "已使用 Skill：{WHAT}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Loading diff…"
+msgstr "正在加载改动…"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: src/app/(main)/cwd-picker/index.tsx
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Locations"
+msgstr "位置"
+
+#: src/app/_layout.tsx
+msgid "Make sure Thinkite is open on it."
+msgstr "请确认电脑上已打开 Thinkite。"
+
+#: src/app/(main)/model-picker/_layout.tsx
+#: src/app/(main)/model-picker/index.tsx
+#: src/components/transcript/input-bar.tsx
+msgid "Model"
+msgstr "模型"
+
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Models"
+msgstr "模型"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Name"
+msgstr "名称"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Need it on your computer?"
+msgstr "还没在电脑上安装？"
+
+#: src/lib/tool-title.ts
+msgid "Needs your input"
+msgstr "等待你回答"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "New API key"
+msgstr "新的 API 密钥"
+
+#: src/components/session-list-sidebar.tsx
+msgid "New Chat"
+msgstr "新对话"
+
+#: src/components/code-form.tsx
+msgid "New code sent"
+msgstr "已发送新验证码"
+
+#: src/app/(main)/(drawer)/(stack)/index.tsx
+#: src/components/session-row.tsx
+#: src/lib/drawer-ui.tsx
+msgid "New session"
+msgstr "新对话"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "No"
+msgstr "否"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "No changes."
+msgstr "没有改动。"
+
+#: src/lib/client.ts
+msgid "no computer selected"
+msgstr "还没有选择电脑"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "No folders"
+msgstr "没有文件夹"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "No models found"
+msgstr "没有找到模型"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+#: src/components/transcript/git-status-bar.tsx
+msgid "No project"
+msgstr "不使用项目"
+
+#: src/components/session-list-sidebar.tsx
+msgid "No sessions yet."
+msgstr "还没有对话。"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Not a git repository."
+msgstr "不是 Git 仓库。"
+
+#. placeholder {0}: computer.name
+#: src/components/session-list-sidebar.tsx
+msgid "Not connected to {0}."
+msgstr "未连接到 {0}。"
+
+#: src/components/session-list-sidebar.tsx
+msgid "Not connected to your computer."
+msgstr "未连接到你的电脑。"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Not disconnected"
+msgstr "未能断开连接"
+
+#: src/lib/mac-link.ts
+msgid "Not reachable from your phone"
+msgstr "手机无法打开"
+
+#: src/lib/confirm-removal.ts
+msgid "Not removed"
+msgstr "未能移除"
+
+#: src/app/(main)/computers.tsx
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/index.ios.tsx
+#: src/components/cwd-picker/folder-list.ios.tsx
+#: src/components/transcript/transcript-loading.tsx
+#: src/lib/computer-client-context.tsx
+msgid "Offline"
+msgstr "离线"
+
+#: src/app/(main)/computers.tsx
+msgid "On a Mac"
+msgstr "在 Mac 上"
+
+#: src/app/(main)/update-required.tsx
+msgid "On a Mac: Thinkite in the menu bar → About Thinkite → Check for updates."
+msgstr "在 Mac 上：点菜单栏的 Thinkite 图标 → 关于 Thinkite → 检查更新。"
+
+#: src/app/(main)/computers.tsx
+msgid "On Linux"
+msgstr "在 Linux 上"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "One ID per line"
+msgstr "每行一个 ID"
+
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/components/cta-button.tsx
+#: src/components/provider-button.tsx
+msgid "One moment…"
+msgstr "请稍候…"
+
+#: src/lib/computer-client-context.tsx
+msgid "Online"
+msgstr "在线"
+
+#: src/app/(main)/computers.tsx
+msgid "Open Thinkite and sign in. Get it at thinkite.dev/mac."
+msgstr "打开 Thinkite 并登录。下载地址：thinkite.dev/mac。"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Output"
+msgstr "输出"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Paste it here"
+msgstr "粘贴到这里"
+
+#. placeholder {0}: p.id
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Path {0}"
+msgstr "路径 {0}"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Photos"
+msgstr "照片"
+
+#: src/lib/mac-link.ts
+msgid "Port {port} is taken on this phone"
+msgstr "手机上的端口 {port} 已被占用"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Prompt"
+msgstr "提示词"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Protocol"
+msgstr "协议"
+
+#: src/lib/tool-title.ts
+msgid "Question"
+msgstr "问题"
+
+#. placeholder {0}: i + 1
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Question {0}"
+msgstr "问题 {0}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Question failed."
+msgstr "提问失败。"
+
+#: src/lib/tool-title.ts
+msgid "Questions"
+msgstr "问题"
+
+#: src/lib/tool-title.ts
+msgid "Ran {WHAT}"
+msgstr "已运行 {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Ran a command"
+msgstr "已运行命令"
+
+#: src/lib/tool-title.ts
+msgid "Ran agent {WHAT}"
+msgstr "已运行 Agent：{WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Ran an agent"
+msgstr "已运行 Agent"
+
+#: src/lib/tool-title.ts
+msgid "Ran code"
+msgstr "已运行脚本"
+
+#: src/lib/tool-title.ts
+msgid "Ran code {WHAT}"
+msgstr "已运行脚本 {WHAT}"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Read"
+msgstr "读取"
+
+#: src/lib/tool-title.ts
+msgid "Read {WHAT}"
+msgstr "已读取 {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Read a file"
+msgstr "已读取文件"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Read failed."
+msgstr "读取失败。"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Recent"
+msgstr "最近"
+
+#: src/components/transcript/transcript-loading.tsx
+msgid "Reconnect to load this conversation."
+msgstr "重新连接后才能加载这个对话。"
+
+#: src/lib/confirm-removal.ts
+msgid "Remove"
+msgstr "移除"
+
+#: src/lib/confirm-removal.ts
+msgid "Remove {name}?"
+msgstr "移除 {name}？"
+
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/device.ios.tsx
+msgid "Remove from account"
+msgstr "从账户中移除"
+
+#: src/lib/confirm-removal.ts
+msgid "Remove this device?"
+msgstr "移除这台设备？"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Replace key"
+msgstr "更换密钥"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Required"
+msgstr "必填"
+
+#: src/app/_layout.tsx
+msgid "Retry"
+msgstr "重试"
+
+#: src/app/_layout.tsx
+msgid "Retrying…"
+msgstr "正在重试…"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "RTT"
+msgstr "延迟"
+
+#: src/app/(main)/computers.tsx
+msgid "Run <0>thinkite login</0> and open the link it shows."
+msgstr "运行 <0>thinkite login</0>，然后打开它显示的链接。"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Save"
+msgstr "保存"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Search failed."
+msgstr "搜索失败。"
+
+#: src/app/(main)/model-picker/models.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Search models"
+msgstr "搜索模型"
+
+#: src/lib/tool-title.ts
+msgid "Searched {WHAT}"
+msgstr "已搜索 {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Searched files"
+msgstr "已搜索文件"
+
+#: src/lib/tool-title.ts
+msgid "Searched the web"
+msgstr "已在网上搜索"
+
+#: src/lib/tool-title.ts
+msgid "Searched web {WHAT}"
+msgstr "已在网上搜索“{WHAT}”"
+
+#: src/components/transcript/git-status-bar.tsx
+msgid "Select a project"
+msgstr "选择项目"
+
+#: src/components/code-form.tsx
+msgid "Send a new code"
+msgstr "重新发送验证码"
+
+#: src/components/code-form.tsx
+msgid "Sending…"
+msgstr "正在发送…"
+
+#: src/app/(main)/settings/index.ios.tsx
+#: src/components/session-list-sidebar.tsx
+msgid "Settings"
+msgstr "设置"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Shown while your computer is online"
+msgstr "电脑在线时才会显示"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Sign in"
+msgstr "登录"
+
+#: src/app/(main)/computers.tsx
+msgid "Sign in with {email}. Your computer then shows up here."
+msgstr "用 {email} 登录后，电脑就会出现在这里。"
+
+#: src/app/(main)/computers.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Sign out"
+msgstr "退出登录"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Sign out?"
+msgstr "退出登录？"
+
+#: src/app/(main)/settings/device.ios.tsx
+msgid "Signed in"
+msgstr "登录时间"
+
+#: src/app/(main)/settings/account.ios.tsx
+msgid "Signed in as"
+msgstr "登录账户"
+
+#: src/app/(main)/computers.tsx
+msgid "Signed in as {email}"
+msgstr "已登录：{email}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Skill failed to load."
+msgstr "Skill 加载失败。"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Status"
+msgstr "状态"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Stored on {computer}"
+msgstr "保存在 {computer} 上"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Stored on {computer}."
+msgstr "保存在 {computer} 上。"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Submit"
+msgstr "提交"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "System"
+msgstr "跟随系统"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Tell it what to do instead"
+msgstr "告诉它该怎么做"
+
+#: src/lib/account.ts
+msgid "That code has expired. Send a new one."
+msgstr "验证码已过期，请重新发送。"
+
+#: src/lib/account.ts
+msgid "That code isn't right. Check it and try again."
+msgstr "验证码不正确，请检查后重试。"
+
+#: src/lib/account.ts
+msgid "That doesn't look like an email address."
+msgstr "这看起来不是有效的邮箱地址。"
+
+#: src/lib/can-reach.ts
+#: src/lib/computer-client.ts
+msgid "the computer did not answer in time"
+msgstr "电脑没有及时响应"
+
+#: src/lib/computer-client.ts
+msgid "the computer reported an error"
+msgstr "电脑报告了一个错误"
+
+#: src/lib/computer-client.ts
+msgid "the connection to the computer closed"
+msgstr "与电脑的连接已断开"
+
+#: src/lib/chatgpt.ts
+msgid "The sign-in took too long. Start again."
+msgstr "登录超时，请重新开始。"
+
+#: src/components/transcript/thinking-indicator.tsx
+msgid "Thinking…"
+msgstr "正在思考…"
+
+#: src/lib/wire-transport.ts
+msgid "Thinkite is out of date. Update it on this phone and on your computer, then try again."
+msgstr "Thinkite 版本过旧。请在手机和电脑上都更新后重试。"
+
+#: src/lib/mac-link.ts
+msgid "Thinkite is still connecting to it. Try again in a moment."
+msgstr "Thinkite 仍在连接，请稍后再试。"
+
+#: src/lib/wire-transport.ts
+msgid "Thinkite on your computer is out of date. Update it there, then try again."
+msgstr "电脑上的 Thinkite 版本过旧。请在电脑上更新后重试。"
+
+#: src/lib/wire-transport.ts
+msgid "This app is out of date. Update Thinkite from the App Store, then try again."
+msgstr "这个 App 版本过旧。请在 App Store 更新 Thinkite 后重试。"
+
+#: src/lib/account.ts
+msgid "This computer is no longer in your account."
+msgstr "这台电脑已不在你的账户中。"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "This deletes the Thinkite account {email} and its list of computers. Every device is signed out. It can't be undone."
+msgstr "这会删除 Thinkite 账户 {email} 及其电脑列表，所有设备都会退出登录，且无法恢复。"
+
+#: src/lib/mac-link.ts
+msgid "This link points to your computer itself, and no server the agent started is listening on port {port}."
+msgstr "这个链接指向电脑本机，但 Agent 启动的服务里没有使用端口 {port} 的。"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "This phone"
+msgstr "这台手机"
+
+#: src/app/(main)/sign-in.tsx
+msgid "This phone was signed out. Another device may have removed it."
+msgstr "这台手机已退出登录，可能是被另一台设备移除了。"
+
+#: src/app/(main)/(drawer)/(stack)/session/[sessionID].tsx
+msgid "This session cannot be found"
+msgstr "找不到这个对话"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "To confirm, enter the 6-digit code sent to {email}."
+msgstr "输入发送到 {email} 的 6 位验证码以确认。"
+
+#: src/lib/format.ts
+msgid "Today"
+msgstr "今天"
+
+#: src/lib/account.ts
+msgid "Too many codes. Try again in an hour."
+msgstr "获取验证码太频繁，请一小时后再试。"
+
+#: src/lib/account.ts
+msgid "Too many tries. Wait a minute, then try again."
+msgstr "尝试次数过多，请等一分钟再试。"
+
+#: src/lib/account.ts
+msgid "Too many wrong codes. Send a new one."
+msgstr "输错次数过多，请重新发送验证码。"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Tool failed."
+msgstr "工具运行失败。"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Transport"
+msgstr "传输方式"
+
+#: src/app/(main)/update-required.tsx
+msgid "Try Again"
+msgstr "重试"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Type your answer"
+msgstr "写下你的回答"
+
+#: src/components/transcript/tool-call-sheet.tsx
+#: src/lib/tool-title.ts
+msgid "Unanswered"
+msgstr "未回答"
+
+#: src/app/(main)/update-required.tsx
+msgid "unknown"
+msgstr "未知"
+
+#: src/app/(main)/update-required.tsx
+msgid "Update Required"
+msgstr "需要更新"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Use an API key"
+msgstr "使用 API 密钥"
+
+#: src/app/(main)/update-required.tsx
+msgid "Use another computer"
+msgstr "使用另一台电脑"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Use this computer"
+msgstr "使用这台电脑"
+
+#: src/app/(main)/cwd-picker/index.tsx
+msgid "Use this folder"
+msgstr "使用这个文件夹"
+
+#. placeholder {0}: detail.toolName
+#: src/lib/tool-title.ts
+msgid "Used {0}"
+msgstr "已使用 {0}"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Uses your ChatGPT plan: Go, Plus, Pro or Business."
+msgstr "使用你的 ChatGPT 套餐：Go、Plus、Pro 或 Business。"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Version {version}"
+msgstr "版本 {version}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Waiting for your answer"
+msgstr "等待你回答"
+
+#: src/app/(main)/settings/device.ios.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Web browser"
+msgstr "网页浏览器"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Working tree"
+msgstr "未提交的改动"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Yes"
+msgstr "是"
+
+#: src/lib/format.ts
+msgid "Yesterday"
+msgstr "昨天"
+
+#: src/lib/account.ts
+msgid "You've been signed out. Sign in again."
+msgstr "你已退出登录，请重新登录。"
+
+#: src/lib/mac-link.ts
+msgid "Your computer isn't connected yet"
+msgstr "你的电脑还没连上"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Your computers stay in your account. Sign in again to use them from this phone."
+msgstr "你的电脑仍会保留在账户中。重新登录后，就能在这台手机上继续使用。"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "Your sessions and projects are on your computers, and stay there."
+msgstr "对话和项目保存在你的电脑上，不会被删除。"

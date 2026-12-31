@@ -31,7 +31,8 @@ jobs:
       - name: Texts extracted
         run: |
           bun run --cwd packages/desktop i18n:extract
-          git diff --exit-code packages/desktop/locales
+          bun run --cwd packages/app i18n:extract
+          git diff --exit-code packages/desktop/locales packages/app/locales
 
       # Every package's typecheck script, through `vp run`: dependency order
       # (protocol's writes the types the others read), the rest in parallel.

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { CtaButton } from "@/components/cta-button";
@@ -25,6 +26,7 @@ export function CodeForm({
   onSubmit: (code: string) => Promise<void>;
   onResend: () => Promise<void>;
 }) {
+  const { t } = useLingui();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"submit" | "resend" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function CodeForm({
           letterSpacing: 8,
           fontVariant: ["tabular-nums"],
         }}
-        accessibilityLabel={`Code sent to ${email}`}
+        accessibilityLabel={t`Code sent to ${email}`}
         autoFocus
         keyboardType="number-pad"
         textContentType="oneTimeCode"
@@ -101,10 +103,10 @@ export function CodeForm({
       >
         <Text className="text-sm text-gray-500 dark:text-gray-400">
           {busy === "resend"
-            ? "Sending…"
+            ? t`Sending…`
             : resent
-              ? "New code sent"
-              : "Send a new code"}
+              ? t`New code sent`
+              : t`Send a new code`}
         </Text>
       </Pressable>
     </View>

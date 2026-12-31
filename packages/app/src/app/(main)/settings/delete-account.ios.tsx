@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Stack } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -12,6 +13,7 @@ import { account, messageOf, useAccount } from "@/lib/account-instance";
  * the account gone, the route gate leaves for the sign-in screen.
  */
 export default function DeleteAccountScreen() {
+  const { t } = useLingui();
   const email = useAccount((s) => s.user?.email ?? "");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,7 @@ export default function DeleteAccountScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Delete account" }} />
+      <Stack.Screen options={{ title: t`Delete account` }} />
       <KeyboardAwareScrollView
         className="flex-1"
         contentContainerClassName="px-6 pb-8"
@@ -41,20 +43,20 @@ export default function DeleteAccountScreen() {
         bottomOffset={24}
       >
         <Text className="mt-4 text-base text-black dark:text-white">
-          {`This deletes the Thinkite account ${email} and its list of computers. Every device is signed out. It can't be undone.`}
+          {t`This deletes the Thinkite account ${email} and its list of computers. Every device is signed out. It can't be undone.`}
         </Text>
         <Text className="mt-3 text-base text-gray-500 dark:text-gray-400">
-          Your sessions and projects are on your computers, and stay there.
+          {t`Your sessions and projects are on your computers, and stay there.`}
         </Text>
         <View className="mt-8">
           {sent ? (
             <>
               <Text className="mb-4 text-base text-gray-500 dark:text-gray-400">
-                {`To confirm, enter the 6-digit code sent to ${email}.`}
+                {t`To confirm, enter the 6-digit code sent to ${email}.`}
               </Text>
               <CodeForm
                 email={email}
-                submitLabel="Delete account"
+                submitLabel={t`Delete account`}
                 destructive
                 onSubmit={(code) => account.deleteAccount(code)}
                 onResend={() => account.sendDeleteCode()}
@@ -63,7 +65,7 @@ export default function DeleteAccountScreen() {
           ) : (
             <>
               <CtaButton
-                label="Email me a code"
+                label={t`Email me a code`}
                 busy={busy}
                 onPress={() => void send()}
               />

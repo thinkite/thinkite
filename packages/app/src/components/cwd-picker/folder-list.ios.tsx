@@ -10,6 +10,7 @@ import {
   VStack,
 } from "@expo/ui/swift-ui";
 import { font, foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import { useLingui } from "@lingui/react/macro";
 import { router } from "expo-router";
 import { useFilesystemRoots } from "@/hooks/use-filesystem-roots";
 import { useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
@@ -59,6 +60,7 @@ export function FolderList({ path }: { path: string | undefined }) {
  * pattern at the bottom of this file.
  */
 function LocationsAndRecents() {
+  const { t } = useLingui();
   const query = useFilesystemRoots();
   const setLastUsedCwd = useSetLastUsedCwd();
   const { connectionStatus } = useComputerClient();
@@ -70,7 +72,7 @@ function LocationsAndRecents() {
     // loading, otherwise = offline (it loads when the computer reconnects).
     return (
       <StatusText>
-        {connectionStatus === "online" ? "Loading…" : "Offline"}
+        {connectionStatus === "online" ? t`Loading…` : t`Offline`}
       </StatusText>
     );
   }
@@ -91,9 +93,9 @@ function LocationsAndRecents() {
   // optional (cross-platform headroom — see protocol's getFilesystemRoots
   // response schema). Filter undefined entries with the type guard.
   const locations: { label: string; path: string }[] = [
-    { label: "Home", path: home },
-    desktop ? { label: "Desktop", path: desktop } : null,
-    documents ? { label: "Documents", path: documents } : null,
+    { label: t`Home`, path: home },
+    desktop ? { label: t`Desktop`, path: desktop } : null,
+    documents ? { label: t`Documents`, path: documents } : null,
   ].filter((x): x is { label: string; path: string } => x !== null);
 
   return (
@@ -110,18 +112,18 @@ function LocationsAndRecents() {
             <HStack alignment="center" spacing={12}>
               <Image systemName="bubble.left.fill" size={20} />
               <SwiftText modifiers={[foregroundStyle("primary")]}>
-                No project
+                {t`No project`}
               </SwiftText>
             </HStack>
           </Button>
         </Section>
-        <Section title="Locations">
+        <Section title={t`Locations`}>
           {locations.map((loc) => (
             <PickerRow key={loc.path} label={loc.label} path={loc.path} />
           ))}
         </Section>
         {recentCwds.length > 0 && (
-          <Section title="Recent">
+          <Section title={t`Recent`}>
             {recentCwds.map((entry) => (
               <PickerRow
                 key={entry.path}
@@ -144,6 +146,7 @@ function LocationsAndRecents() {
  * Form should comfortably handle a few hundred folder rows.
  */
 function BrowseFolder({ path }: { path: string }) {
+  const { t } = useLingui();
   const query = useListDirectory(path);
   const { connectionStatus } = useComputerClient();
 
@@ -151,7 +154,7 @@ function BrowseFolder({ path }: { path: string }) {
     // Same offline handling as the root list — see LocationsAndRecents.
     return (
       <StatusText>
-        {connectionStatus === "online" ? "Loading…" : "Offline"}
+        {connectionStatus === "online" ? t`Loading…` : t`Offline`}
       </StatusText>
     );
   }
@@ -169,13 +172,13 @@ function BrowseFolder({ path }: { path: string }) {
   const folders = query.data.entries.filter((e) => e.kind === "directory");
 
   if (folders.length === 0) {
-    return <StatusText>No folders</StatusText>;
+    return <StatusText>{t`No folders`}</StatusText>;
   }
 
   return (
     <Host style={{ flex: 1 }}>
       <Form>
-        <Section title="Folders">
+        <Section title={t`Folders`}>
           {folders.map((entry) => (
             <PickerRow key={entry.path} label={entry.name} path={entry.path} />
           ))}

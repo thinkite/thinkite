@@ -6,6 +6,7 @@ import {
   useKeyboardScrollToEnd,
 } from "@legendapp/list/keyboard";
 import type { LegendListRef } from "@legendapp/list/react-native";
+import { useLingui } from "@lingui/react/macro";
 import type { ModelRef } from "@thinkite/client";
 import { useIsRunning } from "@thinkite/client/react";
 import { useHeaderHeight } from "expo-router/react-navigation";
@@ -117,6 +118,7 @@ type ChatPanelProps = {
  * hidden until the session is ready to receive it.
  */
 export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
+  const { t } = useLingui();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const { fontScale } = useWindowDimensions();
@@ -315,7 +317,11 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
               />
             );
           if (item.kind === "tool") return <ToolBlock block={item} />;
-          return <NoteBlock text={item.text} />;
+          return (
+            <NoteBlock
+              text={typeof item.text === "string" ? item.text : t(item.text)}
+            />
+          );
         }}
         // Manual top inset to clear the transparent Stack.Header.
         // With `contentInsetAdjustmentBehavior="never"` below, iOS no

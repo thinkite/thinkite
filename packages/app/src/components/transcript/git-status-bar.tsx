@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { GlassView } from "expo-glass-effect";
 import { SymbolView } from "expo-symbols";
 import { Pressable, Text, useColorScheme, View } from "react-native";
@@ -49,6 +50,7 @@ export function GitStatusBar({
    *  reviewing one. Branch label still shows in both cases. */
   showChanges?: boolean;
 }) {
+  const { t } = useLingui();
   const colorScheme = useColorScheme() ?? "light";
   const status = useGitStatus(cwd);
   const { data: roots } = useFilesystemRoots();
@@ -77,13 +79,13 @@ export function GitStatusBar({
         >
           {isPlaceholder ? (
             <Text className="flex-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Select a project
+              {t`Select a project`}
             </Text>
           ) : (
             <>
               <Text className="text-sm text-zinc-500 dark:text-zinc-400">
                 {cwd === roots?.home
-                  ? "No project"
+                  ? t`No project`
                   : (status?.project ?? basename(cwd))}
               </Text>
               {isRepo && (

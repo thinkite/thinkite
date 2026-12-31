@@ -8,6 +8,7 @@ import {
   glassEffect,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
+import { useLingui } from "@lingui/react/macro";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
@@ -68,6 +69,7 @@ const HEADER_CONTENT_HEIGHT = 52;
  * `project_sidebar_scrolledge_spike`.
  */
 export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
+  const { t } = useLingui();
   const insets = useSafeAreaInsets();
   const scheme = useColorScheme() ?? "light";
   const { currentSessionId, toggleDrawer } = useDrawerUI();
@@ -155,11 +157,11 @@ export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
         }}
       >
         <Text className="text-2xl font-semibold text-black dark:text-white">
-          thinkite
+          Thinkite
         </Text>
         <Host matchContents>
           <Button
-            modifiers={[buttonStyle("plain"), accessibilityLabel("Settings")]}
+            modifiers={[buttonStyle("plain"), accessibilityLabel(t`Settings`)]}
             onPress={handleOpenSettings}
           >
             <Image
@@ -211,7 +213,7 @@ export function SessionListSidebar({ drawerOpen }: { drawerOpen: boolean }) {
               ]}
             >
               <Image systemName="square.and.pencil" size={17} />
-              <UIText>New Chat</UIText>
+              <UIText>{t`New Chat`}</UIText>
             </HStack>
           </Button>
         </Host>
@@ -230,6 +232,7 @@ function Body({
   headerHeight: number;
   footerHeight: number;
 }) {
+  const { t, i18n } = useLingui();
   // Data hooks live here, not in the parent: nothing above Body consumes them.
   // Not `useDrawerUI`: it would render the whole list at the tap on a row, in
   // the commit the drawer starts to move from. The rows read it themselves.
@@ -240,7 +243,10 @@ function Body({
   // Day-grouped sections. Memoized so the linear bucketing only re-runs when
   // the session set changes. All hooks stay above the early returns to satisfy
   // rules-of-hooks.
-  const sections = useMemo(() => groupSessionsByDay(sessions), [sessions]);
+  const sections = useMemo(
+    () => groupSessionsByDay(sessions, i18n.locale),
+    [sessions, i18n.locale],
+  );
 
   if (query.isLoading) {
     return (
@@ -255,7 +261,7 @@ function Body({
     return (
       <View className="flex-1 items-center justify-center px-6">
         <Text className="text-center text-base font-medium text-red-600 dark:text-red-400">
-          Couldn't load sessions
+          {t`Couldn't load sessions`}
         </Text>
       </View>
     );
@@ -266,8 +272,10 @@ function Body({
       <View className="flex-1 items-center justify-center px-6">
         <Text className="text-center text-sm text-gray-500 dark:text-gray-400">
           {connectionStatus === "online"
-            ? "No sessions yet."
-            : `Not connected to ${computer?.name ?? "your computer"}.`}
+            ? t`No sessions yet.`
+            : computer
+              ? t`Not connected to ${computer.name}.`
+              : t`Not connected to your computer.`}
         </Text>
       </View>
     );

@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { FormAnswer } from "@thinkite/client";
 import { useForms, usePermissions, useReplying } from "@thinkite/client/react";
 import { SymbolView } from "expo-symbols";
@@ -39,7 +42,20 @@ function report(err: unknown) {
 /** iOS systemBlue, the app's accent (see input-bar.tsx). */
 const ACCENT = "#007aff";
 
+/** What is asked for. A tool of the user's own goes by its name. */
+function actionLabel(action: string): string | MessageDescriptor {
+  switch (action) {
+    case "read":
+      return msg`Read`;
+    case "edit":
+      return msg`Edit`;
+    default:
+      return action.charAt(0).toUpperCase() + action.slice(1);
+  }
+}
+
 function PermissionCard({ request }: { request: PermissionRequest }) {
+  const { t } = useLingui();
   const busy = useReplying(chatStore, request.id);
   const [instead, setInstead] = useState("");
   const scheme = useColorScheme();
@@ -49,12 +65,13 @@ function PermissionCard({ request }: { request: PermissionRequest }) {
       .replyPermission(request, decision, message === "" ? undefined : message)
       .catch(report);
   };
+  const action = actionLabel(request.action);
   const shown = request.resources.slice(0, 3);
   return (
     <View className="p-4 gap-3" style={{ opacity: busy ? 0.5 : 1 }}>
       <View className="gap-1">
         <Text className="text-sm text-zinc-500 dark:text-zinc-400">
-          {request.action.charAt(0).toUpperCase() + request.action.slice(1)}
+          {typeof action === "string" ? action : t(action)}
         </Text>
         {request.message ? (
           <Text className="text-sm text-zinc-700 dark:text-zinc-300">
@@ -74,18 +91,18 @@ function PermissionCard({ request }: { request: PermissionRequest }) {
         ))}
         {request.resources.length > shown.length ? (
           <Text className="text-sm text-zinc-500 dark:text-zinc-400">
-            {`+${request.resources.length - shown.length} more`}
+            {t`+${request.resources.length - shown.length} more`}
           </Text>
         ) : null}
       </View>
       <View className="flex-row gap-2">
         <PillButton
-          label="Allow Once"
+          label={t`Allow Once`}
           disabled={busy}
           onPress={() => reply("once")}
         />
         <PillButton
-          label="Always Allow"
+          label={t`Always Allow`}
           prominent
           disabled={busy}
           onPress={() => reply("always")}
@@ -96,7 +113,7 @@ function PermissionCard({ request }: { request: PermissionRequest }) {
           value={instead}
           onChangeText={setInstead}
           editable={!busy}
-          placeholder="Tell it what to do instead"
+          placeholder={t`Tell it what to do instead`}
           placeholderTextColor={scheme === "dark" ? "#71717a" : "#a1a1aa"}
           className="flex-1 py-2 text-base text-black dark:text-white"
         />
@@ -107,7 +124,7 @@ function PermissionCard({ request }: { request: PermissionRequest }) {
           className="px-4 py-2 rounded-full bg-black/5 dark:bg-white/10"
         >
           <Text className="text-[15px] font-semibold text-black dark:text-white">
-            Deny
+            {t`Deny`}
           </Text>
         </Pressable>
       </View>
@@ -167,6 +184,7 @@ const isAnswered = (value: Value | undefined) =>
   !(Array.isArray(value) && value.length === 0);
 
 function FormCard({ form }: { form: FormInfo }) {
+  const { t } = useLingui();
   const busy = useReplying(chatStore, form.id);
   const [answer, setAnswer] = useState<FormAnswer>(() =>
     initialAnswer(form.fields),
@@ -219,7 +237,7 @@ function FormCard({ form }: { form: FormInfo }) {
           disabled={busy}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t`Dismiss`}
           className="size-7 items-center justify-center rounded-full bg-black/5 dark:bg-white/10"
         >
           <SymbolView
@@ -269,7 +287,7 @@ function FormCard({ form }: { form: FormInfo }) {
           onPress={submit}
           disabled={busy || !canSubmit}
           accessibilityRole="button"
-          accessibilityLabel="Submit"
+          accessibilityLabel={t`Submit`}
           style={{ opacity: canSubmit ? 1 : 0.4 }}
           className="p-1.75 items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100"
         >
@@ -293,11 +311,17 @@ const hasCustomInput = (field: Field) =>
     field.custom === true) ||
   (field.type === "multiselect" && field.custom === true);
 
-const choices = (field: Field) =>
+const choices = (
+  field: Field,
+): readonly {
+  value: string;
+  label: string | MessageDescriptor;
+  description?: string;
+}[] =>
   field.type === "boolean"
     ? [
-        { value: "yes", label: "Yes" },
-        { value: "no", label: "No" },
+        { value: "yes", label: msg`Yes` },
+        { value: "no", label: msg`No` },
       ]
     : field.type === "multiselect" ||
         (field.type === "string" && field.options !== undefined)
@@ -333,6 +357,7 @@ function FieldInput({
   withTitle: boolean;
   disabled: boolean;
 }) {
+  const { t } = useLingui();
   const scheme = useColorScheme();
   // The question is the description; a field without one is asked by its
   // title, unless that already heads the card.
@@ -372,7 +397,9 @@ function FieldInput({
         {options.map((option) => (
           <OptionRow
             key={option.value}
-            label={option.label}
+            label={
+              typeof option.label === "string" ? option.label : t(option.label)
+            }
             description={
               "description" in option ? option.description : undefined
             }
@@ -415,7 +442,7 @@ function FieldInput({
         }
         placeholder={
           field.type === "string"
-            ? (field.placeholder ?? "Type your answer")
+            ? (field.placeholder ?? t`Type your answer`)
             : ""
         }
         placeholderTextColor={scheme === "dark" ? "#71717a" : "#a1a1aa"}
@@ -512,6 +539,7 @@ function CustomRow({
   onText: (next: string) => void;
   disabled: boolean;
 }) {
+  const { t } = useLingui();
   const scheme = useColorScheme();
   const multi = field.type === "multiselect";
   const known = new Set(choices(field).map((o) => o.value));
@@ -559,7 +587,7 @@ function CustomRow({
         value={text}
         onChangeText={write}
         editable={!disabled}
-        placeholder="Answer in your own words"
+        placeholder={t`Answer in your own words`}
         placeholderTextColor={scheme === "dark" ? "#71717a" : "#a1a1aa"}
         // A font size without the class's line height: iOS sets a single
         // line TextInput's text low when given one.

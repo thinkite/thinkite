@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useEffect } from "react";
 import { useColorScheme, View } from "react-native";
 import Animated, {
@@ -19,6 +20,7 @@ import Animated, {
  * a gentle opacity pulse, muted gray, reading as an assistant-side status line.
  */
 export function ThinkingIndicator({ active }: { active: boolean }) {
+  const { t } = useLingui();
   // Start hidden so the first mount of an idle session doesn't flash the label.
   const opacity = useSharedValue(0);
   const isDark = useColorScheme() === "dark";
@@ -47,7 +49,7 @@ export function ThinkingIndicator({ active }: { active: boolean }) {
   return (
     <View className="px-4 py-1.5">
       <Animated.Text style={[style, { fontSize: 16, lineHeight: 22, color }]}>
-        Thinking…
+        {t`Thinking…`}
       </Animated.Text>
     </View>
   );

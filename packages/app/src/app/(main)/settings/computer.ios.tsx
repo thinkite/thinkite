@@ -14,7 +14,9 @@ import {
   foregroundStyle,
   lineLimit,
 } from "@expo/ui/swift-ui/modifiers";
-import { connectedOf, nameOf } from "@thinkite/client";
+import { plural } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
+import { connectedOf } from "@thinkite/client";
 import { PROTOCOL_VERSION } from "@thinkite/protocol";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
@@ -29,6 +31,7 @@ import {
   useComputerClient,
 } from "@/lib/computer-client-context";
 import { confirmRemoval } from "@/lib/confirm-removal";
+import { nameOf } from "@/lib/provider-names";
 
 const GRAY = "#8E8E93";
 
@@ -43,6 +46,7 @@ const GRAY = "#8E8E93";
  * highlight on press, and a "destructive" VoiceOver hint, all native.
  */
 export default function SettingsComputerScreen() {
+  const { t } = useLingui();
   const { key } = useLocalSearchParams<{ key: string }>();
   const computer = useAccount((s) =>
     s.computers?.find((c) => c.publicKey === key),
@@ -79,19 +83,21 @@ export default function SettingsComputerScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: computer?.name ?? "Computer" }} />
+      <Stack.Screen options={{ title: computer?.name ?? t`Computer` }} />
       <Host style={{ flex: 1 }}>
         <Form>
           {isCurrent ? null : (
             <Section>
               <Button
-                label="Use this computer"
+                label={t`Use this computer`}
                 onPress={onUse}
                 modifiers={[disabled(offline)]}
               />
               {offline ? (
-                <InfoRow label="Status">
-                  <Text modifiers={[foregroundStyle("#8E8E93")]}>Offline</Text>
+                <InfoRow label={t`Status`}>
+                  <Text
+                    modifiers={[foregroundStyle("#8E8E93")]}
+                  >{t`Offline`}</Text>
                 </InfoRow>
               ) : null}
             </Section>
@@ -99,17 +105,17 @@ export default function SettingsComputerScreen() {
           {isCurrent && <Models />}
           {isCurrent ? (
             <Section>
-              <InfoRow label="Status">
+              <InfoRow label={t`Status`}>
                 <Image
                   systemName="circle.fill"
                   size={10}
                   color={statusColor(connectionStatus)}
                 />
                 <Text modifiers={[foregroundStyle("#8E8E93")]}>
-                  {statusLabel(connectionStatus)}
+                  {t(statusLabel(connectionStatus))}
                 </Text>
               </InfoRow>
-              <InfoRow label="Protocol">
+              <InfoRow label={t`Protocol`}>
                 <Text
                   modifiers={[
                     font({ design: "monospaced" }),
@@ -123,13 +129,13 @@ export default function SettingsComputerScreen() {
           ) : null}
           {/* Live wire panel. Rows degrade to "—" while offline. */}
           {isCurrent ? (
-            <Section title="Connection">
-              <InfoRow label="Transport">
+            <Section title={t`Connection`}>
+              <InfoRow label={t`Transport`}>
                 <Text modifiers={[foregroundStyle("#8E8E93")]}>
                   {diag === null ? "—" : diag.kind}
                 </Text>
               </InfoRow>
-              <InfoRow label="Connected in">
+              <InfoRow label={t`Connected in`}>
                 <Text
                   modifiers={[
                     font({ design: "monospaced" }),
@@ -138,11 +144,11 @@ export default function SettingsComputerScreen() {
                 >
                   {diag === null
                     ? "—"
-                    : `${diag.wireMs + diag.helloMs} ms (wire ${diag.wireMs} + hello ${diag.helloMs})`}
+                    : t`${diag.wireMs + diag.helloMs} ms (wire ${diag.wireMs} + hello ${diag.helloMs})`}
                 </Text>
               </InfoRow>
               {diag?.rttMs !== undefined && (
-                <InfoRow label="RTT">
+                <InfoRow label={t`RTT`}>
                   <Text
                     modifiers={[
                       font({ design: "monospaced" }),
@@ -156,7 +162,7 @@ export default function SettingsComputerScreen() {
               {diag?.paths?.map((p) => (
                 <InfoRow
                   key={p.id}
-                  label={p.isSelected ? `Path ${p.id} ●` : `Path ${p.id}`}
+                  label={t`Path ${p.id}` + (p.isSelected ? " ●" : "")}
                 >
                   <Text
                     modifiers={[
@@ -177,7 +183,7 @@ export default function SettingsComputerScreen() {
                 hint at the SwiftUI layer. */}
             <Button
               role="destructive"
-              label="Remove from account"
+              label={t`Remove from account`}
               onPress={onRemove}
             />
           </Section>
@@ -189,23 +195,24 @@ export default function SettingsComputerScreen() {
 
 /** The model providers of the computer that the app is on. */
 function Models() {
+  const { t } = useLingui();
   const { connectionStatus } = useComputerClient();
   const { data } = useIntegrations();
   const models = useServerModels();
   if (data === undefined || connectionStatus !== "online")
     return (
-      <Section title="Models">
+      <Section title={t`Models`}>
         <Text modifiers={[foregroundStyle(GRAY)]}>
-          Shown while your computer is online
+          {t`Shown while your computer is online`}
         </Text>
       </Section>
     );
   const countOf = (id: string) => {
     const count = models.filter((m) => m.providerID === id).length;
-    return count === 1 ? "1 model" : `${count} models`;
+    return t`${plural(count, { one: "# model", other: "# models" })}`;
   };
   return (
-    <Section title="Models">
+    <Section title={t`Models`}>
       {connectedOf(data).map((provider) => (
         <Button
           key={provider.id}
@@ -229,7 +236,7 @@ function Models() {
         </Button>
       ))}
       <Button
-        label="Add provider"
+        label={t`Add provider`}
         onPress={() => router.push("/settings/connect")}
       />
     </Section>

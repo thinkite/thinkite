@@ -1,5 +1,6 @@
 import { Host, Text as UiText } from "@expo/ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";
+import { useLingui } from "@lingui/react/macro";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { FolderList } from "@/components/cwd-picker/folder-list";
 import { useSetLastUsedCwd } from "@/hooks/use-last-used-cwd";
@@ -42,6 +43,7 @@ const TITLE_MAX_WIDTH = 240;
  * platforms, an "iOS-only" stub from `folder-list.tsx`.
  */
 export default function CwdPickerScreen() {
+  const { t } = useLingui();
   // `?path` undefined = root mode → render Locations + Recents lists
   // and disable confirm (no "current" path to commit). Defined path =
   // browse mode → render that folder's contents and enable confirm.
@@ -62,7 +64,7 @@ export default function CwdPickerScreen() {
 
   // Files-app pattern: "Locations" at root (a menu of entry points), the
   // folder basename once user has picked a specific path to browse.
-  const title = path ? basename(path) : "Locations";
+  const title = path ? basename(path) : t`Locations`;
 
   return (
     <>
@@ -86,7 +88,7 @@ export default function CwdPickerScreen() {
           <Stack.Toolbar.Button
             icon="xmark"
             onPress={() => router.dismissTo("/")}
-            accessibilityLabel="Close"
+            accessibilityLabel={t`Close`}
           />
         </Stack.Toolbar>
         <Stack.Toolbar>
@@ -102,7 +104,7 @@ export default function CwdPickerScreen() {
             onPress={() => router.back()}
             disabled={!path}
             hidden={!path}
-            accessibilityLabel="Back"
+            accessibilityLabel={t`Back`}
           />
           {/* Two flex Spacers (one here, one after the title View) center
               the basename between back and confirm. iOS Files-app pattern:
@@ -147,7 +149,7 @@ export default function CwdPickerScreen() {
             onPress={confirm}
             disabled={!path}
             hidden={!path}
-            accessibilityLabel="Use this folder"
+            accessibilityLabel={t`Use this folder`}
           />
         </Stack.Toolbar>
       </Host>

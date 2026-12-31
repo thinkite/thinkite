@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   createClient,
   createChatStore,
@@ -35,7 +36,7 @@ const TUNNEL_BASE_URL = "http://daemon.iroh";
 async function openTunnelStream(): Promise<BiStreamLike> {
   const identity = await loadOrCreateIdentity();
   const computer = account.state.get().selected;
-  if (computer === null) throw new Error("no computer selected");
+  if (computer === null) throw new Error(t`no computer selected`);
   return openHttpStream(identity, computer.publicKey);
 }
 

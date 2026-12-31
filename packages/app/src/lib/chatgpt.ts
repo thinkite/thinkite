@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { CHATGPT, type Client } from "@thinkite/client";
 
 export interface SignInPage {
@@ -35,7 +36,7 @@ export async function signInToChatGpt(
       if (now?.status === "complete") return true;
       if (now?.status === "failed") throw new Error(now.message);
       if (now?.status === "expired")
-        throw new Error("The sign-in took too long. Start again.");
+        throw new Error(t`The sign-in took too long. Start again.`);
       if (!wasOpen) {
         void client.cancelOAuth(provider, attemptID).catch(() => {});
         return false;

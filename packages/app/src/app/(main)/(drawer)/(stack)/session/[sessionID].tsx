@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { isSessionNotFoundError } from "@thinkite/client";
 import {
   useConnectionStatus,
@@ -132,14 +133,15 @@ export default function SessionDetailScreen() {
 /** An open session that was deleted, after opencode's page for it: what
  *  happened, which session, and the way to a new one. */
 function SessionNotFound({ sessionID }: { sessionID: string }) {
+  const { t } = useLingui();
   return (
     <View className="flex-1 items-center justify-center gap-4 px-8">
       <View className="items-center gap-2">
         <Text className="text-base font-semibold text-black dark:text-white">
-          This session cannot be found
+          {t`This session cannot be found`}
         </Text>
         <Text className="text-center text-sm text-zinc-500 dark:text-zinc-400">
-          It was deleted, perhaps from another app.
+          {t`It was deleted, perhaps from another app.`}
         </Text>
       </View>
       <Text
@@ -157,7 +159,7 @@ function SessionNotFound({ sessionID }: { sessionID: string }) {
         className="px-5 h-11 items-center justify-center rounded-full bg-black/5 dark:bg-white/10"
       >
         <Text className="text-[15px] font-semibold text-black dark:text-white">
-          Back to home
+          {t`Back to home`}
         </Text>
       </Pressable>
     </View>

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSPhotoLibraryUsageDescription": "允许 Thinkite 把相册中的照片添加到消息里。",
+    "NSCameraUsageDescription": "允许 Thinkite 拍照并添加到消息里。"
+  }
+}

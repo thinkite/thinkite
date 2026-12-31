@@ -1,3 +1,5 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
 import type { Computer } from "@thinkite/protocol";
 import {
   createContext,
@@ -110,17 +112,19 @@ export function statusColor(status: ConnectionStatus | null): string {
 }
 
 /** Human-readable label paired with `statusColor`. */
-export function statusLabel(status: ConnectionStatus | null): string {
+export function statusLabel(
+  status: ConnectionStatus | null,
+): MessageDescriptor {
   switch (status) {
     case "online":
-      return "Online";
+      return msg`Online`;
     case "connecting":
     case "offline":
-      return "Offline";
+      return msg`Offline`;
     case "error":
-      return "Error";
+      return msg`Error`;
     case null:
-      return "—";
+      return { id: "—" };
   }
 }
 

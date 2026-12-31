@@ -7,6 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "thinkite",
     "userInterfaceStyle": "automatic",
+    "locales": {
+      "en": "./locales/system.en.json",
+      "zh-Hans": "./locales/system.zh.json"
+    },
     "ios": {
       "icon": "./assets/thinkite.icon",
       "bundleIdentifier": "dev.thinkite.ios",

@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import type { ForwardPort } from "@thinkite/protocol";
 
 /** The port of a page on the Mac itself (loopback or `*.localhost`), which
@@ -38,22 +39,22 @@ export function macPageNotice(
 ): { title: string; message: string } {
   if (ports === null)
     return {
-      title: "Your computer isn't connected yet",
-      message: "Thinkite is still connecting to it. Try again in a moment.",
+      title: t`Your computer isn't connected yet`,
+      message: t`Thinkite is still connecting to it. Try again in a moment.`,
     };
   const server = ports.find((p) => p.port === port);
   if (server === undefined)
     return {
-      title: "Not reachable from your phone",
-      message: `This link points to your computer itself, and no server the agent started is listening on port ${port}.`,
+      title: t`Not reachable from your phone`,
+      message: t`This link points to your computer itself, and no server the agent started is listening on port ${port}.`,
     };
   if (failure !== undefined)
     return {
-      title: `Port ${port} is taken on this phone`,
-      message: `"${server.name}" serves this page on your computer, but something on the phone already listens on port ${port}, so it can't be brought over. (${failure})`,
+      title: t`Port ${port} is taken on this phone`,
+      message: t`"${server.name}" serves this page on your computer, but something on the phone already listens on port ${port}, so it can't be brought over. (${failure})`,
     };
   return {
-    title: `"${server.name}" isn't connected yet`,
-    message: `It serves this page on your computer at port ${port}. The phone connects to it while Thinkite is open and online; try again in a moment.`,
+    title: t`"${server.name}" isn't connected yet`,
+    message: t`It serves this page on your computer at port ${port}. The phone connects to it while Thinkite is open and online; try again in a moment.`,
   };
 }

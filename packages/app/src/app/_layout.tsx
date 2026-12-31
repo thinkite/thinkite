@@ -1,7 +1,12 @@
 // Must be first: installs the global crypto polyfills (getRandomValues +
 // randomUUID) before any consumer — ed25519 identity, client ids — runs.
 import "@/lib/polyfills";
+// Sets the language before anything is drawn.
+import "@/lib/language";
 import "@/global.css";
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
+import { useLingui } from "@lingui/react/macro";
 import { BottomSheetProvider } from "@swmansion/react-native-bottom-sheet";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
@@ -53,29 +58,30 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <KeyboardProvider>
-          <QueryClientProvider client={queryClient}>
-            <ComputerClientProvider>
-              {/* Headless: starts/tears down the server-over-iroh
+    <I18nProvider i18n={i18n}>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <KeyboardProvider>
+            <QueryClientProvider client={queryClient}>
+              <ComputerClientProvider>
+                {/* Headless: starts/tears down the server-over-iroh
                   runtime (the chat store and its event stream) off the
                   computer connection status. */}
-              <RuntimeGate />
-              {/* Headless: the Mac's dev servers on the phone's
+                <RuntimeGate />
+                {/* Headless: the Mac's dev servers on the phone's
                   localhost while the app is in the foreground. */}
-              <PortForwarder />
-              <ComputerScope />
-              <SafeAreaListener
-                onChange={({ insets }) => {
-                  Uniwind.updateInsets(insets);
-                }}
-              >
-                <ThemeProvider
-                  value={scheme === "dark" ? DarkTheme : DefaultTheme}
+                <PortForwarder />
+                <ComputerScope />
+                <SafeAreaListener
+                  onChange={({ insets }) => {
+                    Uniwind.updateInsets(insets);
+                  }}
                 >
-                  <ComputerGate>
-                    {/* BottomSheetProvider hosts the portal that the tool-call
+                  <ThemeProvider
+                    value={scheme === "dark" ? DarkTheme : DefaultTheme}
+                  >
+                    <ComputerGate>
+                      {/* BottomSheetProvider hosts the portal that the tool-call
                         `ModalBottomSheet` renders into. It MUST sit ABOVE the
                         navigator (Stack) so the portal — and its scrim —
                         paint over the native UINavigationBar header: an in-tree
@@ -86,19 +92,20 @@ export default function RootLayout() {
                         no provider above them. Inside every app provider, just
                         above the Stack, satisfies both; matches SWM's own
                         example (SafeAreaProvider > BottomSheetProvider > nav). */}
-                    <BottomSheetProvider>
-                      <Stack screenOptions={{ headerShown: false }}>
-                        <Stack.Screen name="(main)" />
-                      </Stack>
-                    </BottomSheetProvider>
-                  </ComputerGate>
-                </ThemeProvider>
-              </SafeAreaListener>
-            </ComputerClientProvider>
-          </QueryClientProvider>
-        </KeyboardProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+                      <BottomSheetProvider>
+                        <Stack screenOptions={{ headerShown: false }}>
+                          <Stack.Screen name="(main)" />
+                        </Stack>
+                      </BottomSheetProvider>
+                    </ComputerGate>
+                  </ThemeProvider>
+                </SafeAreaListener>
+              </ComputerClientProvider>
+            </QueryClientProvider>
+          </KeyboardProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </I18nProvider>
   );
 }
 
@@ -164,6 +171,7 @@ function ComputerGate({ children }: { children: React.ReactNode }) {
 // hint appears after a few seconds so a slightly-slow-but-fine connect
 // doesn't flash it.
 function Connecting() {
+  const { t } = useLingui();
   const [showHint, setShowHint] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setShowHint(true), 3000);
@@ -173,11 +181,11 @@ function Connecting() {
     <SafeAreaView className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
       <ActivityIndicator />
       <Text className="mt-4 text-base font-medium text-gray-900 dark:text-gray-100">
-        Connecting to your computer…
+        {t`Connecting to your computer…`}
       </Text>
       {showHint ? (
         <Text className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
-          Make sure Thinkite is open on it.
+          {t`Make sure Thinkite is open on it.`}
         </Text>
       ) : null}
     </SafeAreaView>
@@ -193,10 +201,11 @@ function ConnectError({
   onRetry: () => void;
   retrying: boolean;
 }) {
+  const { t } = useLingui();
   return (
     <SafeAreaView className="flex-1 items-center justify-center bg-white px-6 dark:bg-black">
       <Text className="text-base font-medium text-red-600 dark:text-red-400">
-        Couldn't connect
+        {t`Couldn't connect`}
       </Text>
       <Text className="mt-2 text-center text-xs text-gray-500 dark:text-gray-400">
         {message}
@@ -208,7 +217,7 @@ function ConnectError({
         style={retrying ? { opacity: 0.5 } : undefined}
       >
         <Text className="text-sm font-medium text-white dark:text-black">
-          {retrying ? "Retrying…" : "Retry"}
+          {retrying ? t`Retrying…` : t`Retry`}
         </Text>
       </Pressable>
     </SafeAreaView>

@@ -1,6 +1,3 @@
-// Button comes from the swift-ui entry, NOT universal: universal Button
-// prepends a variant-derived `buttonStyle()` at modifier index 0, and
-// SwiftUI's innermost buttonStyle wins, so glass is only reachable here.
 import { Host, Text } from "@expo/ui";
 import { Button } from "@expo/ui/swift-ui";
 import {
@@ -10,6 +7,10 @@ import {
   frame,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+// Button comes from the swift-ui entry, NOT universal: universal Button
+// prepends a variant-derived `buttonStyle()` at modifier index 0, and
+// SwiftUI's innermost buttonStyle wins, so glass is only reachable here.
+import { useLingui } from "@lingui/react/macro";
 
 /**
  * A full-width call to action on a plain page, as iOS 26 draws it:
@@ -32,6 +33,7 @@ export function CtaButton({
   /** Its work is under way. */
   busy?: boolean;
 }) {
+  const { t } = useLingui();
   return (
     <Host
       matchContents={{ vertical: true }}
@@ -54,7 +56,7 @@ export function CtaButton({
           }}
           modifiers={[frame({ maxWidth: Infinity })]}
         >
-          {busy ? "One moment…" : label}
+          {busy ? t`One moment…` : label}
         </Text>
       </Button>
     </Host>

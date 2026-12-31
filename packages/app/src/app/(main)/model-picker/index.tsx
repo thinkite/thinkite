@@ -17,6 +17,7 @@ import {
   tag,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
+import { useLingui } from "@lingui/react/macro";
 import { variantLabel, displayName } from "@thinkite/client";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { PlatformColor } from "react-native";
@@ -48,6 +49,7 @@ import {
  * gets the same.
  */
 export default function ModelPickerScreen() {
+  const { t } = useLingui();
   const params = useLocalSearchParams<{
     session?: string;
     directory?: string;
@@ -69,7 +71,7 @@ export default function ModelPickerScreen() {
             // The sheet's first page: back closes it. (Not dismissTo("/")
             // as in the cwd picker — from a session, "/" is the new one.)
             onPress={() => router.back()}
-            accessibilityLabel="Close"
+            accessibilityLabel={t`Close`}
           />
         </Stack.Toolbar>
       </Host>
@@ -85,7 +87,7 @@ export default function ModelPickerScreen() {
             >
               <HStack alignment="center" spacing={8}>
                 <SwiftText modifiers={[foregroundStyle("primary")]}>
-                  Model
+                  {t`Model`}
                 </SwiftText>
                 <Spacer />
                 <SwiftText modifiers={[foregroundStyle("secondary")]}>
@@ -105,7 +107,7 @@ export default function ModelPickerScreen() {
             </Button>
             {variants.length > 0 ? (
               <Picker
-                label="Effort"
+                label={t`Effort`}
                 selection={choice.variant}
                 onSelectionChange={(v: string) => {
                   if (choice.model !== null && v !== choice.variant)
@@ -123,7 +125,7 @@ export default function ModelPickerScreen() {
               </Picker>
             ) : null}
             {usage !== undefined ? (
-              <LabeledContent label="Context">
+              <LabeledContent label={t`Context`}>
                 <SwiftText modifiers={[foregroundStyle("secondary")]}>
                   {`${formatTokens(usage.used)} / ${formatTokens(usage.max)}`}
                 </SwiftText>

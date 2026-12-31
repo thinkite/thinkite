@@ -1,7 +1,7 @@
-import { Pressable, Text } from "react-native";
-import { toolVerb } from "@/lib/tool-verbs";
-import { isToolError, type ToolRenderBlock } from "@/lib/transcript-blocks";
+import { Pressable } from "react-native";
+import type { ToolRenderBlock } from "@/lib/transcript-blocks";
 import { useToolCallSheet } from "./tool-call-sheet";
+import { ToolTitle } from "./tool-title";
 
 /**
  * Trigger row for a paired tool_use+tool_result. Tap → opens the shared
@@ -20,33 +20,14 @@ import { useToolCallSheet } from "./tool-call-sheet";
  *      renderer (the Pierre webview) opened on demand — no per-row mounting,
  *      no virtualization pressure, no jitter.
  *
- * Row format = `<verb> <summary>` (claude.ai/code vocabulary, see
- * tool-verbs.ts): muted past-tense verb + darker object, red verb on
- * failure. Replaced the former uppercase tool-name chip (ToolChip) —
- * Bash rows already rendered this way ("Ran <description>"); this is
- * that pattern generalized to every tool.
+ * The row says what the call did (tool-title.ts).
  */
 export function ToolBlock({ block }: { block: ToolRenderBlock }) {
   const { openToolCall } = useToolCallSheet();
-  const isError = isToolError(block);
 
   return (
     <Pressable onPress={() => openToolCall(block)} className="px-4 py-1.5">
-      <Text
-        numberOfLines={1}
-        className="text-base text-gray-700 dark:text-gray-300"
-      >
-        <Text
-          className={
-            isError
-              ? "text-red-600 dark:text-red-400"
-              : "text-gray-500 dark:text-gray-400"
-          }
-        >
-          {toolVerb(block.detail)}
-        </Text>
-        {block.summary ? ` ${block.summary}` : ""}
-      </Text>
+      <ToolTitle block={block} />
     </Pressable>
   );
 }

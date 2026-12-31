@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Pressable, Text, useColorScheme } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -22,6 +23,7 @@ export function ProviderButton({
   /** Its work is under way. */
   busy: boolean;
 }) {
+  const { t } = useLingui();
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,8 +43,8 @@ export function ProviderButton({
         }`}
       >
         {busy
-          ? "One moment…"
-          : `Continue with ${provider === "apple" ? "Apple" : "Google"}`}
+          ? t`One moment…`
+          : t`Continue with ${provider === "apple" ? "Apple" : "Google"}`}
       </Text>
     </Pressable>
   );

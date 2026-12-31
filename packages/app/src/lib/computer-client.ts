@@ -1,3 +1,5 @@
+import { i18n } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import type { DirectoryEntry, ForwardPort } from "@thinkite/protocol";
 import * as Crypto from "expo-crypto";
 import type { HeldCredential } from "./account";
@@ -53,8 +55,8 @@ type GitStatusCallback = () => void;
  */
 const CONNECT_TIMEOUT_MS = 10_000;
 
-const CONNECT_TIMEOUT_MESSAGE = "the computer did not answer in time";
-const CLOSED_MESSAGE = "the connection to the computer closed";
+const CONNECT_TIMEOUT_MESSAGE = msg`the computer did not answer in time`;
+const CLOSED_MESSAGE = msg`the connection to the computer closed`;
 
 /**
  * When to replace the credential in use, as a share of its lifetime (ten
@@ -170,7 +172,7 @@ export class Transport {
       identity,
       computerKey,
       deadlineAt,
-      CONNECT_TIMEOUT_MESSAGE,
+      i18n._(CONNECT_TIMEOUT_MESSAGE),
     );
     let held: HeldCredential;
     try {
@@ -189,7 +191,7 @@ export class Transport {
         wire,
         held.credential,
         deadlineAt,
-        CONNECT_TIMEOUT_MESSAGE,
+        i18n._(CONNECT_TIMEOUT_MESSAGE),
       );
     } catch (err) {
       if (err instanceof CredentialRefusedError) credentials.drop();
@@ -445,7 +447,7 @@ export class Transport {
   private request(
     frame: { type: string; requestId: string } & Record<string, unknown>,
   ): Promise<unknown> {
-    if (this.closed) return Promise.reject(new Error(CLOSED_MESSAGE));
+    if (this.closed) return Promise.reject(new Error(i18n._(CLOSED_MESSAGE)));
     return new Promise((resolve, reject) => {
       this.pending.set(frame.requestId, { resolve, reject });
       try {
@@ -507,7 +509,7 @@ export class Transport {
       this.pending.delete(frame.requestId);
       if (frame.type === "error") {
         slot.reject(
-          new Error(frame.message ?? "the computer reported an error"),
+          new Error(frame.message ?? t`the computer reported an error`),
         );
       } else {
         slot.resolve(frame);
@@ -518,7 +520,7 @@ export class Transport {
   private onTransportClosed(): void {
     this.closed = true;
     this.stopTimers();
-    const err = new Error(CLOSED_MESSAGE);
+    const err = new Error(i18n._(CLOSED_MESSAGE));
     for (const [, slot] of this.pending) slot.reject(err);
     this.pending.clear();
     this.gitStatusCallbacks.clear();

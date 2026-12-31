@@ -1,0 +1,1041 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-31 11:54-0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: server.name
+#: src/lib/mac-link.ts
+msgid "\"{0}\" isn't connected yet"
+msgstr "\"{0}\" isn't connected yet"
+
+#. placeholder {0}: server.name
+#: src/lib/mac-link.ts
+msgid "\"{0}\" serves this page on your computer, but something on the phone already listens on port {port}, so it can't be brought over. ({failure})"
+msgstr "\"{0}\" serves this page on your computer, but something on the phone already listens on port {port}, so it can't be brought over. ({failure})"
+
+#. placeholder {0}: diffData.fileCount
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "{0, plural, one {# file changed} other {# files changed}}"
+msgstr "{0, plural, one {# file changed} other {# files changed}}"
+
+#. placeholder {0}: detail.questions.length
+#: src/lib/tool-title.ts
+msgid "{0, plural, one {Answered # question} other {Answered # questions}}"
+msgstr "{0, plural, one {Answered # question} other {Answered # questions}}"
+
+#. placeholder {0}: diag.wireMs + diag.helloMs
+#. placeholder {1}: diag.wireMs
+#. placeholder {2}: diag.helloMs
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "{0} ms (wire {1} + hello {2})"
+msgstr "{0} ms (wire {1} + hello {2})"
+
+#. placeholder {0}: notice.name
+#: src/app/(main)/computers.tsx
+msgid "{0} was signed out of your account. Sign in there to use it again."
+msgstr "{0} was signed out of your account. Sign in there to use it again."
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "{computer} no longer uses your ChatGPT plan."
+msgstr "{computer} no longer uses your ChatGPT plan."
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "{computer} no longer uses your ChatGPT plan. It stays connected through {env}."
+msgstr "{computer} no longer uses your ChatGPT plan. It stays connected through {env}."
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "{count, plural, one {# model} other {# models}}"
+msgstr "{count, plural, one {# model} other {# models}}"
+
+#. placeholder {0}: request.resources.length - shown.length
+#: src/components/transcript/prompt-card.tsx
+msgid "+{0} more"
+msgstr "+{0} more"
+
+#: src/app/(main)/settings/account.ios.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Account"
+msgstr "Account"
+
+#: src/app/(main)/computers.tsx
+msgid "Add a computer"
+msgstr "Add a computer"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Add a provider to start"
+msgstr "Add a provider to start"
+
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/components/transcript/input-bar.tsx
+msgid "Add provider"
+msgstr "Add provider"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Agent failed."
+msgstr "Agent failed."
+
+#. placeholder {0}: message.agent
+#: src/lib/transcript-blocks.ts
+msgid "Agent: {0}"
+msgstr "Agent: {0}"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Allow Once"
+msgstr "Allow Once"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Always Allow"
+msgstr "Always Allow"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Answer in your own words"
+msgstr "Answer in your own words"
+
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "API key"
+msgstr "API key"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "API key (optional)"
+msgstr "API key (optional)"
+
+#. placeholder {0}: protocolError.appProtocolVersion
+#. placeholder {1}: protocolError.computerProtocolVersion ?? t`unknown`
+#: src/app/(main)/update-required.tsx
+msgid "App protocol {0} · Computer protocol {1}"
+msgstr "App protocol {0} · Computer protocol {1}"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Ask anything"
+msgstr "Ask anything"
+
+#: src/app/(main)/cwd-picker/index.tsx
+#: src/app/(main)/sign-in.tsx
+msgid "Back"
+msgstr "Back"
+
+#: src/app/(main)/(drawer)/(stack)/session/[sessionID].tsx
+msgid "Back to home"
+msgstr "Back to home"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Camera"
+msgstr "Camera"
+
+#: src/app/(main)/settings/index.ios.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+#: src/lib/confirm-removal.ts
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Change"
+msgstr "Change"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "ChatGPT plan"
+msgstr "ChatGPT plan"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Check your email"
+msgstr "Check your email"
+
+#: src/app/(main)/computers.tsx
+msgid "Choose a computer"
+msgstr "Choose a computer"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Choose model"
+msgstr "Choose model"
+
+#: src/app/(main)/model-picker/models.tsx
+msgid "Choose Model"
+msgstr "Choose Model"
+
+#: src/app/(main)/cwd-picker/index.tsx
+#: src/app/(main)/model-picker/index.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Code failed."
+msgstr "Code failed."
+
+#: src/components/code-form.tsx
+msgid "Code sent to {email}"
+msgstr "Code sent to {email}"
+
+#: src/lib/transcript-blocks.ts
+msgid "Compacting context…"
+msgstr "Compacting context…"
+
+#: src/lib/provider-names.ts
+msgid "Compatible endpoint"
+msgstr "Compatible endpoint"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Computer"
+msgstr "Computer"
+
+#. placeholder {0}: computer.name
+#. placeholder {1}: t(statusLabel(connectionStatus))
+#: src/components/computer-switcher.tsx
+msgid "Computer: {0}, {1}"
+msgstr "Computer: {0}, {1}"
+
+#: src/components/computer-switcher.tsx
+msgid "Computers"
+msgstr "Computers"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Connected in"
+msgstr "Connected in"
+
+#: src/app/_layout.tsx
+msgid "Connecting to your computer…"
+msgstr "Connecting to your computer…"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Connection"
+msgstr "Connection"
+
+#: src/app/(main)/model-picker/index.tsx
+msgid "Context"
+msgstr "Context"
+
+#: src/lib/transcript-blocks.ts
+msgid "Context compacted"
+msgstr "Context compacted"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#. placeholder {0}: provider === "apple" ? "Apple" : "Google"
+#: src/components/provider-button.tsx
+msgid "Continue with {0}"
+msgstr "Continue with {0}"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Continue with ChatGPT"
+msgstr "Continue with ChatGPT"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Control the coding agent on your computer from your phone."
+msgstr "Control the coding agent on your computer from your phone."
+
+#: src/app/_layout.tsx
+msgid "Couldn't connect"
+msgstr "Couldn't connect"
+
+#: src/app/(main)/(drawer)/(stack)/index.tsx
+msgid "Couldn't create session"
+msgstr "Couldn't create session"
+
+#: src/components/session-list-sidebar.tsx
+msgid "Couldn't load sessions"
+msgstr "Couldn't load sessions"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Couldn't load the diff."
+msgstr "Couldn't load the diff."
+
+#: src/lib/account.ts
+msgid "Couldn't reach Thinkite. Check your connection and try again."
+msgstr "Couldn't reach Thinkite. Check your connection and try again."
+
+#: src/lib/account.ts
+msgid "Couldn't sign in. Try again."
+msgstr "Couldn't sign in. Try again."
+
+#: src/lib/tool-title.ts
+msgid "Created {WHAT}"
+msgstr "Created {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Created a file"
+msgstr "Created a file"
+
+#. placeholder {0}: reason ?? "no reason given"
+#: src/lib/wire-transport.ts
+msgid "credential refused: {0}"
+msgstr "credential refused: {0}"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Dark"
+msgstr "Dark"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "Delete account"
+msgstr "Delete account"
+
+#: src/app/(main)/settings/account.ios.tsx
+msgid "Delete account…"
+msgstr "Delete account…"
+
+#: src/components/session-row.tsx
+msgid "Delete session"
+msgstr "Delete session"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Deny"
+msgstr "Deny"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Desktop"
+msgstr "Desktop"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Devices"
+msgstr "Devices"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#. placeholder {0}: nameOf(provider)
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Disconnect {0}?"
+msgstr "Disconnect {0}?"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Dismiss"
+msgstr "Dismiss"
+
+#: src/components/transcript/tool-call-sheet.tsx
+#: src/lib/tool-title.ts
+msgid "Dismissed"
+msgstr "Dismissed"
+
+#: src/app/(main)/computers.tsx
+msgid "Do this once on the computer you want to use from here."
+msgstr "Do this once on the computer you want to use from here."
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Documents"
+msgstr "Documents"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Edit"
+msgstr "Edit"
+
+#: src/lib/tool-title.ts
+msgid "Edited {WHAT}"
+msgstr "Edited {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Edited a file"
+msgstr "Edited a file"
+
+#: src/app/(main)/model-picker/index.tsx
+msgid "Effort"
+msgstr "Effort"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Email"
+msgstr "Email"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "Email me a code"
+msgstr "Email me a code"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Enter the 6-digit code sent to {address}."
+msgstr "Enter the 6-digit code sent to {address}."
+
+#: src/lib/computer-client-context.tsx
+msgid "Error"
+msgstr "Error"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Fetch failed."
+msgstr "Fetch failed."
+
+#: src/lib/tool-title.ts
+msgid "Fetched {WHAT}"
+msgstr "Fetched {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Fetched a page"
+msgstr "Fetched a page"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Folders"
+msgstr "Folders"
+
+#: src/app/(main)/model-picker/models.tsx
+msgid "Free"
+msgstr "Free"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "From {env}"
+msgstr "From {env}"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "From {site}. Stored on {computer}."
+msgstr "From {site}. Stored on {computer}."
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "General"
+msgstr "General"
+
+#: src/app/(main)/update-required.tsx
+msgid "Get the Update"
+msgstr "Get the Update"
+
+#: src/lib/provider-names.ts
+msgid "GLM (Zhipu AI, China)"
+msgstr "GLM (Zhipu AI, China)"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Home"
+msgstr "Home"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Input"
+msgstr "Input"
+
+#: src/lib/mac-link.ts
+msgid "It serves this page on your computer at port {port}. The phone connects to it while Thinkite is open and online; try again in a moment."
+msgstr "It serves this page on your computer at port {port}. The phone connects to it while Thinkite is open and online; try again in a moment."
+
+#: src/app/(main)/(drawer)/(stack)/session/[sessionID].tsx
+msgid "It was deleted, perhaps from another app."
+msgstr "It was deleted, perhaps from another app."
+
+#: src/lib/confirm-removal.ts
+msgid "It will be signed out of your account. To use it again, sign in there."
+msgstr "It will be signed out of your account. To use it again, sign in there."
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Its address and API key are removed from {computer}."
+msgstr "Its address and API key are removed from {computer}."
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Its API key is removed from {computer}."
+msgstr "Its API key is removed from {computer}."
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Its API key is removed from {computer}. It stays connected through {env}."
+msgstr "Its API key is removed from {computer}. It stays connected through {env}."
+
+#: src/lib/provider-names.ts
+msgid "Kimi (China)"
+msgstr "Kimi (China)"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Language"
+msgstr "Language"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Leave blank to keep the saved key"
+msgstr "Leave blank to keep the saved key"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/lib/tool-title.ts
+msgid "Loaded a skill"
+msgstr "Loaded a skill"
+
+#: src/lib/tool-title.ts
+msgid "Loaded skill {WHAT}"
+msgstr "Loaded skill {WHAT}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Loading diff…"
+msgstr "Loading diff…"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/app/(main)/cwd-picker/index.tsx
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Locations"
+msgstr "Locations"
+
+#: src/app/_layout.tsx
+msgid "Make sure Thinkite is open on it."
+msgstr "Make sure Thinkite is open on it."
+
+#: src/app/(main)/model-picker/_layout.tsx
+#: src/app/(main)/model-picker/index.tsx
+#: src/components/transcript/input-bar.tsx
+msgid "Model"
+msgstr "Model"
+
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Models"
+msgstr "Models"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Need it on your computer?"
+msgstr "Need it on your computer?"
+
+#: src/lib/tool-title.ts
+msgid "Needs your input"
+msgstr "Needs your input"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "New API key"
+msgstr "New API key"
+
+#: src/components/session-list-sidebar.tsx
+msgid "New Chat"
+msgstr "New Chat"
+
+#: src/components/code-form.tsx
+msgid "New code sent"
+msgstr "New code sent"
+
+#: src/app/(main)/(drawer)/(stack)/index.tsx
+#: src/components/session-row.tsx
+#: src/lib/drawer-ui.tsx
+msgid "New session"
+msgstr "New session"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "No"
+msgstr "No"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "No changes."
+msgstr "No changes."
+
+#: src/lib/client.ts
+msgid "no computer selected"
+msgstr "no computer selected"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "No folders"
+msgstr "No folders"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "No models found"
+msgstr "No models found"
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+#: src/components/transcript/git-status-bar.tsx
+msgid "No project"
+msgstr "No project"
+
+#: src/components/session-list-sidebar.tsx
+msgid "No sessions yet."
+msgstr "No sessions yet."
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Not a git repository."
+msgstr "Not a git repository."
+
+#. placeholder {0}: computer.name
+#: src/components/session-list-sidebar.tsx
+msgid "Not connected to {0}."
+msgstr "Not connected to {0}."
+
+#: src/components/session-list-sidebar.tsx
+msgid "Not connected to your computer."
+msgstr "Not connected to your computer."
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Not disconnected"
+msgstr "Not disconnected"
+
+#: src/lib/mac-link.ts
+msgid "Not reachable from your phone"
+msgstr "Not reachable from your phone"
+
+#: src/lib/confirm-removal.ts
+msgid "Not removed"
+msgstr "Not removed"
+
+#: src/app/(main)/computers.tsx
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/index.ios.tsx
+#: src/components/cwd-picker/folder-list.ios.tsx
+#: src/components/transcript/transcript-loading.tsx
+#: src/lib/computer-client-context.tsx
+msgid "Offline"
+msgstr "Offline"
+
+#: src/app/(main)/computers.tsx
+msgid "On a Mac"
+msgstr "On a Mac"
+
+#: src/app/(main)/update-required.tsx
+msgid "On a Mac: Thinkite in the menu bar → About Thinkite → Check for updates."
+msgstr "On a Mac: Thinkite in the menu bar → About Thinkite → Check for updates."
+
+#: src/app/(main)/computers.tsx
+msgid "On Linux"
+msgstr "On Linux"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "One ID per line"
+msgstr "One ID per line"
+
+#: src/app/(main)/settings/connect.ios.tsx
+#: src/components/cta-button.tsx
+#: src/components/provider-button.tsx
+msgid "One moment…"
+msgstr "One moment…"
+
+#: src/lib/computer-client-context.tsx
+msgid "Online"
+msgstr "Online"
+
+#: src/app/(main)/computers.tsx
+msgid "Open Thinkite and sign in. Get it at thinkite.dev/mac."
+msgstr "Open Thinkite and sign in. Get it at thinkite.dev/mac."
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Output"
+msgstr "Output"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Paste it here"
+msgstr "Paste it here"
+
+#. placeholder {0}: p.id
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Path {0}"
+msgstr "Path {0}"
+
+#: src/components/transcript/input-bar.tsx
+msgid "Photos"
+msgstr "Photos"
+
+#: src/lib/mac-link.ts
+msgid "Port {port} is taken on this phone"
+msgstr "Port {port} is taken on this phone"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Prompt"
+msgstr "Prompt"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Protocol"
+msgstr "Protocol"
+
+#: src/lib/tool-title.ts
+msgid "Question"
+msgstr "Question"
+
+#. placeholder {0}: i + 1
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Question {0}"
+msgstr "Question {0}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Question failed."
+msgstr "Question failed."
+
+#: src/lib/tool-title.ts
+msgid "Questions"
+msgstr "Questions"
+
+#: src/lib/tool-title.ts
+msgid "Ran {WHAT}"
+msgstr "Ran {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Ran a command"
+msgstr "Ran a command"
+
+#: src/lib/tool-title.ts
+msgid "Ran agent {WHAT}"
+msgstr "Ran agent {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Ran an agent"
+msgstr "Ran an agent"
+
+#: src/lib/tool-title.ts
+msgid "Ran code"
+msgstr "Ran code"
+
+#: src/lib/tool-title.ts
+msgid "Ran code {WHAT}"
+msgstr "Ran code {WHAT}"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Read"
+msgstr "Read"
+
+#: src/lib/tool-title.ts
+msgid "Read {WHAT}"
+msgstr "Read {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Read a file"
+msgstr "Read a file"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Read failed."
+msgstr "Read failed."
+
+#: src/components/cwd-picker/folder-list.ios.tsx
+msgid "Recent"
+msgstr "Recent"
+
+#: src/components/transcript/transcript-loading.tsx
+msgid "Reconnect to load this conversation."
+msgstr "Reconnect to load this conversation."
+
+#: src/lib/confirm-removal.ts
+msgid "Remove"
+msgstr "Remove"
+
+#: src/lib/confirm-removal.ts
+msgid "Remove {name}?"
+msgstr "Remove {name}?"
+
+#: src/app/(main)/settings/computer.ios.tsx
+#: src/app/(main)/settings/device.ios.tsx
+msgid "Remove from account"
+msgstr "Remove from account"
+
+#: src/lib/confirm-removal.ts
+msgid "Remove this device?"
+msgstr "Remove this device?"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Replace key"
+msgstr "Replace key"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Required"
+msgstr "Required"
+
+#: src/app/_layout.tsx
+msgid "Retry"
+msgstr "Retry"
+
+#: src/app/_layout.tsx
+msgid "Retrying…"
+msgstr "Retrying…"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "RTT"
+msgstr "RTT"
+
+#: src/app/(main)/computers.tsx
+msgid "Run <0>thinkite login</0> and open the link it shows."
+msgstr "Run <0>thinkite login</0> and open the link it shows."
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Search failed."
+msgstr "Search failed."
+
+#: src/app/(main)/model-picker/models.tsx
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Search models"
+msgstr "Search models"
+
+#: src/lib/tool-title.ts
+msgid "Searched {WHAT}"
+msgstr "Searched {WHAT}"
+
+#: src/lib/tool-title.ts
+msgid "Searched files"
+msgstr "Searched files"
+
+#: src/lib/tool-title.ts
+msgid "Searched the web"
+msgstr "Searched the web"
+
+#: src/lib/tool-title.ts
+msgid "Searched web {WHAT}"
+msgstr "Searched web {WHAT}"
+
+#: src/components/transcript/git-status-bar.tsx
+msgid "Select a project"
+msgstr "Select a project"
+
+#: src/components/code-form.tsx
+msgid "Send a new code"
+msgstr "Send a new code"
+
+#: src/components/code-form.tsx
+msgid "Sending…"
+msgstr "Sending…"
+
+#: src/app/(main)/settings/index.ios.tsx
+#: src/components/session-list-sidebar.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Shown while your computer is online"
+msgstr "Shown while your computer is online"
+
+#: src/app/(main)/sign-in.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/app/(main)/computers.tsx
+msgid "Sign in with {email}. Your computer then shows up here."
+msgstr "Sign in with {email}. Your computer then shows up here."
+
+#: src/app/(main)/computers.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Sign out?"
+msgstr "Sign out?"
+
+#: src/app/(main)/settings/device.ios.tsx
+msgid "Signed in"
+msgstr "Signed in"
+
+#: src/app/(main)/settings/account.ios.tsx
+msgid "Signed in as"
+msgstr "Signed in as"
+
+#: src/app/(main)/computers.tsx
+msgid "Signed in as {email}"
+msgstr "Signed in as {email}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Skill failed to load."
+msgstr "Skill failed to load."
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Stored on {computer}"
+msgstr "Stored on {computer}"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Stored on {computer}."
+msgstr "Stored on {computer}."
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Submit"
+msgstr "Submit"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "System"
+msgstr "System"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Tell it what to do instead"
+msgstr "Tell it what to do instead"
+
+#: src/lib/account.ts
+msgid "That code has expired. Send a new one."
+msgstr "That code has expired. Send a new one."
+
+#: src/lib/account.ts
+msgid "That code isn't right. Check it and try again."
+msgstr "That code isn't right. Check it and try again."
+
+#: src/lib/account.ts
+msgid "That doesn't look like an email address."
+msgstr "That doesn't look like an email address."
+
+#: src/lib/can-reach.ts
+#: src/lib/computer-client.ts
+msgid "the computer did not answer in time"
+msgstr "the computer did not answer in time"
+
+#: src/lib/computer-client.ts
+msgid "the computer reported an error"
+msgstr "the computer reported an error"
+
+#: src/lib/computer-client.ts
+msgid "the connection to the computer closed"
+msgstr "the connection to the computer closed"
+
+#: src/lib/chatgpt.ts
+msgid "The sign-in took too long. Start again."
+msgstr "The sign-in took too long. Start again."
+
+#: src/components/transcript/thinking-indicator.tsx
+msgid "Thinking…"
+msgstr "Thinking…"
+
+#: src/lib/wire-transport.ts
+msgid "Thinkite is out of date. Update it on this phone and on your computer, then try again."
+msgstr "Thinkite is out of date. Update it on this phone and on your computer, then try again."
+
+#: src/lib/mac-link.ts
+msgid "Thinkite is still connecting to it. Try again in a moment."
+msgstr "Thinkite is still connecting to it. Try again in a moment."
+
+#: src/lib/wire-transport.ts
+msgid "Thinkite on your computer is out of date. Update it there, then try again."
+msgstr "Thinkite on your computer is out of date. Update it there, then try again."
+
+#: src/lib/wire-transport.ts
+msgid "This app is out of date. Update Thinkite from the App Store, then try again."
+msgstr "This app is out of date. Update Thinkite from the App Store, then try again."
+
+#: src/lib/account.ts
+msgid "This computer is no longer in your account."
+msgstr "This computer is no longer in your account."
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "This deletes the Thinkite account {email} and its list of computers. Every device is signed out. It can't be undone."
+msgstr "This deletes the Thinkite account {email} and its list of computers. Every device is signed out. It can't be undone."
+
+#: src/lib/mac-link.ts
+msgid "This link points to your computer itself, and no server the agent started is listening on port {port}."
+msgstr "This link points to your computer itself, and no server the agent started is listening on port {port}."
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "This phone"
+msgstr "This phone"
+
+#: src/app/(main)/sign-in.tsx
+msgid "This phone was signed out. Another device may have removed it."
+msgstr "This phone was signed out. Another device may have removed it."
+
+#: src/app/(main)/(drawer)/(stack)/session/[sessionID].tsx
+msgid "This session cannot be found"
+msgstr "This session cannot be found"
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "To confirm, enter the 6-digit code sent to {email}."
+msgstr "To confirm, enter the 6-digit code sent to {email}."
+
+#: src/lib/format.ts
+msgid "Today"
+msgstr "Today"
+
+#: src/lib/account.ts
+msgid "Too many codes. Try again in an hour."
+msgstr "Too many codes. Try again in an hour."
+
+#: src/lib/account.ts
+msgid "Too many tries. Wait a minute, then try again."
+msgstr "Too many tries. Wait a minute, then try again."
+
+#: src/lib/account.ts
+msgid "Too many wrong codes. Send a new one."
+msgstr "Too many wrong codes. Send a new one."
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Tool failed."
+msgstr "Tool failed."
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Transport"
+msgstr "Transport"
+
+#: src/app/(main)/update-required.tsx
+msgid "Try Again"
+msgstr "Try Again"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Type your answer"
+msgstr "Type your answer"
+
+#: src/components/transcript/tool-call-sheet.tsx
+#: src/lib/tool-title.ts
+msgid "Unanswered"
+msgstr "Unanswered"
+
+#: src/app/(main)/update-required.tsx
+msgid "unknown"
+msgstr "unknown"
+
+#: src/app/(main)/update-required.tsx
+msgid "Update Required"
+msgstr "Update Required"
+
+#: src/app/(main)/settings/provider.ios.tsx
+msgid "Use an API key"
+msgstr "Use an API key"
+
+#: src/app/(main)/update-required.tsx
+msgid "Use another computer"
+msgstr "Use another computer"
+
+#: src/app/(main)/settings/computer.ios.tsx
+msgid "Use this computer"
+msgstr "Use this computer"
+
+#: src/app/(main)/cwd-picker/index.tsx
+msgid "Use this folder"
+msgstr "Use this folder"
+
+#. placeholder {0}: detail.toolName
+#: src/lib/tool-title.ts
+msgid "Used {0}"
+msgstr "Used {0}"
+
+#: src/app/(main)/settings/connect.ios.tsx
+msgid "Uses your ChatGPT plan: Go, Plus, Pro or Business."
+msgstr "Uses your ChatGPT plan: Go, Plus, Pro or Business."
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Version {version}"
+msgstr "Version {version}"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Waiting for your answer"
+msgstr "Waiting for your answer"
+
+#: src/app/(main)/settings/device.ios.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Web browser"
+msgstr "Web browser"
+
+#: src/components/transcript/tool-call-sheet.tsx
+msgid "Working tree"
+msgstr "Working tree"
+
+#: src/components/transcript/prompt-card.tsx
+msgid "Yes"
+msgstr "Yes"
+
+#: src/lib/format.ts
+msgid "Yesterday"
+msgstr "Yesterday"
+
+#: src/lib/account.ts
+msgid "You've been signed out. Sign in again."
+msgstr "You've been signed out. Sign in again."
+
+#: src/lib/mac-link.ts
+msgid "Your computer isn't connected yet"
+msgstr "Your computer isn't connected yet"
+
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Your computers stay in your account. Sign in again to use them from this phone."
+msgstr "Your computers stay in your account. Sign in again to use them from this phone."
+
+#: src/app/(main)/settings/delete-account.ios.tsx
+msgid "Your sessions and projects are on your computers, and stay there."
+msgstr "Your sessions and projects are on your computers, and stay there."

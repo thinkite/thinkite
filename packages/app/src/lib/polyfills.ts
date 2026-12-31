@@ -1,5 +1,5 @@
 /**
- * Global Web Crypto polyfills for the RN/Hermes runtime.
+ * What the RN/Hermes runtime lacks. First, Web Crypto polyfills.
  *
  * Import this FIRST in app/_layout.tsx (before anything else) so the
  * standards-based crypto globals exist before any consumer touches them —
@@ -14,6 +14,7 @@
  */
 import "react-native-get-random-values"; // installs global.crypto.getRandomValues
 import * as Crypto from "expo-crypto";
+import { PluralRules } from "./plural-rules";
 
 // react-native-get-random-values installs `getRandomValues` but NOT
 // `randomUUID`. Back the missing half with expo-crypto's RFC4122 v4
@@ -27,3 +28,8 @@ if (
 ) {
   cryptoGlobal.crypto.randomUUID = Crypto.randomUUID;
 }
+
+// Hermes has no Intl.PluralRules, which Lingui asks for the form of a counted
+// word.
+if (typeof Intl.PluralRules !== "function")
+  Object.assign(Intl, { PluralRules });
