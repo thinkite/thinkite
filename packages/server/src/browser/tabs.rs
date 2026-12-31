@@ -8,9 +8,8 @@ use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use anyhow::{Context, Result, anyhow, ensure};
-use async_trait::async_trait;
 use browse_cdp::{CdpEvent, CdpTabDriver};
-use browse_core::{GuardedTabDriver, TabDriver, TabId, TabInfo, TabOptions, TabPolicy, TabState};
+use browse_core::{TabDriver, TabId, TabInfo, TabOptions, TabState};
 use command_fds::{CommandFdExt, FdMapping};
 use futures_util::{SinkExt, StreamExt, future, sink, stream};
 use nix::sys::signal::{Signal, killpg};
@@ -24,7 +23,6 @@ use tokio_tungstenite::connect_async_with_config;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_util::sync::{CancellationToken, DropGuard};
-use url::{Host, Url};
 
 use super::wire::{Session, Wire};
 
@@ -228,9 +226,8 @@ impl Tabs {
     fn add(&self, session: &str, info: &Value) {
         let (events, _) = broadcast::channel(8192);
         let page = Session { wire: self.wire.clone(), id: session.to_owned(), events: events.downgrade() };
-        let mut driver: Arc<dyn TabDriver> = CdpTabDriver::new(Arc::new(page));
+        let driver: Arc<dyn TabDriver> = CdpTabDriver::new(Arc::new(page));
         if !self.is_user() {
-            driver = GuardedTabDriver::new(driver, Arc::new(Near));
             // Chrome stops the animations of a page that nobody looks at.
             self.wire.post("Emulation.setFocusEmulationEnabled", json!({"enabled": true}), Some(session));
         }
@@ -295,36 +292,6 @@ impl Tabs {
     }
 }
 
-/// The agent's browser is for what one builds. It is young, so it stays away from the web.
-struct Near;
-
-#[async_trait]
-impl TabPolicy for Near {
-    async fn check_navigation(&self, url: &str) -> Result<(), String> {
-        let is_near = Url::parse(url).is_ok_and(|url| is_near(&url));
-        is_near.then_some(()).ok_or_else(|| {
-            format!(
-                "Your own browser only opens pages of this computer and its network, not {url}. To read a page of the \
-                 web, use `webfetch`. If the task needs the user's login or the user asked for it, open the page with \
-                 `browser: \"user\"`."
-            )
-        })
-    }
-}
-
-fn is_near(url: &Url) -> bool {
-    match url.host() {
-        // Files, and pages without an address.
-        None => true,
-        Some(Host::Ipv4(ip)) => ip.is_loopback() || ip.is_private() || ip.is_unspecified(),
-        Some(Host::Ipv6(ip)) => ip.is_loopback() || ip.is_unique_local(),
-        Some(Host::Domain(name)) => {
-            let last = name.trim_end_matches('.').rsplit('.').next();
-            !name.contains('.') || matches!(last, Some("localhost" | "local" | "test"))
-        }
-    }
-}
-
 /// Where the app says how one reaches the browser of the user. There is no file if the app does not run.
 pub fn address(file: &Path) -> Result<String> {
     let link = std::fs::read(file).ok().and_then(|text| serde_json::from_slice::<Value>(&text).ok());
@@ -337,36 +304,3 @@ pub fn address(file: &Path) -> Result<String> {
 }
 
 pub const NOT_CONNECTED: &str = "The user's browser is not connected.";
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn what_is_near() {
-        let near = |url: &str| is_near(&Url::parse(url).unwrap());
-        for url in [
-            "http://localhost:5173/a",
-            "http://app.localhost",
-            "http://127.0.0.1:3000",
-            "http://[::1]:80",
-            "http://192.168.1.4",
-            "http://nas",
-            "http://shop.test",
-            "file:///tmp/a.html",
-            "about:blank",
-            "data:text/html,a",
-        ] {
-            assert!(near(url), "{url}");
-        }
-        for url in [
-            "https://example.com",
-            "http://1.1.1.1",
-            "http://169.254.169.254",
-            "https://localhost.example.com",
-            "https://test.dev",
-        ] {
-            assert!(!near(url), "{url}");
-        }
-    }
-}

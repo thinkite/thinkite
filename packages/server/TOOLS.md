@@ -49,7 +49,7 @@ A script reaches those with a dot in their name as `tools.<name>`. The permissio
 makers of opencode. Its crates are in `Cargo.toml`, at one commit, and we keep its texts. `src/browser/` gives them a browser:
 
 - By default the agent's own, which nobody sees: Blood Browser, in the version that `get-browser.sh` names. Each session has one, and
-  its subagents share it. It opens pages of this computer and its network only.
+  its subagents share it.
 - With `browser: "user"` for a new tab, the user's. The desktop app passes on what goes to the tabs that its extension holds there. If
   that is not possible, the agent gets an error that says why. It never gets the other browser instead.
 

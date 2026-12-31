@@ -36,10 +36,10 @@ curl -fsSL https://thinkite.dev/install.sh | sh
 
 Or build it with Rust, in a copy of this repository: `cargo install --path packages/server --locked`.
 
-The agent can open the pages that it builds: next to the program lies [Blood Browser](https://github.com/context-dot-dev/blood-browser),
-a small browser without a window. If you built the program yourself, `packages/server/get-browser.sh` fetches it. It is young and was
-not audited, so it opens only pages of your computer and your network. On an x64 processor it needs AVX2; without that, the agent has
-no browser tools.
+The agent can open web pages and try out what it builds. Next to the program lies
+[Blood Browser](https://github.com/context-dot-dev/blood-browser) for that, a small browser without a window. If you built the program
+yourself, `packages/server/get-browser.sh` fetches it. It is young, was not audited, and runs with your rights. On an x64 processor it
+needs AVX2; without that, the agent has no browser tools.
 
 Then add a model provider. In the app that is **Settings › Devices**, also for another computer in your account. Without the app,
 `thinkite run` and `thinkite serve` also take a key from the environment, for example `DEEPSEEK_API_KEY`.

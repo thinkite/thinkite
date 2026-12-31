@@ -96,10 +96,6 @@ const checks: Record<string, (place: Place) => Promise<void>> = {
       }`)
     same(got, 2, "tabs")
   },
-  async "the web is not for it"(place) {
-    const got = await place.script(`return ${caught(`tools.browse.navigate({ url: "https://example.com" })`)}`)
-    same([/only opens pages of this computer/.test(got), got.includes('browser: "user"')], [true, true], "what it says")
-  },
   async "the user's is not connected"(place) {
     const navigate = caught(`tools.browse.navigate({ url: "${site.url}", browser: "user" })`)
     same(/browser is not connected/.test(await place.script(`return ${navigate}`)), true, "no app")
