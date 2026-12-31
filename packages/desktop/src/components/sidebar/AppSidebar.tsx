@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { isUnread, rootOf, type SessionInfo } from "@thinkite/client";
@@ -89,6 +90,7 @@ function statusOf(
 /** The app's update, only once it waits for the restart; Settings → About
  *  says the rest. */
 function UpdateButton() {
+  const { t } = useLingui();
   const update = useUpdate();
   if (update === null) return null;
   const { state } = update;
@@ -96,10 +98,10 @@ function UpdateButton() {
   const ready = readyVersion(state);
   if (!installing && ready === undefined) return null;
   const label = installing
-    ? "Restarting to update"
+    ? t`Restarting to update`
     : update.notApplied === ready
-      ? `Thinkite ${ready} didn't install last time. Restart to try again`
-      : `Restart to update to Thinkite ${ready}`;
+      ? t`Thinkite ${ready} didn't install last time. Restart to try again`
+      : t`Restart to update to Thinkite ${ready}`;
   return (
     <Tooltip>
       <TooltipTrigger
@@ -120,6 +122,7 @@ function UpdateButton() {
 }
 
 export function AppSidebar() {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const sessions = useSessions(chatStore);
   const running = useRunning(chatStore);
@@ -155,21 +158,25 @@ export function AppSidebar() {
       <SidebarHeader className={isDesktopShell ? "pt-0" : undefined}>
         <SidebarMenu>
           <SidebarMenuItem>
-            <KeyHint label="New chat" keys="⌘N">
+            <KeyHint label={t`New chat`} keys="⌘N">
               <SidebarMenuButton
                 isActive={pathname === "/"}
                 onClick={leaving(() => void navigate({ to: "/" }))}
               >
                 <SquarePenIcon />
-                <span>New chat</span>
+                <span>
+                  <Trans>New chat</Trans>
+                </span>
               </SidebarMenuButton>
             </KeyHint>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <KeyHint label="Search" keys="⌘K">
+            <KeyHint label={t`Search`} keys="⌘K">
               <SidebarMenuButton onClick={leaving(() => searchOpen.set(true))}>
                 <SearchIcon />
-                <span>Search</span>
+                <span>
+                  <Trans>Search</Trans>
+                </span>
               </SidebarMenuButton>
             </KeyHint>
           </SidebarMenuItem>
@@ -179,7 +186,9 @@ export function AppSidebar() {
       <SidebarContent>
         {sessions.length > 0 && (
           <SidebarGroup>
-            <SidebarGroupLabel>Recent</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              <Trans>Recent</Trans>
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {sessions.map((s) => (
@@ -208,11 +217,11 @@ export function AppSidebar() {
           <ServerStatus />
           <SidebarMenuItem className="flex items-center justify-end gap-1">
             <ComputerSwitch />
-            <KeyHint label="Settings" keys="⌘," side="top">
+            <KeyHint label={t`Settings`} keys="⌘," side="top">
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Settings"
+                aria-label={t`Settings`}
                 // As the rows: the usual gray is white on the window's glass.
                 className="hover:bg-sidebar-accent dark:hover:bg-sidebar-accent"
                 onClick={leaving(() => openSettings())}

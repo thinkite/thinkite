@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CheckIcon, CopyIcon, TerminalIcon } from "lucide-react";
@@ -75,17 +76,18 @@ function useLists<T>(
 }
 
 function CopyCommand({ command }: { command: string }) {
+  const { t } = useLingui();
   const [copied, setCopied] = useState(false);
   return (
     <InputGroup>
       <InputGroupAddon>
         <TerminalIcon />
       </InputGroupAddon>
-      <InputGroupInput readOnly aria-label="Command" value={command} />
+      <InputGroupInput readOnly aria-label={t`Command`} value={command} />
       <InputGroupAddon align="inline-end">
         <InputGroupButton
           size="icon-xs"
-          aria-label="Copy command"
+          aria-label={t`Copy command`}
           onClick={() => {
             void navigator.clipboard.writeText(command);
             setCopied(true);
@@ -103,13 +105,25 @@ function CopyCommand({ command }: { command: string }) {
 const BADGES = {
   pending: (
     <Badge variant="outline">
-      <Spinner /> Connecting
+      <Spinner /> <Trans>Connecting</Trans>
     </Badge>
   ),
-  connected: <Badge variant="secondary">Connected</Badge>,
+  connected: (
+    <Badge variant="secondary">
+      <Trans>Connected</Trans>
+    </Badge>
+  ),
   disabled: null,
-  failed: <Badge variant="destructive">Failed</Badge>,
-  needs_auth: <Badge variant="outline">Needs sign-in</Badge>,
+  failed: (
+    <Badge variant="destructive">
+      <Trans>Failed</Trans>
+    </Badge>
+  ),
+  needs_auth: (
+    <Badge variant="outline">
+      <Trans>Needs sign-in</Trans>
+    </Badge>
+  ),
 } satisfies Record<McpServer["status"]["status"], ReactNode>;
 
 function McpRow({
@@ -178,19 +192,22 @@ function Groups<T>({
   directory: string | null;
   children: (items: T[], title: string) => ReactNode;
 }) {
+  const { t } = useLingui();
   const home = useHome();
   const isCurrent = useComputer() === current;
   if (lists === undefined)
     return (
       <Section>
-        <Note>{error ? error.message : "Loading…"}</Note>
+        <Note>{error ? error.message : t`Loading…`}</Note>
       </Section>
     );
   // Of this window's computer, the page says how to add one.
   if (!isCurrent && lists.everywhere.length === 0)
     return (
       <Section>
-        <Note>None yet</Note>
+        <Note>
+          <Trans>None yet</Trans>
+        </Note>
       </Section>
     );
   return (
@@ -200,22 +217,23 @@ function Groups<T>({
         children(
           lists.project,
           directory === home
-            ? "Only without a project"
-            : `Only in ${projectName(directory)}`,
+            ? t`Only without a project`
+            : t`Only in ${projectName(directory)}`,
         )}
       {lists.everywhere.length > 0 &&
-        children(lists.everywhere, "In all projects")}
+        children(lists.everywhere, t`In all projects`)}
     </>
   );
 }
 
 /** Asks the agent of this window's computer, so only its settings have it. */
 function AskAgent({ title, example }: { title: string; example: string }) {
+  const { t } = useLingui();
   const navigate = useNavigate();
   if (useComputer() !== current) return null;
   return (
     <Section>
-      <Row title={title} description={`Ask the agent, such as “${example}”`}>
+      <Row title={title} description={t`Ask the agent, such as “${example}”`}>
         <Button
           size="sm"
           variant="outline"
@@ -225,7 +243,7 @@ function AskAgent({ title, example }: { title: string; example: string }) {
             void navigate({ to: "/" });
           }}
         >
-          Ask
+          <Trans>Ask</Trans>
         </Button>
       </Row>
     </Section>
@@ -291,6 +309,7 @@ function Skills() {
 }
 
 export function Extensions() {
+  const { t } = useLingui();
   return (
     <Tabs defaultValue="mcp" className="gap-5">
       <TabsList>
@@ -300,15 +319,15 @@ export function Extensions() {
       <TabsContent value="mcp" className="flex flex-col gap-5">
         <McpServers />
         <AskAgent
-          title="Add an MCP server"
-          example="Add the Notion MCP server"
+          title={t`Add an MCP server`}
+          example={t`Add the Notion MCP server`}
         />
       </TabsContent>
       <TabsContent value="skills" className="flex flex-col gap-5">
         <Skills />
         <AskAgent
-          title="Add a skill"
-          example="Make a skill that writes our release notes"
+          title={t`Add a skill`}
+          example={t`Make a skill that writes our release notes`}
         />
       </TabsContent>
     </Tabs>

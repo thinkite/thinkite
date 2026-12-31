@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { Questionnaire as QuestionnairePrimitive } from "@shadcn/react/questionnaire";
 import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
@@ -213,6 +214,7 @@ function QuestionnairePrevious({
   ...props
 }: React.ComponentProps<typeof QuestionnairePrimitive.Previous> &
   Pick<React.ComponentProps<typeof Button>, "size" | "variant">) {
+  const { t } = useLingui();
   return (
     <QuestionnairePrimitive.Previous
       data-slot="questionnaire-previous"
@@ -225,7 +227,7 @@ function QuestionnairePrevious({
       )}
       {...props}
     >
-      {children ?? "Previous"}
+      {children ?? t`Previous`}
     </QuestionnairePrimitive.Previous>
   );
 }
@@ -238,6 +240,7 @@ function QuestionnaireSkip({
   ...props
 }: React.ComponentProps<typeof QuestionnairePrimitive.Skip> &
   Pick<React.ComponentProps<typeof Button>, "size" | "variant">) {
+  const { t } = useLingui();
   return (
     <QuestionnairePrimitive.Skip
       data-slot="questionnaire-skip"
@@ -250,7 +253,7 @@ function QuestionnaireSkip({
       )}
       {...props}
     >
-      {children ?? "Skip"}
+      {children ?? t`Skip`}
     </QuestionnairePrimitive.Skip>
   );
 }
@@ -263,6 +266,7 @@ function QuestionnaireNext({
   ...props
 }: React.ComponentProps<typeof QuestionnairePrimitive.Next> &
   Pick<React.ComponentProps<typeof Button>, "size" | "variant">) {
+  const { t } = useLingui();
   return (
     <QuestionnairePrimitive.Next
       data-slot="questionnaire-next"
@@ -275,7 +279,7 @@ function QuestionnaireNext({
       )}
       {...props}
     >
-      {children ?? "Next"}
+      {children ?? t`Next`}
     </QuestionnairePrimitive.Next>
   );
 }
@@ -288,6 +292,7 @@ function QuestionnaireSubmit({
   ...props
 }: React.ComponentProps<typeof QuestionnairePrimitive.Submit> &
   Pick<React.ComponentProps<typeof Button>, "size" | "variant">) {
+  const { t } = useLingui();
   return (
     <QuestionnairePrimitive.Submit
       data-slot="questionnaire-submit"
@@ -300,7 +305,7 @@ function QuestionnaireSubmit({
       )}
       {...props}
     >
-      {children ?? "Submit"}
+      {children ?? t`Submit`}
     </QuestionnairePrimitive.Submit>
   );
 }

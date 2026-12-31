@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import type { Client } from "@thinkite/client";
 import { useState } from "react";
@@ -15,7 +16,7 @@ import { messageOf, Row } from "./parts";
 
 const AUTO = "auto";
 /** While the computer has not told. */
-const UNKNOWN = { configured: "", options: [] };
+const UNKNOWN = { configured: "", shells: [] };
 
 async function loadShells(client: Client) {
   const [shells, config] = await Promise.all([
@@ -28,18 +29,13 @@ async function loadShells(client: Client) {
       configured = entry.info.shell;
   return {
     configured,
-    options: [
-      { value: AUTO, label: "Auto" },
-      ...shells.map((s) => ({
-        value: s.path,
-        label: s.acceptable ? s.name : `${s.name} (terminal only)`,
-      })),
-    ],
+    shells,
   };
 }
 
 /** Which shell a computer's terminal and agent use. */
 export function Shell({ isOff }: { isOff: boolean }) {
+  const { t } = useLingui();
   const { id, client } = useComputer();
   const { data = UNKNOWN, error } = useQuery({
     queryKey: ["shells", id],
@@ -59,6 +55,13 @@ export function Shell({ isOff }: { isOff: boolean }) {
         setProblem(messageOf(err));
       });
   };
+  const options = [
+    { value: AUTO, label: t`Auto` },
+    ...data.shells.map((s) => ({
+      value: s.path,
+      label: s.acceptable ? s.name : t`${s.name} (terminal only)`,
+    })),
+  ];
   const shown = isOff ? undefined : (problem ?? error?.message);
   return (
     <Row
@@ -68,7 +71,7 @@ export function Shell({ isOff }: { isOff: boolean }) {
     >
       <Select
         disabled={isOff || data === UNKNOWN}
-        items={data.options}
+        items={options}
         value={picked ?? data.configured}
         onValueChange={(next) => next && change(next)}
       >
@@ -82,7 +85,7 @@ export function Shell({ isOff }: { isOff: boolean }) {
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            {data.options.map(({ value, label }) => (
+            {options.map(({ value, label }) => (
               <SelectItem key={value} value={value}>
                 {label}
               </SelectItem>

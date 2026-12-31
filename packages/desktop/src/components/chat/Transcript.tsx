@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { variantLabel, visibleMessages } from "@thinkite/client";
 import {
   useIsRunning,
@@ -64,11 +65,12 @@ export interface TranscriptActions {
 
 /** The line under a reply: copy, the model, its effort, the time it took. */
 function ReplyLine({ text, meta }: { text: string; meta: ReplyMeta }) {
+  const { t } = useLingui();
   const models = useModels();
   const { variant } = meta.model;
   return (
     <MessageFooter className="-ml-1.5 px-0">
-      <CopyAction label="Copy reply" text={text} />
+      <CopyAction label={t`Copy reply`} text={text} />
       <span className="truncate">{modelName(models, meta.model)}</span>
       {variant !== undefined && variant !== "default" && (
         // No room for it on a phone.
@@ -87,12 +89,12 @@ function ReplyLine({ text, meta }: { text: string; meta: ReplyMeta }) {
   );
 }
 
-const SENT_AT = new Intl.DateTimeFormat("en-US", {
+const SENT_AT: Intl.DateTimeFormatOptions = {
   month: "short",
   day: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-});
+};
 
 function Prompt({
   row,
@@ -103,6 +105,7 @@ function Prompt({
   isBusy: boolean;
   actions: TranscriptActions;
 }) {
+  const { t, i18n } = useLingui();
   return (
     <Message align="end">
       <MessageContent className="gap-1">
@@ -128,17 +131,17 @@ function Prompt({
         {/* Shown on hover, its room always kept. */}
         <MessageFooter className="px-1 opacity-0 transition-opacity group-hover/message:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           {row.text !== "" && (
-            <CopyAction label="Copy message" text={row.text} />
+            <CopyAction label={t`Copy message`} text={row.text} />
           )}
           <MessageAction
-            label="Fork from here"
+            label={t`Fork from here`}
             disabled={isBusy}
             onClick={() => actions.onFork(row.messageId)}
           >
             <SplitIcon />
           </MessageAction>
           <MessageAction
-            label="Undo"
+            label={t`Undo`}
             disabled={isBusy}
             onClick={() => actions.onUndo(row.messageId)}
           >
@@ -148,7 +151,7 @@ function Prompt({
             dateTime={new Date(row.created).toISOString()}
             className="ml-1.5"
           >
-            {SENT_AT.format(row.created)}
+            {new Date(row.created).toLocaleString(i18n.locale, SENT_AT)}
           </time>
         </MessageFooter>
       </MessageContent>
@@ -196,7 +199,11 @@ function rowContent(
         </Marker>
       );
     case "stopped":
-      return <p className="text-sm text-muted-foreground">Stopped</p>;
+      return (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Stopped</Trans>
+        </p>
+      );
     case "error":
       return (
         <ErrorLine message={row.text}>
@@ -206,7 +213,7 @@ function rowContent(
               variant="outline"
               onClick={actions.onOpenSettings}
             >
-              Open Settings
+              <Trans>Open Settings</Trans>
             </Button>
           )}
         </ErrorLine>
@@ -253,6 +260,7 @@ function RetryLine({
 }: {
   status: Extract<LiveStatus, { kind: "retry" }>;
 }) {
+  const { t } = useLingui();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -262,10 +270,10 @@ function RetryLine({
   return (
     <TraceLine status="running">
       <TraceTitle className="shrink-0">
-        {seconds > 0 ? `Retrying in ${seconds}s` : "Retrying"}
+        {seconds > 0 ? t`Retrying in ${seconds}s` : t`Retrying`}
       </TraceTitle>
       <TraceDescription className="min-w-0 shrink truncate">
-        Attempt {attempt} · {reason}
+        <Trans>Attempt {attempt}</Trans> · {reason}
       </TraceDescription>
     </TraceLine>
   );
@@ -300,6 +308,7 @@ export function Transcript({
   /** What a card below waits for. */
   waiting: "approval" | "answer" | null;
 }) {
+  const { t, i18n } = useLingui();
   const all = useMessages(chatStore, sessionId);
   const queued = useQueued(chatStore, sessionId);
   const paging = usePaging(chatStore, sessionId);
@@ -326,7 +335,9 @@ export function Transcript({
   const [build] = useState(rowBuilder);
   const rows = useMemo(
     () => build(messages, isRunning),
-    [build, messages, isRunning],
+    // Notes and errors are rows in the language at hand.
+    // oxlint-disable-next-line react/exhaustive-deps
+    [build, messages, isRunning, i18n.locale],
   );
   const status = isRunning ? liveStatusOf(messages, waiting) : null;
 
@@ -405,7 +416,7 @@ export function Transcript({
                     variant="outline"
                     onClick={actions.onRestore}
                   >
-                    Restore
+                    <Trans>Restore</Trans>
                   </Button>
                 </MarkerContent>
               </Marker>
@@ -413,7 +424,7 @@ export function Transcript({
           </MessageScrollerContent>
         </MessageScrollerViewport>
         <MessageScrollerButton
-          aria-label="Scroll to bottom"
+          aria-label={t`Scroll to bottom`}
           onClick={() => setReadingIn(undefined)}
         />
       </MessageScroller>

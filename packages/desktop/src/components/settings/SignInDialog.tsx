@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useSelector } from "@tanstack/react-store";
 import { ArrowLeftIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
@@ -37,6 +38,7 @@ function Header({
   onBack?: () => void;
   children: ReactNode;
 }) {
+  const { t } = useLingui();
   return (
     <DialogHeader>
       <div className="flex items-center gap-2">
@@ -44,7 +46,7 @@ function Header({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Back"
+            aria-label={t`Back`}
             className="-my-2 -ml-1.5"
             onClick={onBack}
           >
@@ -59,6 +61,7 @@ function Header({
 }
 
 function OtherWays() {
+  const { t } = useLingui();
   const [provider, setProvider] = useState<Provider | null>(null);
   const { isStarting, isWaiting, error, start } = useBrowserLogin({
     ...browserSignIn,
@@ -67,9 +70,9 @@ function OtherWays() {
   return (
     <ProviderButtons
       busy={isStarting || isWaiting ? provider : null}
-      note={isWaiting ? "Finish in your browser." : undefined}
+      note={isWaiting ? t`Finish in your browser.` : undefined}
       // The page in the browser says more.
-      error={error && "Couldn't sign in. Try again."}
+      error={error && t`Couldn't sign in. Try again.`}
       onClick={(next) => {
         setProvider(next);
         start(next);
@@ -80,14 +83,15 @@ function OtherWays() {
 
 /** Gone with the dialog, so it opens on the first step. */
 function Steps() {
+  const { t } = useLingui();
   // Still there on the way back from the code.
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   if (sentTo === null) {
     return (
       <>
-        <Header title="Sign in to Thinkite">
-          Use the same account on your other devices.
+        <Header title={t`Sign in to Thinkite`}>
+          <Trans>Use the same account on your other devices.</Trans>
         </Header>
         <EmailForm
           email={email}
@@ -104,8 +108,8 @@ function Steps() {
   }
   return (
     <>
-      <Header title="Check your email" onBack={() => setSentTo(null)}>
-        Enter the 6-digit code sent to {sentTo}.
+      <Header title={t`Check your email`} onBack={() => setSentTo(null)}>
+        <Trans>Enter the 6-digit code sent to {sentTo}.</Trans>
       </Header>
       <CodeForm
         send={() => sendCode(sentTo)}

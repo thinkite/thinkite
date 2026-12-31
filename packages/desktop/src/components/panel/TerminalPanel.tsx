@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useSelector } from "@tanstack/react-store";
 import { SquareTerminalIcon, TerminalIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -34,6 +35,7 @@ import { TerminalPane } from "./TerminalPane";
 // ends its shell, and a shell that exits closes its tab.
 
 export function TerminalPanel({ sessionId }: { sessionId: string }) {
+  const { t } = useLingui();
   const known = useSelector(terminals, (all) => all[sessionId]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -44,13 +46,14 @@ export function TerminalPanel({ sessionId }: { sessionId: string }) {
   if (known === undefined)
     return error === null ? null : (
       <div className="p-3">
-        <ErrorLine message={`Couldn't read the terminals: ${error}`} />
+        <ErrorLine message={t`Couldn't read the terminals: ${error}`} />
       </div>
     );
   return <Tabs sessionId={sessionId} known={known} />;
 }
 
 function Tabs({ sessionId, known }: { sessionId: string; known: Terminals }) {
+  const { t } = useLingui();
   const { open, active } = known;
   const add = () => openTerminal(sessionId);
   const [seen, setSeen] = useState(() => new Set([active]));
@@ -60,12 +63,12 @@ function Tabs({ sessionId, known }: { sessionId: string; known: Terminals }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="h-10 shrink-0 border-b px-2">
         <PanelTabs
-          label="Terminals"
+          label={t`Terminals`}
           tabs={open.map(({ n }) => ({
             id: String(n),
-            label: `Terminal ${n}`,
+            label: t`Terminal ${n}`,
             icon: <TerminalIcon />,
-            closeLabel: "Close terminal",
+            closeLabel: t`Close terminal`,
             panelId: `terminal-${sessionId}-${n}`,
           }))}
           activeId={open.length > 0 ? String(active) : undefined}
@@ -75,7 +78,7 @@ function Tabs({ sessionId, known }: { sessionId: string; known: Terminals }) {
             if (tab !== undefined) closeTerminal(sessionId, tab);
           }}
           onAdd={add}
-          addLabel="New terminal"
+          addLabel={t`New terminal`}
           isAddDisabled={open.length >= MAX_TERMINALS}
         />
       </div>
@@ -85,14 +88,16 @@ function Tabs({ sessionId, known }: { sessionId: string; known: Terminals }) {
             <EmptyMedia variant="icon">
               <SquareTerminalIcon />
             </EmptyMedia>
-            <EmptyTitle>No open terminals</EmptyTitle>
+            <EmptyTitle>
+              <Trans>No open terminals</Trans>
+            </EmptyTitle>
             <EmptyDescription>
-              Opens in this chat's project folder
+              <Trans>Opens in this chat's project folder</Trans>
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             <Button size="sm" onClick={add}>
-              New terminal
+              <Trans>New terminal</Trans>
             </Button>
           </EmptyContent>
         </Empty>

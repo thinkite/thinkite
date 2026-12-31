@@ -1,9 +1,10 @@
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import {
   accountOf,
   addableOf,
   CUSTOM_APIS,
-  CUSTOM_NAME,
   type CustomProvider,
   customId,
   type IntegrationInfo,
@@ -11,7 +12,6 @@ import {
   isCustom,
   keySiteOf,
   modelIdsOf,
-  nameOf,
   NEW_CUSTOM,
   OwnServerError,
   takesChatGpt,
@@ -49,6 +49,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { type Computer, useComputer } from "@/lib/computers";
 import { integrationsQuery } from "@/lib/models";
+import { CUSTOM_NAME, nameOf } from "@/lib/provider-names";
 import { catalogKeys, invalidateCatalog } from "@/lib/query";
 import { ChatGptSignIn } from "./ChatGptSignIn";
 import { messageOf, Note, Row, Section } from "./parts";
@@ -105,7 +106,7 @@ function Form({
       <FieldGroup className="gap-4">{children}</FieldGroup>
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>
-          Cancel
+          <Trans>Cancel</Trans>
         </DialogClose>
         <Button type="submit" disabled={!isReady || isSaving}>
           {isSaving && <Spinner />}
@@ -124,13 +125,14 @@ function KeyForm({
   provider: IntegrationInfo;
   onDone: () => void;
 }) {
+  const { t } = useLingui();
   const [key, setKey] = useState("");
   const { client } = useComputer();
   const { isSaving, error, save, clear } = useSave(onDone);
   const site = keySiteOf(provider);
   return (
     <Form
-      submit={isConnected(provider) ? "Save" : "Connect"}
+      submit={isConnected(provider) ? t`Save` : t`Connect`}
       isReady={key.trim() !== ""}
       isSaving={isSaving}
       onSubmit={() => save(() => client.connectKey(provider.id, key.trim()))}
@@ -138,11 +140,15 @@ function KeyForm({
       {takesChatGpt(provider) && (
         <>
           <ChatGptSignIn provider={provider} onDone={onDone} />
-          <FieldSeparator>or</FieldSeparator>
+          <FieldSeparator>
+            <Trans>or</Trans>
+          </FieldSeparator>
         </>
       )}
       <Field data-invalid={error !== null}>
-        <FieldLabel htmlFor="provider-key">API key</FieldLabel>
+        <FieldLabel htmlFor="provider-key">
+          <Trans>API key</Trans>
+        </FieldLabel>
         <Input
           id="provider-key"
           type="password"
@@ -155,7 +161,11 @@ function KeyForm({
             clear();
           }}
         />
-        {site && <FieldDescription>From {site}</FieldDescription>}
+        {site && (
+          <FieldDescription>
+            <Trans>From {site}</Trans>
+          </FieldDescription>
+        )}
         {error !== null && <FieldError>{messageOf(error)}</FieldError>}
       </Field>
     </Form>
@@ -181,6 +191,7 @@ function CustomForm({
   saved: Omit<CustomProvider, "key">;
   onDone: () => void;
 }) {
+  const { t } = useLingui();
   const [name, setName] = useState(saved.name);
   const [api, setApi] = useState<CustomProvider["api"]>(saved.api);
   const [url, setUrl] = useState(saved.url);
@@ -216,13 +227,15 @@ function CustomForm({
 
   return (
     <Form
-      submit={provider === null ? "Connect" : "Save"}
+      submit={provider === null ? t`Connect` : t`Save`}
       isReady={name.trim() !== "" && url.trim() !== ""}
       isSaving={isSaving}
       onSubmit={() => save(send)}
     >
       <Field>
-        <FieldLabel htmlFor="provider-name">Name</FieldLabel>
+        <FieldLabel htmlFor="provider-name">
+          <Trans>Name</Trans>
+        </FieldLabel>
         <Input
           id="provider-name"
           autoFocus
@@ -264,23 +277,29 @@ function CustomForm({
         </Select>
       </Field>
       <Field>
-        <FieldLabel htmlFor="provider-key">API key (optional)</FieldLabel>
+        <FieldLabel htmlFor="provider-key">
+          <Trans>API key (optional)</Trans>
+        </FieldLabel>
         <Input
           id="provider-key"
           type="password"
           autoComplete="off"
-          placeholder={hasKey ? "Leave blank to keep the saved key" : undefined}
+          placeholder={
+            hasKey ? t`Leave blank to keep the saved key` : undefined
+          }
           value={key}
           onChange={(e) => change(setKey)(e.target.value)}
         />
       </Field>
       {asksModels && (
         <Field>
-          <FieldLabel htmlFor="provider-models">Models</FieldLabel>
+          <FieldLabel htmlFor="provider-models">
+            <Trans>Models</Trans>
+          </FieldLabel>
           <Textarea
             id="provider-models"
             spellCheck={false}
-            placeholder="One ID per line"
+            placeholder={t`One ID per line`}
             value={models}
             onChange={(e) => change(setModels)(e.target.value)}
           />
@@ -306,14 +325,17 @@ function SavedCustomForm({
 }
 
 function ProviderList({ onPick }: { onPick: (step: Step) => void }) {
+  const { t } = useLingui();
   const { data, error } = useQuery(integrationsQuery(useComputer()));
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Add provider</DialogTitle>
+        <DialogTitle>
+          <Trans>Add provider</Trans>
+        </DialogTitle>
       </DialogHeader>
       <Section>
-        {data === undefined && <Note>{error?.message ?? "Loading…"}</Note>}
+        {data === undefined && <Note>{error?.message ?? t`Loading…`}</Note>}
         {addableOf(data ?? []).map((integration) => (
           <Row
             key={integration.id}
@@ -323,7 +345,7 @@ function ProviderList({ onPick }: { onPick: (step: Step) => void }) {
           />
         ))}
         <Row
-          title={CUSTOM_NAME}
+          title={t(CUSTOM_NAME)}
           icon={<ProviderIcon id="custom" />}
           onClick={() => onPick("custom")}
         />
@@ -333,15 +355,16 @@ function ProviderList({ onPick }: { onPick: (step: Step) => void }) {
 }
 
 function titleOf(step: Exclude<Step, "add">): string {
-  if (step === "custom") return CUSTOM_NAME;
+  if (step === "custom") return t(CUSTOM_NAME);
   const name = nameOf(step);
-  if (!isConnected(step)) return `Connect ${name}`;
+  if (!isConnected(step)) return t`Connect ${name}`;
   return isCustom(step) || takesChatGpt(step)
-    ? `Change ${name}`
-    : `Change the ${name} key`;
+    ? t`Change ${name}`
+    : t`Change the ${name} key`;
 }
 
 function Steps({ start, onDone }: { start: Step; onDone: () => void }) {
+  const { t } = useLingui();
   const [step, setStep] = useState(start);
   if (step === "add") return <ProviderList onPick={setStep} />;
   return (
@@ -351,7 +374,7 @@ function Steps({ start, onDone }: { start: Step; onDone: () => void }) {
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Back"
+            aria-label={t`Back`}
             className="-my-2 -ml-1.5"
             onClick={() => setStep("add")}
           >

@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { PromptParts } from "@thinkite/client";
 import {
   ArrowUpIcon,
@@ -130,6 +131,7 @@ export function Composer({
   /** On the composer's upper edge. */
   children?: ReactNode;
 }) {
+  const { t } = useLingui();
   // `content` is what the field was last given, `text` what is in it now.
   const [{ text, content }, setField] = useState(() => {
     const text = draft?.text ?? "";
@@ -202,27 +204,30 @@ export function Composer({
     ...(reads.pdf ? [PDF_TYPE] : []),
   ];
   const canAttach = accept.length > 0;
-  const kinds = [reads.image && "images", reads.pdf && "PDFs"]
-    .filter(Boolean)
-    .join(" and ");
+  const kinds =
+    reads.image && reads.pdf
+      ? t`images and PDFs`
+      : reads.image
+        ? t`images`
+        : t`PDFs`;
   const whyNoFiles = needsKey
-    ? "Add a provider first"
+    ? t`Add a provider first`
     : modelInfo === undefined
-      ? "Choose a model first"
-      : "This model reads text only";
+      ? t`Choose a model first`
+      : t`This model reads text only`;
 
   async function addFiles(list: Iterable<File>) {
     const picked = [...list];
     const fits = (f: File) =>
       accept.includes(f.type) && f.size <= MAX_ATTACHMENT_BYTES;
-    const skipped = picked.filter((f) => !fits(f)).map((f) => f.name);
-    setProblem(
-      skipped.length > 0
-        ? `Can't attach ${skipped.join(", ")}. ${
-            canAttach ? `This model reads ${kinds} up to 20 MB` : whyNoFiles
-          }.`
-        : null,
-    );
+    const skipped = picked
+      .filter((f) => !fits(f))
+      .map((f) => f.name)
+      .join(", ");
+    const why = canAttach
+      ? t`This model reads ${kinds} up to 20 MB`
+      : whyNoFiles;
+    setProblem(skipped === "" ? null : t`Can't attach ${skipped}. ${why}.`);
     const added = await Promise.all(picked.filter(fits).map(readFile));
     setFiles((now) => [...now, ...added]);
   }
@@ -233,12 +238,12 @@ export function Composer({
     ...ownBuiltins,
     {
       name: "model",
-      description: "Choose another model",
+      description: t`Choose another model`,
       run: () => (needsKey ? addKeyOpen : modelMenuOpen).set(true),
     },
     {
       name: "connect",
-      description: "Add a provider",
+      description: t`Add a provider`,
       run: () => addKeyOpen.set(true),
     },
   ];
@@ -303,12 +308,12 @@ export function Composer({
   const showStop = isRunning && !canSend && !isEditing;
   const canSendNow = isEditing || (isRunning && canSend);
   const primary = showStop
-    ? "Stop"
+    ? t`Stop`
     : isEditing
-      ? "Save"
+      ? t`Save`
       : isRunning
-        ? "Queue"
-        : "Send";
+        ? t`Queue`
+        : t`Send`;
 
   function submit(isNow = false) {
     if (!canSend || directory === null) return;
@@ -329,7 +334,7 @@ export function Composer({
       .map((f) => f.name);
     if (unreadable.length > 0) {
       setProblem(
-        `This model can't read ${unreadable.join(", ")}. Remove it or switch models.`,
+        t`This model can't read ${unreadable.join(", ")}. Remove it or switch models.`,
       );
       return;
     }
@@ -438,7 +443,7 @@ export function Composer({
                   >
                     <AttachmentActions>
                       <AttachmentAction
-                        aria-label={`Remove ${file.name}`}
+                        aria-label={t`Remove ${file.name}`}
                         onClick={() => {
                           setFiles(files.filter((f) => f !== file));
                           setProblem(null);
@@ -459,10 +464,10 @@ export function Composer({
             isEmpty={text === ""}
             placeholder={
               needsKey
-                ? "Add a provider to start"
+                ? t`Add a provider to start`
                 : isRunning
-                  ? "Queue a message"
-                  : "Ask anything, / for commands, @ for context"
+                  ? t`Queue a message`
+                  : t`Ask anything, / for commands, @ for context`
             }
             listId={isSuggesting ? listId : undefined}
             optionId={isSuggesting ? optionId(listId, current) : undefined}
@@ -483,7 +488,7 @@ export function Composer({
                     size="icon-sm"
                     variant="outline"
                     className="rounded-full aria-disabled:opacity-50"
-                    aria-label="Add files and images"
+                    aria-label={t`Add files and images`}
                     // The reason shows on hover.
                     disabled={!canAttach}
                     focusableWhenDisabled
@@ -496,7 +501,7 @@ export function Composer({
               <TooltipContent>
                 {canAttach ? (
                   <>
-                    Add {kinds} <Kbd>⌘U</Kbd>
+                    <Trans>Add {kinds}</Trans> <Kbd>⌘U</Kbd>
                   </>
                 ) : (
                   whyNoFiles
@@ -509,7 +514,7 @@ export function Composer({
                 variant="outline"
                 onClick={() => addKeyOpen.set(true)}
               >
-                Add provider
+                <Trans>Add provider</Trans>
               </InputGroupButton>
             ) : (
               <ModelPicker
@@ -528,7 +533,8 @@ export function Composer({
                   disabled={!canSend}
                   onClick={() => submit(true)}
                 >
-                  Send now <Kbd className="max-md:hidden">⌘↩</Kbd>
+                  <Trans>Send now</Trans>{" "}
+                  <Kbd className="max-md:hidden">⌘↩</Kbd>
                 </InputGroupButton>
               )}
               <Tooltip>

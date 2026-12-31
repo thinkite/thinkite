@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { CHATGPT, type Client, type IntegrationInfo } from "@thinkite/client";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ export function ChatGptSignIn({
   provider: IntegrationInfo;
   onDone: () => void;
 }) {
+  const { t } = useLingui();
   const computer = useComputer();
   const { client } = computer;
   const [address, setAddress] = useState("");
@@ -69,17 +71,17 @@ export function ChatGptSignIn({
         }}
       >
         {isStarting || isWaiting ? <Spinner /> : <ProviderIcon id="openai" />}
-        Continue with ChatGPT
+        <Trans>Continue with ChatGPT</Trans>
       </Button>
       <FieldDescription>
         {isWaiting
-          ? "Finish in your browser."
-          : "Uses your ChatGPT plan: Go, Plus, Pro or Business."}
+          ? t`Finish in your browser.`
+          : t`Uses your ChatGPT plan: Go, Plus, Pro or Business.`}
       </FieldDescription>
       {isWaiting && attempt?.needsPaste && (
         <>
           <FieldLabel htmlFor="chatgpt-address">
-            Paste the address of the page that can't be opened
+            <Trans>Paste the address of the page that can't be opened</Trans>
           </FieldLabel>
           <div className="flex gap-2">
             <Input
@@ -95,7 +97,7 @@ export function ChatGptSignIn({
               disabled={address.trim() === ""}
               onClick={() => void paste()}
             >
-              Continue
+              <Trans>Continue</Trans>
             </Button>
           </div>
         </>

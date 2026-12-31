@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type FileDiffMetadata, parsePatchFiles } from "@pierre/diffs";
 import { CodeView } from "@pierre/diffs/react";
 import { useQuery } from "@tanstack/react-query";
@@ -56,6 +57,7 @@ function FileHeader({
 }
 
 export function DiffPanel({ directory }: { directory: string }) {
+  const { t } = useLingui();
   const isDark = useDark();
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   // Cached per folder (lib/query), read again when the panel shows, the
@@ -91,7 +93,7 @@ export function DiffPanel({ directory }: { directory: string }) {
   if (files.length === 0)
     return error ? (
       <div className="p-3">
-        <ErrorLine message={`Couldn't read the changes: ${error.message}`} />
+        <ErrorLine message={t`Couldn't read the changes: ${error.message}`} />
       </div>
     ) : data === undefined ? (
       <Empty>
@@ -100,9 +102,11 @@ export function DiffPanel({ directory }: { directory: string }) {
     ) : (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>No changes</EmptyTitle>
+          <EmptyTitle>
+            <Trans>No changes</Trans>
+          </EmptyTitle>
           <EmptyDescription>
-            What this branch changes shows up here
+            <Trans>What this branch changes shows up here</Trans>
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

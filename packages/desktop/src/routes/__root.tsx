@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { createRootRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { useConnectionStatus, useWaiting } from "@thinkite/client/react";
@@ -176,6 +177,7 @@ function SidebarPanel({
   open: boolean;
   onOpen: (open: boolean) => void;
 }) {
+  const { t } = useLingui();
   // Read once: from then on the panel holds its size.
   const [{ collapsed, width }] = useState(() => prefs.get().sidebar);
   return (
@@ -207,7 +209,7 @@ function SidebarPanel({
         <AppSidebar />
       </ResizablePanel>
       <ResizableHandle
-        aria-label="Resize chat list"
+        aria-label={t`Resize chat list`}
         className={open ? "bg-sidebar-border" : "bg-background"}
       />
     </>

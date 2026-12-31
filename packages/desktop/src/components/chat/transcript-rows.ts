@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   type ModelRef,
   type SessionMessageInfo,
@@ -255,7 +256,7 @@ export function groupLabel(items: readonly GroupItem[]): string {
         `Searched ${searches === 1 ? "once" : `${searches} times`}`,
     ]
       .filter(Boolean)
-      .join(" · ") || (tools.length > 0 ? "Working" : "Thought")
+      .join(" · ") || (tools.length > 0 ? t`Working` : t`Thought`)
   );
 }
 
@@ -271,7 +272,7 @@ export function answersOf(
     return {
       question: String(q.question ?? ""),
       answer:
-        (Array.isArray(answer) ? answer.join(", ") : "").trim() || "Skipped",
+        (Array.isArray(answer) ? answer.join(", ") : "").trim() || t`Skipped`,
     };
   });
 }
@@ -402,7 +403,7 @@ export function rowsOf(
       case "compaction":
         // While it runs, the status line says so.
         if (message.status === "completed")
-          note(message.id, "Context compacted");
+          note(message.id, t`Context compacted`);
         else if (message.status === "failed") error(message.id, message.error);
         break;
       case "idle": {
@@ -417,7 +418,7 @@ export function rowsOf(
         }
         error(
           message.id,
-          message.error ?? { type: "", message: "The reply failed." },
+          message.error ?? { type: "", message: t`The reply failed.` },
         );
         break;
       }
@@ -530,7 +531,7 @@ export function liveStatusOf(
     return { kind: "text", text: `Waiting for your ${waiting}` };
   const last = messages.at(-1);
   if (last?.type === "compaction" && last.status === "running")
-    return { kind: "text", text: "Compacting context" };
+    return { kind: "text", text: t`Compacting context` };
   if (last?.type === "assistant") {
     if (last.retry !== undefined && last.content.length === 0) {
       const { attempt, at, error } = last.retry;
@@ -539,7 +540,7 @@ export function liveStatusOf(
     const part = last.content.at(-1);
     if (part?.type === "text" && part.text.trim() !== "") return null;
     if (part?.type === "reasoning" && part.time?.completed === undefined)
-      return { kind: "text", text: "Thinking" };
+      return { kind: "text", text: t`Thinking` };
   }
-  return { kind: "text", text: "Working" };
+  return { kind: "text", text: t`Working` };
 }

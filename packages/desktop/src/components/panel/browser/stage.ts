@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import {
   type BrowserStatus,
   type BrowserViewer,
@@ -127,7 +128,7 @@ export class StreamStage implements BrowserViewer {
     this.imeProxy.autocapitalize = "off";
     this.imeProxy.spellcheck = false;
     this.imeProxy.setAttribute("autocorrect", "off");
-    this.imeProxy.setAttribute("aria-label", "Page keyboard input");
+    this.imeProxy.setAttribute("aria-label", t`Page keyboard input`);
 
     this.dialogLayer = el("div", "browser-dialog-layer", root);
     this.dialogLayer.hidden = true;
@@ -305,16 +306,16 @@ export class StreamStage implements BrowserViewer {
     }
     const leaving = dialog.type === "beforeunload";
     this.dialogOrigin.textContent = leaving
-      ? "Leave this page?"
-      : `${host || "This page"} says`;
+      ? t`Leave this page?`
+      : t`${host || t`This page`} says`;
     this.dialogMessage.textContent = leaving
-      ? dialog.message || "Changes you made may not be saved."
+      ? dialog.message || t`Changes you made may not be saved.`
       : dialog.message;
     this.dialogInput.hidden = dialog.type !== "prompt";
     this.dialogInput.value = dialog.defaultPrompt;
     this.dialogCancel.hidden = dialog.type === "alert";
-    this.dialogCancel.textContent = leaving ? "Stay" : "Cancel";
-    this.dialogOk.textContent = leaving ? "Leave" : "OK";
+    this.dialogCancel.textContent = leaving ? t`Stay` : t`Cancel`;
+    this.dialogOk.textContent = leaving ? t`Leave` : t`OK`;
     if (dialog.type === "prompt") {
       this.dialogInput.focus({ preventScroll: true });
       this.dialogInput.select();

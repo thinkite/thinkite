@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import { parseModelRef } from "@thinkite/client";
@@ -97,7 +98,9 @@ function NewChat() {
           <EmptyMedia>
             <ThinkiteMark className="size-12" />
           </EmptyMedia>
-          <EmptyTitle className="text-2xl">What should we build?</EmptyTitle>
+          <EmptyTitle className="text-2xl">
+            <Trans>What should we build?</Trans>
+          </EmptyTitle>
         </EmptyHeader>
       </Empty>
       <Composer

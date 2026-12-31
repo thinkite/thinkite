@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import type { SessionInfo } from "@thinkite/client";
 import { ArchiveIcon, PencilIcon, Trash2Icon } from "lucide-react";
@@ -15,14 +17,15 @@ import type {
 import { client } from "@/lib/client";
 
 /** What a chat without a title is called: one whose first reply runs. */
-export const UNTITLED = "New chat";
+export const UNTITLED = msg`New chat`;
 
 const warn = (what: string) => (err: unknown) =>
   console.warn(`[session] ${what} failed:`, err);
 
 /** What can be done to a chat, in the list and in the title bar. */
 export function useChatMenu(session: SessionInfo) {
-  const title = session.title || UNTITLED;
+  const { t } = useLingui();
+  const title = session.title || t(UNTITLED);
   const navigate = useNavigate();
   const isOpen = useRouterState({
     select: (s) => s.location.pathname === `/session/${session.id}`,
@@ -62,7 +65,7 @@ export function useChatMenu(session: SessionInfo) {
 
   const inputProps: ComponentProps<"input"> = {
     ref: input,
-    "aria-label": "Chat title",
+    "aria-label": t`Chat title`,
     defaultValue: title,
     onFocus: (e) => e.target.select(),
     onBlur: (e) => endRename(e.target.value),
@@ -79,18 +82,18 @@ export function useChatMenu(session: SessionInfo) {
   ) => (
     <>
       <Item onClick={startRename}>
-        <PencilIcon /> Rename
+        <PencilIcon /> <Trans>Rename</Trans>
       </Item>
       <Item
         onClick={() =>
           void leave("archive", () => client.archiveSession(session.id))
         }
       >
-        <ArchiveIcon /> Archive
+        <ArchiveIcon /> <Trans>Archive</Trans>
       </Item>
       <Separator />
       <Item variant="destructive" onClick={() => setConfirming(true)}>
-        <Trash2Icon /> Delete…
+        <Trash2Icon /> <Trans>Delete…</Trans>
       </Item>
     </>
   );
@@ -104,9 +107,9 @@ export function useChatMenu(session: SessionInfo) {
     <ConfirmDialog
       open={confirming}
       onOpenChange={setConfirming}
-      title="Delete this chat?"
-      description={`“${title}” and all of its history will be deleted. This can't be undone.`}
-      action="Delete"
+      title={t`Delete this chat?`}
+      description={t`“${title}” and all of its history will be deleted. This can't be undone.`}
+      action={t`Delete`}
       onConfirm={() =>
         void leave("delete", () => client.deleteSession(session.id))
       }

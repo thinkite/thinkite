@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { FormAnswer } from "@thinkite/client";
 import { type useForms, useReplying } from "@thinkite/client/react";
 import { ChevronLeftIcon, ExternalLinkIcon } from "lucide-react";
@@ -25,8 +27,8 @@ type Field = FormInfo["fields"][number];
 const optionsOf = (field: Field) =>
   field.type === "boolean"
     ? [
-        { value: "yes", label: "Yes", description: undefined },
-        { value: "no", label: "No", description: undefined },
+        { value: "yes", label: t`Yes`, description: undefined },
+        { value: "no", label: t`No`, description: undefined },
       ]
     : field.type === "string" || field.type === "multiselect"
       ? (field.options ?? [])
@@ -63,6 +65,7 @@ export function answerFrom(
 /** What the agent asks, one question at a time. Each is answered or skipped
  *  before the answers go. */
 export function QuestionCard({ form }: { form: FormInfo }) {
+  const { t } = useLingui();
   const fields = form.fields.filter((f) => !("hidden" in f && f.hidden));
   const names = fields.map((f) => f.key);
   const [current, setCurrent] = useState(names[0] ?? "");
@@ -75,7 +78,7 @@ export function QuestionCard({ form }: { form: FormInfo }) {
     setError(null);
     reply.catch((err: unknown) => {
       console.warn("[question] answer failed:", err);
-      setError("Couldn't send your answers. Try again.");
+      setError(t`Couldn't send your answers. Try again.`);
     });
   };
 
@@ -151,7 +154,7 @@ export function QuestionCard({ form }: { form: FormInfo }) {
                     <a href={field.url} target="_blank" rel="noreferrer" />
                   }
                 >
-                  Open {URL.parse(field.url)?.host ?? "link"}{" "}
+                  <Trans>Open {URL.parse(field.url)?.host ?? "link"}</Trans>{" "}
                   <ExternalLinkIcon />
                 </Button>
               )}
@@ -180,15 +183,15 @@ export function QuestionCard({ form }: { form: FormInfo }) {
                     type={isNumber(field) ? "number" : "text"}
                     aria-label={
                       isNumber(field)
-                        ? "Enter a number"
-                        : "Write your own answer"
+                        ? t`Enter a number`
+                        : t`Write your own answer`
                     }
                     placeholder={
                       isNumber(field)
-                        ? "Enter a number"
+                        ? t`Enter a number`
                         : options.length > 0
-                          ? "Or write your own"
-                          : "Write your answer"
+                          ? t`Or write your own`
+                          : t`Write your answer`
                     }
                     className="min-h-0 border-0 bg-transparent px-2 focus-visible:ring-0"
                   />
@@ -199,7 +202,7 @@ export function QuestionCard({ form }: { form: FormInfo }) {
                       variant="ghost"
                       size="icon-sm"
                       className="min-h-0 text-muted-foreground"
-                      aria-label="Previous"
+                      aria-label={t`Previous`}
                     >
                       <ChevronLeftIcon />
                     </QuestionnairePrevious>
@@ -215,11 +218,11 @@ export function QuestionCard({ form }: { form: FormInfo }) {
                       size="sm"
                       onClick={() => settle(chatStore.cancelForm(form))}
                     >
-                      Cancel
+                      <Trans>Cancel</Trans>
                     </Button>
                     {/* Nothing to fill in: to the form it is a skip. */}
                     <QuestionnaireSkip size="sm" className="min-h-0">
-                      Done
+                      <Trans>Done</Trans>
                     </QuestionnaireSkip>
                   </>
                 ) : (
@@ -229,21 +232,21 @@ export function QuestionCard({ form }: { form: FormInfo }) {
                       size="sm"
                       className="min-h-0"
                     >
-                      Skip
+                      <Trans>Skip</Trans>
                     </QuestionnaireSkip>
                     <QuestionnaireNext
                       size="sm"
                       className="min-h-0"
                       disabled={!answered[field.key]}
                     >
-                      Next
+                      <Trans>Next</Trans>
                     </QuestionnaireNext>
                     <QuestionnaireSubmit
                       size="sm"
                       className="min-h-0"
                       disabled={!answered[field.key]}
                     >
-                      Submit
+                      <Trans>Submit</Trans>
                     </QuestionnaireSubmit>
                   </>
                 )}

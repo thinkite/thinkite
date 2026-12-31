@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 import { current, portHere } from "./computers";
 import { SERVER_URL } from "./server";
@@ -49,9 +50,9 @@ export const isLive = (e: HostedServer) => e.status === "running";
 export const pageOf = (e: HostedServer) => `http://localhost:${e.port}/`;
 
 export function serverState(e: HostedServer): string {
-  if (isLive(e)) return "Running";
-  if (e.status === "killed") return "Stopped";
-  return e.exit === undefined ? "Exited" : `Exited (${e.exit})`;
+  if (isLive(e)) return t`Running`;
+  if (e.status === "killed") return t`Stopped`;
+  return e.exit === undefined ? t`Exited` : t`Exited (${e.exit})`;
 }
 
 /** The port of a page on this Mac: loopback or `*.localhost`, where the

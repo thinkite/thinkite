@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useConnectionStatus } from "@thinkite/client/react";
 import { CircleAlertIcon } from "lucide-react";
 import { useState } from "react";
@@ -7,11 +9,12 @@ import { chatStore } from "@/lib/client";
 import { isHere } from "@/lib/computers";
 import { server } from "@/lib/server";
 
-const DOWN = isHere ? "Server not running" : "Can't reach this computer";
+const DOWN = isHere ? msg`Server not running` : msg`Can't reach this computer`;
 
 /** The server while it can't be reached; nothing once it can. The store
  *  keeps looking for it, so a server that was started shows up by itself. */
 export function ServerStatus() {
+  const { t } = useLingui();
   const status = useConnectionStatus(chatStore);
   const [starting, setStarting] = useState(false);
   if (status === "ready") return null;
@@ -33,9 +36,11 @@ export function ServerStatus() {
         onClick={restart}
       >
         {down ? <CircleAlertIcon className="text-destructive" /> : <Spinner />}
-        <span>{down ? DOWN : "Connecting"}</span>
+        <span>{down ? t(DOWN) : t`Connecting`}</span>
         {down && isHere && (
-          <span className="ml-auto text-muted-foreground">Restart</span>
+          <span className="ml-auto text-muted-foreground">
+            <Trans>Restart</Trans>
+          </span>
         )}
       </SidebarMenuButton>
     </SidebarMenuItem>

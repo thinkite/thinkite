@@ -1,3 +1,4 @@
+import { msg } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import type { SessionInfo } from "@thinkite/client";
@@ -32,7 +33,7 @@ export function useHome(): string | null {
 }
 
 /** What a chat without a project shows in place of the project's name. */
-export const NO_PROJECT = "No project";
+export const NO_PROJECT = msg`No project`;
 
 /** The folder's own name. */
 export function projectName(directory: string): string {

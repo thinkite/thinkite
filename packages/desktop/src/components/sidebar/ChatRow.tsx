@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import type { SessionInfo } from "@thinkite/client";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
@@ -29,22 +31,23 @@ import { useChatMenu } from "./use-chat-menu";
 export type ChatStatus = "waiting" | "running" | "failed" | "unread";
 
 const DOTS = {
-  waiting: ["Waiting for you", "bg-amber-500"],
-  failed: ["Failed", "bg-destructive"],
-  unread: ["New reply", "bg-blue-500"],
+  waiting: [msg`Waiting for you`, "bg-amber-500"],
+  failed: [msg`Failed`, "bg-destructive"],
+  unread: [msg`New reply`, "bg-blue-500"],
 } as const;
 
 /** Where the "more" button shows on hover, so it gives way to that. In a
  *  narrow window, where the button always shows, it sits beside it. */
 function Status({ status }: { status: ChatStatus }) {
+  const { t } = useLingui();
   return (
     <SidebarMenuBadge className="max-md:right-8 md:group-hover/menu-item:opacity-0 md:group-has-focus-visible/menu-item:opacity-0 md:group-has-aria-expanded/menu-item:opacity-0">
       {status === "running" ? (
-        <Spinner aria-label="Working" className="size-3.5 opacity-60" />
+        <Spinner aria-label={t`Working`} className="size-3.5 opacity-60" />
       ) : (
         <span
           role="img"
-          aria-label={DOTS[status][0]}
+          aria-label={t(DOTS[status][0])}
           className={cn("size-2 rounded-full", DOTS[status][1])}
         />
       )}
@@ -65,6 +68,7 @@ export function ChatRow({
   status: ChatStatus | null;
   onSelect: () => void;
 }) {
+  const { t } = useLingui();
   const [moreOpen, setMoreOpen] = useState(false);
   const { title, renaming, inputProps, items, finalFocus, dialog } =
     useChatMenu(session);
@@ -104,7 +108,7 @@ export function ChatRow({
               // Not `showOnHover`: that also shows it while anything in the
               // row has the focus, so it stayed after a click.
               className="top-1! right-1 w-6 rounded-lg text-muted-foreground group-hover/menu-item:opacity-100 group-has-focus-visible/menu-item:opacity-100 hover:bg-sidebar-border aria-expanded:bg-sidebar-border aria-expanded:opacity-100 md:opacity-0 [&>svg]:size-3.5"
-              aria-label={`More actions for ${title}`}
+              aria-label={t`More actions for ${title}`}
               onContextMenu={(e) => {
                 e.preventDefault();
                 setMoreOpen(true);

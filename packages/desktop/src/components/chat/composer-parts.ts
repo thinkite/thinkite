@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import type {
   PromptFile,
   PromptParts,
@@ -52,7 +53,7 @@ export function draftOf(message: UserMessage): Draft {
     else if (file.source.type === "inline")
       files.push({
         id: `${message.id}:${i}`,
-        name: file.name ?? "File",
+        name: file.name ?? t`File`,
         mime: file.mime,
         dataUrl: `data:${file.mime};base64,${file.data}`,
       });

@@ -1,3 +1,6 @@
+import { i18n } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { UserRoundIcon } from "lucide-react";
 import { useState } from "react";
@@ -28,34 +31,42 @@ function RemoveButton({
   device: Device;
   onError: (message: string | null) => void;
 }) {
-  const shown = name ?? "this browser";
+  const { t } = useLingui();
+  const shown = name ?? t`this browser`;
   return (
     <ConfirmButton
       variant="outline"
-      aria-label={`Remove ${shown}`}
+      aria-label={t`Remove ${shown}`}
       confirm={{
-        title: "Remove this device?",
-        description: `This signs ${shown} out of your account.`,
-        action: "Remove",
+        title: t`Remove this device?`,
+        description: t`This signs ${shown} out of your account.`,
+        action: t`Remove`,
         onConfirm: () => {
           onError(null);
           removeDevice(id).catch((err: unknown) => onError(messageOf(err)));
         },
       }}
     >
-      Remove
+      <Trans>Remove</Trans>
     </ConfirmButton>
   );
 }
 
-const signedIn = ({ createdAt }: Device) =>
-  `Signed in ${new Date(createdAt).toLocaleDateString("en-US", {
+function signedIn({ createdAt }: Device): string {
+  const date = new Date(createdAt).toLocaleDateString(i18n.locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
-  })}`;
+  });
+  return t`Signed in ${date}`;
+}
 
-type Status = "Connecting" | "Online" | "Offline";
+const STATUS = {
+  connecting: msg`Connecting`,
+  online: msg`Online`,
+  offline: msg`Offline`,
+};
+type Status = keyof typeof STATUS;
 
 /** Another device, which can be removed. */
 function DeviceRow({
@@ -69,7 +80,7 @@ function DeviceRow({
   status?: Status;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const isOnline = status === "Online";
+  const isOnline = status === "online";
   return (
     <Row
       title={
@@ -80,7 +91,7 @@ function DeviceRow({
               {isOnline && (
                 <span className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
               )}
-              {status}
+              {t(STATUS[status])}
             </Badge>
           )}
         </>
@@ -94,13 +105,14 @@ function DeviceRow({
 }
 
 function Parts({ isOff = false }: { isOff?: boolean }) {
+  const { t } = useLingui();
   const { id: computer } = useComputer();
   const open = (part: DeviceSettings["part"]) => () =>
     deviceSettings.set({ computer, part });
   return (
     <>
-      <Row title="Models" isOff={isOff} onClick={open("models")} />
-      <Row title="Extensions" isOff={isOff} onClick={open("extensions")} />
+      <Row title={t`Models`} isOff={isOff} onClick={open("models")} />
+      <Row title={t`Extensions`} isOff={isOff} onClick={open("extensions")} />
       <Shell isOff={isOff} />
     </>
   );
@@ -108,13 +120,14 @@ function Parts({ isOff = false }: { isOff?: boolean }) {
 
 /** Another computer, whose settings can be changed while it answers. */
 function OtherComputer({ device }: { device: Device }) {
+  const { t } = useLingui();
   const computer = computerOf(device.id);
-  const { data: status = "Connecting" } = useQuery({
+  const { data: status = "connecting" } = useQuery({
     queryKey: ["online", device.id],
     queryFn: () =>
       computer.client.info().then(
-        (): Status => "Online",
-        (): Status => "Offline",
+        (): Status => "online",
+        (): Status => "offline",
       ),
     refetchInterval: 10_000,
   });
@@ -123,16 +136,17 @@ function OtherComputer({ device }: { device: Device }) {
       <Section>
         <DeviceRow
           device={device}
-          name={device.name ?? "Computer"}
+          name={device.name ?? t`Computer`}
           status={status}
         />
-        <Parts isOff={status !== "Online"} />
+        <Parts isOff={status !== "online"} />
       </Section>
     </ComputerContext>
   );
 }
 
 function Account() {
+  const { t } = useLingui();
   const account = useAccount();
   const [isLeaving, setLeaving] = useState(false);
   if (account === null) return null;
@@ -140,15 +154,15 @@ function Account() {
     return (
       <Row
         icon={<UserRoundIcon />}
-        title="Account"
+        title={t`Account`}
         description={
           account.wasTurnedOut
-            ? "This Mac was signed out from another device"
-            : "Sign in on your devices to use them together"
+            ? t`This Mac was signed out from another device`
+            : t`Sign in on your devices to use them together`
         }
       >
         <Button size="sm" onClick={() => signInOpen.set(true)}>
-          Sign in
+          <Trans>Sign in</Trans>
         </Button>
       </Row>
     );
@@ -156,7 +170,7 @@ function Account() {
     <Row
       icon={<UserRoundIcon />}
       title={account.user.email}
-      description="Your devices can use each other's chats"
+      description={t`Your devices can use each other's chats`}
     >
       <Button
         size="sm"
@@ -168,13 +182,14 @@ function Account() {
         }}
       >
         {isLeaving && <Spinner />}
-        Sign out
+        <Trans>Sign out</Trans>
       </Button>
     </Row>
   );
 }
 
 export function Devices() {
+  const { t } = useLingui();
   const { data: devices = [], error } = useDevices(true);
   const here = devices.find((device) => device.current);
   const others = devices
@@ -191,10 +206,13 @@ export function Devices() {
             title={
               here?.name ? (
                 <>
-                  {here.name} <Badge variant="secondary">This Mac</Badge>
+                  {here.name}{" "}
+                  <Badge variant="secondary">
+                    <Trans>This Mac</Trans>
+                  </Badge>
                 </>
               ) : (
-                "This Mac"
+                t`This Mac`
               )
             }
           />
@@ -206,7 +224,7 @@ export function Devices() {
           <OtherComputer key={device.id} device={device} />
         ) : (
           <Section key={device.id}>
-            <DeviceRow device={device} name={device.name ?? "Web browser"} />
+            <DeviceRow device={device} name={device.name ?? t`Web browser`} />
           </Section>
         ),
       )}

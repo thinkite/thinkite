@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { isPtyNotFoundError } from "@thinkite/client";
 import { FitAddon } from "@xterm/addon-fit";
 import { UnicodeGraphemesAddon } from "@xterm/addon-unicode-graphemes";
@@ -207,7 +208,7 @@ export function TerminalPane({
         .then(connect, (e: unknown) => {
           if (disposed) return;
           const why = e instanceof Error ? e.message : String(e);
-          term.write(`Couldn't open a terminal: ${why}`);
+          term.write(t`Couldn't open a terminal: ${why}`);
         });
     });
 

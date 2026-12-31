@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useSelector } from "@tanstack/react-store";
 import {
   type ModelInfo,
@@ -91,6 +92,7 @@ export function ModelPicker({
   variant: string;
   onChange: (ref: string, variant: string) => void;
 }) {
+  const { t } = useLingui();
   const models = useModels();
   const visibility = useSelector(prefs, (p) => p.models);
   const isOpen = useSelector(modelMenuOpen);
@@ -140,7 +142,7 @@ export function ModelPicker({
   if (models === null || (value !== null && models.models.length === 0))
     return (
       <InputGroupButton size="sm" variant="outline" disabled>
-        Reading models…
+        <Trans>Reading models…</Trans>
       </InputGroupButton>
     );
 
@@ -155,7 +157,7 @@ export function ModelPicker({
       }}
     />
   );
-  const name = current ? displayName(current) : "Choose model";
+  const name = current ? displayName(current) : t`Choose model`;
   const effort = variantLabel(currentVariant);
   // Not while searching: the same model would show twice.
   const showRecent = query.trim() === "" && shown.length > RECENT_NEEDS;
@@ -177,7 +179,7 @@ export function ModelPicker({
         }}
       >
         <DropdownMenuTrigger
-          aria-label={`Model: ${name}, effort: ${effort}`}
+          aria-label={t`Model: ${name}, effort: ${effort}`}
           render={
             <InputGroupButton
               size="sm"
@@ -191,9 +193,13 @@ export function ModelPicker({
             <span className="text-muted-foreground">· {effort}</span>
           )}
         </DropdownMenuTrigger>
-        <SearchMenuContent label="Search models" align="start" className="w-64">
+        <SearchMenuContent
+          label={t`Search models`}
+          align="start"
+          className="w-64"
+        >
           <Menu.Empty className="flex h-72 min-h-0 items-center justify-center text-sm text-muted-foreground empty:hidden">
-            No models found
+            <Trans>No models found</Trans>
           </Menu.Empty>
           {/* Of one height: the menu opens upwards, so with fewer results
               the search field would move. */}
@@ -203,7 +209,9 @@ export function ModelPicker({
           >
             {showRecent && (
               <DropdownMenuGroup>
-                <DropdownMenuLabel>Recently used</DropdownMenuLabel>
+                <DropdownMenuLabel>
+                  <Trans>Recently used</Trans>
+                </DropdownMenuLabel>
                 {recent.flatMap((ref) =>
                   shown.filter((m) => refOf(m) === ref).map(row),
                 )}
@@ -232,11 +240,12 @@ function ModelRow({
   variant: string | null;
   onPick: (variant: string) => void;
 }) {
+  const { t } = useLingui();
   const name = displayName(model);
   const label = (
     <>
       <span className="flex-1 truncate">{name}</span>
-      {variant !== null && <CheckIcon aria-label="Current model" />}
+      {variant !== null && <CheckIcon aria-label={t`Current model`} />}
     </>
   );
   if (model.variants.length === 0)
@@ -250,7 +259,9 @@ function ModelRow({
       <DropdownMenuSubTrigger label={name}>{label}</DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-32">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Effort</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            <Trans>Effort</Trans>
+          </DropdownMenuLabel>
           <DropdownMenuRadioGroup value={variant} onValueChange={onPick}>
             {[DEFAULT_VARIANT, ...model.variants.map((v) => v.id)].map((id) => (
               <DropdownMenuRadioItem key={id} value={id} closeOnClick>

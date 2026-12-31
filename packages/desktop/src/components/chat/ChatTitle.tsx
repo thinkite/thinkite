@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import type { SessionInfo } from "@thinkite/client";
 import { EllipsisIcon } from "lucide-react";
 import { type Ref, useImperativeHandle } from "react";
@@ -24,6 +25,7 @@ export function ChatTitle({
   ref: Ref<ChatTitleHandle>;
   session: SessionInfo;
 }) {
+  const { t } = useLingui();
   const { title, renaming, rename, inputProps, items, finalFocus, dialog } =
     useChatMenu(session);
   useImperativeHandle(ref, () => ({ rename }));
@@ -42,7 +44,7 @@ export function ChatTitle({
               size="icon-sm"
               hidden={renaming}
               className="text-muted-foreground"
-              aria-label="More actions"
+              aria-label={t`More actions`}
             />
           }
         >

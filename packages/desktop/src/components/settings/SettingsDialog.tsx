@@ -1,6 +1,7 @@
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
-import { nameOf } from "@thinkite/client";
 import {
   ChevronLeftIcon,
   InfoIcon,
@@ -37,6 +38,7 @@ import {
   settingsOpen,
   settingsPage,
 } from "@/lib/prefs";
+import { nameOf } from "@/lib/provider-names";
 import { cn } from "@/lib/utils";
 import { About } from "./About";
 import { Devices } from "./Devices";
@@ -45,12 +47,12 @@ import { General } from "./General";
 import { Models } from "./Models";
 
 const PAGES = [
-  { value: "general", label: "General", icon: Settings2Icon },
-  { value: "devices", label: "Devices", icon: LaptopIcon },
-  { value: "about", label: "About", icon: InfoIcon },
+  { value: "general", label: msg`General`, icon: Settings2Icon },
+  { value: "devices", label: msg`Devices`, icon: LaptopIcon },
+  { value: "about", label: msg`About`, icon: InfoIcon },
 ] satisfies { value: SettingsPage; [key: string]: unknown }[];
 
-const PARTS = { models: "Models", extensions: "Extensions" };
+const PARTS = { models: msg`Models`, extensions: msg`Extensions` };
 
 function Page({ page, inside }: { page: SettingsPage; inside: Inside }) {
   if (page === "general") return <General />;
@@ -78,29 +80,38 @@ function Page({ page, inside }: { page: SettingsPage; inside: Inside }) {
 
 type Inside = DeviceSettings | null;
 
+function usePages() {
+  const { t } = useLingui();
+  return PAGES.map((page) => ({ ...page, label: t(page.label) }));
+}
+
 /** The title, and where the way back leads. */
 function useTitle(page: SettingsPage, inside: Inside) {
+  const { t } = useLingui();
+  const pages = usePages();
   const computers = useComputers();
   const { data: integrations } = useQuery({
     ...integrationsQuery(computerOf(inside?.computer ?? null)),
     enabled: inside?.provider !== undefined,
   });
   if (inside === null)
-    return { title: PAGES.find((p) => p.value === page)?.label };
+    return { title: pages.find((p) => p.value === page)?.label };
   const { computer, part } = inside;
   const provider = integrations?.find((i) => i.id === inside.provider);
   if (provider)
     return {
       title: nameOf(provider),
-      from: { title: PARTS[part], inside: { computer, part } },
+      from: { title: t(PARTS[part]), inside: { computer, part } },
     };
-  const name = computers.find(({ id }) => id === computer)?.name ?? "Devices";
-  return { title: PARTS[part], from: { title: name, inside: null } };
+  const name = computers.find(({ id }) => id === computer)?.name ?? t`Devices`;
+  return { title: t(PARTS[part]), from: { title: name, inside: null } };
 }
 
 function Pages() {
+  const { t } = useLingui();
   const page = useSelector(settingsPage);
   const inside = useSelector(deviceSettings);
+  const pages = usePages();
   const { title, from } = useTitle(page, inside);
   const goTo = (next: SettingsPage) => {
     settingsPage.set(next);
@@ -111,10 +122,12 @@ function Pages() {
       <Sidebar collapsible="none" className="w-48 border-r max-md:hidden">
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>Settings</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              <Trans>Settings</Trans>
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {PAGES.map(({ value, label, icon: Icon }) => (
+                {pages.map(({ value, label, icon: Icon }) => (
                   <SidebarMenuItem key={value}>
                     <SidebarMenuButton
                       isActive={value === page}
@@ -152,12 +165,12 @@ function Pages() {
           </DialogTitle>
           {/* In a narrow window, in place of the list on the left. */}
           <Select
-            items={PAGES}
+            items={pages}
             value={page}
             onValueChange={(next) => next && goTo(next)}
           >
             <SelectTrigger
-              aria-label="Settings page"
+              aria-label={t`Settings page`}
               size="sm"
               className={cn("mr-auto w-32 md:hidden", from && "hidden")}
             >
@@ -165,7 +178,7 @@ function Pages() {
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                {PAGES.map(({ value, label }) => (
+                {pages.map(({ value, label }) => (
                   <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>

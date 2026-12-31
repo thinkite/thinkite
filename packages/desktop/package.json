@@ -16,6 +16,7 @@
     "build": "vp build",
     "server": "cd ../server && cargo build --release --locked",
     "package": "bun run server && vp run -F '@thinkite/protocol' build && vp build && electron-builder --mac --arm64 --publish never",
+    "i18n:extract": "lingui extract --clean",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
     "package:notarize": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run server && vp run -F '@thinkite/protocol' build && vp build && electron-builder --mac --arm64 --publish never",
     "package:publish": "set -a; . ./.env.local 2>/dev/null || true; set +a; bun run server && vp run -F '@thinkite/protocol' build && vp build && electron-builder --mac --arm64 --publish always"
@@ -27,6 +28,11 @@
   "devDependencies": {
     "@base-ui/react": "^1.10.0",
     "@fontsource-variable/inter": "^6.0.1",
+    "@lingui/cli": "^6.13.0",
+    "@lingui/core": "^6.13.0",
+    "@lingui/format-po": "^6.13.0",
+    "@lingui/react": "^6.13.0",
+    "@lingui/vite-plugin": "^6.13.0",
     "@opencode/client": "2.5.0",
     "@pierre/diffs": "catalog:",
     "@pierre/highlights": "0.7.0",

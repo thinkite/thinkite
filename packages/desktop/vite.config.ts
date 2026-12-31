@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { lingui } from "@lingui/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -47,10 +48,20 @@ function stripPierreShiki(): Plugin {
   };
 }
 
-export default defineConfig({
+/** Lingui's macros and catalogs. A text without its translation fails the
+ *  build, and shows in English while developing. */
+const texts = (isBuild: boolean) =>
+  lingui({
+    macroTransform: true,
+    failOnMissing: isBuild,
+    cwd: import.meta.dirname,
+  });
+
+export default defineConfig(({ command }) => ({
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
+    texts(command === "build"),
     tailwindcss(),
     stripPierreShiki(),
     // Orchestration is INVERTED vs the electrobun era: `vite` is the one
@@ -64,6 +75,7 @@ export default defineConfig({
       main: {
         entry: "server/index.ts",
         vite: {
+          plugins: [texts(command === "build")],
           build: {
             rolldownOptions: { external: ["electron", ...externalDeps] },
           },
@@ -100,4 +112,4 @@ export default defineConfig({
       "/api": { target: "http://127.0.0.1:5199" },
     },
   },
-});
+}));

@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useSelector } from "@tanstack/react-store";
 import {
   ArrowLeftIcon,
@@ -66,7 +68,7 @@ function tabLabel(tab: BrowserTab): string {
   } catch {
     // not a URL
   }
-  return "New tab";
+  return t`New tab`;
 }
 
 /** The picture of the tab on screen. The browser sends it only while this
@@ -124,10 +126,11 @@ function Notice({
 
 /** In place of the panel while no browser is connected. */
 function ConnectBrowser() {
+  const { t } = useLingui();
   return (
     <Notice
-      title="Use your browser here"
-      description="See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
+      title={t`Use your browser here`}
+      description={t`See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there.`}
     >
       <Button
         nativeButton={false}
@@ -139,16 +142,17 @@ function ConnectBrowser() {
           />
         }
       >
-        Add the extension
+        <Trans>Add the extension</Trans>
       </Button>
       <p className="text-muted-foreground">
-        Already installed? Open that browser.
+        <Trans>Already installed? Open that browser.</Trans>
       </p>
     </Notice>
   );
 }
 
 export function BrowserPanel({ directory }: { directory: string }) {
+  const { t } = useLingui();
   const { link, tabs, activeTabId } = useSelector(browserStatus);
   const isReady = link === "ready";
   // The new tab of the +: "typing" until an address is entered, "opening"
@@ -183,8 +187,8 @@ export function BrowserPanel({ directory }: { directory: string }) {
   if (!isDesktopShell)
     return (
       <Notice
-        title="Browser"
-        description="Pages open in the Thinkite app, not in a browser tab."
+        title={t`Browser`}
+        description={t`Pages open in the Thinkite app, not in a browser tab.`}
       />
     );
 
@@ -236,22 +240,22 @@ export function BrowserPanel({ directory }: { directory: string }) {
     <div className="flex h-full min-h-0 flex-col">
       <div className="h-10 shrink-0 border-b px-2">
         <PanelTabs
-          label="Pages"
+          label={t`Pages`}
           tabs={[
             ...tabs.map((tab) => ({
               id: String(tab.tabId),
               label: tabLabel(tab),
               icon: <GlobeIcon />,
-              closeLabel: "Close tab",
+              closeLabel: t`Close tab`,
               panelId: "browser-page",
             })),
             ...(hasNewTab
               ? [
                   {
                     id: NEW_TAB,
-                    label: "New tab",
+                    label: t`New tab`,
                     icon: <GlobeIcon />,
-                    closeLabel: tabs.length === 0 ? undefined : "Close tab",
+                    closeLabel: tabs.length === 0 ? undefined : t`Close tab`,
                     panelId: "browser-page",
                   },
                 ]
@@ -277,22 +281,26 @@ export function BrowserPanel({ directory }: { directory: string }) {
             } else closeBrowserTab(Number(id));
           }}
           onAdd={newTab}
-          addLabel="New tab"
+          addLabel={t`New tab`}
           isAddDisabled={!isReady}
         />
       </div>
       {/* Always one row high: the page is laid out at the stage's size, so
           nothing above the stage may come and go with the tab. */}
       <div className="flex h-11 shrink-0 items-center gap-1 border-b px-2">
-        {iconButton("Back", ArrowLeftIcon, () => navigateBrowser("back"))}
-        {iconButton("Forward", ArrowRightIcon, () =>
+        {iconButton(
+          t({ message: "Back", context: "browser" }),
+          ArrowLeftIcon,
+          () => navigateBrowser("back"),
+        )}
+        {iconButton(t`Forward`, ArrowRightIcon, () =>
           navigateBrowser("forward"),
         )}
-        {iconButton("Reload", RotateCwIcon, () => navigateBrowser("reload"))}
+        {iconButton(t`Reload`, RotateCwIcon, () => navigateBrowser("reload"))}
         <Input
           ref={address}
-          aria-label="Address"
-          placeholder="Search or enter an address"
+          aria-label={t`Address`}
+          placeholder={t`Search or enter an address`}
           autoComplete="off"
           spellCheck={false}
           disabled={!isReady}
@@ -314,7 +322,7 @@ export function BrowserPanel({ directory }: { directory: string }) {
             }
           }}
         />
-        {iconButton("Show in your browser", ExternalLinkIcon, showInBrowser)}
+        {iconButton(t`Show in your browser`, ExternalLinkIcon, showInBrowser)}
       </div>
       <div
         id="browser-page"
@@ -324,18 +332,18 @@ export function BrowserPanel({ directory }: { directory: string }) {
         <Stage />
         {stopped !== undefined && (
           <p className="absolute inset-x-0 top-0 border-b bg-background px-3 py-2 text-sm text-muted-foreground">
-            {stopped.name} stopped
+            <Trans>{stopped.name} stopped</Trans>
           </p>
         )}
         {current === undefined && (
           <div className="absolute inset-0 bg-background">
             {isNew && (
               <Notice
-                title="New tab"
+                title={t`New tab`}
                 description={
                   tabs.length === 0
-                    ? "Enter an address above. Pages here are tabs of your own browser, signed in as you are there."
-                    : "Enter an address above, or drag a tab of yours into the browser's 🪁 Thinkite group."
+                    ? t`Enter an address above. Pages here are tabs of your own browser, signed in as you are there.`
+                    : t`Enter an address above, or drag a tab of yours into the browser's 🪁 Thinkite group.`
                 }
               />
             )}

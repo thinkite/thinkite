@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import type { SessionMessageInfo } from "@thinkite/client";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -11,6 +12,8 @@ import {
   rowsOf,
   toolLine,
 } from "./transcript-rows";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const user = (id: string, created: number) =>
   ({ id, type: "user", text: id, time: { created } }) as SessionMessageInfo;

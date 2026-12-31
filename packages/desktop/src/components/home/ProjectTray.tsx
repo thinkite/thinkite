@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import {
   CopyIcon,
@@ -39,6 +40,7 @@ function ProjectPicker({
   recent: readonly string[];
   onChange: (directory: string) => void;
 }) {
+  const { t } = useLingui();
   const [query, setQuery] = useState("");
   const [choosing, setChoosing] = useState(false);
   const { contains } = Menu.useFilter();
@@ -69,13 +71,13 @@ function ProjectPicker({
           {value !== null && value === home ? <FolderXIcon /> : <FolderIcon />}
           <span className="max-w-60 truncate">
             {value === null
-              ? "Choose project"
+              ? t`Choose project`
               : value === home
-                ? NO_PROJECT
+                ? t(NO_PROJECT)
                 : projectName(value)}
           </span>
         </DropdownMenuTrigger>
-        <SearchMenuContent label="Search projects" className="w-64">
+        <SearchMenuContent label={t`Search projects`} className="w-64">
           <Menu.List className="flex min-h-0 flex-col outline-none">
             {/* As high as all of them need, also while searching: the
                 search field would move. */}
@@ -106,19 +108,19 @@ function ProjectPicker({
                   className="flex h-full items-center justify-center text-sm text-muted-foreground"
                 >
                   {recent.length === 0
-                    ? "No projects yet"
-                    : "No projects found"}
+                    ? t`No projects yet`
+                    : t`No projects found`}
                 </p>
               )}
             </div>
             <div className="shrink-0 border-t p-1">
               {home !== null && (
                 <DropdownMenuItem onClick={() => onChange(home)}>
-                  <FolderXIcon /> {NO_PROJECT}
+                  <FolderXIcon /> {t(NO_PROJECT)}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem onClick={() => setChoosing(true)}>
-                <FolderOpenIcon /> Choose folder…
+                <FolderOpenIcon /> <Trans>Choose folder…</Trans>
               </DropdownMenuItem>
             </div>
           </Menu.List>
@@ -141,6 +143,7 @@ function ProjectPicker({
 
 /** The branch the project is on; nothing outside a repository. */
 function BranchButton({ directory }: { directory: string }) {
+  const { t } = useLingui();
   const { data } = useQuery({
     queryKey: vcsKeys.info(directory),
     queryFn: () => client.vcs(directory),
@@ -151,7 +154,7 @@ function BranchButton({ directory }: { directory: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`Current branch: ${branch}`}
+        aria-label={t`Current branch: ${branch}`}
         title={branch}
         render={
           <Button
@@ -168,7 +171,7 @@ function BranchButton({ directory }: { directory: string }) {
         <DropdownMenuItem
           onClick={() => void navigator.clipboard.writeText(branch)}
         >
-          <CopyIcon /> Copy branch name
+          <CopyIcon /> <Trans>Copy branch name</Trans>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

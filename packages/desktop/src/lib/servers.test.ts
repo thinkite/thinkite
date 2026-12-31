@@ -1,3 +1,4 @@
+import { i18n } from "@lingui/core";
 import { describe, expect, it } from "vite-plus/test";
 import {
   type HostedServer,
@@ -6,6 +7,8 @@ import {
   serverState,
   stoppedServerAt,
 } from "./servers";
+
+i18n.loadAndActivate({ locale: "en", messages: {} });
 
 const entry = (over: Partial<HostedServer>): HostedServer => ({
   id: "srv_1",

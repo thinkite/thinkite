@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { Editor, Node } from "@tiptap/core";
 import { Document } from "@tiptap/extension-document";
 import { Paragraph } from "@tiptap/extension-paragraph";
@@ -155,7 +156,7 @@ export function MessageField({
         attributes: {
           role: "textbox",
           "aria-multiline": "true",
-          "aria-label": "Message",
+          "aria-label": t`Message`,
           "aria-autocomplete": "list",
           "data-slot": "input-group-control",
           class:

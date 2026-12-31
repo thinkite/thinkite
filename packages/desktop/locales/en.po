@@ -1,0 +1,1612 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-31 10:44-0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "“{title}” and all of its history will be deleted. This can't be undone."
+msgstr "“{title}” and all of its history will be deleted. This can't be undone."
+
+#. placeholder {0}: s.name
+#: src/components/settings/Shell.tsx
+msgid "{0} (terminal only)"
+msgstr "{0} (terminal only)"
+
+#. placeholder {0}: host || t`This page`
+#: src/components/panel/browser/stage.ts
+msgid "{0} says"
+msgstr "{0} says"
+
+#. placeholder {0}: stopped.name
+#: src/components/panel/BrowserPanel.tsx
+msgid "{0} stopped"
+msgstr "{0} stopped"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "{files, plural, one {# file} other {# files}}"
+msgstr "{files, plural, one {# file} other {# files}}"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "{live} running"
+msgstr "{live} running"
+
+#: src/components/settings/Models.tsx
+msgid "{loss} {rest}"
+msgstr "{loss} {rest}"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "{percent}% used"
+msgstr "{percent}% used"
+
+#: src/components/settings/About.tsx
+msgid "{ready} didn't install last time; restart to try again"
+msgstr "{ready} didn't install last time; restart to try again"
+
+#: src/components/settings/About.tsx
+msgid "{ready} is ready to install"
+msgstr "{ready} is ready to install"
+
+#: src/components/settings/Models.tsx
+msgid "{shown, plural, one {# model} other {# models}}"
+msgstr "{shown, plural, one {# model} other {# models}}"
+
+#. placeholder {0}: models.length
+#: src/components/settings/Models.tsx
+msgid "{shown} of {0} models shown"
+msgstr "{shown} of {0} models shown"
+
+#. placeholder {0}: shown.length - MAX_SHOWN
+#: src/components/chat/ApprovalCard.tsx
+msgid "+{0} more"
+msgstr "+{0} more"
+
+#: src/components/settings/SettingsDialog.tsx
+msgid "About"
+msgstr "About"
+
+#: server/index.ts
+msgid "About Thinkite"
+msgstr "About Thinkite"
+
+#: src/components/settings/Devices.tsx
+msgid "Account"
+msgstr "Account"
+
+#: src/components/chat/Composer.tsx
+msgid "Add {kinds}"
+msgstr "Add {kinds}"
+
+#: src/components/settings/Models.tsx
+msgid "Add a model provider to start using Thinkite."
+msgstr "Add a model provider to start using Thinkite."
+
+#: src/components/chat/Composer.tsx
+msgid "Add a provider"
+msgstr "Add a provider"
+
+#: src/components/chat/Composer.tsx
+msgid "Add a provider first"
+msgstr "Add a provider first"
+
+#: src/components/chat/Composer.tsx
+msgid "Add a provider to start"
+msgstr "Add a provider to start"
+
+#: src/components/settings/Extensions.tsx
+msgid "Add a skill"
+msgstr "Add a skill"
+
+#: src/components/settings/Extensions.tsx
+msgid "Add an MCP server"
+msgstr "Add an MCP server"
+
+#: src/components/chat/Composer.tsx
+msgid "Add files and images"
+msgstr "Add files and images"
+
+#: src/components/chat/Composer.tsx
+#: src/components/settings/Models.tsx
+#: src/components/settings/ProviderDialog.tsx
+msgid "Add provider"
+msgstr "Add provider"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Add the extension"
+msgstr "Add the extension"
+
+#: src/components/settings/Extensions.tsx
+msgid "Add the Notion MCP server"
+msgstr "Add the Notion MCP server"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Address"
+msgstr "Address"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Allow"
+msgstr "Allow"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Already installed? Open that browser."
+msgstr "Already installed? Open that browser."
+
+#: server/index.ts
+msgid "another program"
+msgstr "another program"
+
+#: src/components/settings/Models.tsx
+#: src/components/settings/ProviderDialog.tsx
+msgid "API key"
+msgstr "API key"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "API key (optional)"
+msgstr "API key (optional)"
+
+#: src/components/settings/General.tsx
+msgid "Appearance"
+msgstr "Appearance"
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "Archive"
+msgstr "Archive"
+
+#: src/components/settings/Extensions.tsx
+msgid "Ask"
+msgstr "Ask"
+
+#: src/components/chat/Composer.tsx
+msgid "Ask anything, / for commands, @ for context"
+msgstr "Ask anything, / for commands, @ for context"
+
+#: src/components/settings/Extensions.tsx
+msgid "Ask the agent, such as “{example}”"
+msgstr "Ask the agent, such as “{example}”"
+
+#: src/components/chat/Transcript.tsx
+msgid "Attempt {attempt}"
+msgstr "Attempt {attempt}"
+
+#: src/components/settings/Shell.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#: src/components/settings/ProviderDialog.tsx
+#: src/components/settings/SignInDialog.tsx
+msgid "Back"
+msgstr "Back"
+
+#: src/components/panel/BrowserPanel.tsx
+msgctxt "browser"
+msgid "Back"
+msgstr "Back"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Bring back undone messages"
+msgstr "Bring back undone messages"
+
+#: src/components/panel/BrowserPanel.tsx
+#: src/components/panel/SurfaceToggle.tsx
+msgid "Browser"
+msgstr "Browser"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Cache read"
+msgstr "Cache read"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Cache write"
+msgstr "Cache write"
+
+#: src/components/chat/Composer.tsx
+msgid "Can't attach {skipped}. {why}."
+msgstr "Can't attach {skipped}. {why}."
+
+#: src/components/sidebar/ServerStatus.tsx
+msgid "Can't reach this computer"
+msgstr "Can't reach this computer"
+
+#: src/components/settings/Models.tsx
+msgid "Can't read its models. Check that its address can be reached."
+msgstr "Can't read its models. Check that its address can be reached."
+
+#: server/quit.ts
+#: src/components/chat/MessageQueue.tsx
+#: src/components/chat/QuestionCard.tsx
+#: src/components/ConfirmDialog.tsx
+#: src/components/panel/browser/stage.ts
+#: src/components/settings/ProviderDialog.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/components/settings/Models.tsx
+msgid "Change"
+msgstr "Change"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "Change {name}"
+msgstr "Change {name}"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "Change the {name} key"
+msgstr "Change the {name} key"
+
+#: src/components/panel/InfoPanel.tsx
+#: src/components/panel/SurfaceToggle.tsx
+msgid "Changes"
+msgstr "Changes"
+
+#: src/components/panel/browser/stage.ts
+msgid "Changes you made may not be saved."
+msgstr "Changes you made may not be saved."
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "Chat title"
+msgstr "Chat title"
+
+#: src/components/settings/Models.tsx
+msgid "ChatGPT plan"
+msgstr "ChatGPT plan"
+
+#: src/components/sidebar/SearchDialog.tsx
+msgid "Chats"
+msgstr "Chats"
+
+#: src/components/settings/General.tsx
+msgid "Chats go on after you quit Thinkite, and your other devices can still reach them"
+msgstr "Chats go on after you quit Thinkite, and your other devices can still reach them"
+
+#: server/quit.ts
+msgid "Chats keep going and your phone can still connect. Uses under 30 MB of memory. Change this in Settings › General."
+msgstr "Chats keep going and your phone can still connect. Uses under 30 MB of memory. Change this in Settings › General."
+
+#: server/index.ts
+msgid "Check for updates"
+msgstr "Check for updates"
+
+#: src/components/settings/About.tsx
+msgid "Check now"
+msgstr "Check now"
+
+#: src/components/settings/SignInDialog.tsx
+msgid "Check your email"
+msgstr "Check your email"
+
+#: src/components/settings/About.tsx
+msgid "Checked every hour; updates download on their own"
+msgstr "Checked every hour; updates download on their own"
+
+#: server/index.ts
+#: src/components/settings/About.tsx
+msgid "Checking for updates…"
+msgstr "Checking for updates…"
+
+#: src/components/chat/Composer.tsx
+msgid "Choose a model first"
+msgstr "Choose a model first"
+
+#: src/components/chat/Composer.tsx
+msgid "Choose another model"
+msgstr "Choose another model"
+
+#: src/components/home/FolderDialog.tsx
+msgid "Choose folder"
+msgstr "Choose folder"
+
+#: src/components/home/ProjectTray.tsx
+msgid "Choose folder…"
+msgstr "Choose folder…"
+
+#: src/components/chat/ModelPicker.tsx
+msgid "Choose model"
+msgstr "Choose model"
+
+#: src/components/home/ProjectTray.tsx
+msgid "Choose project"
+msgstr "Choose project"
+
+#: src/components/ui/dialog.tsx
+#: src/components/ui/sheet.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Close tab"
+msgstr "Close tab"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "Close terminal"
+msgstr "Close terminal"
+
+#: src/components/SignInForms.tsx
+msgid "Code"
+msgstr "Code"
+
+#: src/components/settings/Extensions.tsx
+msgid "Command"
+msgstr "Command"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Compacting context"
+msgstr "Compacting context"
+
+#: src/lib/provider-names.ts
+msgid "Compatible endpoint"
+msgstr "Compatible endpoint"
+
+#: src/components/settings/Devices.tsx
+#: src/lib/account.ts
+msgid "Computer"
+msgstr "Computer"
+
+#: src/components/sidebar/ComputerSwitch.tsx
+msgid "Computer: {name}"
+msgstr "Computer: {name}"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "Connect"
+msgstr "Connect"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "Connect {name}"
+msgstr "Connect {name}"
+
+#: src/components/Onboarding.tsx
+msgid "Connect a model provider to start."
+msgstr "Connect a model provider to start."
+
+#: src/components/settings/Extensions.tsx
+msgid "Connected"
+msgstr "Connected"
+
+#: src/components/settings/Devices.tsx
+#: src/components/settings/Extensions.tsx
+#: src/components/sidebar/ServerStatus.tsx
+msgid "Connecting"
+msgstr "Connecting"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Context"
+msgstr "Context"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Context compacted"
+msgstr "Context compacted"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Context usage"
+msgstr "Context usage"
+
+#: src/components/settings/ChatGptSignIn.tsx
+#: src/components/SignInForms.tsx
+msgid "Continue"
+msgstr "Continue"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Continue in a copy of this chat"
+msgstr "Continue in a copy of this chat"
+
+#: src/components/SignInForms.tsx
+msgid "Continue with Apple"
+msgstr "Continue with Apple"
+
+#: src/components/settings/ChatGptSignIn.tsx
+msgid "Continue with ChatGPT"
+msgstr "Continue with ChatGPT"
+
+#: src/components/SignInForms.tsx
+msgid "Continue with Google"
+msgstr "Continue with Google"
+
+#: src/components/chat/MessageAction.tsx
+#: src/components/ui/code-block.tsx
+msgid "Copied"
+msgstr "Copied"
+
+#: src/components/ui/code-block.tsx
+msgid "Copy"
+msgstr "Copy"
+
+#: src/components/home/ProjectTray.tsx
+msgid "Copy branch name"
+msgstr "Copy branch name"
+
+#: src/components/settings/Extensions.tsx
+msgid "Copy command"
+msgstr "Copy command"
+
+#: src/components/chat/Transcript.tsx
+msgid "Copy message"
+msgstr "Copy message"
+
+#: src/components/chat/Transcript.tsx
+msgid "Copy reply"
+msgstr "Copy reply"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Cost"
+msgstr "Cost"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Cost with subtasks"
+msgstr "Cost with subtasks"
+
+#: server/updater.ts
+msgid "Couldn't check for updates"
+msgstr "Couldn't check for updates"
+
+#: src/components/panel/TerminalPane.tsx
+msgid "Couldn't open a terminal: {why}"
+msgstr "Couldn't open a terminal: {why}"
+
+#: src/lib/account.ts
+msgid "Couldn't reach the account service. Check your connection and try again."
+msgstr "Couldn't reach the account service. Check your connection and try again."
+
+#. placeholder {0}: error.message
+#: src/components/panel/DiffPanel.tsx
+msgid "Couldn't read the changes: {0}"
+msgstr "Couldn't read the changes: {0}"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "Couldn't read the terminals: {error}"
+msgstr "Couldn't read the terminals: {error}"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Couldn't send your answer. Try again."
+msgstr "Couldn't send your answer. Try again."
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Couldn't send your answers. Try again."
+msgstr "Couldn't send your answers. Try again."
+
+#: src/components/settings/SignInDialog.tsx
+msgid "Couldn't sign in. Try again."
+msgstr "Couldn't sign in. Try again."
+
+#: src/components/home/FolderDialog.tsx
+msgid "Create and use"
+msgstr "Create and use"
+
+#: src/components/home/ProjectTray.tsx
+msgid "Current branch: {branch}"
+msgstr "Current branch: {branch}"
+
+#: src/components/chat/ModelPicker.tsx
+msgid "Current model"
+msgstr "Current model"
+
+#: src/components/settings/General.tsx
+msgid "Dark"
+msgstr "Dark"
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "Delete this chat?"
+msgstr "Delete this chat?"
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "Delete…"
+msgstr "Delete…"
+
+#: src/components/settings/SettingsDialog.tsx
+msgid "Devices"
+msgstr "Devices"
+
+#: src/components/settings/Models.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#. placeholder {0}: nameOf(provider)
+#: src/components/settings/Models.tsx
+msgid "Disconnect {0}?"
+msgstr "Disconnect {0}?"
+
+#: src/components/ui/sidebar.tsx
+msgid "Displays the mobile sidebar."
+msgstr "Displays the mobile sidebar."
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Done"
+msgstr "Done"
+
+#. placeholder {0}: state.version
+#. placeholder {1}: state.percent
+#: src/components/settings/About.tsx
+msgid "Downloading {0}… {1}%"
+msgstr "Downloading {0}… {1}%"
+
+#. placeholder {0}: s.percent
+#: server/index.ts
+msgid "Downloading update… {0}%"
+msgstr "Downloading update… {0}%"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Edit these files?"
+msgstr "Edit these files?"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Edit this file?"
+msgstr "Edit this file?"
+
+#: src/components/chat/MessageQueue.tsx
+msgid "Edit: {label}"
+msgstr "Edit: {label}"
+
+#: src/components/chat/ModelPicker.tsx
+msgid "Effort"
+msgstr "Effort"
+
+#: src/components/SignInForms.tsx
+msgid "Email"
+msgstr "Email"
+
+#: src/components/home/FolderDialog.tsx
+msgid "Enclosing folder"
+msgstr "Enclosing folder"
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Enter a number"
+msgstr "Enter a number"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Enter an address above, or drag a tab of yours into the browser's 🪁 Thinkite group."
+msgstr "Enter an address above, or drag a tab of yours into the browser's 🪁 Thinkite group."
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Enter an address above. Pages here are tabs of your own browser, signed in as you are there."
+msgstr "Enter an address above. Pages here are tabs of your own browser, signed in as you are there."
+
+#: src/components/settings/SignInDialog.tsx
+msgid "Enter the 6-digit code sent to {sentTo}."
+msgstr "Enter the 6-digit code sent to {sentTo}."
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Environment"
+msgstr "Environment"
+
+#: src/lib/servers.ts
+msgid "Exited"
+msgstr "Exited"
+
+#. placeholder {0}: e.exit
+#: src/lib/servers.ts
+msgid "Exited ({0})"
+msgstr "Exited ({0})"
+
+#: src/components/settings/Devices.tsx
+#: src/components/settings/SettingsDialog.tsx
+msgid "Extensions"
+msgstr "Extensions"
+
+#: src/components/chat/Steps.tsx
+#: src/components/settings/Extensions.tsx
+#: src/components/sidebar/ChatRow.tsx
+msgid "Failed"
+msgstr "Failed"
+
+#: src/components/chat/composer-parts.ts
+msgid "File"
+msgstr "File"
+
+#: src/components/settings/ChatGptSignIn.tsx
+#: src/components/settings/SignInDialog.tsx
+msgid "Finish in your browser."
+msgstr "Finish in your browser."
+
+#: src/components/home/FolderDialog.tsx
+msgid "Folder"
+msgstr "Folder"
+
+#: src/components/chat/Transcript.tsx
+msgid "Fork from here"
+msgstr "Fork from here"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Forward"
+msgstr "Forward"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "From {site}"
+msgstr "From {site}"
+
+#: src/components/settings/Models.tsx
+msgid "From the environment variable {env}"
+msgstr "From the environment variable {env}"
+
+#: src/components/settings/SettingsDialog.tsx
+msgid "General"
+msgstr "General"
+
+#: src/lib/provider-names.ts
+msgid "GLM (Zhipu AI, China)"
+msgstr "GLM (Zhipu AI, China)"
+
+#: src/components/chat/MessageQueue.tsx
+msgid "Has attachments"
+msgstr "Has attachments"
+
+#: src/components/chat/Steps.tsx
+msgid "Image"
+msgstr "Image"
+
+#: src/components/chat/Composer.tsx
+msgid "images"
+msgstr "images"
+
+#: src/components/chat/Composer.tsx
+msgid "images and PDFs"
+msgstr "images and PDFs"
+
+#: src/components/settings/Extensions.tsx
+msgid "In all projects"
+msgstr "In all projects"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Input"
+msgstr "Input"
+
+#: src/components/settings/General.tsx
+msgid "It can open pages and act in them, signed in as you"
+msgstr "It can open pages and act in them, signed in as you"
+
+#: src/components/settings/Models.tsx
+msgid "It stays connected through {env}."
+msgstr "It stays connected through {env}."
+
+#: src/routes/session/$sessionId.tsx
+msgid "It was deleted, maybe from another app."
+msgstr "It was deleted, maybe from another app."
+
+#: src/components/settings/Models.tsx
+msgid "Its address and stored API key are removed, and its models are no longer available."
+msgstr "Its address and stored API key are removed, and its models are no longer available."
+
+#: src/components/settings/Models.tsx
+msgid "Its API key is removed."
+msgstr "Its API key is removed."
+
+#: src/components/settings/Models.tsx
+msgid "Its models are no longer available."
+msgstr "Its models are no longer available."
+
+#: server/index.ts
+msgid "Keep computer awake"
+msgstr "Keep computer awake"
+
+#: server/quit.ts
+msgid "Keep Running"
+msgstr "Keep Running"
+
+#: src/components/settings/General.tsx
+msgid "Keep running in the background"
+msgstr "Keep running in the background"
+
+#: server/quit.ts
+msgid "Keep Thinkite running in the background?"
+msgstr "Keep Thinkite running in the background?"
+
+#: src/lib/provider-names.ts
+msgid "Kimi (China)"
+msgstr "Kimi (China)"
+
+#: src/components/settings/General.tsx
+msgid "Language"
+msgstr "Language"
+
+#: server/updater.ts
+msgid "Later"
+msgstr "Later"
+
+#: server/index.ts
+msgid "Launch at login"
+msgstr "Launch at login"
+
+#: src/components/panel/browser/stage.ts
+msgid "Leave"
+msgstr "Leave"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "Leave blank to keep the saved key"
+msgstr "Leave blank to keep the saved key"
+
+#: src/components/panel/browser/stage.ts
+msgid "Leave this page?"
+msgstr "Leave this page?"
+
+#: src/components/settings/General.tsx
+msgid "Let the agent use your browser"
+msgstr "Let the agent use your browser"
+
+#: src/components/settings/General.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/components/ui/spinner.tsx
+msgid "Loading"
+msgstr "Loading"
+
+#: src/components/chat/EarlierMessages.tsx
+msgid "Loading earlier messages"
+msgstr "Loading earlier messages"
+
+#: src/components/panel/InfoPanel.tsx
+#: src/components/settings/Extensions.tsx
+#: src/components/settings/ProviderDialog.tsx
+msgid "Loading…"
+msgstr "Loading…"
+
+#: src/components/settings/Extensions.tsx
+msgid "Make a skill that writes our release notes"
+msgstr "Make a skill that writes our release notes"
+
+#: src/components/sidebar/ComputerSwitch.tsx
+msgid "Manage devices"
+msgstr "Manage devices"
+
+#: src/components/settings/Models.tsx
+msgid "Manage usage"
+msgstr "Manage usage"
+
+#: src/components/chat/MessageField.tsx
+msgid "Message"
+msgstr "Message"
+
+#: src/components/chat/ModelPicker.tsx
+msgid "Model: {name}, effort: {effort}"
+msgstr "Model: {name}, effort: {effort}"
+
+#: src/components/settings/Devices.tsx
+#: src/components/settings/ProviderDialog.tsx
+#: src/components/settings/SettingsDialog.tsx
+msgid "Models"
+msgstr "Models"
+
+#: src/components/chat/ChatTitle.tsx
+msgid "More actions"
+msgstr "More actions"
+
+#: src/components/sidebar/ChatRow.tsx
+msgid "More actions for {title}"
+msgstr "More actions for {title}"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "Name"
+msgstr "Name"
+
+#: src/components/settings/Extensions.tsx
+msgid "Needs sign-in"
+msgstr "Needs sign-in"
+
+#: src/components/sidebar/AppSidebar.tsx
+#: src/components/sidebar/use-chat-menu.tsx
+#: src/routes/session/$sessionId.tsx
+msgid "New chat"
+msgstr "New chat"
+
+#: src/components/SignInForms.tsx
+msgid "New code sent"
+msgstr "New code sent"
+
+#: src/components/sidebar/ChatRow.tsx
+msgid "New reply"
+msgstr "New reply"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "New tab"
+msgstr "New tab"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "New terminal"
+msgstr "New terminal"
+
+#: src/components/chat/QuestionCard.tsx
+#: src/components/ui/questionnaire.tsx
+msgid "Next"
+msgstr "Next"
+
+#: src/components/chat/QuestionCard.tsx
+msgid "No"
+msgstr "No"
+
+#: src/components/panel/DiffPanel.tsx
+msgid "No changes"
+msgstr "No changes"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "No changes on this branch"
+msgstr "No changes on this branch"
+
+#: src/components/sidebar/SearchDialog.tsx
+msgid "No chats found"
+msgstr "No chats found"
+
+#: src/components/chat/ModelPicker.tsx
+#: src/components/settings/Models.tsx
+msgid "No models found"
+msgstr "No models found"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "No open terminals"
+msgstr "No open terminals"
+
+#: src/lib/projects.ts
+msgid "No project"
+msgstr "No project"
+
+#: src/components/home/ProjectTray.tsx
+msgid "No projects found"
+msgstr "No projects found"
+
+#: src/components/home/ProjectTray.tsx
+msgid "No projects yet"
+msgstr "No projects yet"
+
+#: src/components/settings/Models.tsx
+msgid "No providers yet"
+msgstr "No providers yet"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "No replies yet"
+msgstr "No replies yet"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "None running"
+msgstr "None running"
+
+#: src/components/settings/Extensions.tsx
+msgid "None yet"
+msgstr "None yet"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Not a git repository"
+msgstr "Not a git repository"
+
+#: src/components/settings/Devices.tsx
+msgid "Offline"
+msgstr "Offline"
+
+#: src/components/panel/browser/stage.ts
+msgid "OK"
+msgstr "OK"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "One ID per line"
+msgstr "One ID per line"
+
+#: src/components/settings/Devices.tsx
+msgid "Online"
+msgstr "Online"
+
+#. placeholder {0}: projectName(directory)
+#: src/components/settings/Extensions.tsx
+msgid "Only in {0}"
+msgstr "Only in {0}"
+
+#: src/components/settings/Extensions.tsx
+msgid "Only without a project"
+msgstr "Only without a project"
+
+#. placeholder {0}: URL.parse(field.url)?.host ?? "link"
+#: src/components/chat/QuestionCard.tsx
+msgid "Open {0}"
+msgstr "Open {0}"
+
+#: src/components/chat/FileCard.tsx
+msgid "Open {name}"
+msgstr "Open {name}"
+
+#. placeholder {0}: current.name
+#: src/components/chat/OpenIn.tsx
+msgid "Open in {0}"
+msgstr "Open in {0}"
+
+#: src/components/chat/OpenIn.tsx
+msgid "Open in another app"
+msgstr "Open in another app"
+
+#: src/components/chat/Transcript.tsx
+msgid "Open Settings"
+msgstr "Open Settings"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Open the terminal"
+msgstr "Open the terminal"
+
+#: server/index.ts
+msgid "Open Thinkite"
+msgstr "Open Thinkite"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Open this page?"
+msgstr "Open this page?"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "Opens in this chat's project folder"
+msgstr "Opens in this chat's project folder"
+
+#: src/components/settings/ProviderDialog.tsx
+msgid "or"
+msgstr "or"
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Or write your own"
+msgstr "Or write your own"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Output"
+msgstr "Output"
+
+#: server/index.ts
+msgid "Packaged build only"
+msgstr "Packaged build only"
+
+#: src/components/panel/browser/stage.ts
+msgid "Page keyboard input"
+msgstr "Page keyboard input"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Pages"
+msgstr "Pages"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Pages open in the Thinkite app, not in a browser tab."
+msgstr "Pages open in the Thinkite app, not in a browser tab."
+
+#: src/components/panel/SurfaceToggle.tsx
+msgid "Panel"
+msgstr "Panel"
+
+#: src/components/settings/ChatGptSignIn.tsx
+msgid "Paste the address of the page that can't be opened"
+msgstr "Paste the address of the page that can't be opened"
+
+#: src/components/chat/Composer.tsx
+msgid "PDFs"
+msgstr "PDFs"
+
+#: src/components/Onboarding.tsx
+msgid "Pick up your chats on your phone or another computer."
+msgstr "Pick up your chats on your phone or another computer."
+
+#: server/index.ts
+msgid "Port {PORT} is used by {owner}. Quit it, then open Thinkite again."
+msgstr "Port {PORT} is used by {owner}. Quit it, then open Thinkite again."
+
+#: src/components/chat/QuestionCard.tsx
+#: src/components/ui/questionnaire.tsx
+msgid "Previous"
+msgstr "Previous"
+
+#: src/components/chat/Composer.tsx
+msgid "Queue"
+msgstr "Queue"
+
+#: src/components/chat/Composer.tsx
+msgid "Queue a message"
+msgstr "Queue a message"
+
+#: src/components/chat/MessageQueue.tsx
+msgid "Queued messages"
+msgstr "Queued messages"
+
+#: server/index.ts
+msgid "Quit Thinkite"
+msgstr "Quit Thinkite"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Read these files?"
+msgstr "Read these files?"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Read this file?"
+msgstr "Read this file?"
+
+#: src/components/settings/Models.tsx
+msgid "Reading its models…"
+msgstr "Reading its models…"
+
+#: src/components/chat/ModelPicker.tsx
+msgid "Reading models…"
+msgstr "Reading models…"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Reasoning"
+msgstr "Reasoning"
+
+#: src/components/sidebar/AppSidebar.tsx
+msgid "Recent"
+msgstr "Recent"
+
+#: src/components/chat/ModelPicker.tsx
+msgid "Recently used"
+msgstr "Recently used"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Reject"
+msgstr "Reject"
+
+#: src/components/settings/About.tsx
+msgid "Release notes"
+msgstr "Release notes"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Reload"
+msgstr "Reload"
+
+#: src/components/settings/Devices.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#. placeholder {0}: file.name
+#: src/components/chat/Composer.tsx
+msgid "Remove {0}"
+msgstr "Remove {0}"
+
+#. placeholder {0}: entry.name
+#: src/components/panel/InfoPanel.tsx
+msgid "Remove {0} from the list"
+msgstr "Remove {0} from the list"
+
+#: src/components/settings/Devices.tsx
+msgid "Remove {shown}"
+msgstr "Remove {shown}"
+
+#: src/components/chat/MessageQueue.tsx
+msgid "Remove from queue"
+msgstr "Remove from queue"
+
+#: src/components/settings/Devices.tsx
+msgid "Remove this device?"
+msgstr "Remove this device?"
+
+#: src/components/sidebar/use-chat-menu.tsx
+msgid "Rename"
+msgstr "Rename"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Rename this chat"
+msgstr "Rename this chat"
+
+#: src/components/settings/About.tsx
+msgid "Report a problem"
+msgstr "Report a problem"
+
+#: src/routes/__root.tsx
+msgid "Resize chat list"
+msgstr "Resize chat list"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Resize panel"
+msgstr "Resize panel"
+
+#: src/components/sidebar/ServerStatus.tsx
+msgid "Restart"
+msgstr "Restart"
+
+#: server/updater.ts
+msgid "Restart Now"
+msgstr "Restart Now"
+
+#: server/updater.ts
+msgid "Restart now to finish updating?"
+msgstr "Restart now to finish updating?"
+
+#: src/components/settings/About.tsx
+msgid "Restart to update"
+msgstr "Restart to update"
+
+#. placeholder {0}: s.version
+#: server/index.ts
+msgid "Restart to update · v{0}"
+msgstr "Restart to update · v{0}"
+
+#: src/components/sidebar/AppSidebar.tsx
+msgid "Restart to update to Thinkite {ready}"
+msgstr "Restart to update to Thinkite {ready}"
+
+#. placeholder {0}: state.version
+#: src/components/settings/About.tsx
+msgid "Restarting into {0}…"
+msgstr "Restarting into {0}…"
+
+#: src/components/sidebar/AppSidebar.tsx
+msgid "Restarting to update"
+msgstr "Restarting to update"
+
+#: server/index.ts
+msgid "Restarting to update…"
+msgstr "Restarting to update…"
+
+#: src/components/chat/Transcript.tsx
+msgid "Restore"
+msgstr "Restore"
+
+#: src/components/chat/Transcript.tsx
+msgid "Retrying"
+msgstr "Retrying"
+
+#: src/components/chat/Transcript.tsx
+msgid "Retrying in {seconds}s"
+msgstr "Retrying in {seconds}s"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Run these commands?"
+msgstr "Run these commands?"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Run this command?"
+msgstr "Run this command?"
+
+#: src/lib/servers.ts
+msgid "Running"
+msgstr "Running"
+
+#: src/components/chat/Composer.tsx
+#: src/components/settings/ProviderDialog.tsx
+msgid "Save"
+msgstr "Save"
+
+#: src/components/chat/Transcript.tsx
+msgid "Scroll to bottom"
+msgstr "Scroll to bottom"
+
+#: src/components/ui/message-scroller.tsx
+msgid "Scroll to end"
+msgstr "Scroll to end"
+
+#: src/components/ui/message-scroller.tsx
+msgid "Scroll to start"
+msgstr "Scroll to start"
+
+#: src/components/sidebar/AppSidebar.tsx
+#: src/components/sidebar/SearchDialog.tsx
+msgid "Search"
+msgstr "Search"
+
+#. placeholder {0}: models.length
+#: src/components/settings/Models.tsx
+msgid "Search {0} models"
+msgstr "Search {0} models"
+
+#: src/components/sidebar/SearchDialog.tsx
+msgid "Search chats"
+msgstr "Search chats"
+
+#: src/components/sidebar/SearchDialog.tsx
+msgid "Search chats by title"
+msgstr "Search chats by title"
+
+#: src/components/chat/ModelPicker.tsx
+#: src/components/settings/Models.tsx
+msgid "Search models"
+msgstr "Search models"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Search or enter an address"
+msgstr "Search or enter an address"
+
+#: src/components/home/ProjectTray.tsx
+msgid "Search projects"
+msgstr "Search projects"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Search the web?"
+msgstr "Search the web?"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
+msgstr "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
+
+#: src/components/chat/Composer.tsx
+msgid "Send"
+msgstr "Send"
+
+#: src/components/SignInForms.tsx
+msgid "Send a new code"
+msgstr "Send a new code"
+
+#: src/components/chat/Composer.tsx
+#: src/components/chat/MessageQueue.tsx
+msgid "Send now"
+msgstr "Send now"
+
+#. placeholder {0}: server.version
+#: src/components/settings/About.tsx
+msgid "Server {0}"
+msgstr "Server {0}"
+
+#: src/components/settings/About.tsx
+msgid "Server not connected"
+msgstr "Server not connected"
+
+#: src/components/sidebar/ServerStatus.tsx
+msgid "Server not running"
+msgstr "Server not running"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Servers"
+msgstr "Servers"
+
+#: src/components/panel/SurfaceToggle.tsx
+msgid "Session info"
+msgstr "Session info"
+
+#: server/index.ts
+#: src/components/settings/SettingsDialog.tsx
+#: src/components/sidebar/AppSidebar.tsx
+msgid "Settings"
+msgstr "Settings"
+
+#: src/components/settings/SettingsDialog.tsx
+msgid "Settings page"
+msgstr "Settings page"
+
+#. placeholder {0}: displayName(m)
+#: src/components/settings/Models.tsx
+msgid "Show {0}"
+msgstr "Show {0}"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Show in your browser"
+msgstr "Show in your browser"
+
+#: src/components/settings/Models.tsx
+msgid "Shown in the model picker"
+msgstr "Shown in the model picker"
+
+#: src/components/ui/sidebar.tsx
+msgid "Sidebar"
+msgstr "Sidebar"
+
+#: src/components/Onboarding.tsx
+#: src/components/settings/Devices.tsx
+msgid "Sign in"
+msgstr "Sign in"
+
+#: src/components/settings/Devices.tsx
+msgid "Sign in on your devices to use them together"
+msgstr "Sign in on your devices to use them together"
+
+#: src/components/settings/SignInDialog.tsx
+msgid "Sign in to Thinkite"
+msgstr "Sign in to Thinkite"
+
+#: src/components/settings/Devices.tsx
+msgid "Sign out"
+msgstr "Sign out"
+
+#: src/components/settings/Devices.tsx
+msgid "Signed in {date}"
+msgstr "Signed in {date}"
+
+#: src/components/SignInForms.tsx
+msgid "Signing in…"
+msgstr "Signing in…"
+
+#: src/components/chat/QuestionCard.tsx
+#: src/components/ui/questionnaire.tsx
+msgid "Skip"
+msgstr "Skip"
+
+#: src/components/Onboarding.tsx
+msgid "Skip for now"
+msgstr "Skip for now"
+
+#: src/components/chat/transcript-rows.ts
+msgid "Skipped"
+msgstr "Skipped"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Start a new chat"
+msgstr "Start a new chat"
+
+#: src/components/panel/browser/stage.ts
+msgid "Stay"
+msgstr "Stay"
+
+#: src/components/chat/Composer.tsx
+msgid "Stop"
+msgstr "Stop"
+
+#. placeholder {0}: entry.name
+#: src/components/panel/InfoPanel.tsx
+msgid "Stop {0}"
+msgstr "Stop {0}"
+
+#: server/quit.ts
+msgid "Stop Everything"
+msgstr "Stop Everything"
+
+#: src/components/chat/Steps.tsx
+#: src/components/chat/Transcript.tsx
+#: src/lib/servers.ts
+msgid "Stopped"
+msgstr "Stopped"
+
+#: src/components/settings/Models.tsx
+msgid "Stored on this computer"
+msgstr "Stored on this computer"
+
+#: src/components/chat/QuestionCard.tsx
+#: src/components/ui/questionnaire.tsx
+msgid "Submit"
+msgstr "Submit"
+
+#: src/components/chat/Steps.tsx
+msgid "Subtask"
+msgstr "Subtask"
+
+#: src/components/chat/Steps.tsx
+msgid "Subtask: {description}"
+msgstr "Subtask: {description}"
+
+#: src/components/chat/SuggestionList.tsx
+msgid "Suggestions"
+msgstr "Suggestions"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Summarize the chat to free up context"
+msgstr "Summarize the chat to free up context"
+
+#: src/components/settings/General.tsx
+msgid "System"
+msgstr "System"
+
+#: src/components/panel/SurfaceToggle.tsx
+msgid "Terminal"
+msgstr "Terminal"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "Terminal {n}"
+msgstr "Terminal {n}"
+
+#: src/components/panel/TerminalPanel.tsx
+msgid "Terminals"
+msgstr "Terminals"
+
+#: src/lib/account.ts
+msgid "That code has expired. Send a new one."
+msgstr "That code has expired. Send a new one."
+
+#: src/lib/account.ts
+msgid "That code isn't right. Check it and try again."
+msgstr "That code isn't right. Check it and try again."
+
+#: src/lib/account.ts
+msgid "That doesn't look like an email address."
+msgstr "That doesn't look like an email address."
+
+#: src/components/chat/transcript-rows.ts
+msgid "The reply failed."
+msgstr "The reply failed."
+
+#: server/updater.ts
+msgid "The restart to install the update didn't start."
+msgstr "The restart to install the update didn't start."
+
+#: src/lib/browser-login.ts
+msgid "The sign-in failed. Try again."
+msgstr "The sign-in failed. Try again."
+
+#: src/lib/browser-login.ts
+msgid "The sign-in took too long. Start again."
+msgstr "The sign-in took too long. Start again."
+
+#: src/components/chat/transcript-rows.ts
+msgid "Thinking"
+msgstr "Thinking"
+
+#. placeholder {0}: info.version
+#: server/updater.ts
+msgid "Thinkite {0} is ready"
+msgstr "Thinkite {0} is ready"
+
+#. placeholder {0}: app.getVersion()
+#: server/updater.ts
+msgid "Thinkite {0} is the latest version."
+msgstr "Thinkite {0} is the latest version."
+
+#: src/components/sidebar/AppSidebar.tsx
+msgid "Thinkite {ready} didn't install last time. Restart to try again"
+msgstr "Thinkite {ready} didn't install last time. Restart to try again"
+
+#: server/index.ts
+msgid "Thinkite can't start"
+msgstr "Thinkite can't start"
+
+#: src/components/settings/Models.tsx
+msgid "Thinkite no longer uses your ChatGPT plan."
+msgstr "Thinkite no longer uses your ChatGPT plan."
+
+#: src/components/settings/Devices.tsx
+msgid "this browser"
+msgstr "this browser"
+
+#: src/routes/session/$sessionId.tsx
+msgid "This chat no longer exists"
+msgstr "This chat no longer exists"
+
+#: src/components/settings/Devices.tsx
+#: src/lib/account.ts
+msgid "This Mac"
+msgstr "This Mac"
+
+#: src/components/settings/Devices.tsx
+msgid "This Mac was signed out from another device"
+msgstr "This Mac was signed out from another device"
+
+#: src/lib/account.ts
+msgid "This Mac's clock seems to be wrong. Set it, then try again."
+msgstr "This Mac's clock seems to be wrong. Set it, then try again."
+
+#. placeholder {0}: unreadable.join(", ")
+#: src/components/chat/Composer.tsx
+msgid "This model can't read {0}. Remove it or switch models."
+msgstr "This model can't read {0}. Remove it or switch models."
+
+#: src/components/chat/Composer.tsx
+msgid "This model reads {kinds} up to 20 MB"
+msgstr "This model reads {kinds} up to 20 MB"
+
+#: src/components/chat/Composer.tsx
+msgid "This model reads text only"
+msgstr "This model reads text only"
+
+#: src/components/panel/browser/stage.ts
+msgid "This page"
+msgstr "This page"
+
+#: src/components/settings/Devices.tsx
+msgid "This signs {shown} out of your account."
+msgstr "This signs {shown} out of your account."
+
+#: src/components/chat/Steps.tsx
+#: src/components/chat/transcript-rows.ts
+msgid "Thought"
+msgstr "Thought"
+
+#: src/components/TopBar.tsx
+msgid "Toggle chat list"
+msgstr "Toggle chat list"
+
+#: src/components/ui/sidebar.tsx
+msgid "Toggle Sidebar"
+msgstr "Toggle Sidebar"
+
+#: src/lib/account.ts
+msgid "Too many codes. Try again in an hour."
+msgstr "Too many codes. Try again in an hour."
+
+#: src/lib/account.ts
+msgid "Too many tries. Wait a minute, then try again."
+msgstr "Too many tries. Wait a minute, then try again."
+
+#: src/lib/account.ts
+msgid "Too many wrong codes. Send a new one."
+msgstr "Too many wrong codes. Send a new one."
+
+#: src/components/home/FolderDialog.tsx
+msgid "Type a path, or walk through the folders"
+msgstr "Type a path, or walk through the folders"
+
+#: src/components/chat/Transcript.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: src/routes/session/$sessionId.tsx
+msgid "Undo the last message"
+msgstr "Undo the last message"
+
+#: src/components/settings/About.tsx
+msgid "Up to date"
+msgstr "Up to date"
+
+#: src/components/settings/About.tsx
+msgid "Updates"
+msgstr "Updates"
+
+#: src/components/settings/About.tsx
+msgid "Updates work in the installed app only"
+msgstr "Updates work in the installed app only"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Use {action}?"
+msgstr "Use {action}?"
+
+#: src/components/chat/ApprovalCard.tsx
+msgid "Use files outside the project?"
+msgstr "Use files outside the project?"
+
+#: src/components/settings/SignInDialog.tsx
+msgid "Use the same account on your other devices."
+msgstr "Use the same account on your other devices."
+
+#: src/components/Onboarding.tsx
+msgid "Use Thinkite on all your devices"
+msgstr "Use Thinkite on all your devices"
+
+#: src/components/home/FolderDialog.tsx
+msgid "Use this folder"
+msgstr "Use this folder"
+
+#: src/components/panel/BrowserPanel.tsx
+msgid "Use your browser here"
+msgstr "Use your browser here"
+
+#: src/components/panel/InfoPanel.tsx
+msgid "Used"
+msgstr "Used"
+
+#: src/components/settings/ChatGptSignIn.tsx
+msgid "Uses your ChatGPT plan: Go, Plus, Pro or Business."
+msgstr "Uses your ChatGPT plan: Go, Plus, Pro or Business."
+
+#. placeholder {0}: app.getVersion()
+#: server/index.ts
+msgid "Version {0}"
+msgstr "Version {0}"
+
+#: server/index.ts
+msgid "View on GitHub"
+msgstr "View on GitHub"
+
+#: src/components/sidebar/ChatRow.tsx
+msgid "Waiting for you"
+msgstr "Waiting for you"
+
+#: src/components/settings/Devices.tsx
+msgid "Web browser"
+msgstr "Web browser"
+
+#: src/components/Onboarding.tsx
+msgid "Welcome to Thinkite"
+msgstr "Welcome to Thinkite"
+
+#: src/routes/index.tsx
+msgid "What should we build?"
+msgstr "What should we build?"
+
+#: src/components/panel/DiffPanel.tsx
+msgid "What this branch changes shows up here"
+msgstr "What this branch changes shows up here"
+
+#: src/components/chat/transcript-rows.ts
+#: src/components/sidebar/ChatRow.tsx
+msgid "Working"
+msgstr "Working"
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Write your answer"
+msgstr "Write your answer"
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Write your own answer"
+msgstr "Write your own answer"
+
+#: src/components/chat/QuestionCard.tsx
+msgid "Yes"
+msgstr "Yes"
+
+#: src/lib/account.ts
+msgid "You were signed out. Sign in again."
+msgstr "You were signed out. Sign in again."
+
+#: server/updater.ts
+msgid "You're up to date"
+msgstr "You're up to date"
+
+#: src/lib/account.ts
+msgid "Your account has too many computers. Remove one on another device."
+msgstr "Your account has too many computers. Remove one on another device."
+
+#: src/components/settings/Devices.tsx
+msgid "Your devices can use each other's chats"
+msgstr "Your devices can use each other's chats"

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { FileTextIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import {
@@ -22,6 +23,7 @@ export function FileCard({
   /** A button at the end. */
   children?: ReactNode;
 }) {
+  const { t } = useLingui();
   return (
     <Attachment size="sm">
       <AttachmentMedia variant={image ? "image" : "icon"}>
@@ -33,7 +35,7 @@ export function FileCard({
       {children}
       {image && (
         <ImagePreview src={image} name={name}>
-          <AttachmentTrigger aria-label={`Open ${name}`} />
+          <AttachmentTrigger aria-label={t`Open ${name}`} />
         </ImagePreview>
       )}
     </Attachment>

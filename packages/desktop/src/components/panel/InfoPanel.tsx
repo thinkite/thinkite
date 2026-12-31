@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import {
@@ -148,14 +150,15 @@ function Environment({
   directory: string;
   vcs: VcsInfo | null;
 }) {
+  const { t } = useLingui();
   const branch = branchName(vcs);
   const isProject = directory !== useHome();
   return (
-    <InfoCard id="environment" title="Environment">
+    <InfoCard id="environment" title={t`Environment`}>
       <p className="flex items-center gap-2" title={directory}>
         {isProject ? <FolderIcon /> : <FolderXIcon />}
         <span className="truncate">
-          {isProject ? projectName(directory) : NO_PROJECT}
+          {isProject ? projectName(directory) : t(NO_PROJECT)}
         </span>
       </p>
       {branch !== undefined && (
@@ -169,14 +172,17 @@ function Environment({
 }
 
 function Context({ session }: { session: SessionInfo }) {
+  const { t } = useLingui();
   const rows = useMessages(chatStore, session.id);
   const models = useModels();
   const cost = useCost(session.id);
   const last = lastAssistantWithUsage(rows, session.revert);
   if (last === undefined)
     return (
-      <InfoCard id="context" title="Context">
-        <p className="text-muted-foreground">No replies yet</p>
+      <InfoCard id="context" title={t`Context`}>
+        <p className="text-muted-foreground">
+          <Trans>No replies yet</Trans>
+        </p>
       </InfoCard>
     );
   const model = findModel(
@@ -190,30 +196,30 @@ function Context({ session }: { session: SessionInfo }) {
       ? Math.min(100, Math.round((used / limit) * 100))
       : null;
   const lines: [string, string][] = [
-    ["Input", compact.format(last.tokens.input)],
-    ["Cache read", compact.format(last.tokens.cache.read)],
-    ["Cache write", compact.format(last.tokens.cache.write)],
-    ["Output", compact.format(last.tokens.output)],
-    ["Reasoning", compact.format(last.tokens.reasoning)],
+    [t`Input`, compact.format(last.tokens.input)],
+    [t`Cache read`, compact.format(last.tokens.cache.read)],
+    [t`Cache write`, compact.format(last.tokens.cache.write)],
+    [t`Output`, compact.format(last.tokens.output)],
+    [t`Reasoning`, compact.format(last.tokens.reasoning)],
     // At $0.00 too (a free model, a subscription): a missing line reads as
     // unknown, not as nothing spent.
-    [cost.hasSubagents ? "Cost with subtasks" : "Cost", dollars(cost.total)],
+    [cost.hasSubagents ? t`Cost with subtasks` : t`Cost`, dollars(cost.total)],
   ];
   return (
     <InfoCard
       id="context"
-      title="Context"
+      title={t`Context`}
       summary={percent !== null ? `${percent}%` : compact.format(used)}
     >
       <p className="flex justify-between">
-        {percent !== null ? `${percent}% used` : "Used"}
+        {percent !== null ? t`${percent}% used` : t`Used`}
         <span className="text-muted-foreground">
           {compact.format(used)}
           {limit !== undefined && ` / ${compact.format(limit)}`}
         </span>
       </p>
       {percent !== null && (
-        <Progress value={percent} aria-label="Context usage" />
+        <Progress value={percent} aria-label={t`Context usage`} />
       )}
       <dl className="flex flex-col gap-1 pt-1">
         {lines.map(([label, value]) => (
@@ -236,14 +242,15 @@ function Changes({
   status: FileDiffInfo[] | null;
   onOpenDiff: () => void;
 }) {
+  const { t } = useLingui();
   const sum = (key: "additions" | "deletions") =>
     (status ?? []).reduce((n, f) => n + f[key], 0).toLocaleString("en");
   const files = status?.length ?? 0;
-  const count = files === 1 ? "1 file" : `${files} files`;
+  const count = plural(files, { one: "# file", other: "# files" });
   return (
     <InfoCard
       id="changes"
-      title="Changes"
+      title={t`Changes`}
       summary={files > 0 ? count : undefined}
     >
       {files > 0 ? (
@@ -254,10 +261,10 @@ function Changes({
       ) : (
         <p className="text-muted-foreground">
           {vcs !== null && vcs.provider === undefined
-            ? "Not a git repository"
+            ? t`Not a git repository`
             : status === null
-              ? "Loading…"
-              : "No changes on this branch"}
+              ? t`Loading…`
+              : t`No changes on this branch`}
         </p>
       )}
     </InfoCard>
@@ -271,13 +278,14 @@ function ServerRow({
   entry: HostedServer;
   onOpenPage: (url: string) => void;
 }) {
+  const { t } = useLingui();
   const [isEnding, setEnding] = useState(false);
   const live = isLive(entry);
   // One that somebody else started, or that has ended, only leaves the list.
   const canStop = live && entry.command !== undefined;
   const action = canStop
-    ? `Stop ${entry.name}`
-    : `Remove ${entry.name} from the list`;
+    ? t`Stop ${entry.name}`
+    : t`Remove ${entry.name} from the list`;
   return (
     <div className="flex items-center gap-1" title={entry.command}>
       <button
@@ -321,14 +329,15 @@ function Servers({
   directory: string;
   onOpenPage: (url: string) => void;
 }) {
+  const { t } = useLingui();
   const entries = useServers(directory);
   if (entries.length === 0) return null;
   const live = entries.filter(isLive).length;
   return (
     <InfoCard
       id="servers"
-      title="Servers"
-      summary={live > 0 ? `${live} running` : "None running"}
+      title={t`Servers`}
+      summary={live > 0 ? t`${live} running` : t`None running`}
     >
       {entries.map((e) => (
         <ServerRow key={e.id} entry={e} onOpenPage={onOpenPage} />

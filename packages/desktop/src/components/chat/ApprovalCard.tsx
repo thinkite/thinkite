@@ -1,3 +1,6 @@
+import type { MessageDescriptor } from "@lingui/core";
+import { msg } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import type { usePermissions } from "@thinkite/client/react";
 import { useReplying } from "@thinkite/client/react";
 import {
@@ -29,48 +32,51 @@ const GRACE_MS = 500;
 
 function questionOf({ action, resources }: PermissionRequest): {
   icon: LucideIcon;
-  title: string;
+  title: MessageDescriptor;
 } {
-  const these = (one: string, more: string) =>
+  const these = (one: MessageDescriptor, more: MessageDescriptor) =>
     resources.length > 1 ? more : one;
   switch (action) {
     case "shell":
       return {
         icon: TerminalIcon,
-        title: these("Run this command?", "Run these commands?"),
+        title: these(msg`Run this command?`, msg`Run these commands?`),
       };
     case "read":
       return {
         icon: FolderOpenIcon,
-        title: these("Read this file?", "Read these files?"),
+        title: these(msg`Read this file?`, msg`Read these files?`),
       };
     case "edit":
       return {
         icon: FolderOpenIcon,
-        title: these("Edit this file?", "Edit these files?"),
+        title: these(msg`Edit this file?`, msg`Edit these files?`),
       };
     case "external_directory":
       return {
         icon: FolderOpenIcon,
-        title: "Use files outside the project?",
+        title: msg`Use files outside the project?`,
       };
     case "webfetch":
-      return { icon: GlobeIcon, title: "Open this page?" };
+      return { icon: GlobeIcon, title: msg`Open this page?` };
     case "websearch":
-      return { icon: GlobeIcon, title: "Search the web?" };
+      return { icon: GlobeIcon, title: msg`Search the web?` };
     default:
-      return { icon: WrenchIcon, title: `Use ${action}?` };
+      return { icon: WrenchIcon, title: msg`Use ${action}?` };
   }
 }
 
 /** Something the agent may only do with the user's word. ↩ allows it, Esc
  *  rejects it. */
 export function ApprovalCard({ request }: { request: PermissionRequest }) {
+  const { t } = useLingui();
   const card = useRef<HTMLDivElement>(null);
   const readyAt = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const isReplying = useReplying(chatStore, request.id);
-  const { icon: Icon, title } = questionOf(request);
+  const question = questionOf(request);
+  const Icon = question.icon;
+  const title = t(question.title);
   // "*": anything, which the title says.
   const shown = request.resources.filter((r) => r !== "*");
 
@@ -88,7 +94,7 @@ export function ApprovalCard({ request }: { request: PermissionRequest }) {
     setError(null);
     chatStore.replyPermission(request, decision).catch((err: unknown) => {
       console.warn("[approval] answer failed:", err);
-      setError("Couldn't send your answer. Try again.");
+      setError(t`Couldn't send your answer. Try again.`);
     });
   };
 
@@ -129,7 +135,9 @@ export function ApprovalCard({ request }: { request: PermissionRequest }) {
                 </li>
               ))}
               {shown.length > MAX_SHOWN && (
-                <li>+{shown.length - MAX_SHOWN} more</li>
+                <li>
+                  <Trans>+{shown.length - MAX_SHOWN} more</Trans>
+                </li>
               )}
             </ul>
           )}
@@ -141,13 +149,13 @@ export function ApprovalCard({ request }: { request: PermissionRequest }) {
             disabled={isReplying}
             onClick={() => reply("reject")}
           >
-            Reject{" "}
+            <Trans>Reject</Trans>{" "}
             <Kbd aria-hidden className="max-md:hidden">
               Esc
             </Kbd>
           </Button>
           <Button size="sm" disabled={isReplying} onClick={() => reply("once")}>
-            Allow{" "}
+            <Trans>Allow</Trans>{" "}
             <Kbd
               aria-hidden
               className="bg-primary-foreground/20 text-inherit max-md:hidden"

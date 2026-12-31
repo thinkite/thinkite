@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
@@ -35,6 +36,7 @@ function useChats(query: string) {
 }
 
 function Search() {
+  const { t } = useLingui();
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const { chats, isFetching } = useChats(text.trim());
@@ -46,18 +48,22 @@ function Search() {
       }
     >
       <CommandInput
-        placeholder="Search chats"
+        placeholder={t`Search chats`}
         value={text}
         onValueChange={setText}
       />
       <CommandList>
-        {!isFetching && <CommandEmpty>No chats found</CommandEmpty>}
-        <CommandGroup heading="Chats">
+        {!isFetching && (
+          <CommandEmpty>
+            <Trans>No chats found</Trans>
+          </CommandEmpty>
+        )}
+        <CommandGroup heading={t`Chats`}>
           {chats.map(({ id, title }) => (
             <CommandItem
               key={id}
               value={id}
-              keywords={[title || UNTITLED]}
+              keywords={[title || t(UNTITLED)]}
               onSelect={() => {
                 searchOpen.set(false);
                 void navigate({
@@ -66,7 +72,7 @@ function Search() {
                 });
               }}
             >
-              <span className="truncate">{title || UNTITLED}</span>
+              <span className="truncate">{title || t(UNTITLED)}</span>
             </CommandItem>
           ))}
         </CommandGroup>
@@ -78,13 +84,14 @@ function Search() {
 /** Finds a chat by its title (⌘K), among all of them; the latest ones are
  *  there before anything is typed. */
 export function SearchDialog() {
+  const { t } = useLingui();
   const open = useSelector(searchOpen);
   return (
     <CommandDialog
       open={open}
       onOpenChange={(next) => searchOpen.set(next)}
-      title="Search"
-      description="Search chats by title"
+      title={t`Search`}
+      description={t`Search chats by title`}
     >
       <Search />
     </CommandDialog>

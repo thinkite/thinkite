@@ -1,3 +1,5 @@
+import { t } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import {
   toolDiffs,
   toolImages,
@@ -71,7 +73,7 @@ function detailOf(tool: ToolPart): ReactNode[] {
   if (diffs.length > 0) return out;
   const images = toolImages(tool);
   images.forEach((image, i) => {
-    const name = image.name?.split("/").pop() ?? "Image";
+    const name = image.name?.split("/").pop() ?? t`Image`;
     out.push(
       <ImagePreview key={`image:${i}`} src={image.uri} name={name}>
         <button
@@ -95,6 +97,7 @@ function detailOf(tool: ToolPart): ReactNode[] {
 }
 
 function ToolRow({ tool }: { tool: ToolPart }) {
+  const { t } = useLingui();
   const { icon, title, detail } = toolLine(tool);
   const Icon = ICONS[icon];
   const failed = isFailed(tool);
@@ -107,7 +110,7 @@ function ToolRow({ tool }: { tool: ToolPart }) {
       <TraceTitle>{title}</TraceTitle>
       {(detail !== undefined || failed) && (
         <TraceDescription className={failed ? "text-inherit" : undefined}>
-          {detail ?? "Failed"}
+          {detail ?? t`Failed`}
         </TraceDescription>
       )}
     </TraceLine>
@@ -129,7 +132,9 @@ function ThoughtRow({ part }: { part: ReasoningPart }) {
     <TraceCollapsible>
       <TraceCollapsibleTrigger>
         <TraceLine>
-          <TraceTitle>Thought</TraceTitle>
+          <TraceTitle>
+            <Trans>Thought</Trans>
+          </TraceTitle>
         </TraceLine>
       </TraceCollapsibleTrigger>
       <TraceCollapsibleContent className="text-sm whitespace-pre-wrap">
@@ -215,7 +220,9 @@ function SubagentSteps({ sessionId }: { sessionId: string }) {
       ) : row.kind === "error" ? (
         <p className="text-destructive">{row.text}</p>
       ) : row.kind === "stopped" ? (
-        <p className="text-muted-foreground">Stopped</p>
+        <p className="text-muted-foreground">
+          <Trans>Stopped</Trans>
+        </p>
       ) : null}
     </Fragment>
   ));
@@ -223,6 +230,7 @@ function SubagentSteps({ sessionId }: { sessionId: string }) {
 
 /** A subagent's run: what it was asked, opening to what it does. */
 export function SubagentRow({ tool }: { tool: ToolPart }) {
+  const { t } = useLingui();
   const { description } = (tool.state.input ?? {}) as { description?: string };
   const sessionId = agentSessionOf(tool);
   const failed = tool.state.status === "error";
@@ -238,10 +246,12 @@ export function SubagentRow({ tool }: { tool: ToolPart }) {
         <BotIcon />
       </TraceIcon>
       <TraceTitle>
-        {description ? `Subtask: ${description}` : "Subtask"}
+        {description ? t`Subtask: ${description}` : t`Subtask`}
       </TraceTitle>
       {failed && (
-        <TraceDescription className="text-inherit">Failed</TraceDescription>
+        <TraceDescription className="text-inherit">
+          <Trans>Failed</Trans>
+        </TraceDescription>
       )}
     </TraceLine>
   );

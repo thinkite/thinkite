@@ -1,3 +1,5 @@
+import { i18n, type MessageDescriptor } from "@lingui/core";
+import { msg, t } from "@lingui/core/macro";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createAtom } from "@tanstack/store";
 import type { Device as ListedDevice } from "@thinkite/protocol";
@@ -27,20 +29,18 @@ interface Remote {
   wasTurnedOut: boolean;
 }
 
-const MESSAGES: Record<string, string> = {
-  invalid_email: "That doesn't look like an email address.",
-  invalid_code: "That code isn't right. Check it and try again.",
-  code_expired: "That code has expired. Send a new one.",
-  too_many_attempts: "Too many wrong codes. Send a new one.",
-  rate_limited: "Too many tries. Wait a minute, then try again.",
-  too_many_mails: "Too many codes. Try again in an hour.",
-  too_many_computers:
-    "Your account has too many computers. Remove one on another device.",
-  signed_out: "You were signed out. Sign in again.",
-  clock: "This Mac's clock seems to be wrong. Set it, then try again.",
+const MESSAGES: Record<string, MessageDescriptor> = {
+  invalid_email: msg`That doesn't look like an email address.`,
+  invalid_code: msg`That code isn't right. Check it and try again.`,
+  code_expired: msg`That code has expired. Send a new one.`,
+  too_many_attempts: msg`Too many wrong codes. Send a new one.`,
+  rate_limited: msg`Too many tries. Wait a minute, then try again.`,
+  too_many_mails: msg`Too many codes. Try again in an hour.`,
+  too_many_computers: msg`Your account has too many computers. Remove one on another device.`,
+  signed_out: msg`You were signed out. Sign in again.`,
+  clock: msg`This Mac's clock seems to be wrong. Set it, then try again.`,
 };
-const UNREACHABLE =
-  "Couldn't reach the account service. Check your connection and try again.";
+const UNREACHABLE = msg`Couldn't reach the account service. Check your connection and try again.`;
 
 /** Whether the sign-in dialog is open. */
 export const signInOpen = createAtom(false);
@@ -59,7 +59,8 @@ async function ask<T>(method: string, path = "", body?: object): Promise<T> {
   });
   if (res.status === 204) return undefined as T;
   const told = (await res.json().catch(() => ({}))) as T & { kind?: string };
-  if (!res.ok) throw new Error(MESSAGES[told.kind ?? ""] ?? UNREACHABLE);
+  if (!res.ok)
+    throw new Error(i18n._(MESSAGES[told.kind ?? ""] ?? UNREACHABLE));
   return told;
 }
 
@@ -107,11 +108,11 @@ export function useComputers(): { id: string | null; name: string }[] {
   const { data = [] } = useDevices();
   const others = data
     .filter((device) => device.isComputer && !device.current)
-    .map(({ id, name }) => ({ id, name: name ?? "Computer" }));
+    .map(({ id, name }) => ({ id, name: name ?? t`Computer` }));
   // The one in use stays there while the account can't be asked.
   if (picked !== null && !others.some(({ id }) => id === picked?.id))
     others.push(picked);
-  return [{ id: null, name: "This Mac" }, ...others];
+  return [{ id: null, name: t`This Mac` }, ...others];
 }
 
 /** Send a change; the answer is the new state. */

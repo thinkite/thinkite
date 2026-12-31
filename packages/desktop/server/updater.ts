@@ -1,10 +1,11 @@
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 // electron-updater state machine + dialogs — harvested verbatim from the
 // menubar app (its electron/updater.ts), only the LSUIElement-specific
 // focus notes adjusted: this app has a Dock presence, but the focus steal
 // stays (a background-parked tray app can still be behind everything when
 // an interactive check answers).
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { t } from "@lingui/core/macro";
 import { app, dialog, autoUpdater as nativeUpdater } from "electron";
 // electron-updater is CJS; default-import + destructure is the safe ESM interop.
 import electronUpdater from "electron-updater";
@@ -118,8 +119,8 @@ export function initUpdater(opts: { onStateChange: () => void }): void {
     set({ status: "up-to-date" });
     if (consumeInteractive()) {
       showDialog({
-        message: "You're up to date",
-        detail: `Thinkite ${app.getVersion()} is the latest version.`,
+        message: t`You're up to date`,
+        detail: t`Thinkite ${app.getVersion()} is the latest version.`,
       });
     }
   });
@@ -141,9 +142,9 @@ export function initUpdater(opts: { onStateChange: () => void }): void {
       void dialog
         .showMessageBox({
           type: "info",
-          message: `Thinkite ${info.version} is ready`,
-          detail: "Restart now to finish updating?",
-          buttons: ["Restart Now", "Later"],
+          message: t`Thinkite ${info.version} is ready`,
+          detail: t`Restart now to finish updating?`,
+          buttons: [t`Restart Now`, t`Later`],
           defaultId: 0,
           cancelId: 1,
         })
@@ -166,7 +167,7 @@ export function initUpdater(opts: { onStateChange: () => void }): void {
     if (consumeInteractive()) {
       showDialog({
         type: "warning",
-        message: "Couldn't check for updates",
+        message: t`Couldn't check for updates`,
         detail: message,
       });
     }
@@ -211,7 +212,7 @@ export function quitAndInstall(): void {
     nativeUpdater.removeListener("before-quit-for-update", started);
     set({
       status: "error",
-      message: "The restart to install the update didn't start.",
+      message: t`The restart to install the update didn't start.`,
       version,
     });
     rmSync(pendingFile(), { force: true });

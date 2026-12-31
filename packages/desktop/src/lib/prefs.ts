@@ -1,4 +1,5 @@
 import { createAtom } from "@tanstack/store";
+import type { Language } from "../../locales";
 
 // Client-side preferences, kept in localStorage like opencode desktop keeps
 // its own (the service has no place for them). One atom, so every view that
@@ -13,6 +14,7 @@ export interface Prefs {
     /** Color mode; "system" follows the OS. */
     mode: "system" | "light" | "dark";
   };
+  language: Language;
   models: {
     /** `providerID/modelID` refs the user hid from the picker. */
     hidden: string[];
@@ -38,6 +40,7 @@ const DEFAULTS: Prefs = {
   welcomed: false,
   offeredSignIn: false,
   appearance: { mode: "system" },
+  language: "system",
   models: { hidden: [], shown: [], recent: [] },
   sidebar: { collapsed: false, width: 256 },
   infoPanel: { closed: ["context"] },

@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,7 +21,9 @@ export function EarlierMessages({ onLoad }: { onLoad: () => void }) {
       <MarkerIcon>
         <Spinner />
       </MarkerIcon>
-      <MarkerContent>Loading earlier messages</MarkerContent>
+      <MarkerContent>
+        <Trans>Loading earlier messages</Trans>
+      </MarkerContent>
     </Marker>
   );
 }

@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import {
   CircleUserIcon,
   FileIcon,
@@ -32,6 +33,7 @@ export function SuggestionList({
   onActive: (index: number) => void;
   onPick: (suggestion: Suggestion) => void;
 }) {
+  const { t } = useLingui();
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current
@@ -43,7 +45,7 @@ export function SuggestionList({
       ref={list}
       id={id}
       role="listbox"
-      aria-label="Suggestions"
+      aria-label={t`Suggestions`}
       className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-72 scroll-py-1 overflow-y-auto overscroll-contain rounded-2xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 dark:ring-foreground/10"
     >
       {suggestions.map((suggestion, i) => {

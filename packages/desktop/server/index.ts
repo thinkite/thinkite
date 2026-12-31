@@ -1,3 +1,8 @@
+import { spawnSync } from "node:child_process";
+import { readFile, stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { dirname, extname, isAbsolute, join } from "node:path";
+import { fileURLToPath } from "node:url";
 // Electron main (node process; bundled to dist-electron/index.js by
 // vite-plugin-electron — externals resolve from node_modules at runtime).
 // Serves the Vite-built SPA from dist/ and mounts our own routes (where
@@ -12,11 +17,8 @@
 //        bun run dev:static (vite build + electron; no dev server —
 //        exercises the built dist)
 // Pack:  S3 (electron-builder) — not wired yet.
-import { spawnSync } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
-import { createServer } from "node:http";
-import { dirname, extname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { i18n } from "@lingui/core";
+import { t } from "@lingui/core/macro";
 import {
   app,
   BrowserWindow,
@@ -30,6 +32,7 @@ import {
   shell,
   Tray,
 } from "electron";
+import { isLocale, localeFor } from "../locales";
 import { removeLink, writeLink } from "./browser/link";
 import { BrowserRelay } from "./browser/relay";
 import { askForNotifications } from "./notifications";
@@ -58,6 +61,9 @@ if (!app.requestSingleInstanceLock()) {
   // boot below never starts in the doomed instance.
   await new Promise<never>(() => {});
 }
+
+// Until the page says which one was chosen in settings.
+i18n.activate(localeFor("system", app.getPreferredSystemLanguages()));
 app.on("second-instance", () => openMain());
 
 // Mode detection: `app.isPackaged` (real Electron signal — no more
@@ -191,6 +197,23 @@ const server = createServer(async (req, res) => {
         nativeTheme.themeSource = mode;
       res.writeHead(204);
       res.end();
+      return;
+    }
+    if (url.pathname === "/api/language") {
+      // The system's languages, which the page can't tell; and the one the
+      // page shows, for the tray menu and the dialogs.
+      if (req.method === "POST") {
+        const locale = url.searchParams.get("locale");
+        if (isLocale(locale)) {
+          i18n.activate(locale);
+          refreshMenu();
+        }
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(app.getPreferredSystemLanguages()));
       return;
     }
     if (url.pathname === "/api/keep-running") {
@@ -330,10 +353,10 @@ await new Promise<void>((resolve, reject) => {
   console.error(`[desktop] port ${PORT} unavailable:`, e);
   const args = ["+c0", "-nP", `-iTCP:${PORT}`, "-sTCP:LISTEN", "-Fc"];
   const { stdout } = spawnSync("/usr/sbin/lsof", args, { encoding: "utf8" });
-  const owner = stdout?.match(/^c(.+)$/m)?.[1] ?? "another program";
+  const owner = stdout?.match(/^c(.+)$/m)?.[1] ?? t`another program`;
   dialog.showErrorBox(
-    "Thinkite can't start",
-    `Port ${PORT} is used by ${owner}. Quit it, then open Thinkite again.`,
+    t`Thinkite can't start`,
+    t`Port ${PORT} is used by ${owner}. Quit it, then open Thinkite again.`,
   );
   app.exit(1);
 });
@@ -405,17 +428,17 @@ function updateMenuItem(): Electron.MenuItemConstructorOptions | null {
   const s = getUpdateState();
   switch (s.status) {
     case "checking":
-      return { label: "Checking for updates…", enabled: false };
+      return { label: t`Checking for updates…`, enabled: false };
     case "downloading":
-      return { label: `Downloading update… ${s.percent}%`, enabled: false };
+      return { label: t`Downloading update… ${s.percent}%`, enabled: false };
     case "downloaded":
       return {
-        label: `Restart to update · v${s.version}`,
+        label: t`Restart to update · v${s.version}`,
         icon: symbolIcon("arrow.up.circle"),
         click: () => quitAndInstall(),
       };
     case "installing":
-      return { label: "Restarting to update…", enabled: false };
+      return { label: t`Restarting to update…`, enabled: false };
     default:
       return null; // idle | error
   }
@@ -424,26 +447,26 @@ function updateMenuItem(): Electron.MenuItemConstructorOptions | null {
 function buildMenu(): Electron.Menu {
   const items: Electron.MenuItemConstructorOptions[] = [
     {
-      label: "Open Thinkite",
+      label: t`Open Thinkite`,
       icon: symbolIcon("macwindow"),
       click: () => openMain(),
     },
     {
-      label: "Settings",
+      label: t`Settings`,
       icon: symbolIcon("gear"),
       submenu: [
         {
-          label: "Launch at login",
+          label: t`Launch at login`,
           type: "checkbox",
           checked: app.isPackaged && app.getLoginItemSettings().openAtLogin,
           enabled: app.isPackaged,
-          sublabel: app.isPackaged ? undefined : "Packaged build only",
+          sublabel: app.isPackaged ? undefined : t`Packaged build only`,
           click: (item) => {
             app.setLoginItemSettings({ openAtLogin: item.checked });
           },
         },
         {
-          label: "Keep computer awake",
+          label: t`Keep computer awake`,
           type: "checkbox",
           checked:
             keepAwakeId !== null && powerSaveBlocker.isStarted(keepAwakeId),
@@ -466,19 +489,19 @@ function buildMenu(): Electron.Menu {
 
   items.push(
     {
-      label: "About Thinkite",
+      label: t`About Thinkite`,
       icon: symbolIcon("info.circle"),
       submenu: [
-        { label: `Version ${app.getVersion()}`, enabled: false },
+        { label: t`Version ${app.getVersion()}`, enabled: false },
         {
-          label: "Check for updates",
+          label: t`Check for updates`,
           // Interactive: a user-initiated check always answers with a
           // dialog (up to date / restart prompt / error) — Sparkle
           // convention; scheduled checks stay silent.
           click: () => checkForUpdates({ interactive: true }),
         },
         {
-          label: "View on GitHub",
+          label: t`View on GitHub`,
           click: () => {
             void shell.openExternal("https://github.com/thinkite/thinkite");
           },
@@ -487,7 +510,7 @@ function buildMenu(): Electron.Menu {
     },
     { type: "separator" },
     {
-      label: "Quit Thinkite",
+      label: t`Quit Thinkite`,
       accelerator: "CommandOrControl+Q",
       click: () => app.quit(),
     },

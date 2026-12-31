@@ -26,6 +26,13 @@ jobs:
       - name: Check
         run: bun run lint
 
+      # A built app has no texts but those of the catalogs, so a text that
+      # was not extracted would show as its ID.
+      - name: Texts extracted
+        run: |
+          bun run --cwd packages/desktop i18n:extract
+          git diff --exit-code packages/desktop/locales
+
       # Every package's typecheck script, through `vp run`: dependency order
       # (protocol's writes the types the others read), the rest in parallel.
       # The app's script runs its own expo-managed TS 6; the others run TS 7.

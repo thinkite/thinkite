@@ -1,3 +1,4 @@
+import { t } from "@lingui/core/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 
@@ -48,9 +49,9 @@ export function useBrowserLogin<T extends Attempt, A extends unknown[]>(login: {
     error:
       error ??
       (status === "failed"
-        ? (data?.message ?? "The sign-in failed. Try again.")
+        ? (data?.message ?? t`The sign-in failed. Try again.`)
         : status === "expired"
-          ? "The sign-in took too long. Start again."
+          ? t`The sign-in took too long. Start again.`
           : null),
     start: (...asked: A) => {
       setError(null);

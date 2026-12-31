@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CornerLeftUpIcon, FolderIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -28,6 +29,7 @@ function Browser({
   start: string;
   onChoose: (directory: string) => void;
 }) {
+  const { t } = useLingui();
   const [typed, setTyped] = useState(start);
   const [marked, setMarked] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -81,8 +83,8 @@ function Browser({
           <InputGroupAddon>
             <InputGroupButton
               size="icon-xs"
-              aria-label="Enclosing folder"
-              title="Enclosing folder"
+              aria-label={t`Enclosing folder`}
+              title={t`Enclosing folder`}
               disabled={parent === ""}
               onClick={() => go(parent)}
             >
@@ -92,7 +94,7 @@ function Browser({
           <InputGroupInput
             ref={input}
             autoFocus
-            aria-label="Folder"
+            aria-label={t`Folder`}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
@@ -125,7 +127,7 @@ function Browser({
       </CommandList>
       <div className="flex justify-end border-t p-2">
         <Button size="sm" disabled={choose.isPending} onClick={submit}>
-          {isNew ? "Create and use" : "Use this folder"}{" "}
+          {isNew ? t`Create and use` : t`Use this folder`}{" "}
           <Kbd aria-hidden className="bg-primary-foreground/20 text-inherit">
             ⌘↩
           </Kbd>
@@ -149,12 +151,13 @@ export function FolderDialog({
   start: string;
   onChoose: (directory: string) => void;
 }) {
+  const { t } = useLingui();
   return (
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Choose folder"
-      description="Type a path, or walk through the folders"
+      title={t`Choose folder`}
+      description={t`Type a path, or walk through the folders`}
       className="top-1/2 -translate-y-1/2"
     >
       <Browser

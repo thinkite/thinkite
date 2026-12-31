@@ -1,5 +1,6 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
-import { addableOf, CUSTOM_NAME, nameOf } from "@thinkite/client";
+import { addableOf } from "@thinkite/client";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import { signInOpen } from "@/lib/account";
 import { useComputer } from "@/lib/computers";
 import { integrationsQuery } from "@/lib/models";
 import { updatePrefs } from "@/lib/prefs";
+import { CUSTOM_NAME, nameOf } from "@/lib/provider-names";
 import { ProviderDialog, type Step } from "./settings/ProviderDialog";
 import { ProviderIcon } from "./settings/ProviderIcon";
 import { ThinkiteMark } from "./ThinkiteMark";
@@ -49,7 +51,7 @@ function Page({
         <div className="flex w-full flex-col items-center gap-4">
           {children}
           <Button variant="ghost" onClick={onSkip}>
-            Skip for now
+            <Trans>Skip for now</Trans>
           </Button>
         </div>
       </div>
@@ -60,6 +62,7 @@ function Page({
 /** In place of the app the first time it opens without a model to work with:
  *  connect a provider, or look around first. Later the composer asks. */
 export function ModelPage() {
+  const { t } = useLingui();
   const { data } = useQuery(integrationsQuery(useComputer()));
   const [step, setStep] = useState<Step | null>(null);
   const choice = (id: string, name: string, start: Step) => (
@@ -81,13 +84,13 @@ export function ModelPage() {
   );
   return (
     <Page
-      title="Welcome to Thinkite"
-      description="Connect a model provider to start."
+      title={t`Welcome to Thinkite`}
+      description={t`Connect a model provider to start.`}
       onSkip={() => updatePrefs((p) => ({ ...p, welcomed: true }))}
     >
       <ItemGroup className="grid max-w-xl sm:grid-cols-2">
         {addableOf(data ?? []).map((i) => choice(i.id, nameOf(i), i))}
-        {choice("custom", CUSTOM_NAME, "custom")}
+        {choice("custom", t(CUSTOM_NAME), "custom")}
       </ItemGroup>
       <ProviderDialog start={step} onClose={() => setStep(null)} />
     </Page>
@@ -96,14 +99,15 @@ export function ModelPage() {
 
 /** After it, once, without an account. Later Settings › Devices has the button. */
 export function SignInPage() {
+  const { t } = useLingui();
   return (
     <Page
-      title="Use Thinkite on all your devices"
-      description="Pick up your chats on your phone or another computer."
+      title={t`Use Thinkite on all your devices`}
+      description={t`Pick up your chats on your phone or another computer.`}
       onSkip={() => updatePrefs((p) => ({ ...p, offeredSignIn: true }))}
     >
       <Button size="lg" onClick={() => signInOpen.set(true)}>
-        Sign in
+        <Trans>Sign in</Trans>
       </Button>
     </Page>
   );

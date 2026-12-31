@@ -1,3 +1,4 @@
+import { Trans } from "@lingui/react/macro";
 import type { ReactNode } from "react";
 import { Kbd } from "@/components/ui/kbd";
 import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
@@ -31,7 +32,7 @@ export function TopBar({
       <Tooltip>
         <TooltipTrigger render={<SidebarTrigger />} />
         <TooltipContent side="bottom">
-          Toggle chat list <Kbd>⌘B</Kbd>
+          <Trans>Toggle chat list</Trans> <Kbd>⌘B</Kbd>
         </TooltipContent>
       </Tooltip>
       {children}

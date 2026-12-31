@@ -1,3 +1,5 @@
+import { msg } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react/macro";
 import {
   FileDiffIcon,
   GlobeIcon,
@@ -13,10 +15,10 @@ import {
 import { isHere } from "@/lib/computers";
 
 const SURFACES = [
-  { value: "info", label: "Session info", icon: LayoutListIcon },
-  { value: "terminal", label: "Terminal", icon: TerminalIcon },
-  { value: "browser", label: "Browser", icon: GlobeIcon },
-  { value: "diff", label: "Changes", icon: FileDiffIcon },
+  { value: "info", label: msg`Session info`, icon: LayoutListIcon },
+  { value: "terminal", label: msg`Terminal`, icon: TerminalIcon },
+  { value: "browser", label: msg`Browser`, icon: GlobeIcon },
+  { value: "diff", label: msg`Changes`, icon: FileDiffIcon },
 ] as const;
 const shown = SURFACES.filter(({ value }) => isHere || value !== "browser");
 
@@ -31,9 +33,10 @@ export function SurfaceToggle({
   value: Surface | null;
   onChange: (surface: Surface | null) => void;
 }) {
+  const { t } = useLingui();
   return (
     <ToggleGroup
-      aria-label="Panel"
+      aria-label={t`Panel`}
       size="sm"
       spacing={1}
       value={value ? [value] : []}
@@ -45,14 +48,14 @@ export function SurfaceToggle({
             render={
               <ToggleGroupItem
                 value={value}
-                aria-label={label}
+                aria-label={t(label)}
                 className="px-2 text-muted-foreground aria-pressed:text-foreground"
               />
             }
           >
             <Icon />
           </TooltipTrigger>
-          <TooltipContent side="bottom">{label}</TooltipContent>
+          <TooltipContent side="bottom">{t(label)}</TooltipContent>
         </Tooltip>
       ))}
     </ToggleGroup>

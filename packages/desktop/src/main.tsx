@@ -1,8 +1,11 @@
+import { i18n } from "@lingui/core";
+import { I18nProvider } from "@lingui/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import "./lib/appearance";
+import { startLanguage } from "./lib/language";
 import { queryClient } from "./lib/query";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
@@ -28,10 +31,13 @@ const container = document.getElementById("root") as HTMLElement & {
 };
 container.appRoot ??= createRoot(container);
 const root = container.appRoot;
+await startLanguage();
 root.render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <I18nProvider i18n={i18n}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </I18nProvider>
   </StrictMode>,
 );

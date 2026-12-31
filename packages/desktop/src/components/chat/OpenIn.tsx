@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
@@ -69,6 +70,7 @@ function open(app: OpenInApp, directory: string): void {
 }
 
 export function OpenIn({ directory }: { directory: string }) {
+  const { t } = useLingui();
   const { data: apps = [FINDER] } = useQuery({
     queryKey: ["open-in"],
     queryFn: async () => {
@@ -95,14 +97,16 @@ export function OpenIn({ directory }: { directory: string }) {
             <Button
               variant="outline"
               size="icon-sm"
-              aria-label={`Open in ${current.name}`}
+              aria-label={t`Open in ${current.name}`}
               onClick={() => open(current, directory)}
             />
           }
         >
           <AppIcon app={current} />
         </TooltipTrigger>
-        <TooltipContent side="bottom">Open in {current.name}</TooltipContent>
+        <TooltipContent side="bottom">
+          <Trans>Open in {current.name}</Trans>
+        </TooltipContent>
       </Tooltip>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -111,7 +115,7 @@ export function OpenIn({ directory }: { directory: string }) {
               variant="outline"
               size="icon-sm"
               className="w-6"
-              aria-label="Open in another app"
+              aria-label={t`Open in another app`}
             />
           }
         >

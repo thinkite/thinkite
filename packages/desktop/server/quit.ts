@@ -2,6 +2,7 @@
 // default everything does: chats, and the user's other devices. The first
 // time, the user is asked; later it is a switch in Settings.
 
+import { t } from "@lingui/core/macro";
 import { app, dialog } from "electron";
 import { Setting } from "./setting";
 
@@ -16,11 +17,10 @@ export async function mayQuit(): Promise<boolean> {
   if (keepRunning.get() !== undefined) return true;
   app.focus({ steal: true });
   const { response } = await dialog.showMessageBox({
-    message: "Keep Thinkite running in the background?",
+    message: t`Keep Thinkite running in the background?`,
     // Measured on a Mac at rest, with five chats and remote control on: 25 MB.
-    detail:
-      "Your chats keep going and your phone can connect at any time. It usually takes less than 30 MB of memory. You can change this in Settings › General.",
-    buttons: ["Keep Running", "Stop Everything", "Cancel"],
+    detail: t`Chats keep going and your phone can still connect. Uses under 30 MB of memory. Change this in Settings › General.`,
+    buttons: [t`Keep Running`, t`Stop Everything`, t`Cancel`],
     defaultId: 0,
     cancelId: 2,
   });

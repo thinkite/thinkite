@@ -11,10 +11,14 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@lingui/core": "^6.13.0",
+    "@lingui/message-utils": "^6.13.0",
+    "@lingui/react": "^6.13.0",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@lingui/vite-plugin": "^6.13.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "catalog:",
     "@types/react": "^19.2",

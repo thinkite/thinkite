@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useSelector } from "@tanstack/react-store";
 import {
@@ -106,9 +107,11 @@ function ChatNotFound() {
   return (
     <Empty>
       <EmptyHeader>
-        <EmptyTitle>This chat no longer exists</EmptyTitle>
+        <EmptyTitle>
+          <Trans>This chat no longer exists</Trans>
+        </EmptyTitle>
         <EmptyDescription>
-          It was deleted, maybe from another app.
+          <Trans>It was deleted, maybe from another app.</Trans>
         </EmptyDescription>
       </EmptyHeader>
       <Button
@@ -116,7 +119,7 @@ function ChatNotFound() {
         variant="outline"
         onClick={() => void navigate({ to: "/", replace: true })}
       >
-        New chat
+        <Trans>New chat</Trans>
       </Button>
     </Empty>
   );
@@ -221,6 +224,7 @@ const surfaces = new Map<string, Surface | null>();
 let panelWidth = 340;
 
 function ChatPage({ session }: { session: SessionInfo }) {
+  const { t } = useLingui();
   const { id: sessionId } = session;
   const { directory } = session.location;
   const navigate = useNavigate();
@@ -312,17 +316,17 @@ function ChatPage({ session }: { session: SessionInfo }) {
   const builtins: Builtin[] = [
     {
       name: "new",
-      description: "Start a new chat",
+      description: t`Start a new chat`,
       run: () => void navigate({ to: "/" }),
     },
     {
       name: "compact",
-      description: "Summarize the chat to free up context",
+      description: t`Summarize the chat to free up context`,
       run: () => void client.compact(sessionId).catch(fail),
     },
     {
       name: "undo",
-      description: "Undo the last message",
+      description: t`Undo the last message`,
       run: () => {
         // The last one still showing: again and again walks back.
         const last = visibleMessages(
@@ -334,24 +338,24 @@ function ChatPage({ session }: { session: SessionInfo }) {
     },
     {
       name: "redo",
-      description: "Bring back undone messages",
+      description: t`Bring back undone messages`,
       run: () => {
         if (session.revert !== undefined) restore();
       },
     },
     {
       name: "fork",
-      description: "Continue in a copy of this chat",
+      description: t`Continue in a copy of this chat`,
       run: () => fork(),
     },
     {
       name: "rename",
-      description: "Rename this chat",
+      description: t`Rename this chat`,
       run: () => title.current?.rename(),
     },
     {
       name: "terminal",
-      description: "Open the terminal",
+      description: t`Open the terminal`,
       run: () => show("terminal"),
     },
   ];
@@ -479,7 +483,7 @@ function ChatPage({ session }: { session: SessionInfo }) {
             <div className="absolute inset-0 z-10 bg-background">{panel}</div>
           ) : (
             <>
-              <ResizableHandle aria-label="Resize panel" />
+              <ResizableHandle aria-label={t`Resize panel`} />
               <ResizablePanel
                 id="panel"
                 defaultSize={panelWidth}

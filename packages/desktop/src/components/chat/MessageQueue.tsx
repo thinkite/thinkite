@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ArrowUpIcon, ListEndIcon, PaperclipIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,10 +24,11 @@ export function MessageQueue({
   onSendNow: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
+  const { t } = useLingui();
   return (
     <ComposerTray>
       <ul
-        aria-label="Queued messages"
+        aria-label={t`Queued messages`}
         className="max-h-40 min-w-0 flex-1 overflow-y-auto"
       >
         {queue.map((message) => {
@@ -42,7 +44,7 @@ export function MessageQueue({
             >
               <button
                 type="button"
-                aria-label={`Edit: ${label}`}
+                aria-label={t`Edit: ${label}`}
                 className={cn(
                   "flex h-8 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset",
                   isActive && "text-muted-foreground",
@@ -53,7 +55,7 @@ export function MessageQueue({
                 <span className="truncate">{label}</span>
                 {message.text !== "" && message.files.length > 0 && (
                   <PaperclipIcon
-                    aria-label="Has attachments"
+                    aria-label={t`Has attachments`}
                     className="size-3.5 shrink-0 text-muted-foreground"
                   />
                 )}
@@ -64,7 +66,7 @@ export function MessageQueue({
                   variant="ghost"
                   onClick={() => onEdit(undefined)}
                 >
-                  Cancel
+                  <Trans>Cancel</Trans>
                 </Button>
               ) : (
                 <div className="flex shrink-0 items-center opacity-0 group-focus-within/queued:opacity-100 group-hover/queued:opacity-100 pointer-coarse:opacity-100">
@@ -73,12 +75,12 @@ export function MessageQueue({
                     variant="ghost"
                     onClick={() => onSendNow(message.id)}
                   >
-                    <ArrowUpIcon /> Send now
+                    <ArrowUpIcon /> <Trans>Send now</Trans>
                   </Button>
                   <Button
                     size="icon-xs"
                     variant="ghost"
-                    aria-label="Remove from queue"
+                    aria-label={t`Remove from queue`}
                     onClick={() => onRemove(message.id)}
                   >
                     <XIcon />

@@ -1,3 +1,4 @@
+import { lingui } from "@lingui/vite-plugin";
 import { defineConfig } from "vite-plus";
 
 // Workspace-wide config for the Vite+ toolchain: `vp test` (Vitest),
@@ -14,11 +15,15 @@ const generated = [
 const server = "packages/server/**";
 
 export default defineConfig({
+  // For the tests of the desktop app's code.
+  plugins: [lingui({ macroTransform: true, cwd: "packages/desktop" })],
+
   test: {
     include: [
       "packages/*/src/**/*.{test,spec}.ts",
       // Electron-main code that needs no Electron.
       "packages/desktop/server/**/*.{test,spec}.ts",
+      "packages/desktop/locales/*.test.ts",
     ],
     environment: "node",
   },

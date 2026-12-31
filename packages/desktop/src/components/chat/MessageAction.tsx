@@ -1,3 +1,4 @@
+import { useLingui } from "@lingui/react/macro";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { type ComponentProps, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export function MessageAction({
 }
 
 export function CopyAction({ label, text }: { label: string; text: string }) {
+  const { t } = useLingui();
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -41,7 +43,7 @@ export function CopyAction({ label, text }: { label: string; text: string }) {
   }, [copied]);
   return (
     <MessageAction
-      label={copied ? "Copied" : label}
+      label={copied ? t`Copied` : label}
       onClick={() =>
         void navigator.clipboard.writeText(text).then(
           () => setCopied(true),

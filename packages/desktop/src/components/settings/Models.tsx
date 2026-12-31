@@ -1,3 +1,5 @@
+import { plural } from "@lingui/core/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "@tanstack/react-store";
 import {
@@ -8,7 +10,6 @@ import {
   type IntegrationInfo,
   isCustom,
   type ModelInfo,
-  nameOf,
   newestOfFamilies,
   refOf,
 } from "@thinkite/client";
@@ -30,6 +31,7 @@ import { Switch } from "@/components/ui/switch";
 import { useComputer } from "@/lib/computers";
 import { integrationsQuery, isVisible, modelsQuery } from "@/lib/models";
 import { prefs, updatePrefs } from "@/lib/prefs";
+import { nameOf } from "@/lib/provider-names";
 import { invalidateCatalog } from "@/lib/query";
 import { ConfirmButton, messageOf, Note, Row, Section } from "./parts";
 import { customQuery, ProviderDialog, type Step } from "./ProviderDialog";
@@ -40,6 +42,7 @@ const SEARCH_NEEDS = 10;
 
 /** Which models the picker shows, and how to change it. */
 function useShown() {
+  const { t } = useLingui();
   const { data: list, isFetching } = useQuery(modelsQuery(useComputer()));
   const visibility = useSelector(prefs, (p) => p.models);
   const latest = useMemo(() => newestOfFamilies(list?.models ?? []), [list]);
@@ -64,8 +67,8 @@ function useShown() {
   const modelsOf = (provider: string) =>
     list?.models.filter((m) => m.providerID === provider);
   const noModels = isFetching
-    ? "Reading its models…"
-    : "Can't read its models. Check that its address can be reached.";
+    ? t`Reading its models…`
+    : t`Can't read its models. Check that its address can be reached.`;
   return { modelsOf, noModels, isShown, show };
 }
 
@@ -78,6 +81,7 @@ function Connection({
   onChange: () => void;
   onGone: () => void;
 }) {
+  const { t } = useLingui();
   const computer = useComputer();
   const { client } = computer;
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +93,13 @@ function Connection({
   const env = envDetected(provider);
   const account = accountOf(provider);
   const isPlan = account?.method === "oauth";
+  const loss = isPlan
+    ? t`Thinkite no longer uses your ChatGPT plan.`
+    : t`Its API key is removed.`;
+  const rest =
+    env !== null
+      ? t`It stays connected through ${env}.`
+      : t`Its models are no longer available.`;
   const disconnect = () => {
     setError(null);
     const work = isOwn
@@ -103,7 +114,7 @@ function Connection({
   };
   return (
     <Row
-      title={isOwn ? "URL" : isPlan ? "ChatGPT plan" : "API key"}
+      title={isOwn ? "URL" : isPlan ? t`ChatGPT plan` : t`API key`}
       description={
         isOwn ? (
           saved?.url
@@ -116,13 +127,13 @@ function Connection({
               rel="noreferrer"
               className="underline underline-offset-4"
             >
-              Manage usage
+              <Trans>Manage usage</Trans>
             </a>
           </>
         ) : account ? (
-          "Stored on this computer"
+          t`Stored on this computer`
         ) : (
-          `From the environment variable ${env}`
+          t`From the environment variable ${env}`
         )
       }
       footer={error !== null && <ErrorLine message={error} />}
@@ -132,22 +143,18 @@ function Connection({
           <ConfirmButton
             variant="ghost"
             confirm={{
-              title: `Disconnect ${nameOf(provider)}?`,
+              title: t`Disconnect ${nameOf(provider)}?`,
               description: isOwn
-                ? "Its address and stored API key are removed, and its models are no longer available."
-                : `${isPlan ? "Thinkite no longer uses your ChatGPT plan." : "Its API key is removed."} ${
-                    env !== null
-                      ? `It stays connected through ${env}.`
-                      : "Its models are no longer available."
-                  }`,
-              action: "Disconnect",
+                ? t`Its address and stored API key are removed, and its models are no longer available.`
+                : t`${loss} ${rest}`,
+              action: t`Disconnect`,
               onConfirm: disconnect,
             }}
           >
-            Disconnect
+            <Trans>Disconnect</Trans>
           </ConfirmButton>
           <Button size="sm" variant="outline" onClick={onChange}>
-            Change
+            <Trans>Change</Trans>
           </Button>
         </>
       )}
@@ -164,6 +171,7 @@ function ProviderPage({
   onChange: () => void;
   onGone: () => void;
 }) {
+  const { t } = useLingui();
   const { modelsOf, noModels, isShown, show } = useShown();
   const all = modelsOf(provider.id);
   const [query, setQuery] = useState("");
@@ -187,25 +195,25 @@ function ProviderPage({
       </Section>
       {models.length > SEARCH_NEEDS && (
         <Input
-          aria-label="Search models"
-          placeholder={`Search ${models.length} models`}
+          aria-label={t`Search models`}
+          placeholder={t`Search ${models.length} models`}
           className="shrink-0"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
-      <Section title="Shown in the model picker">
+      <Section title={t`Shown in the model picker`}>
         {found.map((m) => (
           <Row key={m.id} title={displayName(m)}>
             <Switch
-              aria-label={`Show ${displayName(m)}`}
+              aria-label={t`Show ${displayName(m)}`}
               checked={isShown(m)}
               onCheckedChange={(isOn) => show(m, isOn)}
             />
           </Row>
         ))}
         {found.length === 0 && (
-          <Note>{models.length === 0 ? noModels : "No models found"}</Note>
+          <Note>{models.length === 0 ? noModels : t`No models found`}</Note>
         )}
       </Section>
     </>
@@ -220,6 +228,7 @@ export function Models({
   sub: string | null;
   onSub: (sub: string | null) => void;
 }) {
+  const { t } = useLingui();
   const { data, error } = useQuery(integrationsQuery(useComputer()));
   const { modelsOf, noModels, isShown } = useShown();
   const [step, setStep] = useState<Step | null>(null);
@@ -232,8 +241,8 @@ export function Models({
     if (!models?.length) return noModels;
     const shown = models.filter(isShown).length;
     return shown === models.length
-      ? `${shown} ${shown === 1 ? "model" : "models"}`
-      : `${shown} of ${models.length} models shown`;
+      ? plural(shown, { one: "# model", other: "# models" })
+      : t`${shown} of ${models.length} models shown`;
   };
   const provider = providers.find((p) => p.id === sub);
   return (
@@ -263,7 +272,7 @@ export function Models({
             className="self-start"
             onClick={() => setStep("add")}
           >
-            <PlusIcon /> Add provider
+            <PlusIcon /> <Trans>Add provider</Trans>
           </Button>
         </>
       ) : (
@@ -272,13 +281,17 @@ export function Models({
             <EmptyMedia variant="icon">
               <BoxIcon />
             </EmptyMedia>
-            <EmptyTitle>No providers yet</EmptyTitle>
+            <EmptyTitle>
+              <Trans>No providers yet</Trans>
+            </EmptyTitle>
             <EmptyDescription>
-              Add a model provider to start using Thinkite.
+              <Trans>Add a model provider to start using Thinkite.</Trans>
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button onClick={() => setStep("add")}>Add provider</Button>
+            <Button onClick={() => setStep("add")}>
+              <Trans>Add provider</Trans>
+            </Button>
           </EmptyContent>
         </Empty>
       )}

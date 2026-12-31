@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,7 +68,9 @@ export function EmailForm({
     >
       <FieldGroup>
         <Field data-invalid={error !== null}>
-          <FieldLabel htmlFor="sign-in-email">Email</FieldLabel>
+          <FieldLabel htmlFor="sign-in-email">
+            <Trans>Email</Trans>
+          </FieldLabel>
           <Input
             id="sign-in-email"
             type="email"
@@ -86,7 +89,7 @@ export function EmailForm({
         <Field>
           <Button type="submit" disabled={address === "" || isBusy}>
             {isBusy && <Spinner />}
-            Continue
+            <Trans>Continue</Trans>
           </Button>
         </Field>
         {children}
@@ -119,11 +122,11 @@ export function ProviderButtons({
         onClick={() => onClick("apple")}
       >
         {busy === "apple" ? <Spinner /> : <AppleLogo />}
-        Continue with Apple
+        <Trans>Continue with Apple</Trans>
       </Button>
       <Button type="button" variant="outline" onClick={() => onClick("google")}>
         {busy === "google" ? <Spinner /> : <GoogleLogo />}
-        Continue with Google
+        <Trans>Continue with Google</Trans>
       </Button>
       {note && <FieldDescription>{note}</FieldDescription>}
       <FieldError>{error}</FieldError>
@@ -167,6 +170,7 @@ export function CodeForm({
   send: () => Promise<unknown>;
   signIn: (code: string) => Promise<unknown>;
 }) {
+  const { t } = useLingui();
   const check = useRequest();
   const again = useRequest();
   const [code, setCode] = useState("");
@@ -190,7 +194,7 @@ export function CodeForm({
           // A new one takes the focus once it can be typed in again.
           key={String(check.isBusy)}
           autoFocus
-          aria-label="Code"
+          aria-label={t`Code`}
           maxLength={CODE_LENGTH}
           // Else it is made wider for a password manager's icon, and
           // sticks out of the dialog.
@@ -235,10 +239,10 @@ export function CodeForm({
         >
           {(check.isBusy || again.isBusy) && <Spinner />}
           {check.isBusy
-            ? "Signing in…"
+            ? t`Signing in…`
             : isResent
-              ? "New code sent"
-              : "Send a new code"}
+              ? t`New code sent`
+              : t`Send a new code`}
         </Button>
       </Field>
     </FieldGroup>

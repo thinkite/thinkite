@@ -1,3 +1,4 @@
+import { Trans, useLingui } from "@lingui/react/macro";
 import { ChevronsUpDownIcon, LaptopIcon } from "lucide-react";
 import {
   DropdownMenu,
@@ -15,6 +16,7 @@ import { openSettings } from "@/lib/prefs";
 
 /** Which computer the window works on; nothing while there is only this. */
 export function ComputerSwitch() {
+  const { t } = useLingui();
   const computers = useComputers();
   if (computers.length === 1) return null;
   const name = computers.find(({ id }) => id === current.id)?.name;
@@ -24,7 +26,7 @@ export function ComputerSwitch() {
         render={
           <SidebarMenuButton
             className="min-w-0 flex-1"
-            aria-label={`Computer: ${name}`}
+            aria-label={t`Computer: ${name}`}
           />
         }
       >
@@ -46,7 +48,7 @@ export function ComputerSwitch() {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => openSettings("devices")}>
-          Manage devices
+          <Trans>Manage devices</Trans>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
