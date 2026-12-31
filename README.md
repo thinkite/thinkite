@@ -10,6 +10,7 @@ https://github.com/user-attachments/assets/84c0fec1-caef-47c7-bbfe-5d95e2d068d8
 
 - **Work from anywhere.** Sign in to the same account on each computer and on your phone. Start a chat on one, follow it on another, and answer the agent from there. When it starts a web server on your computer, the page opens on your phone too.
 - **In your own browser.** Hand the agent a tab of your Chrome or Edge with one click. It works on the page you see, signed in as you are.
+- **It looks at what it builds.** The agent has a small browser of its own, too. It opens the page it made, clicks through it and sends you a screenshot. That works without Chrome, and on a Linux machine without a screen.
 - **Your own models.** Use your ChatGPT plan, an API key from Anthropic, OpenAI, Google, DeepSeek and others, or the address of any compatible endpoint. The key or the sign-in stays on the computer that uses it.
 
 The Mac app also has terminals, diffs, subagents, skills and MCP servers.
@@ -81,6 +82,7 @@ That is why I don't try to raise a score. I work on what does differ from one ha
 
 - Thinkite is young. A mistake in it can damage or lose chats, and it makes no backup.
 - The agent changes files and runs commands on your computer.
+- The agent's own browser is young as well and has had no security audit. Don't send it to websites that you don't trust.
 - Models need a ChatGPT plan or an API key. Other subscriptions, such as GitHub Copilot, don't work, and there are no plugins.
 - There is no app for Windows, Android or Intel Macs. On Linux there is no window: you use it from your phone or your Mac.
 - Claude wrote most of the code. What to build, what to leave out and how to test it was up to me.
@@ -110,6 +112,6 @@ bun run typecheck && bun run test
 
 ## License and thanks
 
-[Apache-2.0](LICENSE). The server is a rewrite in Rust of the server of [OpenCode](https://opencode.ai), which is under the [MIT license](packages/server/LICENSE-opencode). Diffs are drawn by [`@pierre/diffs`](https://diffs.com).
+[Apache-2.0](LICENSE). The server is a rewrite in Rust of the server of [OpenCode](https://opencode.ai), which is under the [MIT license](packages/server/LICENSE-opencode). The agent's own browser is [Blood Browser](https://github.com/context-dot-dev/blood-browser), and its browser tools come from [browse](https://github.com/anomalyco/browse). Diffs are drawn by [`@pierre/diffs`](https://diffs.com).
 
 Thinkite is an independent project. It is not affiliated with OpenCode, pi, or any model provider.
