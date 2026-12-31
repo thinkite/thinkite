@@ -11,6 +11,8 @@ on:
       - "packages/desktop/server/thinkite/**"
       - "packages/account/**"
       - ".github/workflows/server.yml"
+      # How the account service's tests run.
+      - "vite.config.ts"
   pull_request:
     paths: *paths
 
