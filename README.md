@@ -9,7 +9,7 @@
   <a href="https://thinkite.dev/extension"><img alt="Extension for Chrome and Edge" src="https://img.shields.io/badge/Extension-Chrome-34A853?style=for-the-badge&logo=googlechrome&logoColor=white" /></a>
 </p>
 
-https://github.com/user-attachments/assets/84c0fec1-caef-47c7-bbfe-5d95e2d068d8
+https://github.com/user-attachments/assets/61d8d713-2b97-493e-8078-533a3fc5276d
 
 ## What it does
 
@@ -41,7 +41,7 @@ To learn how a good harness works, which is everything around the model, and to 
 
 The idea in a minute:
 
-https://github.com/user-attachments/assets/a40f98f7-c849-410d-99d6-d544d72236ab
+https://github.com/user-attachments/assets/10f6c431-2ff1-4942-a24f-ee875cbbe5bb
 
 ## What I found
 
