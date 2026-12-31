@@ -253,6 +253,9 @@ export interface Client {
     query: string,
     limit?: number,
   ): Promise<FoundPath[]>;
+  /** A file that a reply names, by the URL written there: its path, absolute
+   *  or in `directory`. */
+  readFile(url: string, directory: string): Promise<Response>;
   /** Every provider the service can connect: how (methods) and what is
    *  connected now (connections; the active credential first). */
   listIntegrations(): Promise<IntegrationInfo[]>;
@@ -655,6 +658,20 @@ export function createClient(options: ClientOptions): Client {
         ...(limit !== undefined ? { limit } : {}),
       });
       return found.data;
+    },
+
+    async readFile(url, directory) {
+      // The server reads only in the folder that it is told.
+      const path = decodeURIComponent(url);
+      const cut = path.startsWith("/") ? path.lastIndexOf("/") + 1 : 0;
+      const folder = encodeURIComponent(path.slice(0, cut) || directory);
+      const name = path.slice(cut).split("/").map(encodeURIComponent).join("/");
+      const reply = await fetchImpl(
+        `${baseUrl}/api/fs/read/${name}?location%5Bdirectory%5D=${folder}`,
+        { headers },
+      );
+      if (!reply.ok) throw new Error(`The server answered ${reply.status}.`);
+      return reply;
     },
 
     async replyPermission(sessionID, requestID, decision, message) {

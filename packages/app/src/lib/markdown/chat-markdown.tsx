@@ -1,11 +1,15 @@
+import { useCallback } from "react";
 import { useColorScheme, View } from "react-native";
 import {
   EnrichedMarkdownText,
+  type MarkdownImageBlock,
   type MarkdownStyle,
 } from "react-native-enriched-markdown";
 import { openLink } from "@/lib/open-link";
+import { queryClient } from "@/lib/query-client";
 import { LINK_RECOGNITION } from "./link-recognition";
 import { useRemend } from "./remend";
+import { imageSource, ReplyImage } from "./reply-image";
 
 /**
  * Markdown renderer for assistant text and markdown-bearing tool output.
@@ -287,6 +291,8 @@ const DARK_STYLE = buildStyle(DARK_PALETTE);
 export interface ChatMarkdownProps {
   /** Message content. May be partial during streaming. */
   markdown: string;
+  /** Where the paths of its images start. */
+  directory?: string | undefined;
   /** True ONLY for content actively receiving deltas (the streaming
    *  assistant message). Callers without a settle signal (tool output)
    *  leave it false. Drives two things:
@@ -312,11 +318,18 @@ export interface ChatMarkdownProps {
 
 export function ChatMarkdown({
   markdown,
+  directory,
   streaming = false,
 }: ChatMarkdownProps) {
   const colorScheme = useColorScheme() ?? "light";
   const markdownStyle = colorScheme === "dark" ? DARK_STYLE : LIGHT_STYLE;
   const content = useRemend(markdown, streaming);
+  const image = useCallback(
+    ({ url, altText }: MarkdownImageBlock) => (
+      <ReplyImage url={url} altText={altText} directory={directory} />
+    ),
+    [directory],
+  );
   return (
     // The plain View wrapper is LOAD-BEARING, not decoration: with enriched
     // as a direct flex child of the message column, repeated layout passes
@@ -339,6 +352,11 @@ export function ChatMarkdown({
         markdownStyle={markdownStyle}
         linkRecognition={LINK_RECOGNITION}
         onLinkPress={(e) => openLink(e.url)}
+        renderers={{ image }}
+        // Those in a list, a table or a line of text.
+        resolveImageSource={async ({ url }) => ({
+          uri: await queryClient.fetchQuery(imageSource(url, directory)),
+        })}
       />
     </View>
   );

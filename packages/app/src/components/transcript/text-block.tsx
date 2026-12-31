@@ -33,9 +33,11 @@ import { imageUri, type TextRenderBlock } from "@/lib/transcript-blocks";
  */
 export function TextBlock({
   block,
+  directory,
   streaming = false,
 }: {
   block: TextRenderBlock;
+  directory: string | undefined;
   streaming?: boolean;
 }) {
   if (block.role === "user") {
@@ -62,7 +64,11 @@ export function TextBlock({
   }
   return (
     <View className="px-4 py-1.5">
-      <ChatMarkdown markdown={block.text} streaming={streaming} />
+      <ChatMarkdown
+        markdown={block.text}
+        directory={directory}
+        streaming={streaming}
+      />
     </View>
   );
 }

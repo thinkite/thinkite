@@ -158,6 +158,7 @@ function Prompt({
 
 function rowContent(
   row: TranscriptRow,
+  directory: string | undefined,
   isStreaming: boolean,
   isBusy: boolean,
   actions: TranscriptActions,
@@ -169,7 +170,11 @@ function rowContent(
       return (
         <Message>
           <MessageContent className="gap-4">
-            <Markdown streaming={isStreaming} onOpenLink={actions.onOpenLink}>
+            <Markdown
+              streaming={isStreaming}
+              directory={directory}
+              onOpenLink={actions.onOpenLink}
+            >
               {row.text}
             </Markdown>
             {row.meta !== undefined && (
@@ -212,12 +217,14 @@ function rowContent(
 /** Renders again only when its own row changes: see `reuseRows`. */
 const Row = memo(function Row({
   row,
+  directory,
   isTurn,
   isStreaming,
   isBusy,
   actions,
 }: {
   row: TranscriptRow;
+  directory: string | undefined;
   /** The message the last turn began with. */
   isTurn: boolean;
   isStreaming: boolean;
@@ -236,7 +243,7 @@ const Row = memo(function Row({
         row.kind === "user" ? "-mx-2 px-2 not-first:pt-4" : "-mx-2 px-2"
       }
     >
-      {rowContent(row, isStreaming, isBusy, actions)}
+      {rowContent(row, directory, isStreaming, isBusy, actions)}
     </MessageScrollerItem>
   );
 });
@@ -297,7 +304,8 @@ export function Transcript({
   const queued = useQueued(chatStore, sessionId);
   const paging = usePaging(chatStore, sessionId);
   const isRunning = useIsRunning(chatStore, sessionId);
-  const revert = useSession(chatStore, sessionId)?.revert;
+  const session = useSession(chatStore, sessionId);
+  const revert = session?.revert;
   const actions = useStableActions(handlers);
   useEffect(() => {
     void chatStore.open(sessionId);
@@ -366,6 +374,7 @@ export function Transcript({
               <Row
                 key={row.key}
                 row={row}
+                directory={session?.location.directory}
                 isTurn={row.key === turn}
                 isStreaming={isRunning && i === rows.length - 1}
                 isBusy={isRunning}

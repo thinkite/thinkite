@@ -299,6 +299,7 @@ export function ChatPanel({ sessionID, cwd, blocks }: ChatPanelProps) {
             return (
               <TextBlock
                 block={item}
+                directory={cwd}
                 // The streaming message = the LAST block, assistant role,
                 // while the session's busy flag says the turn is
                 // running. No per-row settle signal is used; this

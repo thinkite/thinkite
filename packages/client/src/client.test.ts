@@ -57,6 +57,21 @@ describe("oc client", () => {
     expect(urls[2]?.searchParams.get("limit")).toBe("50");
   });
 
+  it("reads a file from the folder it lies in", async () => {
+    const { fetchImpl, calls } = capture();
+    const client = createClient({ baseUrl: "http://h", fetch: fetchImpl });
+    await client.readFile("docs/a%20b.png", "/work");
+    await client.readFile("/tmp/shots/图.png", "/work");
+    const asked = calls.map(({ url }) => {
+      const { pathname, searchParams } = new URL(url);
+      return [decodeURI(pathname), searchParams.get("location[directory]")];
+    });
+    expect(asked).toEqual([
+      ["/api/fs/read/docs/a b.png", "/work"],
+      ["/api/fs/read/图.png", "/tmp/shots/"],
+    ]);
+  });
+
   it("maps active drains to a set of session ids", async () => {
     const { fetchImpl } = capture({ data: { ses_a: { type: "running" } } });
     const client = createClient({ baseUrl: "http://h", fetch: fetchImpl });

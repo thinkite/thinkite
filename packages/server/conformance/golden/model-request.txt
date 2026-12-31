@@ -4,7 +4,7 @@ say to ses#1 {"text":"hello there"} 200
 note: settings {"max_completion_tokens":8000,"model":"fake","stream":true,"stream_options":{"include_usage":true}}
 note: messages [
       {
-        content: "You are an AI agent running in Thinkite, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdow\n… 4171 characters, 85b27a53 …\nt>/project\n  Is directory a git repo: yes\n  Platform: darwin\n</env>\n\nPrefer <root>/tmp/<app> over generic system temporary directories such as /tmp; it is pre-created and approved for external access."
+        content: "You are an AI agent running in Thinkite, a coding agent harness. Help the user accomplish their goals using the tools you have available.\n\n# Harness\n- Responses are rendered as GitHub-flavored Markdow\n… 4319 characters, 4111c7b6 …\nt>/project\n  Is directory a git repo: yes\n  Platform: darwin\n</env>\n\nPrefer <root>/tmp/<app> over generic system temporary directories such as /tmp; it is pre-created and approved for external access."
         role: "system"
       }
       {"content":"hello there","role":"user"}
