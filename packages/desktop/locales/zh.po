@@ -92,6 +92,7 @@ msgstr "还有 {0} 个"
 msgid "About"
 msgstr "关于"
 
+#: server/app-menu.ts
 #: server/index.ts
 msgid "About Thinkite"
 msgstr "关于 Thinkite"
@@ -99,6 +100,10 @@ msgstr "关于 Thinkite"
 #: src/components/settings/Devices.tsx
 msgid "Account"
 msgstr "账户"
+
+#: server/app-menu.ts
+msgid "Actual Size"
+msgstr "实际大小"
 
 #: src/components/chat/Composer.tsx
 msgid "Add {kinds}"
@@ -208,6 +213,10 @@ msgstr "返回"
 msgctxt "browser"
 msgid "Back"
 msgstr "后退"
+
+#: server/app-menu.ts
+msgid "Bring All to Front"
+msgstr "前置全部窗口"
 
 #: src/routes/session/$sessionId.tsx
 msgid "Bring back undone messages"
@@ -346,6 +355,10 @@ msgstr "关闭标签页"
 msgid "Close terminal"
 msgstr "关闭终端"
 
+#: server/app-menu.ts
+msgid "Close Window"
+msgstr "关闭窗口"
+
 #: src/components/SignInForms.tsx
 msgid "Code"
 msgstr "验证码"
@@ -431,6 +444,7 @@ msgstr "通过 Google 继续"
 msgid "Copied"
 msgstr "已复制"
 
+#: server/app-menu.ts
 #: src/components/ui/code-block.tsx
 msgid "Copy"
 msgstr "复制"
@@ -504,6 +518,10 @@ msgstr "当前分支：{branch}"
 msgid "Current model"
 msgstr "当前模型"
 
+#: server/app-menu.ts
+msgid "Cut"
+msgstr "剪切"
+
 #: src/components/settings/General.tsx
 msgid "Dark"
 msgstr "深色"
@@ -552,6 +570,7 @@ msgstr "正在下载 {0}… {1}%"
 msgid "Downloading update… {0}%"
 msgstr "正在下载更新… {0}%"
 
+#: server/app-menu.ts
 #: src/components/chat/transcript-rows.ts
 msgid "Edit"
 msgstr "编辑"
@@ -677,6 +696,14 @@ msgstr "GLM（智谱，中国）"
 #: src/components/chat/MessageQueue.tsx
 msgid "Has attachments"
 msgstr "有附件"
+
+#: server/app-menu.ts
+msgid "Hide Others"
+msgstr "隐藏其他"
+
+#: server/app-menu.ts
+msgid "Hide Thinkite"
+msgstr "隐藏 Thinkite"
 
 #: src/components/chat/Steps.tsx
 msgid "Image"
@@ -804,6 +831,10 @@ msgstr "管理用量"
 msgid "Message"
 msgstr "消息"
 
+#: server/app-menu.ts
+msgid "Minimize"
+msgstr "最小化"
+
 #: src/components/chat/ModelPicker.tsx
 msgid "Model: {name}, effort: {effort}"
 msgstr "模型：{name}，推理强度：{effort}"
@@ -918,6 +949,7 @@ msgstr "不是 Git 仓库"
 msgid "Offline"
 msgstr "离线"
 
+#: server/updater.ts
 #: src/components/panel/browser/stage.ts
 msgid "OK"
 msgstr "好"
@@ -1025,6 +1057,14 @@ msgstr "网页要在 Thinkite App 里打开，浏览器标签页里不能用。"
 msgid "Panel"
 msgstr "面板"
 
+#: server/app-menu.ts
+msgid "Paste"
+msgstr "粘贴"
+
+#: server/app-menu.ts
+msgid "Paste and Match Style"
+msgstr "粘贴并匹配样式"
+
 #: src/components/settings/ChatGptSignIn.tsx
 msgid "Paste the address of the page that can't be opened"
 msgstr "粘贴那个打不开的网页的网址"
@@ -1058,6 +1098,7 @@ msgstr "输入消息，排队发送"
 msgid "Queued messages"
 msgstr "排队中的消息"
 
+#: server/app-menu.ts
 #: server/index.ts
 msgid "Quit Thinkite"
 msgstr "退出 Thinkite"
@@ -1101,6 +1142,10 @@ msgstr "最近"
 #: src/components/chat/ModelPicker.tsx
 msgid "Recently used"
 msgstr "最近使用"
+
+#: server/app-menu.ts
+msgid "Redo"
+msgstr "重做"
 
 #: src/components/chat/ApprovalCard.tsx
 msgid "Reject"
@@ -1311,6 +1356,10 @@ msgstr "已在网上搜索“{what}”"
 msgid "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
 msgstr "在 Thinkite 里查看你自己的 Chrome 或 Edge 标签页，登录状态保持不变。"
 
+#: server/app-menu.ts
+msgid "Select All"
+msgstr "全选"
+
 #: src/components/chat/Composer.tsx
 msgid "Send"
 msgstr "发送"
@@ -1359,6 +1408,10 @@ msgstr "设置页面"
 #: src/components/settings/Models.tsx
 msgid "Show {0}"
 msgstr "显示 {0}"
+
+#: server/app-menu.ts
+msgid "Show All"
+msgstr "全部显示"
 
 #: src/components/panel/BrowserPanel.tsx
 msgid "Show in your browser"
@@ -1583,6 +1636,10 @@ msgstr "思考过程"
 msgid "Toggle chat list"
 msgstr "显示或隐藏对话列表"
 
+#: server/app-menu.ts
+msgid "Toggle Full Screen"
+msgstr "切换全屏幕"
+
 #: src/components/ui/sidebar.tsx
 msgid "Toggle Sidebar"
 msgstr "显示或隐藏侧栏"
@@ -1606,6 +1663,11 @@ msgstr "输入路径，或逐层选择文件夹"
 #: src/components/chat/Transcript.tsx
 msgid "Undo"
 msgstr "撤回"
+
+#: server/app-menu.ts
+msgctxt "text editing"
+msgid "Undo"
+msgstr "撤销"
 
 #: src/routes/session/$sessionId.tsx
 msgid "Undo the last message"
@@ -1691,6 +1753,10 @@ msgstr "使用你的 ChatGPT 套餐：Go、Plus、Pro 或 Business。"
 msgid "Version {0}"
 msgstr "版本 {0}"
 
+#: server/app-menu.ts
+msgid "View"
+msgstr "显示"
+
 #: server/index.ts
 msgid "View on GitHub"
 msgstr "在 GitHub 上查看"
@@ -1722,6 +1788,10 @@ msgstr "今天想做点什么？"
 #: src/components/panel/DiffPanel.tsx
 msgid "What this branch changes shows up here"
 msgstr "这个分支的改动会显示在这里"
+
+#: server/app-menu.ts
+msgid "Window"
+msgstr "窗口"
 
 #: src/components/chat/transcript-rows.ts
 #: src/components/sidebar/ChatRow.tsx
@@ -1763,3 +1833,16 @@ msgstr "你的账户里电脑太多了。请在另一台设备上移除一台。
 #: src/components/settings/Devices.tsx
 msgid "Your devices can use each other's chats"
 msgstr "你的设备之间可以互相使用对话"
+
+#: server/app-menu.ts
+msgctxt "window"
+msgid "Zoom"
+msgstr "缩放"
+
+#: server/app-menu.ts
+msgid "Zoom In"
+msgstr "放大"
+
+#: server/app-menu.ts
+msgid "Zoom Out"
+msgstr "缩小"

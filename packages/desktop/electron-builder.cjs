@@ -105,6 +105,10 @@ module.exports = {
       entitlements: "build/entitlements.mac.plist",
       entitlementsInherit: "build/entitlements.mac.plist",
     },
+    // The languages of locales/: macOS then puts its own items in our menus,
+    // and its file dialogs, in the user's language too. (Chromium's packs
+    // above have no say in that.)
+    extendInfo: { CFBundleLocalizations: ["en", "zh_CN"] },
     // DESKTOP inversion #3: no LSUIElement — this is a real windowed app
     // with a Dock icon; tray residency comes from window-all-closed no-op,
     // not from agent-app status.

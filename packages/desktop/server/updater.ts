@@ -252,7 +252,7 @@ function showDialog(opts: {
     type: opts.type ?? "info",
     message: opts.message,
     detail: opts.detail,
-    buttons: ["OK"],
+    buttons: [t`OK`],
   });
 }
 

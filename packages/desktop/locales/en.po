@@ -92,6 +92,7 @@ msgstr "+{0} more"
 msgid "About"
 msgstr "About"
 
+#: server/app-menu.ts
 #: server/index.ts
 msgid "About Thinkite"
 msgstr "About Thinkite"
@@ -99,6 +100,10 @@ msgstr "About Thinkite"
 #: src/components/settings/Devices.tsx
 msgid "Account"
 msgstr "Account"
+
+#: server/app-menu.ts
+msgid "Actual Size"
+msgstr "Actual Size"
 
 #: src/components/chat/Composer.tsx
 msgid "Add {kinds}"
@@ -208,6 +213,10 @@ msgstr "Back"
 msgctxt "browser"
 msgid "Back"
 msgstr "Back"
+
+#: server/app-menu.ts
+msgid "Bring All to Front"
+msgstr "Bring All to Front"
 
 #: src/routes/session/$sessionId.tsx
 msgid "Bring back undone messages"
@@ -346,6 +355,10 @@ msgstr "Close tab"
 msgid "Close terminal"
 msgstr "Close terminal"
 
+#: server/app-menu.ts
+msgid "Close Window"
+msgstr "Close Window"
+
 #: src/components/SignInForms.tsx
 msgid "Code"
 msgstr "Code"
@@ -431,6 +444,7 @@ msgstr "Continue with Google"
 msgid "Copied"
 msgstr "Copied"
 
+#: server/app-menu.ts
 #: src/components/ui/code-block.tsx
 msgid "Copy"
 msgstr "Copy"
@@ -504,6 +518,10 @@ msgstr "Current branch: {branch}"
 msgid "Current model"
 msgstr "Current model"
 
+#: server/app-menu.ts
+msgid "Cut"
+msgstr "Cut"
+
 #: src/components/settings/General.tsx
 msgid "Dark"
 msgstr "Dark"
@@ -552,6 +570,7 @@ msgstr "Downloading {0}… {1}%"
 msgid "Downloading update… {0}%"
 msgstr "Downloading update… {0}%"
 
+#: server/app-menu.ts
 #: src/components/chat/transcript-rows.ts
 msgid "Edit"
 msgstr "Edit"
@@ -677,6 +696,14 @@ msgstr "GLM (Zhipu AI, China)"
 #: src/components/chat/MessageQueue.tsx
 msgid "Has attachments"
 msgstr "Has attachments"
+
+#: server/app-menu.ts
+msgid "Hide Others"
+msgstr "Hide Others"
+
+#: server/app-menu.ts
+msgid "Hide Thinkite"
+msgstr "Hide Thinkite"
 
 #: src/components/chat/Steps.tsx
 msgid "Image"
@@ -804,6 +831,10 @@ msgstr "Manage usage"
 msgid "Message"
 msgstr "Message"
 
+#: server/app-menu.ts
+msgid "Minimize"
+msgstr "Minimize"
+
 #: src/components/chat/ModelPicker.tsx
 msgid "Model: {name}, effort: {effort}"
 msgstr "Model: {name}, effort: {effort}"
@@ -918,6 +949,7 @@ msgstr "Not a git repository"
 msgid "Offline"
 msgstr "Offline"
 
+#: server/updater.ts
 #: src/components/panel/browser/stage.ts
 msgid "OK"
 msgstr "OK"
@@ -1025,6 +1057,14 @@ msgstr "Pages open in the Thinkite app, not in a browser tab."
 msgid "Panel"
 msgstr "Panel"
 
+#: server/app-menu.ts
+msgid "Paste"
+msgstr "Paste"
+
+#: server/app-menu.ts
+msgid "Paste and Match Style"
+msgstr "Paste and Match Style"
+
 #: src/components/settings/ChatGptSignIn.tsx
 msgid "Paste the address of the page that can't be opened"
 msgstr "Paste the address of the page that can't be opened"
@@ -1058,6 +1098,7 @@ msgstr "Queue a message"
 msgid "Queued messages"
 msgstr "Queued messages"
 
+#: server/app-menu.ts
 #: server/index.ts
 msgid "Quit Thinkite"
 msgstr "Quit Thinkite"
@@ -1101,6 +1142,10 @@ msgstr "Recent"
 #: src/components/chat/ModelPicker.tsx
 msgid "Recently used"
 msgstr "Recently used"
+
+#: server/app-menu.ts
+msgid "Redo"
+msgstr "Redo"
 
 #: src/components/chat/ApprovalCard.tsx
 msgid "Reject"
@@ -1311,6 +1356,10 @@ msgstr "Searched the web for {what}"
 msgid "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
 msgstr "See the tabs of your own Chrome or Edge in Thinkite, signed in as you are there."
 
+#: server/app-menu.ts
+msgid "Select All"
+msgstr "Select All"
+
 #: src/components/chat/Composer.tsx
 msgid "Send"
 msgstr "Send"
@@ -1359,6 +1408,10 @@ msgstr "Settings page"
 #: src/components/settings/Models.tsx
 msgid "Show {0}"
 msgstr "Show {0}"
+
+#: server/app-menu.ts
+msgid "Show All"
+msgstr "Show All"
 
 #: src/components/panel/BrowserPanel.tsx
 msgid "Show in your browser"
@@ -1583,6 +1636,10 @@ msgstr "Thought"
 msgid "Toggle chat list"
 msgstr "Toggle chat list"
 
+#: server/app-menu.ts
+msgid "Toggle Full Screen"
+msgstr "Toggle Full Screen"
+
 #: src/components/ui/sidebar.tsx
 msgid "Toggle Sidebar"
 msgstr "Toggle Sidebar"
@@ -1604,6 +1661,11 @@ msgid "Type a path, or walk through the folders"
 msgstr "Type a path, or walk through the folders"
 
 #: src/components/chat/Transcript.tsx
+msgid "Undo"
+msgstr "Undo"
+
+#: server/app-menu.ts
+msgctxt "text editing"
 msgid "Undo"
 msgstr "Undo"
 
@@ -1691,6 +1753,10 @@ msgstr "Uses your ChatGPT plan: Go, Plus, Pro or Business."
 msgid "Version {0}"
 msgstr "Version {0}"
 
+#: server/app-menu.ts
+msgid "View"
+msgstr "View"
+
 #: server/index.ts
 msgid "View on GitHub"
 msgstr "View on GitHub"
@@ -1722,6 +1788,10 @@ msgstr "What should we build?"
 #: src/components/panel/DiffPanel.tsx
 msgid "What this branch changes shows up here"
 msgstr "What this branch changes shows up here"
+
+#: server/app-menu.ts
+msgid "Window"
+msgstr "Window"
 
 #: src/components/chat/transcript-rows.ts
 #: src/components/sidebar/ChatRow.tsx
@@ -1763,3 +1833,16 @@ msgstr "Your account has too many computers. Remove one on another device."
 #: src/components/settings/Devices.tsx
 msgid "Your devices can use each other's chats"
 msgstr "Your devices can use each other's chats"
+
+#: server/app-menu.ts
+msgctxt "window"
+msgid "Zoom"
+msgstr "Zoom"
+
+#: server/app-menu.ts
+msgid "Zoom In"
+msgstr "Zoom In"
+
+#: server/app-menu.ts
+msgid "Zoom Out"
+msgstr "Zoom Out"

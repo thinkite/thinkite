@@ -33,6 +33,7 @@ import {
   Tray,
 } from "electron";
 import { isLocale, localeFor } from "../locales";
+import { setAppMenu } from "./app-menu";
 import { removeLink, writeLink } from "./browser/link";
 import { BrowserRelay } from "./browser/relay";
 import { askForNotifications } from "./notifications";
@@ -201,11 +202,12 @@ const server = createServer(async (req, res) => {
     }
     if (url.pathname === "/api/language") {
       // The system's languages, which the page can't tell; and the one the
-      // page shows, for the tray menu and the dialogs.
+      // page shows, for the menus and the dialogs.
       if (req.method === "POST") {
         const locale = url.searchParams.get("locale");
         if (isLocale(locale)) {
           i18n.activate(locale);
+          setAppMenu();
           refreshMenu();
         }
         res.writeHead(204);
@@ -605,6 +607,7 @@ void app.whenReady().then(() => {
   // Not earlier: Electron would put its own handlers over these, which quit
   // like the user does.
   for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, leave);
+  setAppMenu();
   setupTray();
   // A logout as well, before the apps are asked to quit.
   powerMonitor.on("shutdown", () => {
