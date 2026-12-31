@@ -36,7 +36,7 @@
   font-weight: 400;
 }
 
-[data-markdown="img"][src] {
+[data-markdown="img"] {
   max-height: 24rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);

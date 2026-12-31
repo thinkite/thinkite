@@ -4,7 +4,7 @@ import { createHighlightsPlugin } from "@pierre/words/highlights";
 import { createMermaidPlugin } from "@pierre/words/mermaid";
 import { Markdown as Words } from "@pierre/words/react";
 import { render } from "pele";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { client } from "@/lib/client";
 import { openInBrowser } from "@/lib/servers";
@@ -40,38 +40,53 @@ const plugins = {
 const controls = { code: { copy: true, download: false } };
 const allowedHtml = { details: ["open"], summary: [] };
 const components = {
-  // A file of the computer, not of this page: `useFiles` reads it.
+  // A file of the computer, not of this page: only its description, until
+  // `useFiles` has read it.
   img: (html: string) =>
-    html.replace(/ src="(?![a-z][a-z\d+.-]*:)/i, ' data-file="'),
+    html.replace(
+      /^<img.*? src="(?![a-z][a-z\d+.-]*:)([^"]*)" alt="([^"]*)".*/is,
+      '<span data-file="$1">$2</span>',
+    ),
 };
 
-async function dataUrl(file: string, directory: string): Promise<string> {
+async function readImage(file: string, directory: string) {
   const blob = await (await client.readFile(file, directory)).blob();
-  return new Promise((resolve, reject) => {
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.dataset.markdown = "img";
+    image.onload = () => resolve(image);
+    image.onerror = reject;
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
+    reader.onload = () => (image.src = reader.result as string);
+    reader.onerror = reject;
     reader.readAsDataURL(blob);
   });
 }
 
 /** Shows the images whose files lie in the folder, or have an absolute path.
- *  Until one is read, and if it can't be, its description stands there. */
+ *  If one can't be read, its description stays. */
 function useFiles(directory: string | undefined) {
   const root = useRef<HTMLDivElement>(null);
-  const [read] = useState(() => new Map<string, Promise<string>>());
-  // After every render: the text may have grown.
-  useEffect(() => {
+  const [images] = useState(() => new Map<string, Promise<HTMLImageElement>>());
+  // After every render, before it is painted: a paragraph that grows has its
+  // description back.
+  useLayoutEffect(() => {
     if (directory === undefined) return;
-    const images = root.current?.querySelectorAll<HTMLImageElement>(
-      "img[data-file]:not([src])",
+    const places = root.current?.querySelectorAll<HTMLElement>(
+      "[data-file]:not(:has(img))",
     );
-    for (const image of images ?? []) {
-      const file = image.dataset.file ?? "";
-      const url = read.get(file) ?? dataUrl(file, directory);
-      read.set(file, url);
-      url.then(
-        (src) => (image.src = src),
+    for (const place of places ?? []) {
+      const file = place.dataset.file ?? "";
+      const read = images.get(file) ?? readImage(file, directory);
+      images.set(file, read);
+      read.then(
+        (image) => {
+          const shown = image.isConnected
+            ? (image.cloneNode() as HTMLImageElement)
+            : image;
+          shown.alt = place.textContent;
+          place.replaceChildren(shown);
+        },
         () => {},
       );
     }
