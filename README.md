@@ -59,6 +59,12 @@ That is why I don't try to raise a score. I work on what does differ from one ha
 
 ## What I think
 
+The idea in a minute:
+
+https://github.com/user-attachments/assets/a40f98f7-c849-410d-99d6-d544d72236ab
+
+<sub>The scores and the memory in it were measured with Thinkite 0.7.0, OpenCode 2.6.7 and pi 1.12.0.</sub>
+
 **1. A harness should be a server, with the apps as its clients.** The chats of a computer are in one place, so each of your devices shows the same thing, up to the last word. Agents can write to each other too: one chat can start another and send it messages. And the work goes on when you close the app.
 
 **2. The server should be light. The interface doesn't have to be.** If the harness hardly changes the score, it should at least not be in the way. A light server can run on any machine and stay there. So the server is written in Rust, and the Mac app uses Electron.
