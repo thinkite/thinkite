@@ -4,7 +4,31 @@
 // "Reload" and the developer tools in it for everyone.
 
 import { t } from "@lingui/core/macro";
-import { app, Menu, type MenuItemConstructorOptions } from "electron";
+import {
+  app,
+  Menu,
+  type MenuItemConstructorOptions,
+  webContents,
+} from "electron";
+
+/**
+ * What the menu's own `role` would do, but the message field is asked first:
+ * it keeps its own history, and Chromium, which doesn't know of that, passes
+ * a click on only when it has something to undo itself. (The keys never come
+ * this far: the field takes them.)
+ */
+async function changeHistory(what: "undo" | "redo"): Promise<void> {
+  const page = webContents.getFocusedWebContents();
+  if (!page) return;
+  const inputType = what === "undo" ? "historyUndo" : "historyRedo";
+  const isDone: unknown = await page.executeJavaScript(
+    `!(document.activeElement ?? document).dispatchEvent(
+      new InputEvent("beforeinput", {
+        inputType: "${inputType}", bubbles: true, cancelable: true,
+      }))`,
+  );
+  if (isDone !== true) page[what]();
+}
 
 /** Puts it there in the app's language: again when that changes. */
 export function setAppMenu(): void {
@@ -33,10 +57,15 @@ export function setAppMenu(): void {
         label: t`Edit`,
         submenu: [
           {
-            role: "undo",
             label: t({ message: "Undo", context: "text editing" }),
+            accelerator: "Command+Z",
+            click: () => void changeHistory("undo"),
           },
-          { role: "redo", label: t`Redo` },
+          {
+            label: t`Redo`,
+            accelerator: "Shift+Command+Z",
+            click: () => void changeHistory("redo"),
+          },
           separator,
           { role: "cut", label: t`Cut` },
           { role: "copy", label: t`Copy` },
