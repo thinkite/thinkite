@@ -40,3 +40,10 @@ export function agreeToAi(): void {
   // Not kept: asked again when the app next starts.
   SecureStore.setItemAsync(KEY, userId, KEYCHAIN).catch(() => undefined);
 }
+
+/** Nothing more is sent from this phone until the user agrees again. Rejects
+ *  if it would only last until the app next starts. */
+export async function withdrawFromAi(): Promise<void> {
+  await SecureStore.deleteItemAsync(KEY, KEYCHAIN);
+  agreedBy.set(null);
+}

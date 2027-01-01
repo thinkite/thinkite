@@ -23,7 +23,18 @@ import Footer from "../components/Footer.astro";
           An account connects your devices. Our account service stores your email, where you are signed in (device name, app version, IP address, time), and for each computer its name, model type, and public key. If you allow notifications, it also stores the address at which Apple reaches that device, to tell you about new sign-ins. The service is hosted by Neon, and Resend delivers the sign-in codes. If you continue with Google or Apple, they tell us your email address and the ID of your account there, and nothing else. With Apple, you can hide your address from us.
         </p>
         <p>
-          You can delete your account, and all of this with it, in the iPhone app's settings. Without an account, Thinkite still works on one computer.
+          Neon and Resend handle this data on our behalf, under terms that require them to protect it.
+        </p>
+        <p>
+          Without an account, Thinkite still works on one computer.
+        </p>
+
+        <h2>How long we keep it</h2>
+        <p>
+          We keep your account data for as long as you have the account. Signing out a device or removing a computer deletes its entry. A sign-in that isn't used for 90 days stops working, and its entry is deleted soon after.
+        </p>
+        <p>
+          You can delete your account, and all of this with it, in the iPhone app: Settings, your email address, Delete account. Or write to <a href="mailto:contact@thinkite.dev">contact@thinkite.dev</a>. Copies can remain for up to 30 days in Neon's restore history and in Resend's records of the emails it sent.
         </p>
 
         <h2>Between your devices</h2>
@@ -39,6 +50,14 @@ import Footer from "../components/Footer.astro";
           Your chats, your API keys, and your ChatGPT sign-in are stored on the computer that does the work. It sends your messages, and the code they need, to the model provider you chose, under that provider's terms.
         </p>
 
+        <h2>Changing your mind about AI</h2>
+        <p>
+          The iPhone app asks for your permission before anything you send goes to a model provider. To take it back, open Settings, AI data use, and tap Withdraw consent. Nothing more is sent from your phone until you agree again. To stop a computer from using a provider, disconnect that provider in Settings.
+        </p>
+        <p>
+          We can't delete what a provider already received. Ask the provider for that.
+        </p>
+
         <h2>The browser extension</h2>
         <p>
           The extension passes the tabs in the Thinkite tab group to the Thinkite app on the same computer, and nothing else. The app shows them to you. The agent can read and use them too, unless you turn that off in Settings, and what it reads goes to your model provider like the rest of the chat. The extension stores nothing and sends nothing to us.
@@ -46,7 +65,7 @@ import Footer from "../components/Footer.astro";
 
         <h2>Updates</h2>
         <p>
-          The Mac app checks GitHub Releases for new versions, and the iPhone app checks Expo's update service. Each computer gets the list of models from models.dev. None of these requests include your chats or code.
+          The Mac app checks GitHub Releases for new versions, and the iPhone app checks Expo's update service, with a random ID for that installation. Each computer gets the list of models from models.dev. None of these requests include your chats or code.
         </p>
 
         <h2>This website</h2>
@@ -58,7 +77,7 @@ import Footer from "../components/Footer.astro";
           Thinkite is open source under Apache 2.0, so every claim above can be checked in the source. Questions: <a href="mailto:contact@thinkite.dev">contact@thinkite.dev</a>.
         </p>
 
-        <p class="privacy-updated">Last updated: 2026-12-29.</p>
+        <p class="privacy-updated">Last updated: 2026-12-31.</p>
       </div>
     </article>
   </main>

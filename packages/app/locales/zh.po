@@ -141,6 +141,7 @@ msgstr "返回首页"
 msgid "Camera"
 msgstr "相机"
 
+#: src/app/(main)/settings/ai-data.tsx
 #: src/app/(main)/settings/index.ios.tsx
 #: src/app/(main)/settings/provider.ios.tsx
 #: src/lib/confirm-removal.ts
@@ -580,6 +581,10 @@ msgstr "手机无法打开"
 msgid "Not removed"
 msgstr "未能移除"
 
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Not withdrawn"
+msgstr "未能撤回"
+
 #: src/app/(main)/computers.tsx
 #: src/app/(main)/settings/computer.ios.tsx
 #: src/app/(main)/settings/index.ios.tsx
@@ -984,6 +989,10 @@ msgstr "传输方式"
 msgid "Try Again"
 msgstr "重试"
 
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Try again."
+msgstr "请重试。"
+
 #: src/components/transcript/prompt-card.tsx
 msgid "Type your answer"
 msgstr "写下你的回答"
@@ -1051,6 +1060,18 @@ msgstr "发送什么"
 msgid "Who gets it"
 msgstr "发给谁"
 
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Withdraw"
+msgstr "撤回"
+
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Withdraw consent"
+msgstr "撤回同意"
+
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Withdraw consent?"
+msgstr "撤回同意？"
+
 #: src/components/transcript/tool-call-sheet.tsx
 msgid "Working tree"
 msgstr "未提交的改动"
@@ -1062,6 +1083,10 @@ msgstr "是"
 #: src/lib/format.ts
 msgid "Yesterday"
 msgstr "昨天"
+
+#: src/app/(main)/settings/ai-data.tsx
+msgid "You can't use chats on this phone until you agree again. Chats on your computers keep going."
+msgstr "重新同意之前，无法在这台手机上使用对话。电脑上的对话会继续进行。"
 
 #: src/lib/account.ts
 msgid "You've been signed out. Sign in again."

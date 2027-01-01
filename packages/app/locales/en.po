@@ -141,6 +141,7 @@ msgstr "Back to home"
 msgid "Camera"
 msgstr "Camera"
 
+#: src/app/(main)/settings/ai-data.tsx
 #: src/app/(main)/settings/index.ios.tsx
 #: src/app/(main)/settings/provider.ios.tsx
 #: src/lib/confirm-removal.ts
@@ -580,6 +581,10 @@ msgstr "Not reachable from your phone"
 msgid "Not removed"
 msgstr "Not removed"
 
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Not withdrawn"
+msgstr "Not withdrawn"
+
 #: src/app/(main)/computers.tsx
 #: src/app/(main)/settings/computer.ios.tsx
 #: src/app/(main)/settings/index.ios.tsx
@@ -984,6 +989,10 @@ msgstr "Transport"
 msgid "Try Again"
 msgstr "Try Again"
 
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Try again."
+msgstr "Try again."
+
 #: src/components/transcript/prompt-card.tsx
 msgid "Type your answer"
 msgstr "Type your answer"
@@ -1051,6 +1060,18 @@ msgstr "What is sent"
 msgid "Who gets it"
 msgstr "Who gets it"
 
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Withdraw"
+msgstr "Withdraw"
+
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Withdraw consent"
+msgstr "Withdraw consent"
+
+#: src/app/(main)/settings/ai-data.tsx
+msgid "Withdraw consent?"
+msgstr "Withdraw consent?"
+
 #: src/components/transcript/tool-call-sheet.tsx
 msgid "Working tree"
 msgstr "Working tree"
@@ -1062,6 +1083,10 @@ msgstr "Yes"
 #: src/lib/format.ts
 msgid "Yesterday"
 msgstr "Yesterday"
+
+#: src/app/(main)/settings/ai-data.tsx
+msgid "You can't use chats on this phone until you agree again. Chats on your computers keep going."
+msgstr "You can't use chats on this phone until you agree again. Chats on your computers keep going."
 
 #: src/lib/account.ts
 msgid "You've been signed out. Sign in again."
