@@ -53,7 +53,7 @@ export default [
       for (const s of [id, other]) { await t.say(s, shell("printf two")); await t.idle(s) }
     })
     let rules: any[] = []
-    await t.step("a second rule", async () => { await t.say(id, shell("date +%Y")); await t.answer(id, await t.permission(id), "always"); await t.idle(id); rules = (await t.call("GET", t.at("/api/permission/saved"))).body.data })
+    await t.step("a second rule", async () => { await t.say(id, shell("echo four")); await t.answer(id, await t.permission(id), "always"); await t.idle(id); rules = (await t.call("GET", t.at("/api/permission/saved"))).body.data })
     await t.step("change it", async () => {
       const a = rules.find((r) => r.resource.startsWith("printf")), b = rules.find((r) => r !== a)
       await t.call("PATCH", `/api/permission/saved/${a.id}`, { resource: "printf two" })

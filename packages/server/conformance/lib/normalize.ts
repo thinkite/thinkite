@@ -33,6 +33,8 @@ export class Names {
       .replace(/\b20\d\d-\d\d-\d\d([T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?)?/g, "<time>")
       .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]* [A-Z][a-z]{2} \d\d 20\d\d\b/g, "<time>")
       .replace(/\b(1[789]|2\d)\d{11}\b/g, "<time>")
+      // Another year than the present one would be a mistake, so that stays.
+      .replace(`The current year is ${new Date().getFullYear()}.`, "The current year is <year>.")
       .replace(/\b\d+(\.\d+)?( ?ms| ?s| seconds?| milliseconds?)\b/g, "<duration>")
       .replace(/(127\.0\.0\.1|localhost)(:|%3A)\d{4,5}/g, "<host>")
       .replace(/\berr_[0-9a-f]{8}\b/g, "err_<random>")

@@ -1298,10 +1298,12 @@ describe("the browser relay, with the real extension", () => {
     });
     uiSend({ type: "insertText", text: "x" });
     await sleep(80);
+    // A picture of the page may be taken meanwhile.
+    const input = methods().filter((m) => /^(Input|Runtime)\./.test(m));
     check(
       "no input reaches a page blocked by a dialog",
-      methods().length === 0,
-      methods().join(" > "),
+      input.length === 0,
+      input.join(" > "),
     );
     uiSend({ type: "dialog", accept: true, promptText: "Ada" });
     check(

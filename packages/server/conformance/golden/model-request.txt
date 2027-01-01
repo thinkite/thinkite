@@ -242,7 +242,7 @@ note: tools [
       }
       {
         function: {
-          description: "Search the web using the user's selected search integration. Use this for current information beyond knowledge cutoff.\n\nThe current year is 2026. Use this year when searching for recent information or current events."
+          description: "Search the web using the user's selected search integration. Use this for current information beyond knowledge cutoff.\n\nThe current year is <year>. Use this year when searching for recent information or current events."
           name: "websearch"
           parameters: {"additionalProperties":false,"properties":{"query":{"description":"Websearch query","type":"string"}},"required":["query"],"type":"object"}
           strict: false
