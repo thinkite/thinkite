@@ -27,6 +27,7 @@ import { Asset } from "expo-asset";
 import Constants from "expo-constants";
 import { router, Stack } from "expo-router";
 import { Alert } from "react-native";
+import { openPrivacyPolicy } from "@/components/privacy-link";
 import { useDevices } from "@/hooks/use-devices";
 import { useOfflineComputers } from "@/hooks/use-offline-computers";
 import {
@@ -162,21 +163,7 @@ export default function SettingsIndexScreen() {
               <DeviceRow key={device.id} device={device} />
             ))}
           </Section>
-          <Section
-            title={t`Account`}
-            footer={
-              <Text
-                modifiers={[
-                  font({ size: 13 }),
-                  foregroundStyle("#8E8E93"),
-                  padding({ top: 16 }),
-                  frame({ maxWidth: Infinity }),
-                ]}
-              >
-                {t`Version ${version}`}
-              </Text>
-            }
-          >
+          <Section title={t`Account`}>
             <Button onPress={() => router.push("/settings/account")}>
               <HStack alignment="center" spacing={8}>
                 <Text
@@ -193,6 +180,31 @@ export default function SettingsIndexScreen() {
               </HStack>
             </Button>
             <Button label={t`Sign out`} onPress={onSignOut} />
+          </Section>
+          <Section
+            title={t`Privacy`}
+            footer={
+              <Text
+                modifiers={[
+                  font({ size: 13 }),
+                  foregroundStyle("#8E8E93"),
+                  padding({ top: 16 }),
+                  frame({ maxWidth: Infinity }),
+                ]}
+              >
+                {t`Version ${version}`}
+              </Text>
+            }
+          >
+            <DisclosureRow
+              label={t`AI data use`}
+              onPress={() => router.push("/settings/ai-data")}
+            />
+            <DisclosureRow
+              label={t`Privacy policy`}
+              icon="arrow.up.right"
+              onPress={openPrivacyPolicy}
+            />
           </Section>
           {/* Dev-only probe pages, relocated here from the session-list
               sidebar so the sidebar stays product-clean. Whole section is
@@ -269,9 +281,12 @@ function DeviceRow({ device }: { device: Device }) {
  */
 function DisclosureRow({
   label,
+  icon = "chevron.right",
   onPress,
 }: {
   label: string;
+  /** An arrow for what opens outside of Settings. */
+  icon?: "chevron.right" | "arrow.up.right";
   onPress: () => void;
 }) {
   return (
@@ -279,7 +294,7 @@ function DisclosureRow({
       <HStack alignment="center" spacing={8}>
         <Text modifiers={[foregroundStyle("primary")]}>{label}</Text>
         <Spacer />
-        <Image systemName="chevron.right" size={14} color="#8E8E93" />
+        <Image systemName={icon} size={14} color="#8E8E93" />
       </HStack>
     </Button>
   );

@@ -5,6 +5,7 @@ import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { CodeForm } from "@/components/code-form";
 import { CtaButton } from "@/components/cta-button";
+import { PrivacyLink } from "@/components/privacy-link";
 import { type Provider, ProviderButton } from "@/components/provider-button";
 import { ThinkiteMark } from "@/components/thinkite-mark";
 import { account, messageOf, useAccount } from "@/lib/account-instance";
@@ -136,18 +137,21 @@ export default function SignInRoute() {
         </View>
 
         {step === "email" ? (
-          <Pressable
-            className="mt-4 self-center"
-            hitSlop={8}
-            onPress={() => void Linking.openURL("https://thinkite.dev")}
-          >
-            <Text className="text-sm text-gray-500 dark:text-gray-400">
-              {t`Need it on your computer?`}{" "}
-              <Text className="text-gray-900 underline dark:text-gray-200">
-                thinkite.dev
+          <View className="mt-4 gap-3">
+            <Pressable
+              className="self-center"
+              hitSlop={8}
+              onPress={() => void Linking.openURL("https://thinkite.dev")}
+            >
+              <Text className="text-sm text-gray-500 dark:text-gray-400">
+                {t`Need it on your computer?`}{" "}
+                <Text className="text-gray-900 underline dark:text-gray-200">
+                  thinkite.dev
+                </Text>
               </Text>
-            </Text>
-          </Pressable>
+            </Pressable>
+            <PrivacyLink />
+          </View>
         ) : null}
       </View>
     </KeyboardAvoidingView>

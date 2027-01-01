@@ -84,6 +84,15 @@ msgstr "Agent 运行失败。"
 msgid "Agent: {0}"
 msgstr "Agent：{0}"
 
+#: src/app/(main)/ai-consent.tsx
+msgid "Agree and continue"
+msgstr "同意并继续"
+
+#: src/app/(main)/settings/ai-data.tsx
+#: src/app/(main)/settings/index.ios.tsx
+msgid "AI data use"
+msgstr "AI 数据使用"
+
 #: src/components/transcript/prompt-card.tsx
 msgid "Allow Once"
 msgstr "允许一次"
@@ -631,6 +640,15 @@ msgstr "照片"
 msgid "Port {port} is taken on this phone"
 msgstr "手机上的端口 {port} 已被占用"
 
+#: src/app/(main)/settings/index.ios.tsx
+msgid "Privacy"
+msgstr "隐私"
+
+#: src/app/(main)/settings/index.ios.tsx
+#: src/components/privacy-link.tsx
+msgid "Privacy policy"
+msgstr "隐私政策"
+
 #: src/components/transcript/tool-call-sheet.tsx
 msgid "Prompt"
 msgstr "提示词"
@@ -803,6 +821,7 @@ msgstr "登录"
 msgid "Sign in with {email}. Your computer then shows up here."
 msgstr "用 {email} 登录后，电脑就会出现在这里。"
 
+#: src/app/(main)/ai-consent.tsx
 #: src/app/(main)/computers.tsx
 #: src/app/(main)/settings/index.ios.tsx
 msgid "Sign out"
@@ -877,6 +896,10 @@ msgstr "电脑报告了一个错误"
 msgid "the connection to the computer closed"
 msgstr "与电脑的连接已断开"
 
+#: src/components/ai-data.tsx
+msgid "The model provider you choose for a chat, such as Anthropic, OpenAI, or Google. Your computer sends it directly, and the provider's own terms apply."
+msgstr "你为对话选择的模型服务商，例如 Anthropic、OpenAI 或 Google。由你的电脑直接发送，对方按自己的条款处理。"
+
 #: src/lib/chatgpt.ts
 msgid "The sign-in took too long. Start again."
 msgstr "登录超时，请重新开始。"
@@ -884,6 +907,10 @@ msgstr "登录超时，请重新开始。"
 #: src/components/transcript/thinking-indicator.tsx
 msgid "Thinking…"
 msgstr "正在思考…"
+
+#: src/components/ai-data.tsx
+msgid "Thinkite can't see it"
+msgstr "Thinkite 看不到"
 
 #: src/lib/wire-transport.ts
 msgid "Thinkite is out of date. Update it on this phone and on your computer, then try again."
@@ -1007,10 +1034,22 @@ msgstr "版本 {version}"
 msgid "Waiting for your answer"
 msgstr "等待你回答"
 
+#: src/components/ai-data.tsx
+msgid "We never see your chats, your code, or your API keys."
+msgstr "我们看不到你的对话、代码和 API 密钥。"
+
 #: src/app/(main)/settings/device.ios.tsx
 #: src/app/(main)/settings/index.ios.tsx
 msgid "Web browser"
 msgstr "网页浏览器"
+
+#: src/components/ai-data.tsx
+msgid "What is sent"
+msgstr "发送什么"
+
+#: src/components/ai-data.tsx
+msgid "Who gets it"
+msgstr "发给谁"
 
 #: src/components/transcript/tool-call-sheet.tsx
 msgid "Working tree"
@@ -1035,6 +1074,14 @@ msgstr "你的电脑还没连上"
 #: src/app/(main)/settings/index.ios.tsx
 msgid "Your computers stay in your account. Sign in again to use them from this phone."
 msgstr "你的电脑仍会保留在账户中。重新登录后，就能在这台手机上继续使用。"
+
+#: src/app/(main)/ai-consent.tsx
+msgid "Your content goes to an AI provider"
+msgstr "内容会发给 AI 服务商"
+
+#: src/components/ai-data.tsx
+msgid "Your messages and images, and the code and files the agent reads while it works."
+msgstr "你发的消息和图片，以及 Agent 工作时读取的代码和文件。"
 
 #: src/app/(main)/settings/delete-account.ios.tsx
 msgid "Your sessions and projects are on your computers, and stay there."

@@ -23,11 +23,11 @@ async function register(): Promise<void> {
 }
 
 /**
- * Mounted once, inside the routes: while the user is signed in, the account
- * service tells this phone when somebody signs in to the account. A tap on
+ * Mounted once, inside the routes: once the app is `ready` for the signed-in
+ * user, the account service tells this phone when somebody signs in to the account. A tap on
  * that leads to the list of devices.
  */
-export function useNotifications(): void {
+export function useNotifications(ready: boolean): void {
   const userId = useAccount((s) => s.user?.id);
   const isOpen = useSegments().some((part) => part === "settings");
   const tapped =
@@ -35,16 +35,16 @@ export function useNotifications(): void {
       .data?.kind;
   useEffect(() => {
     // Android needs Google's service for it.
-    if (userId === undefined || Platform.OS !== "ios") return;
+    if (!ready || userId === undefined || Platform.OS !== "ios") return;
     register().catch((err: unknown) =>
       console.warn("[notifications] none for this phone:", err),
     );
-  }, [userId]);
+  }, [ready, userId]);
   useEffect(() => {
     // An app that was closed first has to find out who is signed in.
-    if (userId === undefined || tapped !== "sign-in") return;
+    if (!ready || tapped !== "sign-in") return;
     Notifications.clearLastNotificationResponse();
     void queryClient.invalidateQueries({ queryKey: ["account", "devices"] });
     if (!isOpen) router.push("/settings");
-  }, [userId, tapped, isOpen]);
+  }, [ready, tapped, isOpen]);
 }

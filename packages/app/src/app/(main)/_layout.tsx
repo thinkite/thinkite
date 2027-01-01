@@ -3,12 +3,13 @@ import { useEffect } from "react";
 import { useColorScheme } from "react-native";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useAccount } from "@/lib/account-instance";
+import { useAgreedToAi } from "@/lib/ai-consent";
 import { useComputerClient } from "@/lib/computer-client-context";
 
 /**
- * The app's routes and what it takes to see them. One of four is open at
- * any time, in this order: signed out → `sign-in`; on no computer →
- * `computers`; on one that speaks another protocol version →
+ * The app's routes and what it takes to see them. One of five is open at
+ * any time, in this order: signed out → `sign-in`; not yet agreed that
+ * messages go to an AI provider → `ai-consent`; on no computer → `computers`; on one that speaks another protocol version →
  * `update-required`; else the app itself.
  *
  * The gates read who is signed in and which computer the app is on, never
@@ -20,22 +21,26 @@ import { useComputerClient } from "@/lib/computer-client-context";
 export default function MainLayout() {
   const signedIn = useAccount((s) => s.user !== null);
   const { computer, protocolError } = useComputerClient();
-  const onComputer = signedIn && computer !== null;
+  const agreed = useAgreedToAi();
+  const onComputer = agreed && computer !== null;
   const blocked = protocolError !== null;
   const scheme = useColorScheme() ?? "light";
   // Without it the router goes to any page that is open now, such as `settings`.
   const start = !signedIn
     ? "/sign-in"
-    : !onComputer
-      ? "/computers"
-      : blocked
-        ? "/update-required"
-        : "/";
+    : !agreed
+      ? "/ai-consent"
+      : !onComputer
+        ? "/computers"
+        : blocked
+          ? "/update-required"
+          : "/";
   // Settings may be open, and would stay in front of nothing.
   useEffect(() => {
     if (signedIn) router.dismissTo(start);
   }, [signedIn, start]);
-  useNotifications();
+  // Its question waits until this one is answered.
+  useNotifications(agreed);
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={!signedIn} redirectTo={start}>
@@ -45,7 +50,10 @@ export default function MainLayout() {
           options={{ headerShown: true, headerTransparent: true, title: "" }}
         />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !onComputer} redirectTo={start}>
+      <Stack.Protected guard={signedIn && !agreed} redirectTo={start}>
+        <Stack.Screen name="ai-consent" />
+      </Stack.Protected>
+      <Stack.Protected guard={agreed && !onComputer} redirectTo={start}>
         <Stack.Screen name="computers" />
       </Stack.Protected>
       <Stack.Protected guard={onComputer && blocked} redirectTo={start}>
@@ -92,7 +100,7 @@ export default function MainLayout() {
         {/* Dev probe pages — keep as standard pushes, no modal. */}
         <Stack.Screen name="dev/iroh" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn} redirectTo={start}>
+      <Stack.Protected guard={agreed} redirectTo={start}>
         {/* Settings rendered as iOS pageSheet — same physics as the
             tool-detail BottomSheet but as a routable modal (gets a URL,
             supports deep linking). The route is a group
