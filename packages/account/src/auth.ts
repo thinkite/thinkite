@@ -4,6 +4,7 @@ import { bearer, emailOTP } from "better-auth/plugins";
 import type { Pool } from "pg";
 import { type AppleClient, appleSecret } from "./apple.ts";
 import { browserSignIn } from "./browser-sign-in.ts";
+import { removeExpiredSessions } from "./db.ts";
 import type { OtpMailer } from "./email.ts";
 import { mayMail } from "./mailed-code.ts";
 import type { NewSession } from "./sign-in-notice.ts";
@@ -104,10 +105,15 @@ export function authOptions(deps: AuthDeps) {
       session: {
         create: {
           // The browser's own is gone in a moment (browser-sign-in.ts).
-          after: async (session, context) =>
-            context?.path === "/callback/:id"
-              ? undefined
-              : deps.onSignIn?.(session),
+          after: async (session, context) => {
+            if (context?.path === "/callback/:id") return;
+            // Better Auth only removes one that somebody tries to use. The
+            // privacy policy says that they go.
+            await removeExpiredSessions(deps.pool).catch((err: unknown) =>
+              log(`[account] expired sign-ins were not removed: ${err}`),
+            );
+            deps.onSignIn?.(session);
+          },
         },
       },
       account: {

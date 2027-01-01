@@ -230,6 +230,11 @@ export async function listDevices(
   });
 }
 
+/** Forget the sign-ins, of any account, that no longer work. */
+export async function removeExpiredSessions(pool: Pool): Promise<void> {
+  await pool.query(`delete from session where "expiresAt" <= now()`);
+}
+
 /** End one of the account's sessions. The id is compared as text, so one
  *  that is no uuid matches nothing instead of failing the query. */
 export async function removeDevice(

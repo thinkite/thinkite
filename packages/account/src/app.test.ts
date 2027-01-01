@@ -510,6 +510,22 @@ describe.skipIf(!TEST_DATABASE_URL)("account service", () => {
         expect(text).not.toContain(token.split(".")[0]);
     });
 
+    it("are forgotten once expired, at the next sign-in of anybody", async () => {
+      const mine = await service.signIn("expired@example.com");
+      const other = await service.signIn("not-expired@example.com");
+      await service.pool.query(
+        `update session set "expiresAt" = now() - interval '1 minute'
+         where "userId" = $1`,
+        [mine.userId],
+      );
+      await service.signIn("somebody@example.com");
+      const { rows } = await service.pool.query<{ userId: string }>(
+        `select "userId" from session where "userId" in ($1, $2)`,
+        [mine.userId, other.userId],
+      );
+      expect(rows).toEqual([{ userId: other.userId }]);
+    });
+
     it("signs one out, and only one of its own", async () => {
       const mine = await service.signIn("signout@example.com");
       const other = await service.signIn("signout@example.com");
