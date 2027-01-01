@@ -3,6 +3,7 @@ import { msg } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { FormAnswer } from "@thinkite/client";
 import { useForms, usePermissions, useReplying } from "@thinkite/client/react";
+import { useHeaderHeight } from "expo-router/react-navigation";
 import { SymbolView } from "expo-symbols";
 import { type ReactNode, useState } from "react";
 import {
@@ -12,8 +13,11 @@ import {
   Text,
   TextInput,
   useColorScheme,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { chatStore } from "@/lib/client";
 import { ComposerGlass } from "./composer-glass";
 
@@ -183,9 +187,20 @@ const isAnswered = (value: Value | undefined) =>
   value !== "" &&
   !(Array.isArray(value) && value.length === 0);
 
+/** The height between the header and the keyboard, or the bottom of the
+ *  screen, less 8pt of air at both ends. */
+function useRoom(): number {
+  const { height } = useWindowDimensions();
+  const header = useHeaderHeight();
+  const { bottom } = useSafeAreaInsets();
+  const keyboard = useKeyboardState((s) => (s.isVisible ? s.height : 0));
+  return height - header - Math.max(keyboard, bottom) - 16;
+}
+
 function FormCard({ form }: { form: FormInfo }) {
   const { t } = useLingui();
   const busy = useReplying(chatStore, form.id);
+  const room = useRoom();
   const [answer, setAnswer] = useState<FormAnswer>(() =>
     initialAnswer(form.fields),
   );
@@ -224,7 +239,10 @@ function FormCard({ form }: { form: FormInfo }) {
   };
 
   return (
-    <View className="p-4 gap-3" style={{ opacity: busy ? 0.5 : 1 }}>
+    <View
+      className="p-4 gap-3"
+      style={{ maxHeight: room, opacity: busy ? 0.5 : 1 }}
+    >
       <View className="flex-row items-center gap-2">
         <Text
           numberOfLines={1}
@@ -249,9 +267,11 @@ function FormCard({ form }: { form: FormInfo }) {
         </Pressable>
       </View>
       {/* A long question scrolls inside the card rather than pushing the
-          card up over the transcript. */}
+          card up over the transcript, and gives way to the keyboard, so
+          that × and the last field stay in view. */}
       <ScrollView
-        style={{ maxHeight: 360 }}
+        style={{ maxHeight: 360, flexShrink: 1 }}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-4">

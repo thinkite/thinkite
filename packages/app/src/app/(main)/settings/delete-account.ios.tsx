@@ -39,8 +39,12 @@ export default function DeleteAccountScreen() {
         className="flex-1"
         contentContainerClassName="px-6 pb-8"
         contentInsetAdjustmentBehavior="automatic"
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        bottomOffset={24}
+        // Keeps what belongs to the field, down to "Send a new code", in view.
+        bottomOffset={112}
+        // The other mode leaves the page scrolled once the keyboard is gone.
+        mode="layout"
       >
         <Text className="mt-4 text-base text-black dark:text-white">
           {t`This deletes the Thinkite account ${email} and its list of computers. Every device is signed out. It can't be undone.`}

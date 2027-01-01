@@ -21,6 +21,7 @@ import {
   keyboardType,
   multilineTextAlignment,
   pickerStyle,
+  scrollDismissesKeyboard,
   tag,
   textContentType,
   textInputAutocapitalization,
@@ -231,7 +232,7 @@ function KeyForm({ provider }: { provider: IntegrationInfo }) {
   const site = keySiteOf(provider);
   const computer = useAccount((s) => s.selected?.name);
   return (
-    <Form>
+    <Form modifiers={[scrollDismissesKeyboard("immediately")]}>
       {hasPlan && <ChatGptSection provider={provider} />}
       <Section
         title={isNew ? t`API key` : t`New API key`}
@@ -321,7 +322,7 @@ function CustomForm({
   };
 
   return (
-    <Form>
+    <Form modifiers={[scrollDismissesKeyboard("immediately")]}>
       <Section>
         <LabeledContent label={t`Name`}>
           <TextField
